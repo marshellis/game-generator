@@ -36,8 +36,10 @@ describe("arcade integration ratchet", () => {
     expect(bad, "add <script src=\"/arcade/_sdk/compat.js\"> as the first thing in <head>").toEqual([]);
   });
   it("no single arcade file is huge (a repeated engine/build artifact belongs in shared hosting, not N copies)", () => {
-    // reverse-zelda's Godot engine wasm is the one known exception; a second copy of it would trip this.
-    const ALLOWED = new Set(["reverse-zelda/index.wasm"]);
+    // reverse-zelda's Godot engine wasm is a known exception; a second copy of it would trip this.
+    // timberline (Unity, URP) ships its own engine wasm and a 39 MB data file of the game's own terrain,
+    // models and textures: game content, not a repeated engine.
+    const ALLOWED = new Set(["reverse-zelda/index.wasm", "timberline/Build/WebGL.wasm.unityweb", "timberline/Build/WebGL.data.unityweb"]);
     const big: string[] = [];
     const walk = (dir: string) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
       const f = path.join(dir, e.name);
