@@ -1,5 +1,5 @@
 /* Minigame Mayhem — party engine.
- * Spin the wheel, play a random minigame, most minigame wins takes the party.
+ * Spin the wheel, play a random minigame; placings score points (1st 4, 2nd 3, 3rd 2, last 1) and most points takes the party.
  * Minigames live in games/*.js and call MM.register({...}). See games/README.md for the contract.
  */
 'use strict';
@@ -61,16 +61,16 @@
     let muted = false;
     try { muted = localStorage.getItem('minigame-mayhem:muted') === '1'; } catch (e) { /* ignore */ }
     const last = {};
+    let bank = null;
     function ensure() {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       if (!ac) {
         ac = new AC();
         master = ac.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(ac.destination);
-        sfxG = ac.createGain(); sfxG.gain.value = 0.55; sfxG.connect(master);
-        musG = ac.createGain(); musG.gain.value = 0.16; musG.connect(master);
-        noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-        const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        bank = makeBank(ac, master);
+        sfxG = bank.bus;
+        musG = ac.createGain(); musG.gain.value = 0.13; musG.connect(master);
       }
       if (ac.state === 'suspended') ac.resume();
       return ac;
@@ -85,44 +85,186 @@
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g); g.connect(out || sfxG); o.start(t); o.stop(t + dur + 0.02);
     }
-    function noise(dur, vol = 0.3, freq = 1000, delay = 0, type = 'lowpass', sweep = 0) {
-      if (!ac) return;
-      const t = ac.currentTime + delay;
-      const s = ac.createBufferSource(); s.buffer = noiseBuf;
-      const f = ac.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t);
-      if (sweep) f.frequency.exponentialRampToValueAtTime(Math.max(40, freq + sweep), t + dur);
-      const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      s.connect(f); f.connect(g); g.connect(sfxG); s.start(t); s.stop(t + dur + 0.02);
+
+    // ---- sound bank: layered, filtered, randomised synthesis through a small room reverb.
+    // Works on any (Offline)AudioContext so it can be rendered and checked headless.
+    function makeBank(ctx, dest) {
+      const SR = ctx.sampleRate;
+      const R = Math.random;
+      function noiseBuf(kind, secs = 2) {
+        const b = ctx.createBuffer(1, Math.floor(SR * secs), SR), d = b.getChannelData(0);
+        let l = 0, b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < d.length; i++) {
+          const w = R() * 2 - 1;
+          if (kind === 'brown') { l = (l + 0.02 * w) / 1.02; d[i] = l * 3.5; }
+          else if (kind === 'pink') { b0 = 0.99765 * b0 + w * 0.099; b1 = 0.963 * b1 + w * 0.2965; b2 = 0.57 * b2 + w * 1.0527; d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2; }
+          else d[i] = w;
+        }
+        return b;
+      }
+      const NB = { white: noiseBuf('white'), pink: noiseBuf('pink'), brown: noiseBuf('brown') };
+      // bus: comp -> dest, with a reverb send
+      const bus = ctx.createGain(); bus.gain.value = 0.6;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.2;
+      bus.connect(comp); comp.connect(dest);
+      const verb = ctx.createConvolver();
+      const irLen = Math.floor(SR * 1.4), ir = ctx.createBuffer(2, irLen, SR);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < irLen; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / irLen, 3.2) * (i < SR * 0.012 ? i / (SR * 0.012) : 1);
+      }
+      verb.buffer = ir;
+      const send = ctx.createGain(); send.gain.value = 0.22;
+      send.connect(verb); verb.connect(comp);
+      const dry = ctx.createGain(); dry.connect(bus); dry.connect(send);
+      const wetOnly = ctx.createGain(); wetOnly.gain.value = 0.8; wetOnly.connect(send);
+
+      function env(g, t, a, peak, d, hold = 0) {
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + Math.max(0.001, a));
+        if (hold) g.gain.setValueAtTime(Math.max(0.0002, peak), t + a + hold);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + d);
+      }
+      // oscillator voice: {type, f, to, slide, a, d, hold, vol, delay, pan, detune, filter:{type,f,q}}
+      function osc(t0, o) {
+        const t = t0 + (o.delay || 0);
+        const v = ctx.createOscillator(); v.type = o.type || 'sine';
+        v.frequency.setValueAtTime(o.f, t);
+        if (o.to) v.frequency.exponentialRampToValueAtTime(Math.max(10, o.to), t + (o.slide || (o.a || 0.005) + (o.d || 0.2)));
+        if (o.detune) v.detune.value = o.detune;
+        const g = ctx.createGain();
+        env(g, t, o.a || 0.004, o.vol || 0.3, o.d || 0.2, o.hold || 0);
+        let node = v;
+        if (o.filter) { const f = ctx.createBiquadFilter(); f.type = o.filter.type || 'lowpass'; f.frequency.setValueAtTime(o.filter.f, t); if (o.filter.to) f.frequency.exponentialRampToValueAtTime(o.filter.to, t + (o.filter.t || 0.2)); f.Q.value = o.filter.q || 0.7; node.connect(f); node = f; }
+        if (o.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = o.vib.rate; lg.gain.value = o.vib.depth; l.connect(lg); lg.connect(v.frequency); l.start(t); l.stop(t + (o.a || 0.004) + (o.hold || 0) + (o.d || 0.2) + 0.05); }
+        node.connect(g); g.connect(o.wet ? wetOnly : dry);
+        v.start(t); v.stop(t + (o.a || 0.004) + (o.hold || 0) + (o.d || 0.2) + 0.05);
+      }
+      // noise voice: {color, type, f, to, q, a, d, hold, vol, delay, rate}
+      function nz(t0, o) {
+        const t = t0 + (o.delay || 0);
+        const s = ctx.createBufferSource(); s.buffer = NB[o.color || 'white'];
+        s.playbackRate.value = o.rate || 1;
+        const off = R() * 1.0;
+        const f = ctx.createBiquadFilter(); f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.f || 2000, t); f.Q.value = o.q || 0.7;
+        if (o.to) f.frequency.exponentialRampToValueAtTime(Math.max(30, o.to), t + (o.slide || (o.a || 0.003) + (o.d || 0.2)));
+        const g = ctx.createGain();
+        env(g, t, o.a || 0.002, o.vol || 0.3, o.d || 0.2, o.hold || 0);
+        s.connect(f); f.connect(g); g.connect(o.wet ? wetOnly : dry);
+        s.start(t, off); s.stop(t + (o.a || 0.002) + (o.hold || 0) + (o.d || 0.2) + 0.05);
+      }
+      // a struck metal/bell: inharmonic partials with their own decays
+      function bell(t, f, vol = 0.25, len = 1.2, ratios = [1, 2.0, 2.76, 4.07, 5.4], delay = 0) {
+        ratios.forEach((r, i) => osc(t, { f: f * r, a: 0.002, d: len / (1 + i * 0.9), vol: vol / (1 + i * 0.8), delay }));
+      }
+      function applause(t, dur = 1.6, vol = 0.5, delay = 0) {
+        const n = Math.floor(dur * 70);
+        for (let i = 0; i < n; i++) {
+          const at = delay + Math.pow(R(), 0.8) * dur;
+          const fade = 1 - (at - delay) / dur;
+          nz(t, { type: 'bandpass', f: 900 + R() * 3200, q: 1.2 + R() * 2, a: 0.001, d: 0.012 + R() * 0.025, vol: vol * (0.3 + R() * 0.7) * (0.35 + 0.65 * fade), delay: at });
+        }
+      }
+      function cheer(t, dur = 1.5, vol = 0.18, delay = 0) {
+        // crowd "wooo": several voices gliding up, through vocal-ish formants, plus breathy noise
+        for (let i = 0; i < 7; i++) {
+          const f = 190 + R() * 220;
+          osc(t, { type: 'sawtooth', f, to: f * (1.25 + R() * 0.3), slide: dur * 0.5, a: 0.12 + R() * 0.2, hold: dur * 0.3, d: dur * 0.5, vol: vol * 0.5, delay: delay + R() * 0.15, filter: { type: 'bandpass', f: 700 + R() * 500, q: 3 }, vib: { rate: 5 + R() * 3, depth: f * 0.02 } });
+        }
+        nz(t, { color: 'pink', type: 'bandpass', f: 1100, q: 0.8, a: 0.2, hold: dur * 0.3, d: dur * 0.6, vol: vol * 1.2, delay });
+      }
+      const S = {
+        blip: (t, r) => { osc(t, { f: 1500 * r, a: 0.001, d: 0.035, vol: 0.18 }); nz(t, { type: 'highpass', f: 5000, d: 0.01, vol: 0.12 }); },
+        select: (t, r) => { nz(t, { type: 'bandpass', f: 2600 * r, q: 6, d: 0.03, vol: 0.5 }); osc(t, { type: 'triangle', f: 880 * r, a: 0.002, d: 0.09, vol: 0.18 }); osc(t, { type: 'triangle', f: 1320 * r, a: 0.002, d: 0.12, vol: 0.12, delay: 0.045 }); },
+        tick: (t, r) => { nz(t, { type: 'bandpass', f: 3000 * r, q: 4, d: 0.03, vol: 1.0 }); osc(t, { f: 1700 * r, a: 0.001, d: 0.03, vol: 0.3 }); },
+        jump: (t, r) => { nz(t, { color: 'pink', type: 'bandpass', f: 500 * r, to: 1800 * r, q: 1.4, a: 0.03, d: 0.16, vol: 0.5 }); osc(t, { f: 160 * r, to: 300 * r, a: 0.01, d: 0.14, vol: 0.12 }); },
+        hit: (t, r) => {
+          osc(t, { f: 120 * r, to: 42, slide: 0.15, a: 0.002, d: 0.2, vol: 0.9 });
+          nz(t, { type: 'lowpass', f: 3000 * r, to: 400, a: 0.001, d: 0.07, vol: 0.7 });
+          nz(t, { color: 'brown', type: 'lowpass', f: 900, a: 0.002, d: 0.14, vol: 0.6 });
+        },
+        coin: (t, r) => { bell(t, 2100 * r, 0.16, 0.45, [1, 2.76, 5.4]); bell(t, 2800 * r, 0.18, 0.7, [1, 2.76, 5.4, 8.9], 0.07); nz(t, { type: 'highpass', f: 6000, d: 0.015, vol: 0.2 }); },
+        pop: (t, r) => { nz(t, { type: 'highpass', f: 900 * r, a: 0.0005, d: 0.035, vol: 1.0 }); nz(t, { type: 'lowpass', f: 1500, a: 0.001, d: 0.08, vol: 0.35 }); osc(t, { f: 700 * r, to: 250, a: 0.001, d: 0.05, vol: 0.2 }); },
+        boom: (t, r) => {
+          osc(t, { f: 75 * r, to: 28, slide: 0.7, a: 0.004, d: 0.9, vol: 1.0 });
+          nz(t, { color: 'brown', type: 'lowpass', f: 1600 * r, to: 140, slide: 1.2, a: 0.005, d: 1.4, vol: 1.0 });
+          nz(t, { type: 'lowpass', f: 5000, to: 600, a: 0.001, d: 0.25, vol: 0.6 });
+          for (let i = 0; i < 18; i++) nz(t, { type: 'highpass', f: 2000 + R() * 3000, a: 0.0005, d: 0.01 + R() * 0.02, vol: 0.15 + R() * 0.3, delay: 0.05 + Math.pow(R(), 1.5) * 0.8 });
+          nz(t, { color: 'brown', type: 'lowpass', f: 500, a: 0.05, d: 1.2, vol: 0.5, wet: true });
+        },
+        zap: (t, r) => {
+          for (const f of [95, 190, 287]) osc(t, { type: 'sawtooth', f: f * r, a: 0.003, d: 0.28, vol: 0.12, filter: { type: 'bandpass', f: 1800, q: 1.5 } });
+          for (let i = 0; i < 10; i++) nz(t, { type: 'highpass', f: 3500, a: 0.0005, d: 0.008, vol: 0.4 * R(), delay: R() * 0.28 });
+        },
+        whoosh: (t, r) => {
+          nz(t, { color: 'pink', type: 'bandpass', f: 250 * r, to: 2400 * r, slide: 0.18, q: 1.6, a: 0.09, d: 0.22, vol: 0.85 });
+          nz(t, { color: 'white', type: 'bandpass', f: 1200 * r, to: 4000, slide: 0.2, q: 3, a: 0.1, d: 0.15, vol: 0.15 });
+        },
+        splash: (t, r) => {
+          nz(t, { type: 'highpass', f: 2500 * r, to: 700, slide: 0.5, a: 0.004, d: 0.55, vol: 0.7 });
+          nz(t, { color: 'brown', type: 'lowpass', f: 600, a: 0.005, d: 0.25, vol: 0.5 });
+          for (let i = 0; i < 9; i++) { const f = 500 + R() * 900; osc(t, { f, to: f * 2.2, slide: 0.03, a: 0.002, d: 0.04, vol: 0.12, delay: 0.05 + R() * 0.45 }); }
+        },
+        shoot: (t, r) => {
+          nz(t, { type: 'bandpass', f: 1600 * r, q: 1.2, a: 0.001, d: 0.06, vol: 0.9 });
+          osc(t, { f: 170 * r, to: 55, a: 0.002, d: 0.12, vol: 0.6 });
+          nz(t, { color: 'pink', type: 'bandpass', f: 1500, to: 400, q: 1, a: 0.01, d: 0.18, vol: 0.25, delay: 0.02 });
+        },
+        count: (t, r) => { osc(t, { f: 880, a: 0.002, d: 0.12, vol: 0.35 }); osc(t, { type: 'triangle', f: 1760, a: 0.002, d: 0.06, vol: 0.1 }); nz(t, { type: 'bandpass', f: 1800, q: 5, d: 0.02, vol: 0.4 }); },
+        go: (t, r) => {
+          // referee whistle: pea-whistle trill + breath
+          osc(t, { f: 2950, a: 0.015, hold: 0.32, d: 0.08, vol: 0.32, vib: { rate: 34, depth: 140 } });
+          osc(t, { f: 5900, a: 0.015, hold: 0.32, d: 0.08, vol: 0.05, vib: { rate: 34, depth: 280 } });
+          nz(t, { type: 'bandpass', f: 3000, q: 2, a: 0.02, hold: 0.3, d: 0.1, vol: 0.18 });
+        },
+        good: (t, r) => { bell(t, 1320 * r, 0.18, 0.5, [1, 2.0, 3.0]); bell(t, 1980 * r, 0.18, 0.7, [1, 2.0, 3.0], 0.08); },
+        bad: (t, r) => {
+          // game-show buzzer
+          osc(t, { type: 'sawtooth', f: 110, a: 0.005, hold: 0.3, d: 0.06, vol: 0.22, filter: { type: 'lowpass', f: 1100, q: 2 } });
+          osc(t, { type: 'square', f: 116.5, a: 0.005, hold: 0.3, d: 0.06, vol: 0.14, filter: { type: 'lowpass', f: 900 } });
+        },
+        win: (t, r) => { bell(t, 1568, 0.2, 1.2, [1, 2.0, 2.4, 3.0, 4.5]); applause(t, 1.8, 0.55, 0.05); cheer(t, 1.4, 0.16, 0.05); },
+        fanfare: (t, r) => {
+          // brass "ta-da": two chord stabs, filter opening like a horn section, then the crowd
+          const chord1 = [196, 262, 330, 392], chord2 = [262, 330, 392, 523];
+          chord1.forEach((f) => osc(t, { type: 'sawtooth', f, a: 0.03, hold: 0.08, d: 0.12, vol: 0.09, detune: (R() - 0.5) * 14, filter: { type: 'lowpass', f: 600, to: 2600, t: 0.06, q: 1.2 } }));
+          chord2.forEach((f) => osc(t, { type: 'sawtooth', f, a: 0.04, hold: 0.5, d: 0.5, vol: 0.1, delay: 0.2, detune: (R() - 0.5) * 14, filter: { type: 'lowpass', f: 700, to: 3200, t: 0.1, q: 1.2 }, vib: { rate: 5.5, depth: 3 } }));
+          osc(t, { f: 65, to: 40, a: 0.005, d: 0.5, vol: 0.5, delay: 0.2 });
+          applause(t, 2.4, 0.6, 0.3); cheer(t, 1.8, 0.18, 0.3);
+        },
+        lose: (t, r) => {
+          // sad trombone: wah wah wah waaah
+          [[311, 0.0, 0.28], [293, 0.32, 0.28], [277, 0.64, 0.28], [262, 0.96, 0.9]].forEach(([f, d, len], i) =>
+            osc(t, { type: 'sawtooth', f, a: 0.04, hold: len * 0.6, d: len * 0.4, vol: 0.14, delay: d, filter: { type: 'lowpass', f: 500, to: 1400, t: 0.12, q: 4 }, vib: i === 3 ? { rate: 6, depth: 8 } : null }));
+        },
+        spin: (t, r) => { S.whoosh(t, r * 0.8); for (let i = 0; i < 8; i++) nz(t, { type: 'bandpass', f: 2600, q: 8, d: 0.02, vol: 0.5, delay: i * 0.035 }); },
+        ding: (t, r) => bell(t, 1046 * r, 0.3, 2.0, [1, 2.0, 2.4, 3.01, 4.2, 5.43]),
+      };
+      return {
+        bus,
+        play(name, when) { const t = when !== undefined ? when : ctx.currentTime + 0.005; (S[name] || S.blip)(t, 0.93 + R() * 0.14); },
+        names: Object.keys(S),
+      };
     }
-    const SFX = {
-      blip: () => tone(660, 0.07, 'square', 0.1),
-      select: () => { tone(523, 0.06, 'square', 0.1); tone(784, 0.1, 'square', 0.1, 0, 0.05); },
-      tick: () => tone(1400, 0.025, 'square', 0.06),
-      jump: () => tone(280, 0.16, 'square', 0.12, 420),
-      hit: () => { noise(0.12, 0.35, 1400); tone(160, 0.1, 'sawtooth', 0.14, -80); },
-      coin: () => { tone(988, 0.06, 'square', 0.1); tone(1319, 0.14, 'square', 0.1, 0, 0.06); },
-      pop: () => tone(500, 0.08, 'sine', 0.22, 700),
-      boom: () => { noise(0.6, 0.55, 700, 0, 'lowpass', -600); tone(110, 0.45, 'sine', 0.4, -70); },
-      zap: () => tone(1200, 0.18, 'sawtooth', 0.08, -1000),
-      whoosh: () => noise(0.35, 0.25, 400, 0, 'bandpass', 2400),
-      splash: () => noise(0.4, 0.3, 2000, 0, 'highpass', -1500),
-      shoot: () => { tone(880, 0.09, 'square', 0.07, -600); noise(0.05, 0.12, 3000); },
-      count: () => tone(440, 0.18, 'square', 0.14),
-      go: () => { tone(880, 0.35, 'square', 0.14); tone(1320, 0.35, 'square', 0.08); },
-      good: () => { tone(660, 0.08, 'triangle', 0.18); tone(990, 0.16, 'triangle', 0.18, 0, 0.07); },
-      bad: () => { tone(220, 0.25, 'sawtooth', 0.12, -90); },
-      win: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'square', 0.12, 0, i * 0.1)); tone(1047, 0.6, 'triangle', 0.16, 0, 0.4); },
-      fanfare: () => { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'square', 0.1, 0, i * 0.13)); tone(1047, 1.0, 'triangle', 0.18, 0, 0.9); },
-      lose: () => { [440, 392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.14, 0, i * 0.14)); },
-      spin: () => noise(0.25, 0.15, 900, 0, 'bandpass', 900),
-      ding: () => { tone(1568, 0.5, 'sine', 0.18); tone(2093, 0.4, 'sine', 0.08, 0, 0.02); },
-    };
+
     function play(name) {
-      if (!ac || muted) return;
+      if (!ac || muted || !bank) return;
       const t = performance.now();
-      if (last[name] && t - last[name] < 35) return;
+      if (last[name] && t - last[name] < 45) return;
       last[name] = t;
-      (SFX[name] || SFX.blip)();
+      try { bank.play(name); } catch (e) { /* never break the game for a sound */ }
+    }
+    // headless check: render one sound offline, return peak + length of audible tail
+    async function renderTest(name) {
+      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const oc = new OAC(2, 44100 * 4, 44100);
+      const b = makeBank(oc, oc.destination);
+      b.play(name, 0.01);
+      const buf = await oc.startRendering();
+      const d = buf.getChannelData(0); let peak = 0, lastLoud = 0;
+      for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; if (v > 0.01) lastLoud = i; }
+      return { name, peak: +peak.toFixed(3), secs: +(lastLoud / 44100).toFixed(2), nan: d.some((v) => Number.isNaN(v)) };
     }
     // ---- tiny chiptune sequencer
     let musicOn = false, mood = 'menu', step = 0, nextT = 0, timer = null;
@@ -159,7 +301,7 @@
       try { localStorage.setItem('minigame-mayhem:muted', v ? '1' : '0'); } catch (e) { /* ignore */ }
       if (master) master.gain.value = v ? 0 : 0.7;
     }
-    return { ensure, play, music, setMood: (m) => { mood = m; }, toggleMute: () => setMuted(!muted), get muted() { return muted; } };
+    return { ensure, play, renderTest, names: () => (bank ? bank.names : null), music, setMood: (m) => { mood = m; }, toggleMute: () => setMuted(!muted), get muted() { return muted; } };
   })();
   MM.audio = audio;
 
@@ -508,7 +650,7 @@
   const party = {
     slots: ['human', 'bot', 'bot', 'off'], // human | bot | off
     rounds: 10, botLevels: [1, 1, 1, 1], // per seat: 0 easy, 1 normal, 2 hard, 3 expert
-    round: 0, wins: [0, 0, 0, 0], played: [], history: [], mode: 'party', tiebreak: null, spinner: 0,
+    round: 0, wins: [0, 0, 0, 0], // party POINTS per seat (name kept from v1) played: [], history: [], mode: 'party', tiebreak: null, spinner: 0,
   };
   try {
     const saved = JSON.parse(localStorage.getItem('minigame-mayhem:setup') || 'null');
@@ -769,7 +911,7 @@
       const ok = this.canStart();
       ui.button(W / 2 - 200, 520, 400, 80, ok ? 'START PARTY!' : 'Need 2+ players', () => this.start('party'), { size: 34, focus: ok && Math.sin(NOW * 5) > 0, color: ok ? '#ff4d6d' : '#555', light: ok ? '#ff8fa3' : '#777' });
       ui.button(W / 2 - 150, 618, 300, 56, 'Practice a minigame', () => this.start('practice'), { size: 22, color: '#2e9e5b', light: '#6ee7a0' });
-      text(c, `${party.rounds} rounds out of ${MM.games.length} minigames — most wins takes the crown`, W / 2, 698, { size: 16, color: 'rgba(255,255,255,0.7)', stroke: false });
+      text(c, `${party.rounds} rounds out of ${MM.games.length} minigames — 1st 4 pts · 2nd 3 · 3rd 2 · last 1 — most points wins`, W / 2, 698, { size: 16, color: 'rgba(255,255,255,0.7)', stroke: false });
     },
     onMenu(ev) {
       if (ev.type !== 'a') return;
@@ -845,7 +987,7 @@
       c.strokeStyle = COLORS[s].main; c.lineWidth = 3; c.stroke();
       blob(c, cx + 36, y + 32, 22, COLORS[s], { shadow: false, feet: false, crown: best > 0 && party.wins[s] === best, mood: 'happy' });
       text(c, slotName(s), cx + 66, y + 22, { size: 16, align: 'left', stroke: false, color: '#fff' });
-      text(c, party.wins[s] + (party.wins[s] === 1 ? ' win' : ' wins'), cx + 66, y + 44, { size: 20, align: 'left', color: COLORS[s].light, stroke: false });
+      text(c, party.wins[s] + (party.wins[s] === 1 ? ' pt' : ' pts'), cx + 66, y + 44, { size: 20, align: 'left', color: COLORS[s].light, stroke: false });
     });
   }
 
@@ -1086,13 +1228,28 @@
     });
   }
 
+  // placing points: 1st 4, 2nd 3, 3rd 2, last place 1. Ties share the better place; with 2-3 players last still gets 1.
+  const PLACE_POINTS = [4, 3, 2, 1];
+  function placePoints(groups) {
+    const gain = {}; let place = 0;
+    groups.forEach((grp, gi) => {
+      const last = gi === groups.length - 1 && gi > 0;
+      const pts = last && grp.length === 1 ? 1 : PLACE_POINTS[Math.min(place, 3)];
+      grp.forEach((p) => { gain[p.slot] = pts; });
+      place += grp.length;
+    });
+    return gain;
+  }
+  MM.placePoints = placePoints;
+
   // ---- RESULT
   const resultScreen = {
     prepare(def, g, groups) {
       this.def = def; this.g = g; this.groups = groups; this.t = 0;
       this.winners = groups[0].map((p) => p.slot);
+      this.gain = placePoints(groups);
       if (party.mode === 'party') {
-        this.winners.forEach((s) => party.wins[s]++);
+        for (const s in this.gain) party.wins[s] += this.gain[s];
         if (!party.tiebreak) { party.round++; party.played.push(def.id); }
         else party.played.push(def.id);
         party.history.push({ id: def.id, winners: this.winners });
@@ -1138,8 +1295,12 @@
         text(c, ['', '1st', '2nd', '3rd', '4th'][r.place], 56, 40, { size: 30, color: r.place === 1 ? '#ffcf33' : '#ddd' });
         const win = r.place === 1;
         blob(c, 160, 38 - (win ? Math.abs(Math.sin(NOW * 6)) * 12 : 0), 28, r.p.color, { crown: win, mood: win ? 'grin' : 'sad', shadow: false, feet: false });
-        text(c, r.p.name, 210, 40, { size: 28, align: 'left', color: '#fff', stroke: false });
-        if (this.def.rankBy !== 'survival' || this.def.hudText) text(c, this.def.hudText ? this.def.hudText(this.g, r.p) : String(Math.round(r.p.score)), 500, 40, { size: 26, align: 'right', color: r.p.color.light, stroke: false });
+        const sc = (this.def.rankBy !== 'survival' || this.def.hudText) ? String(this.def.hudText ? this.def.hudText(this.g, r.p) : Math.round(r.p.score)) : '';
+        text(c, r.p.name, 210, sc ? 28 : 40, { size: sc ? 24 : 28, align: 'left', color: '#fff', stroke: false });
+        if (sc) text(c, sc, 210, 56, { size: 17, align: 'left', color: r.p.color.light, stroke: false, font: 'system-ui, sans-serif', weight: 800 });
+        const pts = this.gain[r.p.slot];
+        c.fillStyle = ['', '#ffcf33', '#cfd8e6', '#e8a36b', '#8f86c0'][r.place] || '#8f86c0'; U.roundRect(c, 438, 14, 70, 50, 14); c.fill();
+        text(c, '+' + pts, 473, 40, { size: 28, color: '#fff', strokeWidth: 5 });
         c.restore();
       });
       // standings
@@ -1148,18 +1309,19 @@
         const best = Math.max(1, ...ring.map((s) => party.wins[s]));
         text(c, party.tiebreak ? 'TIEBREAKER' : `ROUND ${party.round} / ${party.rounds}`, 950, 170, { size: 30, color: '#ffcf33' });
         ring.forEach((s, k) => {
-          const bx = 760 + k * 100, base = 600, maxH = 340;
-          const target = party.wins[s] / Math.max(best, party.rounds / 2) * maxH;
+          const bx = 760 + k * 100, base = 600, maxH = 300;
+          const target = party.wins[s] / Math.max(best, 8) * maxH;
           const grow = U.easeOutCubic(U.clamp((this.t - 0.5) / 0.8, 0, 1));
           const h = Math.max(10, target * grow);
           const isNew = this.winners.includes(s);
+          const gained = (this.gain && this.gain[s]) || 0;
           const g2 = c.createLinearGradient(0, base - h, 0, base);
           g2.addColorStop(0, COLORS[s].light); g2.addColorStop(1, COLORS[s].dark);
           c.fillStyle = g2; U.roundRect(c, bx, base - h, 70, h, 14); c.fill();
           if (isNew && this.t > 1.2) { c.strokeStyle = `rgba(255,255,255,${0.5 + 0.5 * Math.sin(NOW * 10)})`; c.lineWidth = 4; c.stroke(); }
           text(c, String(party.wins[s]), bx + 35, base - h - 26, { size: 30, color: '#fff' });
           blob(c, bx + 35, base + 40, 24, COLORS[s], { shadow: false, feet: false, crown: party.wins[s] === best && best > 0 });
-          if (isNew && this.t > 1.2) text(c, '+1', bx + 35, base - h - 62 - Math.sin(NOW * 5) * 4, { size: 24, color: '#4ee07a' });
+          if (gained && this.t > 1.2) text(c, '+' + gained, bx + 35, base - h - 62 - (isNew ? Math.sin(NOW * 5) * 4 : 0), { size: 24, color: isNew ? '#4ee07a' : '#cfd8e6' });
         });
       }
       fx.draw(c);
@@ -1178,7 +1340,7 @@
       c.save(); c.translate(W / 2, 220); c.scale(s, s); c.rotate(Math.sin(NOW * 3) * 0.04);
       text(c, 'TIEBREAKER!', 0, 0, { size: 110, color: '#ff4d6d', strokeWidth: 16 });
       c.restore();
-      text(c, 'Tied on ' + party.wins[party.tiebreak[0]] + ' wins — one more minigame decides it!', W / 2, 330, { size: 28, color: '#fff' });
+      text(c, 'Tied on ' + party.wins[party.tiebreak[0]] + ' points — one more minigame decides it!', W / 2, 330, { size: 28, color: '#fff' });
       party.tiebreak.forEach((s2, k) => {
         const x = W / 2 + (k - (party.tiebreak.length - 1) / 2) * 200;
         blob(c, x, 480 + Math.sin(NOW * 7 + k) * 10, 60, COLORS[s2], { mood: 'angry', look: { x: k ? -1 : 1, y: 0 } });
@@ -1214,7 +1376,7 @@
       menuBackground(c, 45);
       const champ = this.order[0];
       text(c, 'PARTY CHAMPION', W / 2, 62, { size: 58, color: '#ffcf33', strokeWidth: 12 });
-      text(c, slotName(champ) + ' wins with ' + party.wins[champ] + ' minigame wins!', W / 2, 116, { size: 28, color: COLORS[champ].light });
+      text(c, slotName(champ) + ' wins with ' + party.wins[champ] + ' points!', W / 2, 116, { size: 28, color: COLORS[champ].light });
       // podium
       const spots = [{ x: W / 2, h: 220 }, { x: W / 2 - 260, h: 150 }, { x: W / 2 + 260, h: 100 }, { x: W / 2 + 470, h: 50 }];
       this.order.forEach((s, k) => {
@@ -1231,7 +1393,7 @@
           text(c, String(place), sp.x, base - h + 50, { size: 54, color: '#fff' });
           const jump = k === 0 ? Math.abs(Math.sin(NOW * 5)) * 30 : 0;
           blob(c, sp.x, base - h - 60 - jump, k === 0 ? 64 : 48, COLORS[s], { crown: k === 0, mood: k === 0 ? 'grin' : k === 3 ? 'sad' : 'happy', squash: k === 0 ? -Math.cos(NOW * 10) * 0.05 : 0 });
-          text(c, slotName(s) + ' — ' + party.wins[s], sp.x, base - h - (k === 0 ? 160 : 135) - (k === 0 ? Math.abs(Math.sin(NOW * 5)) * 30 : 0), { size: 22, color: COLORS[s].light });
+          text(c, slotName(s) + ' — ' + party.wins[s] + ' pts', sp.x, base - h - (k === 0 ? 160 : 135) - (k === 0 ? Math.abs(Math.sin(NOW * 5)) * 30 : 0), { size: 22, color: COLORS[s].light });
         }
       });
       fx.draw(c);
