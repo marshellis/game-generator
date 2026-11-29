@@ -1,0 +1,8 @@
+{
+  "title": "Minigame Mayhem",
+  "description": "Party game for 2-4 players (bots fill empty seats): spin the wheel, play a random minigame out of 50, and whoever wins the most of the rounds takes the crown.",
+  "emoji": "🎡",
+  "author": "Marshall",
+  "createdAt": "2026-11-29",
+  "tags": ["arcade", "party", "multiplayer", "local multiplayer", "minigames"]
+}
