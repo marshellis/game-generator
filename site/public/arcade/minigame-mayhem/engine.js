@@ -507,17 +507,24 @@
   // ------------------------------------------------------------------- state
   const party = {
     slots: ['human', 'bot', 'bot', 'off'], // human | bot | off
-    rounds: 10, botLevel: 1, // 0 easy, 1 normal, 2 hard
+    rounds: 10, botLevels: [1, 1, 1, 1], // per seat: 0 easy, 1 normal, 2 hard, 3 expert
     round: 0, wins: [0, 0, 0, 0], played: [], history: [], mode: 'party', tiebreak: null, spinner: 0,
   };
   try {
     const saved = JSON.parse(localStorage.getItem('minigame-mayhem:setup') || 'null');
-    if (saved && Array.isArray(saved.slots) && saved.slots.length === 4) { party.slots = saved.slots; party.rounds = saved.rounds || 10; party.botLevel = saved.botLevel ?? 1; }
+    if (saved && Array.isArray(saved.slots) && saved.slots.length === 4) { party.slots = saved.slots; party.rounds = saved.rounds || 10; party.botLevels = Array.isArray(saved.botLevels) ? saved.botLevels.slice(0, 4) : [0, 1, 2, 3].map(() => saved.botLevel ?? 1); }
   } catch (e) { /* ignore */ }
-  function saveSetup() { try { localStorage.setItem('minigame-mayhem:setup', JSON.stringify({ slots: party.slots, rounds: party.rounds, botLevel: party.botLevel })); } catch (e) { /* ignore */ } }
-  const BOT_SKILL = [0.35, 0.65, 0.92];
+  function saveSetup() { try { localStorage.setItem('minigame-mayhem:setup', JSON.stringify({ slots: party.slots, rounds: party.rounds, botLevels: party.botLevels })); } catch (e) { /* ignore */ } }
+  const BOT_SKILL = [0.3, 0.62, 0.86, 1.0];
+  const BOT_LEVELS = [
+    { name: 'Easy', color: '#2e9e5b', light: '#6ee7a0' },
+    { name: 'Normal', color: '#3d6bd8', light: '#8fb0ff' },
+    { name: 'Hard', color: '#e07a00', light: '#ffc46b' },
+    { name: 'Expert', color: '#c9184a', light: '#ff8fa3' },
+  ];
   const BOT_NAMES = ['Bot Bloop', 'Bot Zippy', 'Bot Wobble', 'Bot Sprocket'];
   function slotName(s) { return party.slots[s] === 'bot' ? BOT_NAMES[s] : 'P' + (s + 1); }
+  function levelTag(s) { return party.slots[s] === 'bot' ? ' (' + BOT_LEVELS[party.botLevels[s] ?? 1].name + ')' : ''; }
   function activeSlots() { return [0, 1, 2, 3].filter((s) => party.slots[s] !== 'off'); }
 
   // SDK (account chip, parent time limits) — optional, the game works without it
@@ -531,11 +538,18 @@
   function makeCtx(def, slots, opts = {}) {
     const g = {
       W, H, U, TAU, def, t: 0, duration: def.duration || 30, timeLeft: def.duration || 30,
-      botSkill: opts.botSkill !== undefined ? opts.botSkill : BOT_SKILL[party.botLevel],
+      _cur: null,
+      // inside a bot's turn this is THAT bot's skill; elsewhere the average of the bots in the round
+      get botSkill() {
+        if (this._cur) return this._cur.skill;
+        const bots = this.players.filter((p) => p.bot);
+        return bots.length ? bots.reduce((a, p) => a + p.skill, 0) / bots.length : 0.62;
+      },
       finished: null, state: {}, outOrder: 0,
       players: slots.map((slot, k) => ({
         i: k, slot, color: COLORS[slot], name: opts.names ? opts.names[k] : slotName(slot),
         bot: opts.bots ? opts.bots[k] : party.slots[slot] === 'bot',
+        skill: opts.botSkill !== undefined ? opts.botSkill : BOT_SKILL[party.botLevels[slot] ?? 1],
         score: 0, out: false, outAt: 0, x: W / 2, y: H / 2, in: { x: 0, y: 0, a: false, ap: false }, _pa: false,
       })),
       fx, sfx: (n) => audio.play(n), shake: (a) => fx.shake(a), flash: (col, a) => fx.flash(col, a),
@@ -571,7 +585,7 @@
       // bot helper: steer toward a point with skill-based wobble; returns {x,y}
       steer(p, tx, ty, wobble = 1) {
         const n = U.norm(tx - p.x, ty - p.y);
-        const noise = (1 - this.botSkill) * 0.9 * wobble;
+        const noise = (1 - (p.bot ? p.skill : this.botSkill)) * 0.9 * wobble;
         const ph = this.t * 2 + p.i * 7.3;
         const a = Math.atan2(n.y, n.x) + Math.sin(ph) * noise;
         const d = U.dist(p.x, p.y, tx, ty);
@@ -593,7 +607,10 @@
     for (const p of g.players) {
       let r;
       if (p.out && !g.def.inputWhenOut) r = { x: 0, y: 0, a: false };
-      else if (p.bot) r = g.def.bot ? (g.def.bot(g, p, dt) || {}) : { x: 0, y: 0, a: false };
+      else if (p.bot) {
+        g._cur = p;
+        try { r = g.def.bot ? (g.def.bot(g, p, dt) || {}) : { x: 0, y: 0, a: false }; } finally { g._cur = null; }
+      }
       else r = inputFor(p);
       const a = !!r.a;
       p.in = { x: U.clamp(+r.x || 0, -1, 1), y: U.clamp(+r.y || 0, -1, 1), a, ap: a && !p._pa };
@@ -630,6 +647,7 @@
     return groups;
   }
   MM.ranking = ranking;
+  MM._step = (g, dt) => stepCtx(g, dt, () => ({ x: 0, y: 0, a: false }));
 
   // ----------------------------------------------------------------- screens
   let screen = null;
@@ -724,16 +742,30 @@
         }
         const label = kind === 'human' ? 'PLAYER' : kind === 'bot' ? 'BOT' : 'OFF';
         text(c, label, x + w / 2, y + 232, { size: 40, color: kind === 'off' ? '#aaa' : '#fff' });
-        text(c, kind === 'bot' ? BOT_NAMES[s] : kind === 'human' ? SCHEMES[s].label : 'click to add', x + w / 2, y + 278, { size: 17, color: '#fff', stroke: false });
+        text(c, kind === 'bot' ? BOT_NAMES[s] : kind === 'human' ? SCHEMES[s].label : 'click to add', x + w / 2, y + (kind === 'bot' ? 266 : 278), { size: 17, color: '#fff', stroke: false });
         if (kind === 'human') text(c, 'or gamepad ' + (s + 1), x + w / 2, y + 302, { size: 14, color: 'rgba(255,255,255,0.8)', stroke: false });
         c.restore();
         ui.hit(x, y, w, h, () => this.cycle(s));
+        if (kind === 'bot') {
+          // this bot's difficulty: 4 pills along the bottom of the card (drawn after the card hit, so they win the click)
+          const lv = party.botLevels[s];
+          BOT_LEVELS.forEach((L, i) => {
+            const bw = 60, bx = x + 9 + i * (bw + 4), byy = y + 284;
+            const on = lv === i;
+            c.fillStyle = on ? L.color : 'rgba(0,0,0,0.35)'; U.roundRect(c, bx, byy, bw, 32, 10); c.fill();
+            c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? '#fff' : 'rgba(255,255,255,0.35)'; c.stroke();
+            text(c, L.name, bx + bw / 2, byy + 17, { size: 13, color: on ? '#fff' : 'rgba(255,255,255,0.75)', stroke: false, font: 'system-ui, sans-serif', weight: 800 });
+            ui.hit(bx, byy, bw, 32, () => { party.botLevels[s] = i; this.bounce[s] = 0.6; saveSetup(); });
+          });
+        }
       }
       // options
       text(c, 'Rounds', 200, 530, { size: 22, color: '#dfe7ff', stroke: false });
       [5, 10, 15].forEach((r, i) => ui.button(130 + i * 50 - 8, 552, 46, 46, String(r), () => { party.rounds = r; saveSetup(); }, { size: 18, color: party.rounds === r ? '#ff4d6d' : '#4b3f7a', light: party.rounds === r ? '#ff8fa3' : '#6a5ca8' }));
-      text(c, 'Bots', 1080, 530, { size: 22, color: '#dfe7ff', stroke: false });
-      ['Easy', 'Normal', 'Hard'].forEach((l, i) => ui.button(950 + i * 90, 552, 84, 46, l, () => { party.botLevel = i; saveSetup(); }, { size: 17, color: party.botLevel === i ? '#3fa7ff' : '#4b3f7a', light: party.botLevel === i ? '#8fd0ff' : '#6a5ca8' }));
+      text(c, 'Set ALL bots', 1080, 530, { size: 20, color: '#dfe7ff', stroke: false });
+      const allSame = [0, 1, 2, 3].filter((s) => party.slots[s] === 'bot').map((s) => party.botLevels[s]);
+      const allLv = allSame.length && allSame.every((v) => v === allSame[0]) ? allSame[0] : -1;
+      BOT_LEVELS.forEach((L, i) => ui.button(942 + i * 70, 552, 66, 46, L.name, () => { party.botLevels = [i, i, i, i]; saveSetup(); }, { size: 14, color: allLv === i ? L.color : '#4b3f7a', light: allLv === i ? L.light : '#6a5ca8' }));
       const ok = this.canStart();
       ui.button(W / 2 - 200, 520, 400, 80, ok ? 'START PARTY!' : 'Need 2+ players', () => this.start('party'), { size: 34, focus: ok && Math.sin(NOW * 5) > 0, color: ok ? '#ff4d6d' : '#555', light: ok ? '#ff8fa3' : '#777' });
       ui.button(W / 2 - 150, 618, 300, 56, 'Practice a minigame', () => this.start('practice'), { size: 22, color: '#2e9e5b', light: '#6ee7a0' });
@@ -1047,7 +1079,7 @@
       c.fillStyle = 'rgba(10,5,30,0.7)'; U.roundRect(c, x, y, w, h, 16); c.fill();
       c.strokeStyle = p.color.main; c.lineWidth = 3; c.stroke();
       blob(c, x + 28, y + 25, 17, p.color, { shadow: false, feet: false, mood: p.out ? 'out' : 'happy' });
-      text(c, p.name, x + 52, y + 17, { size: 14, align: 'left', stroke: false, font: 'system-ui, sans-serif', weight: 800 });
+      text(c, p.name + (p.bot && !g.def._test ? levelTag(p.slot) : ''), x + 52, y + 17, { size: 13, align: 'left', stroke: false, font: 'system-ui, sans-serif', weight: 800 });
       const sc = def.hudText ? def.hudText(g, p) : (p.out ? 'OUT' : (def.rankBy === 'survival' ? 'ALIVE' : String(Math.round(p.score))));
       text(c, sc, x + 52, y + 36, { size: 18, align: 'left', color: p.color.light, stroke: false });
       c.globalAlpha = 1;

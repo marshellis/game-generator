@@ -441,35 +441,45 @@
     },
     bot(g, p, dt) {
       const s = g.state;
+      const sk = g.botSkill;
+      if (p.stun > 0) return { x: 0, y: 0 };
       p.think -= dt;
       if (p.think <= 0) {
-        p.think = g.reaction() * 0.6;
-        let best = null, bv = -1e9;
-        const vmax = 340;
+        // Expert: re-plans constantly, tries every spot it can reach and adds up everything it
+        // would catch there (and every bomb it would eat) over the next second or so.
+        // Easy: re-plans slowly, only notices toppings once they've fallen a while, misjudges
+        // where things land and often doesn't notice a bomb in time.
+        p.think = U.lerp(0.4, 0.04, sk) * U.rand(0.7, 1.3);
+        const vmax = 360, hz = U.lerp(0.6, 3.0, sk * sk), noticeY = U.lerp(260, -20, sk);
+        const bombEye = U.lerp(0.35, 1, sk);
+        p.blind = p.blind || new WeakMap();
+        const vis = [];
         for (const it of s.items) {
-          if (it.y > PZ.PLATE - 4 || it.d.v <= 0) continue;
-          const t = (PZ.PLATE - it.y) / it.vy, xi = it.x + it.vx * t;
-          const d = Math.abs(xi - p.x);
-          if (d > vmax * t * 0.9 + 50) continue;
-          let sc = it.d.v * 100 - d * 0.25 - t * 50;
-          for (const b of s.items) {
-            if (b.d.v >= 0 || b.y > PZ.PLATE) continue;
-            const tb = (PZ.PLATE - b.y) / b.vy;
-            if (Math.abs(tb - t) < 0.5 && Math.abs(b.x + b.vx * tb - xi) < 70) sc -= 300 * g.botSkill + 40;
+          if (it.y > PZ.PLATE - 2 || it.y < noticeY) continue;
+          if (!p.blind.has(it)) p.blind.set(it, { miss: it.d.v < 0 && Math.random() > bombEye, e: U.rand(-1, 1) * Math.pow(1 - sk, 1.5) * 150 });
+          const t = (PZ.PLATE - it.y) / it.vy; if (t > hz) continue;
+          const bl = p.blind.get(it);
+          if (bl.miss) continue;
+          vis.push({ v: it.d.v, bomb: it.d.k === 'bomb', t, xi: it.x + it.vx * t + bl.e, ground: (680 - it.y) / it.vy, gx: it.x + it.vx * (680 - it.y) / it.vy });
+        }
+        let best = p.x, bv = -1e9;
+        for (let k = -20; k <= 20; k++) {
+          const X = U.clamp(p.x + k * 30, 60, W - 60);
+          let v = -Math.abs(X - p.x) * 0.004 + (p.tx != null && Math.abs(X - p.tx) < 25 ? 0.6 * sk : 0);
+          for (const o of vis) {
+            const reach = Math.abs(X - p.x) <= vmax * o.t ? X : p.x + Math.sign(X - p.x) * vmax * o.t;
+            const near = Math.abs(reach - o.xi);
+            if (o.bomb) { if (near < 68) v -= sk > 0.5 ? 6 : 4; const r2 = Math.abs(X - o.gx); if (o.ground < hz && r2 < 85 && near >= 70) v -= 1.5 * sk; }
+            else if (near < 52) v += o.v * (1.2 - o.t * 0.15);
+            else if (sk < 0.5 && near < 120) v += o.v * 0.3; // Easy goes "close enough"
           }
-          for (const q of g.players) if (q !== p && Math.abs(q.x - xi) < Math.abs(p.x - xi) * 0.7 && Math.abs(q.x - xi) < 60) sc -= 80;
-          if (sc > bv) { bv = sc; best = xi; }
+          v += Math.random() * U.lerp(1.5, 0, sk);
+          if (v > bv) { bv = v; best = X; }
         }
-        // dodge an incoming bomb on top of me
-        for (const b of s.items) {
-          if (b.d.k !== 'bomb' || b.y > PZ.PLATE) continue;
-          const tb = (PZ.PLATE - b.y) / b.vy;
-          if (tb < 0.7 && Math.abs(b.x - p.x) < 70 && Math.random() < 0.4 + g.botSkill * 0.6) best = p.x + (p.x > b.x ? 150 : -150);
-        }
-        p.tx = best !== null ? best : p.tx; p.err = U.rand(-1, 1) * (1 - g.botSkill) * 55;
+        p.tx = best;
       }
-      const dx = p.tx + p.err - p.x;
-      return { x: U.clamp(dx / 50, -1, 1), y: 0 };
+      const dx = p.tx - p.x;
+      return { x: U.clamp(dx / U.lerp(70, 30, sk), -1, 1) * U.lerp(0.85, 1, sk), y: 0 };
     },
     draw(g, c) {
       const s = g.state;
@@ -853,19 +863,36 @@
     },
     bot(g, p, dt) {
       const s = g.state;
-      if (s.phase === 'music') return { x: Math.sin(g.t * 0.7 + p.i * 2) * 0.6, y: 0 };
+      const sk = g.botSkill;
+      if (s.phase === 'music') {
+        // Easy just dances. A good bot lingers where the ring passes closest to a chair (dance
+        // slow there, hurry past the far bits) and dances on the inside of the ring
+        if (sk < 0.5 || !s.chairs.length) return { x: Math.sin(g.t * 0.7 + p.i * 2) * 0.6, y: 0 };
+        const near = (ang) => { const x = MC.CX + Math.cos(ang) * (MC.RING - 20), y = MC.CY + Math.sin(ang) * (MC.RING - 20) * 0.85; let d = 1e9; for (const ch of s.chairs) d = Math.min(d, U.dist(x, y, ch.x, ch.y - 10)); return d; };
+        const here = near(p.ang), ahead = near(p.ang + 0.25);
+        const k = (sk - 0.5) * 2;
+        return { x: (here <= ahead ? -1 : 1) * k + Math.sin(g.t * 0.7 + p.i * 2) * 0.6 * (1 - k), y: -k };
+      }
       if (s.phase !== 'scramble' || p.seated) return { x: 0, y: 0 };
-      if (s.pt < p.react) return { x: 0, y: 0 };
+      // each bot's own reaction to the music stopping (Easy is slow and sometimes zones out)
+      if (p.rRound !== s.round) { p.rRound = s.round; p.rT = U.lerp(0.7, 0.1, sk) * U.rand(0.8, 1.25) + (Math.random() < U.lerp(0.3, 0, sk) ? U.rand(0.2, 0.5) : 0); p.mc = null; }
+      if (s.pt < p.rT) return { x: 0, y: 0 };
       const free = s.chairs.filter((ch) => !ch.by);
       if (!free.length) return { x: 0, y: 0 };
-      let best = null, bd = 1e9;
-      for (const ch of free) {
-        const d = U.dist(p.x, p.y, ch.x, ch.y);
-        let rival = 1e9; for (const q of g.alive()) if (q !== p && !q.seated) rival = Math.min(rival, U.dist(q.x, q.y, ch.x, ch.y));
-        const sc = d + (rival < d * 0.7 && free.length > 1 ? 160 * g.botSkill : 0);
-        if (sc < bd) { bd = sc; best = ch; }
+      if (!p.mc || p.mc.by || g.chance(U.lerp(0.4, 4, sk), dt)) {
+        let best = null, bd = 1e9;
+        for (const ch of free) {
+          const d = U.dist(p.x, p.y, ch.x, ch.y);
+          let rival = 1e9; for (const q of g.alive()) if (q !== p && !q.seated) rival = Math.min(rival, U.dist(q.x, q.y, ch.x, ch.y));
+          // Expert skips chairs a rival will reach first; Easy just picks one (sometimes the wrong one)
+          const sc = d + (rival < d * 0.85 && free.length > 1 ? 250 * sk : 0) + Math.random() * U.lerp(200, 0, sk);
+          if (sc < bd) { bd = sc; best = ch; }
+        }
+        p.mc = best;
       }
-      return g.steer(p, best.x, best.y - 10, 0.6);
+      const mv = g.steer(p, p.mc.x, p.mc.y - 10, U.lerp(1.0, 0.2, sk));
+      const e = U.lerp(0.8, 1, sk);
+      return { x: mv.x * e, y: mv.y * e };
     },
     hudText(g, p) { return p.out ? 'OUT' : p.seated ? 'SITTING' : 'DANCING'; },
     draw(g, c) {
@@ -1689,27 +1716,65 @@
     },
     bot(g, p, dt) {
       if (p.falling) return { x: 0, y: 0 };
+      const sk = g.botSkill;
       p.flapCd -= dt;
-      if (g.chance(0.7, dt)) p.err = U.rand(-1, 1) * (1 - g.botSkill) * 60;
-      const others = g.players.filter((q) => q !== p && !q.out && !q.falling);
-      let tgt = null, bd = 1e9;
-      for (const q of others) { const d = Math.hypot(bjDx(p.x, q.x), q.y - p.y); if (d < bd) { bd = d; tgt = q; } }
-      let x = 0, wantY = 380;
-      if (g.chance(0.5, dt)) p.cap = U.rand(BJ.STORM + 150, BJ.STORM + 240);
-      const cap = p.cap || BJ.STORM + 180;
-      if (tgt) {
-        const dx = bjDx(p.x, tgt.x);
-        const threat = others.find((q) => q.y < p.y - 10 && Math.abs(bjDx(p.x, q.x)) < 130 && q.y > p.y - 160 && q.inv <= 0);
-        if (threat && p.inv <= 0 && Math.random() < 0.4 + g.botSkill * 0.6) { wantY = p.y - 10; x = -Math.sign(bjDx(p.x, threat.x)) || 1; }
-        else if (tgt.inv > 0) { wantY = tgt.y - 140; x = Math.abs(dx) < 200 ? -Math.sign(dx) : 0; }
-        else if (p.y < tgt.y - 30) { wantY = tgt.y - 50 + p.err; x = Math.sign(dx) * Math.min(1, Math.abs(dx) / 50); }
-        else { wantY = tgt.y - 110 + p.err; x = Math.abs(dx) < 150 ? -Math.sign(dx) : Math.sign(dx) * 0.3; }
+      // Easy: sees the others late, holds its height badly and forgets to look up; Expert keeps
+      // the high ground, drops straight onto balloons and slides away from anyone above it
+      if (g.chance(0.7, dt)) p.err = U.rand(-1, 1) * Math.pow(1 - sk, 1.2) * 110;
+      p.seeT = (p.seeT || 0) - dt;
+      if (p.seeT <= 0 || !p.see) {
+        p.seeT = U.lerp(0.4, 0.03, sk) * U.rand(0.7, 1.3);
+        p.see = g.players.filter((q) => q !== p && !q.out && !q.falling).map((q) => ({ q, x: q.x, y: q.y, vx: q.vx, vy: q.vy, inv: q.inv }));
+        p.lookUp = Math.random() < U.lerp(0.15, 0.92, sk);
       }
-      wantY = U.clamp(wantY, cap, BJ.SEA - 90);
+      const others = p.see.filter((o) => !o.q.out && !o.q.falling);
+      let tgt = null, bd = 1e9;
+      for (const o of others) { const d = Math.hypot(bjDx(p.x, o.x), o.y - p.y) + (o.inv > 0 ? 250 : 0); if (d < bd) { bd = d; tgt = o; } }
+      let x = 0, wantY = 380;
+      p.atk = (p.atk || 0) - dt;
+      if (tgt) {
+        const lead = U.lerp(0, 0.35, sk);
+        const dx = bjDx(p.x, tgt.x + tgt.vx * lead);
+        let threat = p.lookUp && p.inv <= 0 && others.find((o) => o.y < p.y - 10 && Math.abs(bjDx(p.x, o.x)) < U.lerp(100, 170, sk) && o.y > p.y - 190 && o.inv <= 0);
+        // nobody can run forever: after a while a bot gives up fleeing and tries to turn the tables
+        p.evCd = (p.evCd || 0) - dt;
+        if (p.evCd > 0) threat = null;
+        if (threat) { p.evT = (p.evT || 0) + dt; if (p.evT > U.lerp(0.5, 4, sk * sk) * U.rand(0.7, 1.3)) { p.evT = 0; p.evCd = U.lerp(1.4, 0.7, sk); } }
+        else p.evT = 0;
+        if (threat) {
+          // get out from under them: sideways, and climb past if there's room
+          x = -Math.sign(bjDx(p.x, threat.x)) || 1;
+          wantY = sk > 0.5 && threat.y > BJ.STORM + 120 ? threat.y - 40 : p.y + 20;
+        } else if (tgt.inv > 0) { wantY = tgt.y - 140; x = Math.abs(dx) < 200 ? -Math.sign(dx) : 0; }
+        // (a good bot won't bonk someone flying so high that the bounce throws it into the storm)
+        else if (p.y < tgt.y - 18 && sk > 0.6 && tgt.y - 140 < BJ.STORM) { wantY = tgt.y - 90; x = Math.abs(dx) < 110 ? -Math.sign(dx) : 0; }
+        else if ((p.y < tgt.y - 18 || (p.atk > 0 && p.y < tgt.y + 10)) && Math.abs(dx) < U.lerp(50, 70, sk)) {
+          // drop on them (a good bot first sinks low enough that the bounce can't reach the storm)
+          if (sk > 0.6 && p.y < BJ.STORM + 128) { wantY = BJ.STORM + 160; x = -Math.sign(dx) * 0.4; }
+          else { wantY = tgt.y - U.lerp(40, 26, sk) + p.err * 0.5; x = U.clamp(dx / 40, -1, 1); }
+        }
+        else if (p.y < tgt.y - 18 || (p.atk > 0 && p.y < tgt.y + 10)) {
+          // above them: commit to the attack for a moment (even if the heights wobble)
+          if (!(p.atk > 0)) p.atk = U.rand(0.8, 1.6);
+          wantY = tgt.y - U.lerp(60, 85, sk) + p.err; x = U.clamp(dx / 60, -1, 1);
+        }
+        else { wantY = tgt.y - 120 + p.err; x = Math.abs(dx) < 150 ? -Math.sign(dx) : Math.sign(dx) * 0.3; }
+      }
+      // how high a bot dares to fly: a good one stays just low enough that a bonk's bounce
+      // can't carry it into the storm; a weak one wanders lower (and loses the high ground)
+      if (!p.cap || g.chance(0.4, dt)) p.cap = BJ.STORM + U.lerp(U.rand(150, 250), U.rand(120, 200 - 60 * Math.max(0, sk - 0.6) / 0.4), sk);
+      wantY = U.clamp(wantY, p.cap, BJ.SEA - 90);
+      // flap control: predict where I'll be a moment from now
+      const T = U.lerp(0.25, 0.08, sk), yAhead = p.y + p.vy * T + 325 * T * T - 30; // flap just below the wanted height
+      const flapV = Math.max(-440, Math.min(p.vy, 80) - 320), apex = p.y - (flapV < 0 ? flapV * flapV / 1300 : 0);
+      const stormSafe = sk < 0.5 ? Math.random() < U.lerp(0.75, 0.98, sk) || apex > BJ.STORM + 10 : apex > BJ.STORM + 15;
+      const seaPanic = p.y + p.vy * 0.25 > BJ.SEA - U.lerp(70, 110, sk);
       let a = false;
-      const careful = p.y < BJ.STORM + 150 && Math.random() < 0.7 + g.botSkill * 0.3;
-      if (p.flapCd <= 0 && !careful && ((p.y > wantY && p.vy > -150) || (p.y > BJ.SEA - 130 && p.vy > -50))) { a = true; p.flapCd = U.lerp(0.42, 0.17, g.botSkill) * U.rand(0.8, 1.3); }
-      return { x, y: 0, a };
+      if (p.flapCd <= 0 && (seaPanic || (yAhead > wantY && p.vy > -150 && stormSafe))) {
+        a = true; p.flapCd = U.lerp(0.42, 0.15, sk) * U.rand(0.8, 1.3);
+        if (sk < 0.5 && !seaPanic && Math.random() < U.lerp(0.25, 0, sk / 0.5)) { a = false; p.flapCd = 0.4; } // fumbles a flap
+      }
+      return { x: x * U.lerp(0.8, 1, sk), y: 0, a };
     },
     hudText(g, p) { return p.out ? 'OUT' : '🎈'.repeat(Math.max(0, p.balloons)); },
     draw(g, c) {
@@ -1911,7 +1976,7 @@
     s.round++; s.phase = 'show'; s.pt = 0;
     s.swapsLeft = 3 + s.round * 2; s.swapDur = [0.55, 0.42, 0.33, 0.26][s.round - 1] || 0.24; s.sw = null;
     for (const cp of s.cups) { cp.x = SG.XS[cp.slot]; cp.y = SG.Y; cp.lift = 0; }
-    for (const p of g.players) { p.lock = null; p.lockT = 0; p.belief = Math.random() < 0.93 + g.botSkill * 0.07 ? s.gem : U.randi(0, 2); p.res = null; }
+    for (const p of g.players) { p.lock = null; p.lockT = 0; p.belief = Math.random() < 0.9 + (p.skill ?? g.botSkill) * 0.1 ? s.gem : U.randi(0, 2); p.res = null; } // each bot's own eye
   }
   function drawCup(c, x, y, lift, t, hl) {
     c.fillStyle = `rgba(0,0,0,${0.35 - lift * 0.003})`; c.beginPath(); c.ellipse(x, y + 4, 62, 14, 0, 0, TAU); c.fill();
@@ -1969,7 +2034,8 @@
           // each bot tries to follow the cup it believes in
           for (const p of g.players) {
             if (p.belief !== s.sw.a.id && p.belief !== s.sw.b.id) continue;
-            const pf = U.clamp(1 - (1 - g.botSkill) * 0.42 * (0.55 / s.swapDur), 0.55, 0.995);
+            const sk = p.skill ?? g.botSkill; // each bot tracks with its own skill (fast swaps are harder)
+            const pf = U.clamp(1 - Math.pow(1 - sk, 1.3) * 0.5 * Math.pow(0.55 / s.swapDur, 1.2), 0.5, 0.997);
             if (Math.random() > pf) p.belief = p.belief === s.sw.a.id ? s.sw.b.id : s.sw.a.id;
           }
         }
@@ -1979,7 +2045,7 @@
         w.b.x = U.lerp(w.xb, w.xa, k); w.b.y = SG.Y + Math.sin(k * PI) * 30;
         if (w.t >= 1) {
           w.a.slot = w.sb; w.b.slot = w.sa; w.a.x = w.xb; w.b.x = w.xa; w.a.y = w.b.y = SG.Y; s.sw = null;
-          if (--s.swapsLeft <= 0) { s.phase = 'pick'; s.pt = 0; g.sfx('select'); for (const p of g.players) p.delay = U.rand(0.5, 1.8) - g.botSkill * 0.4; }
+          if (--s.swapsLeft <= 0) { s.phase = 'pick'; s.pt = 0; g.sfx('select'); for (const p of g.players) { const sk = p.skill ?? g.botSkill; p.delay = U.lerp(U.rand(0.9, 2.2), U.rand(0.25, 0.5), sk); } }
         }
       } else if (s.phase === 'pick') {
         for (const p of g.players) {

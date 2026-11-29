@@ -89,6 +89,14 @@
     }
   }
   const heartText = (n) => (n > 0 ? '♥'.repeat(n) : 'OUT');
+  // bot perception with a skill-scaled reaction lag: call inside bot(). The bot sees `q` (a
+  // player or anything with x/y/vx/vy) where it was a moment ago: Easy ~0.35 s, Expert ~0.03 s.
+  function seen(g, p, q, key) {
+    const m = p._seen || (p._seen = {}), k = key ?? q.i, lag = U.lerp(0.35, 0.03, g.botSkill);
+    let e = m[k];
+    if (!e || g.t - e.t >= lag * e.j || g.t < e.t) e = m[k] = { t: g.t, j: U.rand(0.7, 1.3), x: q.x, y: q.y, vx: q.vx || 0, vy: q.vy || 0 };
+    return e;
+  }
 
   // chase / flee bot shared by Hot Potato and Tag
   function chaseFlee(g, p, dt, hunter, A, canTarget) {
@@ -542,27 +550,41 @@
       const s = g.state, A = g.arena;
       p.thinkT -= dt;
       if (p.thinkT > 0) return p.mv;
-      p.thinkT = U.lerp(0.22, 0.06, g.botSkill) * U.rand(0.7, 1.3);
-      const react = U.lerp(0.6, 0.15, g.botSkill);
-      const sp = 300, tau = 0.4;
+      const sk = Math.pow(g.botSkill, 2.2); // dodging quality climbs steeply toward Expert
+      p.thinkT = U.lerp(0.28, 0.04, sk) * U.rand(0.7, 1.3);
+      // each bot notices a meteor's shadow after its own reaction time (Easy: late, and some
+      // shadows it never notices until they are huge); Expert sees them at once
+      const nm = p.noticed || (p.noticed = new WeakMap());
+      const sp = 300, hz = U.lerp(0.35, 1.0, sk);
+      const vis = [];
+      for (const m of s.meteors) {
+        if (!nm.has(m)) nm.set(m, U.lerp(0.75, 0.05, sk) * U.rand(0.7, 1.3) + (Math.random() < U.lerp(0.3, 0, sk) ? 0.5 : 0));
+        if (m.t >= nm.get(m)) vis.push(m);
+      }
       let best = { x: 0, y: 0 }, bs = 1e18;
-      for (let k = -1; k < 8; k++) {
-        const dx = k < 0 ? 0 : Math.cos(k * TAU / 8), dy = k < 0 ? 0 : Math.sin(k * TAU / 8);
-        const px = p.x + dx * sp * tau, py = p.y + dy * sp * tau;
+      const N = sk > 0.7 ? 16 : 8;
+      for (let k = -1; k < N; k++) {
+        const dx = k < 0 ? 0 : Math.cos(k * TAU / N), dy = k < 0 ? 0 : Math.sin(k * TAU / N);
         let pen = 0;
-        for (const m of s.meteors) {
-          if (m.t < react) continue;
-          const left = m.T - m.t;
-          if (left > 1.3) continue;
-          const d = U.dist(px, py, m.x, m.y), R = m.r + 34;
-          if (d < R) pen += (R - d) * (R - d) * (1.5 - left);
+        for (const m of vis) {
+          const left = m.T - m.t, tt = Math.min(left, hz);
+          const px = U.clamp(p.x + dx * sp * tt, A.x + 24, A.x + A.w - 24), py = U.clamp(p.y + dy * sp * tt, A.y + 24, A.y + A.h - 24);
+          const d = U.dist(px, py, m.x, m.y), R = m.r + 14 + U.lerp(5, 30, sk);
+          if (d < R) pen += (R - d) * (R - d) * (left < hz ? 4 : 1) / (0.3 + left);
+          else if (sk > 0.6) pen += Math.max(0, 60 - (d - R)) * 2; // an Expert keeps a safety gap
         }
-        if (px < A.x + 40 || px > A.x + A.w - 40 || py < A.y + 40 || py > A.y + A.h - 40) pen += 2500;
-        pen += k < 0 ? 0 : 60; // slight preference to stay put
-        pen += Math.random() * 3000 * (1 - g.botSkill);
+        const px = p.x + dx * sp * 0.4, py = p.y + dy * sp * 0.4;
+        if (px < A.x + 40 || px > A.x + A.w - 40 || py < A.y + 40 || py > A.y + A.h - 40) pen += 2500 * U.lerp(0.4, 1, sk);
+        // a good dodger drifts toward open ground away from the other players (meteors aim at people)
+        if (sk > 0.5) for (const q of g.players) if (q !== p && !q.out) { const dq = U.dist(px, py, q.x, q.y); if (dq < 220) pen += (220 - dq) * 3 * sk; }
+        pen += k < 0 ? 0 : 60;
+        pen += Math.random() * 3000 * (1 - sk) * (1 - sk);
         if (pen < bs) { bs = pen; best = { x: dx, y: dy }; }
       }
-      p.mv = { x: best.x, y: best.y, a: bs > 4000 && g.botSkill > Math.random() * 1.5 };
+      // Easy sometimes freezes in panic
+      if (sk < 0.6 && bs > 3000 && Math.random() < U.lerp(0.3, 0, sk / 0.6)) best = { x: 0, y: 0 };
+      const urgent = vis.some((m) => m.T - m.t < 0.45 && U.dist(p.x, p.y, m.x, m.y) < m.r + 20);
+      p.mv = { x: best.x, y: best.y, a: urgent && (best.x || best.y) && p.dashCd <= 0 && Math.random() < U.lerp(0.15, 1, sk) };
       return p.mv;
     },
     draw(g, c) {
@@ -1229,9 +1251,76 @@
       if (Math.random() < dt * 35) g.fx.burst(s.it.x + U.rand(-16, 16), s.it.y - 20, ['#ff7b00', '#ffd000', '#ff3d00'], 1, { speed: 60, life: 0.5, size: 6, gravity: -260 });
     },
     bot(g, p, dt) {
-      const s = g.state;
+      const s = g.state, A = g.arena, sk = g.botSkill;
       if (p.freeze > 0) return { x: 0, y: 0 };
-      return chaseFlee(g, p, dt, s.it, g.arena, (q) => q.immune <= 0);
+      const eff = U.lerp(0.8, 1, sk); // a weak bot doesn't run flat out
+      const others = g.players.filter((q) => q !== p);
+      if (s.it === p) {
+        // ---- hunter: Easy loses focus, reacts late and aims where you ARE; Expert cuts you off
+        p.daze = (p.daze || 0) - dt;
+        if (p.daze <= 0 && g.chance(U.lerp(0.4, 0, sk), dt)) p.daze = U.rand(0.5, 1.2);
+        let tgt = null, bd = 1e9;
+        for (const q of others) {
+          const e = seen(g, p, q);
+          const d = U.dist(p.x, p.y, e.x, e.y) + Math.max(0, q.immune) * 300 * sk;
+          if (d < bd) { bd = d; tgt = q; }
+        }
+        if (!tgt) return { x: 0, y: 0 };
+        const e = seen(g, p, tgt), d = U.dist(p.x, p.y, e.x, e.y);
+        if (p.daze > 0) { const mv = g.steer(p, A.x + A.w / 2, A.y + A.h / 2, 1.5); mv.x *= 0.5; mv.y *= 0.5; return mv; }
+        const lead = Math.min(0.7, d / 430) * sk * sk;
+        const tx = U.clamp(e.x + e.vx * lead, A.x + 30, A.x + A.w - 30), ty = U.clamp(e.y + e.vy * lead, A.y + 30, A.y + A.h - 30);
+        const mv = g.steer(p, tx, ty, 1.2);
+        mv.x *= eff; mv.y *= eff;
+        const n = U.norm(tx - p.x, ty - p.y), along = p.vx * n.x + p.vy * n.y;
+        if (tgt.immune <= 0.1 && p.dashCd <= 0) {
+          if (sk > 0.5) mv.a = d < U.lerp(90, 175, sk) && along > 150 && Math.random() < sk;
+          else mv.a = d < 260 && g.chance(1.5, dt);
+        }
+        return mv;
+      }
+      // ---- runner: Easy notices late and runs straight away (into corners); Expert reads the
+      // hunter's path, keeps to open ground and dashes sideways right before the tag
+      const h = s.it, e = seen(g, p, h), d = U.dist(p.x, p.y, e.x, e.y);
+      const alert = U.lerp(190, 460, sk);
+      if (d > alert && h.freeze <= 0.2) {
+        if (!p.wander || g.chance(0.5, dt)) p.wander = { x: U.rand(A.x + 150, A.x + A.w - 150), y: U.rand(A.y + 120, A.y + A.h - 120) };
+        const mv = g.steer(p, p.wander.x, p.wander.y, 0.5); mv.x *= 0.45; mv.y *= 0.45; return mv;
+      }
+      p.thinkT = (p.thinkT || 0) - dt;
+      if (p.thinkT <= 0 || !p.fl) {
+        p.thinkT = U.lerp(0.3, 0.05, sk) * U.rand(0.7, 1.3);
+        const look = U.lerp(0.15, 0.55, sk);
+        const hx = e.x + e.vx * look * sk, hy = e.y + e.vy * look * sk;
+        let best = null, bs = -1e9;
+        for (let k = 0; k < 16; k++) {
+          const a = k * TAU / 16, dx = Math.cos(a), dy = Math.sin(a);
+          const px = p.x + dx * 380 * look, py = p.y + dy * 380 * look;
+          let v = U.dist(px, py, hx, hy);
+          // walls / corners (an Easy bot barely thinks about them)
+          const m = 150, wk = U.lerp(0.25, 1, sk);
+          v -= wk * 260 * (Math.max(0, 1 - (px - A.x) / m) + Math.max(0, 1 - (A.x + A.w - px) / m) + Math.max(0, 1 - (py - A.y) / m) + Math.max(0, 1 - (A.y + A.h - py) / m));
+          for (const b of s.bushes) { const bd2 = U.dist(px, py, b.x, b.y); if (bd2 < b.r + 60) v -= wk * (b.r + 60 - bd2) * 3; }
+          // the open middle is safer (only a good runner keeps that in mind)
+          v -= sk * U.dist(px, py, A.x + A.w / 2, A.y + A.h / 2) * 0.25;
+          v += Math.random() * 160 * (1 - sk);
+          if (v > bs) { bs = v; best = { x: dx, y: dy }; }
+        }
+        p.fl = best;
+      }
+      const mv = { x: p.fl.x * eff, y: p.fl.y * eff };
+      if (p.dashCd <= 0 && h.freeze <= 0) {
+        if (sk > 0.5) {
+          const close = (e.vx * (p.x - e.x) + e.vy * (p.y - e.y)) / (d || 1);
+          if (d < U.lerp(70, 115, sk) && close > 120 && Math.random() < sk) {
+            // sideways juke: perpendicular to the hunter's run, toward open ground
+            let jx = -(p.y - e.y) / d, jy = (p.x - e.x) / d;
+            if (jx * (A.x + A.w / 2 - p.x) + jy * (A.y + A.h / 2 - p.y) < 0) { jx = -jx; jy = -jy; }
+            return { x: jx * 0.8 + p.fl.x * 0.4, y: jy * 0.8 + p.fl.y * 0.4, a: true };
+          }
+        } else if (d < 200 && g.chance(1.2, dt)) mv.a = true;
+      }
+      return mv;
     },
     hudText(g, p) { return g.state.it === p ? "IT! " + Math.floor(p.score) : String(Math.floor(p.score)); },
     draw(g, c) {
@@ -1483,30 +1572,74 @@
     },
     bot(g, p, dt) {
       const s = g.state;
-      const brake = U.lerp(0.35, 0.85, g.botSkill);
-      const look = U.lerp(0.45, 0.8, g.botSkill);
+      const sk = g.botSkill;
+      // Easy: brakes late, looks a short way ahead, treats cracking ice as fine, and sometimes
+      // belly-slides without checking where it ends up. Expert: steers by its stopping distance,
+      // stays off cracking chunks, side-steps rams and only slides when the push is safe.
+      p.thinkT = (p.thinkT || 0) - dt;
+      if (p.thinkT > 0 && p.mv) return p.mv;
+      p.thinkT = U.lerp(0.4, 0.02, sk) * U.rand(0.7, 1.3);
+      const strict = sk > 0.55;
+      const safe = (x, y) => { const k = isChunk(s, Math.floor((x - IS.ox) / IS.cs), Math.floor((y + 8 - IS.oy) / IS.cs)); return !!k && (k.st === 0 || (k.st === 1 && (!strict || k.t < 0.4))); };
+      const brake = U.lerp(0.3, 1.0, sk), look = U.lerp(0.35, 1.0, sk);
+      let danger = false;
+      for (const f of [0.25, 0.5, 0.75, 1]) if (!safe(p.x + p.vx * look * f, p.y + p.vy * look * f)) { danger = true; break; }
       let tx = s.ccx, ty = s.ccy, att = false;
-      const danger = !isSolid(s, p.x + p.vx * look, p.y + 8 + p.vy * look) || !isSolid(s, p.x + p.vx * look * 0.5, p.y + 8 + p.vy * look * 0.5);
-      if (!danger) {
-        let tgt = null, bd = 1e9;
-        for (const q of g.players) {
-          if (q === p || q.out || q.falling) continue;
-          const d = U.dist(p.x, p.y, q.x, q.y) - U.dist(q.x, q.y, s.ccx, s.ccy) * 0.6;
-          if (d < bd) { bd = d; tgt = q; }
+      // a good bot doesn't just aim for the middle of what's left: it picks the spot with the
+      // most ice around it (holes open up inside the floe too)
+      if (sk > 0.5) {
+        const bad = [];
+        for (let r = -1; r <= IS.rows; r++) for (let c = -1; c <= IS.cols; c++) { const k = isChunk(s, c, r); if (!k || k.st >= 1) bad.push([IS.ox + (c + 0.5) * IS.cs, IS.oy + (r + 0.5) * IS.cs]); }
+        let bv = -1e9;
+        for (const k of s.chunks) {
+          if (k.st !== 0) continue;
+          const x = IS.ox + (k.c + 0.5) * IS.cs, y = IS.oy + (k.r + 0.5) * IS.cs;
+          let cl = 1e9; for (const [bx, by] of bad) cl = Math.min(cl, (bx - x) * (bx - x) + (by - y) * (by - y));
+          const v = Math.min(Math.sqrt(cl), 260) * sk - U.dist(x, y, s.ccx, s.ccy) * 0.35 - U.dist(x, y, p.x, p.y) * 0.15;
+          if (v > bv) { bv = v; tx = x; ty = y; }
         }
-        const myD = U.dist(p.x, p.y, s.ccx, s.ccy);
-        if (tgt && g.t > 3 && myD < 170 && U.dist(tgt.x, tgt.y, s.ccx, s.ccy) > myD - 20) {
-          const n = U.norm(tgt.x - s.ccx, tgt.y - s.ccy);
-          const near = U.dist(p.x, p.y, tgt.x, tgt.y) < 100;
-          tx = near ? tgt.x : tgt.x - n.x * 60; ty = near ? tgt.y : tgt.y - n.y * 60;
+      }
+      const homeX = tx, homeY = ty;
+      const myD = U.dist(p.x, p.y, homeX, homeY);
+      const foes = g.players.filter((q) => q !== p && !q.out && !q.falling);
+      // dodge a ram coming at me
+      if (sk > 0.5) for (const q of foes) {
+        const rx = p.x - q.x, ry = p.y - q.y, rd = Math.hypot(rx, ry) || 1;
+        const cv = (q.vx * rx + q.vy * ry) / rd - (p.vx * rx + p.vy * ry) / rd;
+        // a ram I can meet: belly-slide straight back into it (two slides cancel out)
+        if (rd < 150 && cv > 150 && p.dashCd <= 0 && q.dashT > 0 && safe(p.x - rx / rd * 100, p.y - ry / rd * 100) && Math.random() < sk) {
+          p.mv = { x: -rx / rd, y: -ry / rd, a: true }; return p.mv;
+        }
+        if (rd < 170 && cv > 230 && Math.random() < sk) {
+          let jx = -ry / rd, jy = rx / rd;
+          if (jx * (s.ccx - p.x) + jy * (s.ccy - p.y) < 0) { jx = -jx; jy = -jy; }
+          if (jx * (homeX - p.x) + jy * (homeY - p.y) < 0 && U.dist(p.x, p.y, homeX, homeY) > 40) { jx = -jx; jy = -jy; }
+          p.mv = { x: jx, y: jy, a: false }; return p.mv;
+        }
+      }
+      if (!danger && g.t > U.lerp(4, 2, sk)) {
+        let tgt = null, bd = 1e9;
+        for (const q of foes) { const d = U.dist(p.x, p.y, q.x, q.y) - U.dist(q.x, q.y, s.ccx, s.ccy) * 0.6; if (d < bd) { bd = d; tgt = q; } }
+        const tH = tgt ? U.dist(tgt.x, tgt.y, homeX, homeY) : 0;
+        if (tgt && myD < U.lerp(110, 120, sk) && tH > myD - U.lerp(40, 10, sk) && tH < U.lerp(400, 200, sk)) {
+          // get on the inside of them and shove them outward
+          const n = U.norm(tgt.x - homeX, tgt.y - homeY);
+          const dT = U.dist(p.x, p.y, tgt.x, tgt.y), near = dT < 110;
+          const lead = 0.25 * sk;
+          tx = near ? tgt.x + tgt.vx * lead : tgt.x - n.x * 70; ty = near ? tgt.y + tgt.vy * lead : tgt.y - n.y * 70;
           const dn = U.norm(tgt.x - p.x, tgt.y - p.y);
-          att = near && isSolid(s, p.x + dn.x * 260, p.y + 8 + dn.y * 260);
+          const lineUp = dn.x * n.x + dn.y * n.y;
+          if (near && p.dashCd <= 0) {
+            if (g.chance(U.lerp(0.7, 0, sk), p.thinkT)) att = true; // reckless
+            else att = lineUp > U.lerp(0.2, 0.55, sk) && safe(p.x + dn.x * 200, p.y + dn.y * 200) && safe(p.x + dn.x * 120, p.y + dn.y * 120) && Math.random() < sk;
+          }
         }
       }
       const dx = tx - p.x - p.vx * brake, dy = ty - p.y - p.vy * brake;
-      const a = Math.atan2(dy, dx) + Math.sin(g.t * 2.3 + p.i * 5) * (1 - g.botSkill) * 0.9;
+      const ang = Math.atan2(dy, dx) + Math.sin(g.t * 2.3 + p.i * 5) * (1 - sk) * 1.0;
       const m = Math.hypot(dx, dy) < 15 ? 0 : 1;
-      return { x: Math.cos(a) * m, y: Math.sin(a) * m, a: att && !danger && g.chance(0.9 * g.botSkill, dt) };
+      p.mv = { x: Math.cos(ang) * m, y: Math.sin(ang) * m, a: att && (!danger || sk < 0.5) };
+      return p.mv;
     },
     draw(g, c) {
       const s = g.state;
@@ -1680,32 +1813,59 @@
     },
     bot(g, p, dt) {
       const s = g.state;
-      const pen = s.pens.find((q) => q.owner === p);
+      const pen = s.pens.find((q) => q.owner === p), sk = g.botSkill;
+      const live = s.sheep.filter((a) => a.z <= 0);
       p.tgtT -= dt;
+      // pick what to herd: Easy re-thinks rarely and often picks a poor sheep; Expert picks a
+      // bunch near its own pen and drives the whole group
       if (!p.tgt || p.tgt.z > 0 || p.tgtT <= 0) {
-        p.tgtT = U.rand(1.2, 2.5);
+        p.tgtT = U.lerp(2.6, 0.5, sk) * U.rand(0.8, 1.2);
         let best = null, bv = 1e9;
-        for (const a of s.sheep) {
-          if (a.z > 0) continue;
-          const v = U.dist(a.x, a.y, pen.x, pen.y) + U.dist(p.x, p.y, a.x, a.y) * 0.7 + Math.random() * 200 * (1 - g.botSkill);
+        for (const a of live) {
+          let nb = 0; for (const b of live) if (b !== a && Math.abs(b.x - a.x) < 90 && Math.abs(b.y - a.y) < 90) nb++;
+          const v = U.dist(a.x, a.y, pen.x, pen.y) + U.dist(p.x, p.y, a.x, a.y) * 0.7 - sk * Math.min(4, nb) * 45 + Math.random() * U.lerp(500, 0, sk);
           if (v < bv) { bv = v; best = a; }
         }
         p.tgt = best;
       }
       const a = p.tgt;
       if (!a) return { x: 0, y: 0 };
-      const n = U.norm(a.x - pen.x, a.y - pen.y);
-      const bx = a.x + n.x * 85, by = a.y + n.y * 85;
-      // if I'm on the pen side of the sheep, swing around it
-      const dot = (p.x - a.x) * -n.x + (p.y - a.y) * -n.y;
+      // aim at the group around the chosen sheep (Expert) or just that sheep (Easy)
+      let cx = a.x, cy = a.y;
+      if (sk > 0.5) { let n = 1; for (const b of live) if (b !== a && U.dist(a.x, a.y, b.x, b.y) < 90) { cx += b.x; cy += b.y; n++; } cx /= n; cy /= n; }
+      // a slow bot steers from where things were a moment ago
+      p.seeT = (p.seeT || 0) - dt;
+      if (p.seeT <= 0 || !p.seeC) { p.seeT = U.lerp(0.4, 0.02, sk) * U.rand(0.7, 1.3); p.seeC = { x: cx, y: cy }; }
+      cx = p.seeC.x; cy = p.seeC.y;
+      const n = U.norm(cx - pen.x, cy - pen.y);
+      const back = U.lerp(85, 75, sk), bx = cx + n.x * back, by = cy + n.y * back;
       let tx = bx, ty = by;
-      if (dot > -20 && U.dist(p.x, p.y, a.x, a.y) < 260) {
-        const side = (p.x - a.x) * -n.y + (p.y - a.y) * n.x >= 0 ? 1 : -1;
-        tx = a.x - n.y * side * 210 + n.x * 60; ty = a.y + n.x * side * 210 + n.y * 60;
-      } else if (U.dist(p.x, p.y, bx, by) < 70) { tx = a.x - n.x * 20; ty = a.y - n.y * 20; }
-      const mv = g.steer(p, tx, ty, 0.7);
+      const dS = U.dist(p.x, p.y, cx, cy), aD = Math.atan2(p.y - cy, p.x - cx), aB = Math.atan2(n.y, n.x), dA = wrapA(aB - aD);
+      if (sk > 0.5) {
+        // Expert: circle around the sheep just outside their scare range, then close in behind
+        const R = 185;
+        if (Math.abs(dA) > 0.55 && dS < R + 60) {
+          const w = aD + Math.sign(dA) * Math.min(Math.abs(dA), 0.7), r = Math.max(R, dS * 0.9);
+          tx = cx + Math.cos(w) * r; ty = cy + Math.sin(w) * r;
+        } else if (Math.abs(dA) <= 0.55 && U.dist(p.x, p.y, bx, by) < 90) { tx = cx - n.x * 30; ty = cy - n.y * 30; }
+        else if (Math.abs(dA) > 0.55) { tx = cx + Math.cos(aB) * (R + 20); ty = cy + Math.sin(aB) * (R + 20); }
+      } else {
+        // Easy: swings around clumsily (and often scatters the sheep doing it)
+        const dot = (p.x - cx) * -n.x + (p.y - cy) * -n.y, swing = 200;
+        if (dot > -20 && dS < swing + 40) {
+          const side = (p.x - cx) * -n.y + (p.y - cy) * n.x >= 0 ? 1 : -1;
+          tx = cx - n.y * side * swing + n.x * 60; ty = cy + n.x * side * swing + n.y * 60;
+        } else if (U.dist(p.x, p.y, bx, by) < 70) { tx = cx - n.x * 20; ty = cy - n.y * 20; }
+      }
+      const A = g.arena; tx = U.clamp(tx, A.x + 26, A.x + A.w - 26); ty = U.clamp(ty, A.y + 26, A.y + A.h - 26);
+      const mv = g.steer(p, tx, ty, 1.0);
       const behind = U.dist(p.x, p.y, bx, by) < 80;
-      mv.a = behind && U.dist(a.x, a.y, pen.x, pen.y) < 420 && g.chance(1.5 * g.botSkill, dt);
+      const dPen = U.dist(cx, cy, pen.x, pen.y);
+      if (sk > 0.5) {
+        // bark only when it drives the group straight at my pen and won't scatter sheep elsewhere
+        const toS = U.norm(cx - p.x, cy - p.y), al = toS.x * -n.x + toS.y * -n.y;
+        mv.a = behind && al > 0.92 && dPen < 520 && dPen > 150 && Math.random() < sk;
+      } else mv.a = U.dist(p.x, p.y, a.x, a.y) < 200 && g.chance(U.lerp(0.9, 0.3, sk / 0.5), dt); // barks whenever
       return mv;
     },
     hudText(g, p) { return p.score + ' 🐑'; },
@@ -1844,28 +2004,37 @@
       const s = g.state, A = g.arena;
       p.thinkT -= dt;
       if (p.thinkT > 0) return p.mv;
-      p.thinkT = U.lerp(0.2, 0.05, g.botSkill) * U.rand(0.7, 1.3);
-      const sp = 270, look = U.lerp(0.14, 0.32, g.botSkill);
-      const near = s.bullets.filter((b) => Math.abs(b.x - p.x) < 170 && Math.abs(b.y - p.y) < 170);
-      let best = { x: 0, y: 0 }, bs = 1e18;
-      for (let k = -1; k < 8; k++) {
-        const dx = k < 0 ? 0 : Math.cos(k * TAU / 8), dy = k < 0 ? 0 : Math.sin(k * TAU / 8);
+      const sk = Math.pow(g.botSkill, 0.9); // dodging quality climbs steeply toward Expert
+      p.thinkT = U.lerp(0.26, 0.03, sk) * U.rand(0.7, 1.3);
+      // Easy reads only the bullets right next to it, a short moment ahead, and sometimes
+      // freezes; Expert scans wider, further ahead, and blinks through with the dash shield
+      const sp = 270, look = U.lerp(0.12, 0.42, sk), rad = U.lerp(120, 230, sk);
+      const near = s.bullets.filter((b) => Math.abs(b.x - p.x) < rad && Math.abs(b.y - p.y) < rad);
+      const taus = sk > 0.5 ? [look * 0.25, look * 0.55, look] : [look * 0.4, look];
+      const N = sk > 0.5 ? 16 : 8;
+      let best = { x: 0, y: 0 }, bs = 1e18, stay = 0;
+      for (let k = -1; k < N; k++) {
+        const dx = k < 0 ? 0 : Math.cos(k * TAU / N), dy = k < 0 ? 0 : Math.sin(k * TAU / N);
         let pen = 0;
-        for (const tau of [look * 0.4, look]) {
-          const px = p.x + dx * sp * tau, py = p.y + dy * sp * tau;
+        for (const tau of taus) {
+          const px = p.x + dx * sp * tau, py = p.y + dy * sp * tau, w = 1 + (look - tau) * 4;
           for (const b of near) {
             const ex = b.x + b.vx * tau - px, ey = b.y + b.vy * tau - py;
-            const d2 = ex * ex + ey * ey;
-            if (d2 < 1600) { const d = Math.sqrt(d2); pen += (40 - d) * (40 - d); }
+            const d2 = ex * ex + ey * ey, R = b.r + 12 + U.lerp(6, 18, sk);
+            if (d2 < R * R) { const d = Math.sqrt(d2); pen += (R - d) * (R - d) * w; }
           }
           if (px < A.x + 40 || px > A.x + A.w - 40 || py < A.y + 40 || py > A.y + A.h - 40) pen += 800;
           const dc = U.dist(px, py, s.bx, s.by);
-          pen += Math.abs(dc - 260) * 0.6;
+          pen += Math.abs(dc - U.lerp(260, 300, sk)) * 0.6;
         }
-        pen += Math.random() * 900 * (1 - g.botSkill);
+        pen += Math.random() * 900 * (1 - sk);
+        if (k < 0) stay = pen;
         if (pen < bs) { bs = pen; best = { x: dx, y: dy }; }
       }
-      p.mv = { x: best.x, y: best.y, a: bs > 1400 && p.dashCd <= 0 && Math.random() < g.botSkill * 0.5 };
+      if (sk < 0.5 && bs > 600 && Math.random() < U.lerp(0.35, 0, sk / 0.5)) best = { x: 0, y: 0 };
+      // dash = a tiny shield: an Expert saves it for a hit it can't otherwise avoid
+      const hitSoon = near.some((b) => { const ex = b.x + b.vx * 0.12 - p.x, ey = b.y + b.vy * 0.12 - p.y; return ex * ex + ey * ey < (b.r + 16) * (b.r + 16); });
+      p.mv = { x: best.x, y: best.y, a: p.dashCd <= 0 && p.inv <= 0 && (sk > 0.4 ? hitSoon && bs > 300 : bs > 1400 && Math.random() < 0.3) && Math.random() < U.lerp(0.2, 1, sk) };
       return p.mv;
     },
     hudText(g, p) { return heartText(p.lives); },

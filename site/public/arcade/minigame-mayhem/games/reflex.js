@@ -403,7 +403,11 @@
   });
   function scReset(g, p) {
     p.stopped = false; p.st = 0; p.result = null; p.squish = 0; p.btn = 0;
-    p.bTarget = 10 + gauss() * U.lerp(0.75, 0.14, g.botSkill);
+    // per-bot timing: counting blind after the clock fades, a weak bot drifts a lot (and often
+    // jumps the gun), an Expert counts almost perfectly; later rounds fade sooner = harder
+    const sk = p.skill ?? g.botSkill, blind = 10 - (SC_FADE[(g.state.round || 1) - 1] || 2.5);
+    const sd = U.lerp(0.95, 0.025, Math.pow(sk, 0.8)) * (0.6 + blind * 0.06);
+    p.bTarget = 10 + gauss() * sd - (Math.random() < U.lerp(0.3, 0, sk) ? U.rand(0.3, 1.2) : 0);
   }
   function scReveal(g) {
     const s = g.state;
@@ -1864,12 +1868,22 @@
     bot(g, p, dt) {
       const h = botHeld(p, dt); if (h) return h;
       if (p.done || p.ph !== 'swing') return IDLE;
-      const top = p.stack[p.stack.length - 1], w = ckOmega(p);
-      if (p.bErr == null) p.bErr = gauss() * U.lerp(13, 2.6, g.botSkill) * Math.pow(w / 1.8, 0.8);
+      const top = p.stack[p.stack.length - 1], w = ckOmega(p), sk = g.botSkill;
       if (p.bAt != null) { if (g.t >= p.bAt) { p.bAt = null; return botPush(p, PRESS); } return IDLE; }
-      const diff = p.cur.x - (top.x + p.bErr);
-      if (p.bPrev != null && p.swT > 0.3 && Math.sign(diff) !== Math.sign(p.bPrev) && Math.random() < 0.8) p.bAt = g.t;
-      p.bPrev = diff;
+      if (p.swT < U.lerp(0.45, 0.12, sk)) return IDLE; // still reading the new swing
+      // plan: find the frame (within one swing) where the layer lines up best with the top of the
+      // tower, then press then plus a human timing error. An Expert's error is a few ms (frame
+      // perfect at slow swings); an Easy bot is off by a tenth of a second and sometimes panics.
+      let bestK = 1, bd = 1e9;
+      const per = Math.ceil(TAU / w / dt);
+      for (let k = 1; k <= per; k++) {
+        const x = Math.sin(p.sw + w * dt * k) * p.A, d = Math.abs(x - top.x);
+        if (d < bd) { bd = d; bestK = k; }
+        if (d > bd + 40 && bd < 6) break;
+      }
+      const jit = gauss() * U.lerp(0.085, 0.007, Math.pow(sk, 0.7)) * Math.pow(w / 1.8, 0.6);
+      const panic = Math.random() < U.lerp(0.12, 0, sk) ? U.rand(-0.2, 0.2) : 0;
+      p.bAt = g.t + (bestK - 1.5) * dt + jit + panic;
       return IDLE;
     },
     hudText(g, p) { return (p.stack.length - 1) + ' layers' + (p.done ? ' · DONE' : ''); },
