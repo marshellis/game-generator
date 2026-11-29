@@ -176,7 +176,7 @@
     g.sfx('zap');
   }
   MM.register({
-    id: 'light-cycles', name: 'Light Cycles', emoji: '🏍️', hue: 190, music: 'epic', three: true,
+    id: 'light-cycles', botRaw: true, name: 'Light Cycles', emoji: '🏍️', hue: 190, music: 'epic', three: true,
     tag: 'Box them in with light!',
     desc: 'Ride a neon light bike that leaves a glowing wall behind it. Turn to cut the others off. Hit any wall or trail and you are derezzed!',
     controls: 'Stick/arrows = turn (no U-turns) · Action = TURBO',

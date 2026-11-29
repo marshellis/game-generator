@@ -113,98 +113,229 @@
   function mesh(g, m, shadow = true) { const x = new T.Mesh(g, m); x.castShadow = shadow; x.receiveShadow = true; return x; }
   W3.mesh = mesh;
 
-  // ------------------------------------------------------------ characters
-  const outlineMat = new T.MeshBasicMaterial({ color: 0x14102a, side: T.BackSide }); outlineMat.userData.shared = true;
-  function makeCharacter(col) {
+  // ------------------------------------------------------------ characters (cartoon people)
+  // Rig: root (position + facing) > rig (squash, tumble) > hips: legs, and torso ("body", where games attach held items)
+  // > shoulders/arms + neck/head. Skin, hair style and hair colour vary per seat; bots wear an antenna + visor.
+  const toonGrad = (() => { const d = new Uint8Array([90, 90, 90, 170, 170, 170, 255, 255, 255]); const t = new T.DataTexture(d, 3, 1, T.RGBFormat); t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; })();
+  const toonCache = {};
+  function toon(color, o = {}) {
+    const k = color + (o.emissive || '') + (o.shiny ? 's' : '');
+    if (!toonCache[k]) { const m = new T.MeshToonMaterial({ color, gradientMap: toonGrad, emissive: o.emissive || '#000000', emissiveIntensity: o.ei ?? 1 }); m.userData.shared = true; toonCache[k] = m; }
+    return toonCache[k];
+  }
+  W3.toon = toon;
+  const SKINS = ['#f2c7a5', '#c68e62', '#ffdcc2', '#8d5a3b'];
+  const HAIRS = ['#4a2c1a', '#1d1a22', '#f3c55a', '#c0461f'];
+  const outlineMat = new T.MeshBasicMaterial({ color: 0x1a1430, side: T.BackSide }); outlineMat.userData.shared = true;
+  function part(g, m, parent, x, y, z, sx, sy, sz, outline) {
+    const me = new T.Mesh(g, m); me.position.set(x, y, z); me.scale.set(sx, sy, sz); me.castShadow = true; me.receiveShadow = true; parent.add(me);
+    if (outline) { const ol = new T.Mesh(g, outlineMat); ol.position.copy(me.position); ol.scale.set(sx * outline, sy * outline, sz * outline); ol.rotation.copy(me.rotation); parent.add(ol); }
+    return me;
+  }
+  function makeCharacter(col, opts = {}) {
+    const idx = Math.max(0, MM.COLORS.indexOf(col));
+    const sph = geo('sph24', () => new T.SphereGeometry(1, 24, 18));
+    const cyl = geo('limb', () => { const gg = new T.CylinderGeometry(1, 0.85, 1, 10); gg.translate(0, -0.5, 0); return gg; });
+    const skinM = toon(SKINS[idx % 4]), hairM = toon(HAIRS[idx % 4]);
+    const shirtM = toon(col.main), pantsM = toon(col.dark), lightM = toon(col.light);
+    const shoeM = toon('#f4f4f8'), soleM = toon('#2a2433'), eyeW = toon('#ffffff'), pupM = W3.mat('#16122a', { rough: 0.2, flat: false });
     const root = new T.Group();
-    const body = new T.Group(); root.add(body);
-    const bodyMat = new T.MeshStandardMaterial({ color: col.main, roughness: 0.35, metalness: 0.05, emissive: col.dark, emissiveIntensity: 0.12 });
-    const sph = geo('sph32', () => new T.SphereGeometry(1, 32, 24));
-    const torso = mesh(sph, bodyMat); torso.scale.set(0.5, 0.48, 0.5); torso.position.y = 0.55; body.add(torso);
-    const ol = new T.Mesh(sph, outlineMat); ol.scale.set(0.535, 0.515, 0.535); ol.position.y = 0.55; body.add(ol);
-    // belly highlight
-    const belly = new T.Mesh(sph, new T.MeshStandardMaterial({ color: col.light, roughness: 0.4 })); belly.scale.set(0.3, 0.27, 0.12); belly.position.set(0, 0.47, 0.43); body.add(belly);
-    // eyes
-    const eyeW = W3.mat('#ffffff', { rough: 0.2, flat: false }), pupM = W3.mat('#15122a', { rough: 0.1, flat: false });
-    const eyes = [];
-    for (const sx of [-1, 1]) {
-      const e = new T.Group(); e.position.set(sx * 0.17, 0.68, 0.4); body.add(e);
-      const w = new T.Mesh(sph, eyeW); w.scale.set(0.12, 0.15, 0.08); e.add(w);
-      const p = new T.Mesh(sph, pupM); p.scale.set(0.065, 0.08, 0.05); p.position.z = 0.05; e.add(p);
-      const hl = new T.Mesh(sph, eyeW); hl.scale.set(0.022, 0.022, 0.02); hl.position.set(-0.025, 0.035, 0.095); e.add(hl);
-      eyes.push({ g: e, pupil: p });
-    }
-    // brows (for angry)
-    const browG = geo('brow', () => new T.BoxGeometry(0.16, 0.035, 0.04));
-    const brows = [-1, 1].map((sx) => { const b = new T.Mesh(browG, pupM); b.position.set(sx * 0.17, 0.85, 0.42); b.visible = false; b.rotation.z = sx * 0.4; body.add(b); return b; });
-    // mouth: smile arc / O
-    const smile = new T.Mesh(geo('smile', () => new T.TorusGeometry(0.1, 0.025, 8, 16, Math.PI)), pupM); smile.position.set(0, 0.5, 0.465); smile.rotation.z = Math.PI; body.add(smile);
-    const oMouth = new T.Mesh(sph, pupM); oMouth.scale.set(0.06, 0.075, 0.03); oMouth.position.set(0, 0.47, 0.46); oMouth.visible = false; body.add(oMouth);
-    // cheeks
-    const cheekM = new T.MeshBasicMaterial({ color: 0xff7a9a, transparent: true, opacity: 0.45 });
-    for (const sx of [-1, 1]) { const ck = new T.Mesh(sph, cheekM); ck.scale.set(0.07, 0.04, 0.02); ck.position.set(sx * 0.3, 0.55, 0.39); ck.rotation.y = sx * 0.6; body.add(ck); }
-    // hands + feet
-    const darkM = new T.MeshStandardMaterial({ color: col.dark, roughness: 0.5 });
-    const hands = [-1, 1].map((sx) => { const h = mesh(sph, bodyMat); h.scale.setScalar(0.13); h.position.set(sx * 0.52, 0.48, 0.05); body.add(h); return h; });
-    const feet = [-1, 1].map((sx) => { const f = mesh(sph, darkM); f.scale.set(0.15, 0.09, 0.2); f.position.set(sx * 0.2, 0.08, 0.05); root.add(f); return f; });
-    // crown
+    const rig = new T.Group(); root.add(rig);
+    const hips = new T.Group(); hips.position.y = 0.56; rig.add(hips);
+    // legs (2-bone)
+    const legs = [-1, 1].map((sx) => {
+      const hip = new T.Group(); hip.position.set(sx * 0.12, 0, 0); hips.add(hip);
+      const thigh = new T.Mesh(cyl, pantsM); thigh.scale.set(0.085, 0.27, 0.085); thigh.castShadow = true; hip.add(thigh);
+      const knee = new T.Group(); knee.position.y = -0.27; hip.add(knee);
+      const shin = new T.Mesh(cyl, pantsM); shin.scale.set(0.075, 0.24, 0.075); shin.castShadow = true; knee.add(shin);
+      const ankle = new T.Group(); ankle.position.y = -0.25; knee.add(ankle);
+      const shoe = part(sph, shoeM, ankle, 0, -0.02, 0.05, 0.1, 0.075, 0.16); part(sph, soleM, ankle, 0, -0.06, 0.05, 0.102, 0.03, 0.162);
+      return { hip, knee, ankle, shoe };
+    });
+    // torso = "body" (games attach held items here, around x ±0.5, y ~0.5)
+    const body = new T.Group(); hips.add(body);
+    const torso = part(sph, shirtM, body, 0, 0.24, 0, 0.26, 0.3, 0.2, 1.06);
+    part(sph, lightM, body, 0, 0.3, 0.155, 0.13, 0.12, 0.06); // chest badge
+    part(sph, pantsM, body, 0, 0.0, 0, 0.24, 0.1, 0.19); // belt/shorts top
+    const badge = new T.Mesh(geo('badgestar', () => { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.035 : 0.08, a = i / 10 * TAU - Math.PI / 2; i ? s.lineTo(Math.cos(a) * r, -Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, -Math.sin(a) * r); } return new T.ShapeGeometry(s); }), toon('#ffffff'));
+    badge.position.set(0, 0.3, 0.218); body.add(badge);
+    // arms (2-bone): shoulder > upper (sleeve) > elbow > forearm (skin) > hand
+    const arms = [-1, 1].map((sx) => {
+      const sh = new T.Group(); sh.position.set(sx * 0.27, 0.42, 0); body.add(sh);
+      part(sph, shirtM, sh, 0, 0, 0, 0.09, 0.09, 0.09);
+      const up = new T.Mesh(cyl, shirtM); up.scale.set(0.068, 0.2, 0.068); up.castShadow = true; sh.add(up);
+      const el = new T.Group(); el.position.y = -0.2; sh.add(el);
+      const fo = new T.Mesh(cyl, skinM); fo.scale.set(0.055, 0.18, 0.055); fo.castShadow = true; el.add(fo);
+      const hand = part(sph, skinM, el, 0, -0.21, 0, 0.075, 0.075, 0.075);
+      return { sh, el, hand };
+    });
+    // head
+    const neck = new T.Group(); neck.position.y = 0.52; body.add(neck);
+    const head = new T.Group(); neck.add(head);
+    part(sph, skinM, head, 0, 0.22, 0, 0.25, 0.24, 0.23, 1.05);
+    for (const sx of [-1, 1]) part(sph, skinM, head, sx * 0.245, 0.2, 0, 0.05, 0.07, 0.04);
+    part(sph, toon(MM.shade(SKINS[idx % 4], -0.12)), head, 0, 0.17, 0.225, 0.04, 0.035, 0.035); // nose
+    const eyes = [-1, 1].map((sx) => {
+      const e = new T.Group(); e.position.set(sx * 0.09, 0.24, 0.19); head.add(e);
+      part(sph, eyeW, e, 0, 0, 0, 0.065, 0.08, 0.04);
+      const pupil = part(sph, pupM, e, 0, -0.005, 0.03, 0.035, 0.045, 0.02);
+      part(sph, eyeW, pupil, -0.4, 0.45, 0.8, 0.35, 0.35, 0.35);
+      const lid = part(sph, skinM, e, 0, 0.012, 0.004, 0.072, 0.088, 0.046); lid.scale.y = 0.001; lid.visible = false;
+      return { g: e, pupil, lid };
+    });
+    const brows = [-1, 1].map((sx) => { const b = part(geo('brow2', () => new T.BoxGeometry(1, 1, 1)), hairM, head, sx * 0.09, 0.345, 0.2, 0.09, 0.022, 0.02); return b; });
+    const smile = new T.Mesh(geo('smile2', () => new T.TorusGeometry(0.06, 0.016, 8, 16, Math.PI)), pupM); smile.position.set(0, 0.11, 0.215); smile.rotation.z = Math.PI; head.add(smile);
+    const oMouth = part(sph, pupM, head, 0, 0.1, 0.21, 0.035, 0.045, 0.02); oMouth.visible = false;
+    const cheekM = new T.MeshBasicMaterial({ color: 0xff7a9a, transparent: true, opacity: 0.35 }); cheekM.userData.shared = true;
+    for (const sx of [-1, 1]) { const ck = part(sph, cheekM, head, sx * 0.16, 0.15, 0.17, 0.04, 0.025, 0.015); ck.castShadow = false; ck.rotation.y = sx * 0.6; }
+    // hair: one style per seat
+    const hair = new T.Group(); head.add(hair);
+    if (idx === 0) { part(sph, hairM, hair, 0, 0.3, -0.03, 0.255, 0.17, 0.235); for (let i = 0; i < 7; i++) { const sp = new T.Mesh(geo('spike', () => new T.ConeGeometry(0.07, 0.2, 6)), hairM); const a = -1.2 + i * 0.4; sp.position.set(Math.sin(a) * 0.15, 0.44, -0.04 + Math.cos(a) * 0.05); sp.rotation.set(-0.3, 0, -a * 0.6); sp.castShadow = true; hair.add(sp); } }
+    else if (idx === 1) { part(sph, hairM, hair, 0, 0.28, -0.03, 0.255, 0.16, 0.24); const cap = part(sph, toon(col.light), hair, 0, 0.33, 0, 0.26, 0.15, 0.25); const brim = part(geo('brim', () => new T.CylinderGeometry(1, 1, 1, 20, 1, false, -Math.PI / 2, Math.PI)), toon(col.main), hair, 0, 0.31, 0.13, 0.2, 0.02, 0.22); brim.rotation.y = 0; cap.scale.y = 0.14; part(sph, toon(col.main), hair, 0, 0.47, 0, 0.04, 0.03, 0.04); }
+    else if (idx === 2) { part(sph, hairM, hair, 0, 0.29, -0.04, 0.27, 0.19, 0.25); part(sph, hairM, hair, 0, 0.2, -0.17, 0.2, 0.2, 0.12); const tail = part(sph, hairM, hair, 0, 0.18, -0.32, 0.09, 0.16, 0.09); tail.rotation.x = 0.5; part(sph, toon(col.light), hair, 0, 0.28, -0.26, 0.06, 0.06, 0.06); for (const sx of [-1, 1]) part(sph, hairM, hair, sx * 0.2, 0.18, -0.02, 0.08, 0.16, 0.12); }
+    else { for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; part(sph, hairM, hair, Math.cos(a) * 0.17, 0.33 + Math.sin(i * 1.7) * 0.03, -0.03 + Math.sin(a) * 0.15, 0.1, 0.1, 0.1); } part(sph, hairM, hair, 0, 0.37, -0.02, 0.18, 0.12, 0.17); }
+    // bot gear (shown when p.bot)
+    const botGear = new T.Group(); head.add(botGear); botGear.visible = false;
+    const metal = W3.mat('#c9d1dc', { metal: 0.8, rough: 0.3, flat: false });
+    const ant = part(geo('antenna', () => new T.CylinderGeometry(0.012, 0.012, 0.22, 6)), metal, botGear, 0.12, 0.55, -0.05, 1, 1, 1);
+    const antBall = new T.Mesh(geo('antball', () => new T.SphereGeometry(0.04, 10, 8)), W3.mat('#ff3b3b', { emissive: '#ff2020', ei: 1.5, flat: false })); antBall.position.set(0.12, 0.67, -0.05); botGear.add(antBall);
+    const visor = new T.Mesh(geo('visor', () => new T.TorusGeometry(0.235, 0.045, 8, 24, Math.PI * 0.9)), new T.MeshStandardMaterial({ color: '#59e3ff', emissive: '#1aa8d6', emissiveIntensity: 0.6, transparent: true, opacity: 0.55, roughness: 0.1, metalness: 0.3 }));
+    visor.position.set(0, 0.25, 0.0); visor.rotation.set(Math.PI / 2, 0, Math.PI * 0.05 + Math.PI); visor.scale.set(1, 1.05, 1); botGear.add(visor);
+    for (const sx of [-1, 1]) part(geo('earbolt', () => new T.CylinderGeometry(0.06, 0.06, 0.05, 12)), metal, botGear, sx * 0.25, 0.2, 0, 1, 1, 1).rotation.z = Math.PI / 2;
+    // crown, dizzy stars, ground ring
     const crown = new T.Group();
     const gold = W3.mat('#ffcc22', { rough: 0.25, metal: 0.8, emissive: '#6a4a00', ei: 0.4 });
-    const band = mesh(geo('crownband', () => new T.CylinderGeometry(0.2, 0.2, 0.1, 16, 1, true)), gold); crown.add(band);
-    for (let i = 0; i < 5; i++) { const sp = mesh(geo('crownspike', () => new T.ConeGeometry(0.06, 0.15, 6)), gold); const a = i / 5 * TAU; sp.position.set(Math.cos(a) * 0.19, 0.11, Math.sin(a) * 0.19); crown.add(sp); }
-    const jewel = mesh(sph, W3.mat('#ff3b6b', { rough: 0.1, emissive: '#7a0020', ei: 0.6 })); jewel.scale.setScalar(0.045); jewel.position.set(0, 0.01, 0.2); crown.add(jewel);
-    crown.position.y = 1.08; crown.visible = false; body.add(crown);
-    // dizzy stars
-    const stars = new T.Group(); stars.position.y = 1.15; stars.visible = false; body.add(stars);
+    crown.add(mesh(geo('crownband2', () => new T.CylinderGeometry(0.16, 0.16, 0.08, 16, 1, true)), gold));
+    for (let i = 0; i < 5; i++) { const sp = mesh(geo('crownspike2', () => new T.ConeGeometry(0.05, 0.12, 6)), gold); const a = i / 5 * TAU; sp.position.set(Math.cos(a) * 0.15, 0.09, Math.sin(a) * 0.15); crown.add(sp); }
+    crown.position.y = 0.5; crown.visible = false; head.add(crown);
+    const stars = new T.Group(); stars.position.y = 0.6; stars.visible = false; head.add(stars);
     for (let i = 0; i < 3; i++) { const s = new T.Mesh(geo('star', () => new T.OctahedronGeometry(0.08)), W3.mat('#ffe27a', { emissive: '#ffb000', ei: 0.8 })); s.userData.a = i * TAU / 3; stars.add(s); }
-    // ring marker under the player (their colour)
     const ring = new T.Mesh(geo('pring', () => new T.RingGeometry(0.5, 0.62, 32)), new T.MeshBasicMaterial({ color: col.main, transparent: true, opacity: 0.75, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; root.add(ring);
-    root.userData = { body, torso, eyes, brows, smile, oMouth, hands, feet, crown, stars, ring, bodyMat, walk: 0, face: 0, squash: 0 };
+    root.userData = {
+      rig, hips, body, torso, legs, arms, neck, head, eyes, brows, smile, oMouth, hair, botGear, antBall, crown, stars, ring,
+      hands: arms.map((a) => a.hand), feet: legs.map((l) => l.shoe), bodyMat: shirtM,
+      walk: 0, face: 0, squash: 0, spd: 0, air: 0, landT: 0, actT: 0, hitT: 0, cheerT: 0, lean: 0, lastScore: null, lookYaw: 0, lookT: 0, prevY: 0, vyEst: 0, tumble: 0, wasStun: false,
+    };
     return root;
   }
   W3.makeCharacter = makeCharacter;
 
-  // drive a character from a player-like state each frame
+  const lerpA = (a, b, k) => a + (b - a) * k;
+  // drive a character from a player-like state each frame: locomotion, air, gestures, reactions, face
   function poseCharacter(obj, p, dt, t) {
     const u = obj.userData;
+    if (!u.legs) return;
+    const k = Math.min(1, dt * 14), ks = Math.min(1, dt * 8);
     obj.position.set(p.x, (p.y || 0), p.z);
-    const sp = Math.hypot(p.vx || 0, p.vz || 0);
-    if (p.face !== undefined) u.face = p.face;
-    else if (sp > 0.3) { const target = Math.atan2(p.vx, p.vz); let d = target - u.face; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; u.face += d * Math.min(1, dt * 12); }
+    const vx = p.vx || 0, vz = p.vz || 0;
+    const rawSp = Math.hypot(vx, vz);
+    u.spd = lerpA(u.spd, rawSp, Math.min(1, dt * 10));
+    // facing + lean into turns
+    let turn = 0;
+    if (p.face !== undefined) { let d = p.face - u.face; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; u.face += d * Math.min(1, dt * 14); }
+    else if (rawSp > 0.4) { const target = Math.atan2(vx, vz); let d = target - u.face; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; turn = U.clamp(d, -1, 1); u.face += d * Math.min(1, dt * 11); }
     obj.rotation.y = u.face;
-    u.walk += sp * dt * 2.2;
-    const air = (p.y || 0) > 0.05;
-    const swing = air ? 0.6 : Math.sin(u.walk * 2.4) * Math.min(1, sp / 3);
-    u.hands[0].position.set(-0.52, 0.48 + (air ? 0.25 : 0), 0.05 + swing * 0.18);
-    u.hands[1].position.set(0.52, 0.48 + (air ? 0.25 : 0), 0.05 - swing * 0.18);
-    u.feet[0].position.z = 0.05 + (air ? 0 : swing * 0.16); u.feet[1].position.z = 0.05 - (air ? 0 : swing * 0.16);
-    u.feet[0].position.y = 0.08 + (air ? 0.1 : Math.max(0, Math.sin(u.walk * 2.4)) * 0.08);
-    u.feet[1].position.y = 0.08 + (air ? 0.1 : Math.max(0, -Math.sin(u.walk * 2.4)) * 0.08);
-    // squash & stretch: landing squash (p.squash>0), stretch when moving up fast
-    u.squash += ((p.squash || 0) - u.squash) * Math.min(1, dt * 18);
-    const bob = air ? 0 : Math.abs(Math.sin(u.walk * 2.4)) * 0.05 * Math.min(1, sp / 3);
-    const st = U.clamp((p.vy || 0) * 0.03, -0.15, 0.2);
-    const sq = u.squash - st;
-    u.body.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6);
-    u.body.position.y = bob;
-    u.body.rotation.x = Math.min(0.25, sp * 0.03);
+    // vertical velocity estimate (games that don't use physics still get air poses)
+    const y = p.y || 0;
+    u.vyEst = p.vy !== undefined ? p.vy : lerpA(u.vyEst, (y - u.prevY) / Math.max(dt, 1e-3), 0.5);
+    u.prevY = y;
+    const airborne = p._phys ? p.grounded === false : y > 0.15;
+    if (airborne) u.air += dt; else { if (u.air > 0.12) { u.landT = 0.22; } u.air = 0; }
+    u.landT = Math.max(0, u.landT - dt);
+    // triggers: action press, getting hit, scoring
+    if (p.in && p.in.ap) u.actT = 0.32;
+    u.actT = Math.max(0, u.actT - dt);
+    const stunned = (p.stun || 0) > 0 || p.mood === 'dizzy';
+    if (((p.stun || 0) > 0 && !u.wasStun) || (p.squash || 0) > 0.28 && u.hitT <= 0 && !airborne && u.landT <= 0) u.hitT = 0.35;
+    u.wasStun = (p.stun || 0) > 0;
+    u.hitT = Math.max(0, u.hitT - dt);
+    if (u.lastScore !== null && p.score > u.lastScore + 0.5 && !p.out) u.cheerT = 0.8;
+    u.lastScore = p.score;
+    u.cheerT = Math.max(0, u.cheerT - dt);
+    const win = p.celebrate === 'win', lose = p.celebrate === 'lose';
+    // ---- locomotion
+    const run = U.clamp(u.spd / 6.5, 0, 1.25);
+    u.walk += dt * (u.spd > 0.15 ? 5.5 + u.spd * 1.15 : 0);
+    const ph = u.walk;
+    const L = u.legs, A = u.arms;
+    let hipL = 0, hipR = 0, kneeL = 0.05, kneeR = 0.05, shL = 0, shR = 0, elL = -0.25, elR = -0.25, armOutL = 0.12, armOutR = -0.12;
+    let torsoX = 0, torsoY = 0, torsoZ = 0, bob = 0, headX = 0, headY = 0, headZ = 0;
+    // idle: breathing, weight shift, glance around
+    const idle = 1 - U.clamp(run * 2, 0, 1);
+    const breathe = Math.sin(t * 2.2 + (p.slot || 0)) * 0.012;
+    u.lookT -= dt;
+    if (u.lookT <= 0) { u.lookT = U.rand(1.2, 3.2); u.lookTarget = U.rand(-0.7, 0.7); }
+    u.lookYaw = lerpA(u.lookYaw, (u.lookTarget || 0) * idle, Math.min(1, dt * 3));
+    headY += u.lookYaw; torsoZ += Math.sin(t * 0.9 + (p.slot || 0)) * 0.03 * idle;
+    armOutL += 0.06 * idle + breathe; armOutR -= 0.06 * idle + breathe;
+    // walk/run cycle
+    if (run > 0.01) {
+      const s = Math.sin(ph), c = Math.cos(ph);
+      hipL = s * 0.85 * Math.min(run, 1); hipR = -hipL;
+      kneeL = 0.1 + Math.max(0, -c) * 1.25 * run; kneeR = 0.1 + Math.max(0, c) * 1.25 * run;
+      shL = -s * 0.9 * Math.min(run, 1); shR = -shL;
+      elL = elR = -0.35 - 0.9 * Math.min(run, 1);
+      torsoX = 0.12 + 0.22 * Math.min(run, 1.2); torsoY = s * 0.18 * run;
+      bob = Math.abs(Math.sin(ph)) * 0.06 * Math.min(run, 1);
+      headY -= torsoY * 0.7; headX = -torsoX * 0.5;
+    }
+    torsoZ += -turn * 0.25 * Math.min(run, 1);
+    // dash
+    if ((p.dashT || 0) > 0) { torsoX = 0.55; shL = shR = 1.0; elL = elR = -0.2; armOutL = 0.4; armOutR = -0.4; headX = -0.3; }
+    // air: rising tuck, falling flail
+    if (airborne && u.air > 0.04) {
+      if (u.vyEst > 0) { hipL = -0.9; hipR = -0.3; kneeL = 1.5; kneeR = 0.9; shL = -2.6; shR = -2.4; elL = elR = -0.3; armOutL = 0.5; armOutR = -0.5; torsoX = 0.1; }
+      else if (u.vyEst < -6 || y < -0.5) { const f = Math.sin(t * 22); hipL = f * 0.5; hipR = -f * 0.5; kneeL = kneeR = 0.6; shL = -2.4 + f * 0.6; shR = -2.4 - f * 0.6; armOutL = 1.0; armOutR = -1.0; headX = -0.3; }
+      else { hipL = -0.3; hipR = 0.2; kneeL = 0.7; kneeR = 0.4; shL = shR = -1.4; armOutL = 0.9; armOutR = -0.9; }
+    }
+    // landing crouch
+    if (u.landT > 0) { const l = u.landT / 0.22; hipL = hipR = -0.6 * l; kneeL = kneeR = 1.2 * l; torsoX += 0.35 * l; bob -= 0.12 * l; }
+    // action gesture: right arm swings overhead and through (throw / swing / whack / grab)
+    if (u.actT > 0) { const a = 1 - u.actT / 0.32; const sw = a < 0.35 ? -2.8 * (a / 0.35) : -2.8 + 3.6 * U.easeOutCubic((a - 0.35) / 0.65); shR = sw; elR = -0.2; armOutR = -0.15; torsoY += (a < 0.35 ? 0.3 : -0.35); torsoX += 0.15; }
+    // hit flinch
+    if (u.hitT > 0) { const h = u.hitT / 0.35; torsoX -= 0.6 * h; headX -= 0.4 * h; shL = shR = -1.2 * h; armOutL = 1.1 * h; armOutR = -1.1 * h; }
+    // dizzy wobble
+    if (stunned) { headZ = Math.sin(t * 9) * 0.3; torsoZ += Math.sin(t * 9 + 1) * 0.15; armOutL = 0.6 + Math.sin(t * 7) * 0.3; armOutR = -0.6 - Math.sin(t * 7) * 0.3; }
+    // scoring fist pump
+    if (u.cheerT > 0 && !airborne) { const c2 = Math.sin((0.8 - u.cheerT) / 0.8 * Math.PI * 3); shL = -2.9; elL = -0.6 + c2 * 0.4; armOutL = 0.25; headX -= 0.2; }
+    // end of round: winners dance, the rest slump
+    if (win) { const d = t * 9; shL = -2.8 + Math.sin(d) * 0.3; shR = -2.8 - Math.sin(d) * 0.3; elL = elR = -0.4; armOutL = 0.5; armOutR = -0.5; bob = Math.abs(Math.sin(d * 0.5)) * 0.35; hipL = hipR = -0.3 * Math.abs(Math.sin(d * 0.5)); kneeL = kneeR = 0.6 * Math.abs(Math.sin(d * 0.5)); torsoY = Math.sin(d * 0.25) * 0.3; headZ = Math.sin(d * 0.5) * 0.15; }
+    else if (lose) { torsoX = 0.4; headX = 0.5; shL = shR = 0.1; armOutL = 0.05; armOutR = -0.05; elL = elR = -0.05; }
+    // apply (smoothed)
+    L[0].hip.rotation.x = lerpA(L[0].hip.rotation.x, -hipL, k); L[1].hip.rotation.x = lerpA(L[1].hip.rotation.x, -hipR, k);
+    L[0].knee.rotation.x = lerpA(L[0].knee.rotation.x, kneeL, k); L[1].knee.rotation.x = lerpA(L[1].knee.rotation.x, kneeR, k);
+    L[0].ankle.rotation.x = -L[0].knee.rotation.x * 0.4 - L[0].hip.rotation.x * 0.5; L[1].ankle.rotation.x = -L[1].knee.rotation.x * 0.4 - L[1].hip.rotation.x * 0.5;
+    A[0].sh.rotation.x = lerpA(A[0].sh.rotation.x, shL, k); A[1].sh.rotation.x = lerpA(A[1].sh.rotation.x, shR, k);
+    A[0].sh.rotation.z = lerpA(A[0].sh.rotation.z, -armOutL, k); A[1].sh.rotation.z = lerpA(A[1].sh.rotation.z, -armOutR, k);
+    A[0].el.rotation.x = lerpA(A[0].el.rotation.x, elL, k); A[1].el.rotation.x = lerpA(A[1].el.rotation.x, elR, k);
+    u.body.rotation.x = lerpA(u.body.rotation.x, torsoX, ks); u.body.rotation.y = lerpA(u.body.rotation.y, torsoY, k); u.body.rotation.z = lerpA(u.body.rotation.z, torsoZ, ks);
+    u.head.rotation.x = lerpA(u.head.rotation.x, headX, ks); u.head.rotation.y = lerpA(u.head.rotation.y, headY, ks); u.head.rotation.z = lerpA(u.head.rotation.z, headZ, ks);
+    u.hips.position.y = 0.56 + bob - (Math.max(L[0].knee.rotation.x, L[1].knee.rotation.x) > 0.9 && !airborne ? 0.08 : 0);
+    u.torso.scale.y = 0.3 * (1 + breathe);
+    // squash & stretch on the whole rig
+    u.squash = lerpA(u.squash, (p.squash || 0) - U.clamp(u.vyEst * 0.012, -0.12, 0.15) * (airborne ? 1 : 0), Math.min(1, dt * 16));
+    u.rig.scale.set(1 + u.squash * 0.5, 1 - u.squash, 1 + u.squash * 0.5);
+    // knocked out: tumble
+    if (p.out) { u.tumble += dt * 9; u.rig.rotation.x = u.tumble; } else if (u.tumble) { u.tumble = 0; u.rig.rotation.x = 0; }
     // face
-    const mood = p.out ? 'out' : (p.mood || 'happy');
-    const blink = ((t + (p.slot || 0) * 1.37) % 3.3) < 0.11;
-    for (const e of u.eyes) { e.g.scale.y = blink || mood === 'out' ? 0.15 : 1; e.pupil.position.x = U.clamp((p.lookX || 0), -1, 1) * 0.03; }
-    u.brows.forEach((b) => (b.visible = mood === 'angry'));
-    u.smile.visible = mood === 'happy' || mood === 'angry' || mood === 'grin';
-    u.smile.rotation.z = mood === 'sad' ? 0 : Math.PI;
-    if (mood === 'sad') { u.smile.visible = true; u.smile.position.y = 0.43; } else u.smile.position.y = 0.5;
+    const mood = p.out ? 'out' : stunned ? 'dizzy' : win ? 'grin' : lose ? 'sad' : (p.mood || (u.hitT > 0 ? 'wow' : u.cheerT > 0 ? 'grin' : 'happy'));
+    const blink = ((t + (p.slot || 0) * 1.37) % 3.4) < 0.12 || mood === 'out';
+    for (const e of u.eyes) { e.lid.visible = true; e.lid.scale.y = lerpA(e.lid.scale.y, blink ? 0.09 : (mood === 'angry' ? 0.04 : 0.001), Math.min(1, dt * 30)); e.pupil.position.x = U.clamp(u.lookYaw * 0.03 + (p.lookX || 0) * 0.012, -0.025, 0.025); }
+    u.brows.forEach((b, i) => { const sx = i ? 1 : -1; b.rotation.z = mood === 'angry' ? sx * 0.45 : mood === 'sad' ? -sx * 0.35 : mood === 'wow' ? 0 : -sx * 0.08; b.position.y = mood === 'wow' ? 0.37 : 0.345; });
+    u.smile.visible = mood === 'happy' || mood === 'angry' || mood === 'grin' || mood === 'sad';
+    u.smile.rotation.z = mood === 'sad' ? 0 : Math.PI; u.smile.position.y = mood === 'sad' ? 0.08 : 0.11;
+    u.smile.scale.setScalar(mood === 'grin' ? 1.35 : 1);
     u.oMouth.visible = mood === 'wow' || mood === 'dizzy' || mood === 'out';
     u.crown.visible = !!p.crown;
+    u.botGear.visible = !!p.bot;
+    if (p.bot) u.antBall.material.emissiveIntensity = 0.8 + Math.sin(t * 6) * 0.7;
     u.stars.visible = mood === 'dizzy';
-    if (u.stars.visible) u.stars.children.forEach((s) => { s.userData.a += dt * 6; s.position.set(Math.cos(s.userData.a) * 0.35, 0, Math.sin(s.userData.a) * 0.35); s.rotation.y += dt * 8; });
+    if (u.stars.visible) u.stars.children.forEach((s) => { s.userData.a += dt * 6; s.position.set(Math.cos(s.userData.a) * 0.3, 0, Math.sin(s.userData.a) * 0.3); s.rotation.y += dt * 8; });
     u.ring.visible = !p.out && p.ring !== false;
     u.ring.material.opacity = 0.55 + Math.sin(t * 4) * 0.2;
     obj.visible = !p.hidden;
-    const sc = (p.scale ?? 1) * 1.18; obj.scale.setScalar(sc);
+    obj.scale.setScalar((p.scale ?? 1) * 1.05);
   }
   W3.poseCharacter = poseCharacter;
 
@@ -363,6 +494,7 @@
     },
     // gravity + floor + falling. Returns 'land' on landing, 'fall' when the player drops below -6.
     physics(p, dt) {
+      p._phys = true;
       const floor = this.floorAt(p.x, p.z);
       p.vy -= this.gravity * dt; p.y += p.vy * dt;
       if (floor !== null && floor !== undefined && p.y <= floor && p.y > floor - 0.8) {
@@ -443,6 +575,12 @@
   W3.animCtx = function (g, dt) {
     const w = g.w; if (!w) return;
     const pts = [];
+    // end of round: winners dance, everyone else slumps
+    if (g.finished && !g._celeb && MM.ranking) {
+      g._celeb = true;
+      const groups = MM.ranking(g);
+      groups.forEach((grp, i) => grp.forEach((p) => { p.celebrate = i === 0 ? 'win' : 'lose'; if (i === 0) { p.crown = true; p.stun = 0; } }));
+    }
     for (const p of g.players) {
       if (p.out && !p.keepVisible) { p.outT += dt; p.scale = Math.max(0.001, 1 - p.outT / 0.5); p.hidden = p.outT > 0.5; }
       p.squash = (p.squash || 0) * Math.exp(-12 * dt);
