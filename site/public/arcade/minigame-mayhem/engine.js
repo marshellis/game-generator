@@ -41,6 +41,7 @@
 
   // ------------------------------------------------------------------ canvas
   const cv = document.getElementById('game');
+  const glCanvas = document.getElementById('game3d');
   const c = cv.getContext('2d');
   let scale = 1;
   function resize() {
@@ -71,6 +72,7 @@
         bank = makeBank(ac, master);
         sfxG = bank.bus;
         musG = ac.createGain(); musG.gain.value = 0.13; musG.connect(master);
+        applyVol();
       }
       if (ac.state === 'suspended') ac.resume();
       return ac;
@@ -266,42 +268,27 @@
       for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; if (v > 0.01) lastLoud = i; }
       return { name, peak: +peak.toFixed(3), secs: +(lastLoud / 44100).toFixed(2), nan: d.some((v) => Number.isNaN(v)) };
     }
-    // ---- tiny chiptune sequencer
-    let musicOn = false, mood = 'menu', step = 0, nextT = 0, timer = null;
-    const SCALES = {
-      menu: { bpm: 118, root: 48, prog: [0, 5, 3, 4], arp: [0, 4, 7, 12, 7, 4, 0, 4] },
-      game: { bpm: 140, root: 45, prog: [0, 3, 5, 4], arp: [0, 7, 12, 7, 3, 7, 12, 15] },
-      final: { bpm: 126, root: 50, prog: [0, 4, 5, 3], arp: [0, 4, 7, 12, 16, 12, 7, 4] },
-    };
-    const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
-    const MAJ = [0, 2, 4, 5, 7, 9, 11];
-    function sched() {
-      if (!ac || !musicOn) return;
-      const S = SCALES[mood];
-      const st = 60 / S.bpm / 2;
-      while (nextT < ac.currentTime + 0.15) {
-        const bar = Math.floor(step / 8) % 4;
-        const deg = S.prog[bar];
-        const chordRoot = S.root + MAJ[deg % 7] + (deg >= 7 ? 12 : 0);
-        const d = nextT - ac.currentTime;
-        if (step % 2 === 0) tone(midi(chordRoot - 12), st * 1.6, 'triangle', 0.5, 0, Math.max(0, d), musG);
-        const a = S.arp[step % 8];
-        tone(midi(chordRoot + 12 + a), st * 0.9, 'square', 0.12, 0, Math.max(0, d), musG);
-        if (step % 4 === 2 && ac) { /* hat */ }
-        nextT += st; step++;
-      }
-    }
+    // ---- music lives in music.js (MM.Music); these just route to it
+    let mood = 'menu';
     function music(m) {
       mood = m || mood;
-      if (!ensure()) return;
-      if (!musicOn) { musicOn = true; nextT = ac.currentTime + 0.05; timer = setInterval(sched, 50); }
+      if (!ensure() || !MM.Music) return;
+      MM.Music.start(ac, musG);
+      MM.Music.play(mood);
     }
+    function setMood(m, o) { mood = m; if (MM.Music && ac) MM.Music.play(m, o); }
+    // volume levels 0..3 (off/low/med/high), saved per device
+    const LV = [0, 0.45, 0.8, 1.15];
+    let vol = { music: 2, sfx: 2 };
+    try { const v = JSON.parse(localStorage.getItem('minigame-mayhem:volume') || 'null'); if (v) vol = Object.assign(vol, v); } catch (e) { /* ignore */ }
+    function applyVol() { if (musG) musG.gain.value = 0.5 * LV[vol.music]; if (sfxG) sfxG.gain.value = 0.6 * LV[vol.sfx]; }
+    function setVol(kind, lv) { vol[kind] = lv; applyVol(); try { localStorage.setItem('minigame-mayhem:volume', JSON.stringify(vol)); } catch (e) { /* ignore */ } }
     function setMuted(v) {
       muted = v;
       try { localStorage.setItem('minigame-mayhem:muted', v ? '1' : '0'); } catch (e) { /* ignore */ }
       if (master) master.gain.value = v ? 0 : 0.7;
     }
-    return { ensure, play, renderTest, names: () => (bank ? bank.names : null), music, setMood: (m) => { mood = m; }, toggleMute: () => setMuted(!muted), get muted() { return muted; } };
+    return { ensure, play, renderTest, names: () => (bank ? bank.names : null), music, setMood, setVol, get vol() { return vol; }, intensity: (k) => MM.Music && MM.Music.intensity(k), toggleMute: () => setMuted(!muted), get muted() { return muted; } };
   })();
   MM.audio = audio;
 
@@ -740,12 +727,13 @@
       reaction() { return U.lerp(0.55, 0.12, this.botSkill) * U.rand(0.8, 1.3); },
       arena: { x: 40, y: 96, w: W - 80, h: H - 136 },
     };
+    if (def.three && MM.W3) MM.W3.extendCtx(g, opts);
     return g;
   }
   MM.makeCtx = makeCtx;
 
   function stepCtx(g, dt, inputFor) {
-    if (g.finished) { g.finished.t += dt; return; }
+    if (g.finished) { g.finished.t += dt; if (g.w) MM.W3.animCtx(g, dt); return; }
     for (const p of g.players) {
       let r;
       if (p.out && !g.def.inputWhenOut) r = { x: 0, y: 0, a: false };
@@ -763,6 +751,7 @@
     g.def.update(g, dt);
     if (!g.finished && (g.def.rankBy || 'score') === 'survival' && !g.def.noAutoEnd && g.players.length > 1 && g.alive().length <= 1) g.finish();
     if (!g.finished && g.t >= g.duration && !g.def.noTimer) g.finish();
+    if (g.w) MM.W3.animCtx(g, dt);
   }
 
   function ranking(g) {
@@ -793,7 +782,11 @@
 
   // ----------------------------------------------------------------- screens
   let screen = null;
-  function setScreen(s) { screen = s; s.enter && s.enter(); }
+  function setScreen(s) {
+    // free the 3D world of the screen we are leaving (minigame round or hub)
+    if (screen && screen !== s && screen.leave) screen.leave();
+    screen = s; s.enter && s.enter();
+  }
 
   // ---- TITLE
   const titleScreen = {
@@ -908,6 +901,12 @@
       const allSame = [0, 1, 2, 3].filter((s) => party.slots[s] === 'bot').map((s) => party.botLevels[s]);
       const allLv = allSame.length && allSame.every((v) => v === allSame[0]) ? allSame[0] : -1;
       BOT_LEVELS.forEach((L, i) => ui.button(942 + i * 70, 552, 66, 46, L.name, () => { party.botLevels = [i, i, i, i]; saveSetup(); }, { size: 14, color: allLv === i ? L.color : '#4b3f7a', light: allLv === i ? L.light : '#6a5ca8' }));
+      // volume
+      const VL = ['Off', 'Low', 'Med', 'High'];
+      [['music', '🎵 Music', 40], ['sfx', '🔊 Sounds', 950]].forEach(([k, label, x0]) => {
+        text(c, label, x0 + 40, 632, { size: 16, color: '#dfe7ff', stroke: false, font: 'system-ui, sans-serif', weight: 800 });
+        VL.forEach((l, i) => ui.button(x0 + 86 + i * 52, 614, 48, 36, l, () => { audio.setVol(k, i); audio.ensure(); if (k === 'sfx') audio.play('coin'); }, { size: 13, color: audio.vol[k] === i ? '#2e9e5b' : '#4b3f7a', light: audio.vol[k] === i ? '#6ee7a0' : '#6a5ca8' }));
+      });
       const ok = this.canStart();
       ui.button(W / 2 - 200, 520, 400, 80, ok ? 'START PARTY!' : 'Need 2+ players', () => this.start('party'), { size: 34, focus: ok && Math.sin(NOW * 5) > 0, color: ok ? '#ff4d6d' : '#555', light: ok ? '#ff8fa3' : '#777' });
       ui.button(W / 2 - 150, 618, 300, 56, 'Practice a minigame', () => this.start('practice'), { size: 22, color: '#2e9e5b', light: '#6ee7a0' });
@@ -991,9 +990,9 @@
     });
   }
 
-  const wheelScreen = {
+  const wheel2D = {
     enter() {
-      audio.setMood('menu');
+      audio.setMood('hub');
       const players = party.tiebreak || activeSlots();
       if (!players.includes(party.spinner)) party.spinner = players[0];
       let pool = MM.games.filter((gm) => !party.played.includes(gm.id));
@@ -1059,7 +1058,7 @@
       c.restore();
       // header
       const round = party.tiebreak ? 'TIEBREAKER!' : `ROUND ${party.round + 1} / ${party.rounds}`;
-      text(c, round, W / 2, 40, { size: 40, color: '#ffcf33', strokeWidth: 10 });
+      if (this.state === 'wait') text(c, round, W / 2, 40, { size: 40, color: '#ffcf33', strokeWidth: 10 });
       const sp = party.spinner;
       if (this.state === 'wait') {
         const human = party.slots[sp] !== 'bot';
@@ -1088,10 +1087,229 @@
     onMenu(ev) { if (ev.type === 'a' && ev.slot === party.spinner && party.slots[ev.slot] !== 'bot') this.spin(); },
   };
 
+
+  // ---- HUB: Party Plaza, a 3D square the players roam; the spinner walks to the glowing spot and spins the giant wheel
+  const SPOT = { x: 0, z: -2.4 };
+  function buildHub(g, w) {
+    const T = g.T, P = g.props, M = MM.W3.mat;
+    w.setSky(U.choice(['day', 'sunset', 'day']));
+    w.ground('grass', 260);
+    const plaza = new T.Mesh(new T.CylinderGeometry(11.2, 11.2, 0.12, 64), [M('#c9b48f'), new T.MeshStandardMaterial({ map: MM.W3.surfaceTexture('tiles', 6), roughness: 0.8 }), M('#c9b48f')]);
+    plaza.position.y = -0.05; plaza.receiveShadow = true; w.scene.add(plaza); w.disposables.push(plaza.geometry);
+    const ring = new T.Mesh(new T.TorusGeometry(11.2, 0.25, 8, 64), M('#e9e1d0')); ring.rotation.x = Math.PI / 2; ring.position.y = 0.05; ring.receiveShadow = true; w.scene.add(ring);
+    // the wheel
+    const wheel = new T.Group(); wheel.position.set(0, 4.7, -7.2); w.scene.add(wheel);
+    const spinG = new T.Group(); wheel.add(spinG);
+    const wc = document.createElement('canvas'); wc.width = wc.height = 1024;
+    const wctx = wc.getContext('2d');
+    wctx.fillStyle = '#e0a21c'; wctx.fillRect(0, 0, 1024, 1024);
+    drawWheelArt(wctx, 512, 512, 440, 0, hubScreen.segs, { flat3d: true });
+    const tex = new T.CanvasTexture(wc); tex.anisotropy = 8;
+    const face = new T.Mesh(new T.CircleGeometry(3.62, 72), new T.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.05, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.45 }));
+    face.position.z = 0.19; spinG.add(face);
+    const back = MM.W3.mesh(new T.CylinderGeometry(3.5, 3.5, 0.36, 72), M('#d99a1c', { metal: 0.6, rough: 0.35, flat: false })); back.rotation.x = Math.PI / 2; spinG.add(back);
+    const rim = MM.W3.mesh(new T.TorusGeometry(3.62, 0.2, 12, 72), M('#ffcc33', { metal: 0.85, rough: 0.25, flat: false, emissive: '#5a3a00', ei: 0.3 })); rim.position.z = 0.1; wheel.add(rim);
+    // pegs on the rim (spin with the wheel)
+    const n = hubScreen.segs.length;
+    for (let i = 0; i < n; i++) { const a = -i * TAU / n; const pg = MM.W3.mesh(new T.CylinderGeometry(0.06, 0.06, 0.3, 8), M('#ffffff', { metal: 0.5, rough: 0.3 })); pg.rotation.x = Math.PI / 2; pg.position.set(Math.cos(a) * 3.33, Math.sin(a) * 3.33, 0.3); spinG.add(pg); }
+    // bulbs (static, blinking)
+    const bOn = M('#fff6c8', { emissive: '#ffd36b', ei: 1.6, flat: false }), bOff = M('#a86a00', { emissive: '#3a2200', ei: 0.3, flat: false });
+    const bulbs = [];
+    for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; const b = new T.Mesh(MM.W3.geo('bulb', () => new T.SphereGeometry(0.11, 10, 8)), bOn); b.position.set(Math.cos(a) * 3.95, Math.sin(a) * 3.95, 0.15); wheel.add(b); bulbs.push(b); }
+    // hub cap + pointer
+    const cap = MM.W3.mesh(new T.CylinderGeometry(0.55, 0.6, 0.5, 24), M('#ffcc33', { metal: 0.8, rough: 0.25, flat: false })); cap.rotation.x = Math.PI / 2; cap.position.z = 0.35; wheel.add(cap);
+    const pointer = new T.Group(); pointer.position.set(0, 4.15, 0.45); wheel.add(pointer);
+    const pc = MM.W3.mesh(new T.ConeGeometry(0.38, 0.9, 4), M('#ff3b5c', { rough: 0.3 })); pc.rotation.z = Math.PI; pc.position.y = -0.1; pointer.add(pc);
+    const pb = MM.W3.mesh(new T.SphereGeometry(0.22, 14, 10), M('#ffffff', { flat: false })); pb.position.y = 0.35; pointer.add(pb);
+    // stand
+    for (const sx of [-1, 1]) { const leg = MM.W3.mesh(new T.BoxGeometry(0.45, 5.2, 0.45), M('#8a3fd1')); leg.position.set(sx * 2.3, 2.3, -7.5); leg.rotation.z = sx * 0.28; w.scene.add(leg); }
+    const base = MM.W3.mesh(new T.CylinderGeometry(3.2, 3.6, 0.5, 32), M('#6c2bb3')); base.position.set(0, 0.25, -7.5); w.scene.add(base);
+    // sign
+    const sc = document.createElement('canvas'); sc.width = 1024; sc.height = 200; const sx2 = sc.getContext('2d');
+    const sg = sx2.createLinearGradient(0, 0, 0, 200); sg.addColorStop(0, '#ff4d6d'); sg.addColorStop(1, '#a4133c'); sx2.fillStyle = sg; U.roundRect(sx2, 6, 6, 1012, 188, 40); sx2.fill(); sx2.lineWidth = 10; sx2.strokeStyle = '#ffe27a'; sx2.stroke();
+    text(sx2, 'MINIGAME MAYHEM', 512, 104, { size: 104, color: '#fff', strokeWidth: 14 });
+    const stex = new T.CanvasTexture(sc);
+    const sign = new T.Mesh(new T.PlaneGeometry(7, 1.37), new T.MeshStandardMaterial({ map: stex, roughness: 0.6, emissive: '#3a0010', emissiveIntensity: 0.3 })); sign.position.set(0, 9.6, -7.4); w.scene.add(sign);
+    // spin spot
+    const spotM = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, depthWrite: false });
+    const spot = new T.Mesh(new T.RingGeometry(0.75, 1.0, 40), spotM); spot.rotation.x = -Math.PI / 2; spot.position.set(SPOT.x, 0.04, SPOT.z); w.scene.add(spot);
+    const spotFill = new T.Mesh(new T.CircleGeometry(0.75, 40), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.25, depthWrite: false })); spotFill.rotation.x = -Math.PI / 2; spotFill.position.set(SPOT.x, 0.035, SPOT.z); w.scene.add(spotFill);
+    const arrow = MM.W3.mesh(new T.ConeGeometry(0.3, 0.6, 4), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.3 })); arrow.rotation.z = Math.PI; w.scene.add(arrow);
+    // decorations: lamp ring with bunting, balloons, stalls, bleachers, trees, flowers, houses
+    for (let i = 0; i < 10; i++) {
+      const a = Math.PI * 0.12 + i / 9 * Math.PI * 0.76 + Math.PI; // back half arc
+      const x = Math.cos(a) * 12, z = Math.sin(a) * 12;
+      if (Math.abs(x) < 4.5 && z < -8) continue;
+      const lp = P.lamp({ color: ['#ffd56b', '#ff9ec7', '#9fe3ff'][i % 3] }); lp.position.set(x, 0, z); w.scene.add(lp);
+      const bl = P.balloon(); bl.position.set(x + 0.3, 0, z); w.scene.add(bl);
+    }
+    for (const side of [-1, 1]) {
+      const br = P.bleachers(7, 3); br.position.set(side * 8.5, 0, -11.5); br.rotation.y = -side * 0.35; w.scene.add(br);
+      for (let k = 0; k < 2; k++) { const st = P.house({ w: 2.2, d: 1.8, h: 1.6, color: ['#fff1d6', '#ffd6e0'][k], roof: ['#ff4d6d', '#3fa7ff', '#4ee07a', '#ffcf33'][(k + (side > 0 ? 2 : 0)) % 4] }); st.position.set(side * (13.5 + k * 0.5), 0, 1 - k * 5); st.rotation.y = -side * Math.PI / 2; w.scene.add(st); }
+      const fl = P.flag(side > 0 ? '#3fa7ff' : '#ff4d6d'); fl.position.set(side * 4, 0, -9); fl.scale.setScalar(1.6); w.scene.add(fl);
+    }
+    const bunt1 = P.bunting(10); bunt1.position.set(-6.5, 2.4, -6.5); bunt1.rotation.y = 0.5; w.scene.add(bunt1);
+    const bunt2 = P.bunting(10); bunt2.position.set(6.5, 2.4, -6.5); bunt2.rotation.y = -0.5; w.scene.add(bunt2);
+    w.scatter(() => U.choice([P.tree, P.tree, P.pine])(), 34, 16, 34);
+    w.scatter(() => P.flowers(10, 1.2), 14, 12, 18);
+    w.scatter(() => P.house(), 8, 26, 34);
+    w.clouds(7, 16);
+    w.cam.fixed = { pos: [0, 9.5, 17.5], look: [0, 3.4, -3] };
+    hubScreen.parts = { wheel, spinG, bulbs, bOn, bOff, pointer, spot, spotM, spotFill, arrow, face };
+    g.floorAt = () => 0;
+  }
+  const HUB = {
+    id: 'hub', name: 'Party Plaza', three: true, noTimer: true, duration: 1e6,
+    maps: [{ name: 'Party Plaza', build: buildHub }],
+    init(g) {
+      g.spawnCircle(0, 3.2, 3.2, 0);
+      const solids = [{ x: 0, z: -7.4, r: 3.4 }, { x: -8.5, z: -11, r: 3 }, { x: 8.5, z: -11, r: 3 }];
+      g.state.solids = solids;
+    },
+    update(g, dt) {
+      const H = hubScreen;
+      for (const p of g.players) {
+        g.tickTimers(p, dt);
+        const locked = H.state !== 'wait';
+        if (locked) { p.in = { x: 0, y: 0, a: false, ap: false }; }
+        g.move(p, dt, { speed: 6.5 });
+        g.physics(p, dt);
+        g.bound(p, { cx: 0, cz: 0, r: 10.6 });
+        g.solid(p, g.state.solids);
+        const atSpot = Math.hypot(p.x - SPOT.x, p.z - SPOT.z) < 1.0;
+        p.mood = p.slot === party.spinner && atSpot ? 'grin' : 'happy';
+        if (p.in.ap) {
+          if (p.slot === party.spinner && atSpot && H.state === 'wait') H.spin();
+          else g.jump(p, 9);
+        }
+      }
+      g.collide(0.5, 0.2);
+      // face the wheel while it spins
+      if (H.state !== 'wait') for (const p of g.players) p.face = Math.atan2(0 - p.x, -7 - p.z);
+      else for (const p of g.players) p.face = undefined;
+    },
+    bot(g, p, dt) {
+      const H = hubScreen;
+      if (p.slot === party.spinner && H.state === 'wait' && g.t > 0.8) {
+        const d = Math.hypot(p.x - SPOT.x, p.z - SPOT.z);
+        if (d < 0.6) return { x: 0, y: 0, a: g.chance(2.5, dt) };
+        return g.steer(p, SPOT.x, SPOT.z, 0.3);
+      }
+      p.wT = (p.wT || 0) - dt;
+      if (p.wT <= 0 || !p.wx) { p.wT = U.rand(1.5, 3.5); const a = U.rand(0, TAU), r = U.rand(1, 8); p.wx = Math.cos(a) * r; p.wz = Math.sin(a) * r * 0.7 + 2; }
+      const mv = Math.hypot(p.x - p.wx, p.z - p.wz) > 0.5 ? g.steer(p, p.wx, p.wz, 0.5) : { x: 0, y: 0 };
+      mv.x *= 0.6; mv.y *= 0.6;
+      return Object.assign(mv, { a: g.chance(0.25, dt) });
+    },
+  };
+  const hubScreen = {
+    enter() {
+      if (!(MM.W3 && MM.W3.ok())) { this.fallback = true; wheel2D.enter(); return; }
+      this.fallback = false;
+      audio.setMood('hub');
+      const players = party.tiebreak || activeSlots();
+      if (!players.includes(party.spinner)) party.spinner = players[0];
+      let pool = MM.games.filter((gm) => !party.played.includes(gm.id));
+      if (pool.length === 0) pool = MM.games.slice();
+      this.segs = U.shuffle(pool).slice(0, Math.min(10, pool.length));
+      while (this.segs.length < 6) this.segs = this.segs.concat(this.segs).slice(0, 6);
+      this.state = 'wait'; this.t = 0; this.pick = -1; this.rot = U.rand(0, TAU); this.lastSeg = -1; this.pv = 0; this.pointer = 0;
+      this.g = makeCtx(HUB, activeSlots(), { map: 0 });
+      HUB.init(this.g);
+      this.parts.spinG.rotation.z = this.rot;
+      this.g.w.update(0); MM.W3.animCtx(this.g, 0); this.g.w.snapCamera();
+    },
+    spin() {
+      if (this.fallback) return wheel2D.spin();
+      if (this.state !== 'wait') return;
+      audio.play('spin');
+      const n = this.segs.length, seg = TAU / n;
+      this.pick = U.randi(0, n - 1);
+      let target = Math.PI / 2 + (this.pick + 0.5) * seg + U.rand(-0.35, 0.35) * seg;
+      while (target < this.rot + TAU * 5) target += TAU;
+      this.from = this.rot; this.to = target; this.dur = U.rand(4.4, 5.4); this.state = 'spin'; this.t = 0;
+      this.g.w.cam.fixed = { pos: [0, 5.9, 5.2], look: [0, 4.9, -7] }; this.g.w.cam.smooth = 2.2;
+    },
+    update(dt) {
+      if (this.fallback) return wheel2D.update(dt);
+      this.t += dt;
+      const g = this.g, P = this.parts, n = this.segs.length, seg = TAU / n;
+      stepCtx(g, dt, (p) => readSlot(p.slot));
+      if (this.state === 'wait') {
+        this.rot += dt * 0.15;
+      } else if (this.state === 'spin') {
+        const k = Math.min(1, this.t / this.dur);
+        this.rot = this.from + (this.to - this.from) * (1 - Math.pow(1 - k, 4));
+        if (k >= 1) {
+          this.state = 'land'; this.t = 0; audio.play('ding'); audio.play('win');
+          g.w.fx.confetti(0, 5, -6.5, 140); g.shake(6);
+          // highlight wedge on the winning segment
+          const T = g.T;
+          const wedge = new T.Mesh(new T.CircleGeometry(3.1, 24, -(this.pick + 1) * seg, seg), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4, depthWrite: false }));
+          wedge.position.z = 0.21; P.spinG.add(wedge); P.wedge = wedge;
+        }
+      } else if (this.state === 'land') {
+        if (P.wedge) P.wedge.material.opacity = 0.25 + 0.3 * Math.abs(Math.sin(this.t * 12));
+        if (this.t > 2.4) { const def = this.segs[this.pick]; go(() => { introScreen.def = def; setScreen(introScreen); }); this.state = 'done'; }
+      }
+      P.spinG.rotation.z = this.rot;
+      const under = Math.floor(((((this.rot - Math.PI / 2) % TAU) + TAU) % TAU) / seg);
+      if (under !== this.lastSeg) { if (this.lastSeg !== -1 && this.state === 'spin') { audio.play('tick'); this.pv = 7; } this.lastSeg = under; }
+      this.pv += (-this.pointer * 260 - this.pv * 12) * dt; this.pointer += this.pv * dt;
+      P.pointer.rotation.z = this.pointer * 0.08;
+      const blink = Math.floor(NOW * (this.state === 'spin' ? 14 : 5));
+      P.bulbs.forEach((b, i) => (b.material = (i + blink) % 2 ? P.bOn : P.bOff));
+      // spot + arrow follow the spinner's colour
+      const sp = g.players.find((p) => p.slot === party.spinner);
+      const col = COLORS[party.spinner];
+      P.spotM.color.set(col.main); P.spotFill.material.color.set(col.light);
+      P.spot.scale.setScalar(1 + Math.sin(NOW * 5) * 0.08);
+      P.spot.visible = P.spotFill.visible = this.state === 'wait';
+      if (sp) { P.arrow.position.set(sp.x, 2.0 + Math.sin(NOW * 6) * 0.15 + (sp.y || 0), sp.z); P.arrow.rotation.y = NOW * 3; P.arrow.material.color.set(col.main); P.arrow.material.emissive.set(col.main); }
+      P.arrow.visible = this.state === 'wait';
+    },
+    draw(c) {
+      if (this.fallback) return wheel2D.draw(c);
+      const round = party.tiebreak ? 'TIEBREAKER!' : `ROUND ${party.round + 1} / ${party.rounds}`;
+      if (this.state === 'wait') text(c, round, W / 2, 40, { size: 40, color: '#ffcf33', strokeWidth: 10 });
+      const sp = party.spinner;
+      if (this.state === 'wait') {
+        const human = party.slots[sp] !== 'bot';
+        const msg = human ? `${slotName(sp)}: walk to the glowing circle and press ${SCHEMES[sp].short} to spin!` : `${slotName(sp)} is going to spin the wheel…`;
+        c.fillStyle = 'rgba(15,8,40,0.75)'; U.roundRect(c, W / 2 - 380, 72, 760, 44, 16); c.fill();
+        c.strokeStyle = COLORS[sp].main; c.lineWidth = 3; c.stroke();
+        text(c, msg, W / 2, 95, { size: 20, color: COLORS[sp].light, stroke: false, font: 'system-ui, sans-serif', weight: 800 });
+        if (human && this.t > 1.5) text(c, 'everyone can run around and jump while you wait', W / 2, 130, { size: 14, color: 'rgba(255,255,255,0.8)' });
+        ui.hit(W / 2 - 230, 120, 460, 330, () => { if (party.slots[sp] !== 'bot') this.spin(); });
+      }
+      if (this.state === 'land' || this.state === 'done') {
+        const def = this.segs[this.pick];
+        const k = U.easeOutBack(Math.min(1, this.t / 0.5));
+        c.save(); c.translate(W / 2, 560); c.scale(k, k);
+        c.fillStyle = 'rgba(15,8,40,0.9)'; U.roundRect(c, -300, -80, 600, 160, 34); c.fill();
+        c.strokeStyle = '#ffcf33'; c.lineWidth = 6; c.stroke();
+        c.font = `84px system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(def.emoji, -200, Math.sin(NOW * 6) * 6);
+        text(c, def.name, 60, -16, { size: def.name.length > 14 ? 36 : 46, color: '#fff' });
+        text(c, def.tag || 'Get ready!', 60, 34, { size: 21, color: '#ffcf33', stroke: false });
+        c.restore();
+      }
+      if (this.state === 'wait') standings(c, 40, 646, W - 80, { slots: activeSlots() });
+    },
+    onMenu(ev) { if (this.fallback) return wheel2D.onMenu(ev); },
+    world3() { return !this.fallback && this.g && this.g.w; },
+    leave() { if (this.g && this.g.w) { this.g.w.dispose(); this.g.w = null; } },
+  };
+  const wheelScreen = hubScreen;
+
   // ---- INTRO (how to play)
   const introScreen = {
     def: null,
-    enter() { this.t = 0; audio.setMood('game'); },
+    enter() {
+      this.t = 0; audio.setMood('intro');
+      const maps = this.def.maps || [];
+      this.mapIndex = maps.length ? U.randi(0, maps.length - 1) : undefined;
+    },
     update(dt) { this.t += dt; if (this.t > 6) this.begin(); },
     begin() { if (this.t < 0.7 || wipe.phase) return; const def = this.def; go(() => { playScreen.def = def; setScreen(playScreen); }); },
     draw(c) {
@@ -1106,6 +1324,8 @@
       c.font = `110px system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.save(); c.translate(0, -150 + Math.sin(NOW * 5) * 8); c.rotate(Math.sin(NOW * 3) * 0.1); c.fillText(def.emoji, 0, 0); c.restore();
       text(c, def.name, 0, -50, { size: 58, color: '#fff', strokeWidth: 10 });
+      const mp = def.maps && def.maps[this.mapIndex];
+      if (mp) { c.fillStyle = 'rgba(255,207,51,0.18)'; U.roundRect(c, 250, -238, 200, 40, 14); c.fill(); text(c, '🗺 ' + mp.name, 350, -218, { size: 18, color: '#ffe27a', stroke: false, font: 'system-ui, sans-serif', weight: 800 }); }
       wrapText(c, def.desc || '', 0, 20, 820, 30, { size: 26, color: '#e8e4ff', stroke: false });
       c.fillStyle = 'rgba(255,255,255,0.08)'; U.roundRect(c, -400, 100, 800, 110, 22); c.fill();
       text(c, '🎮  ' + (def.controls || 'Move + Action'), 0, 132, { size: 24, color: '#9fe3ff', stroke: false, font: 'system-ui, sans-serif', weight: 800 });
@@ -1134,15 +1354,17 @@
     enter() {
       fx.clear();
       const slots = party.tiebreak || activeSlots();
-      this.g = makeCtx(this.def, slots);
+      this.g = makeCtx(this.def, slots, { map: introScreen.def === this.def ? introScreen.mapIndex : undefined });
       this.def.init(this.g);
+      if (this.g.w) { this.g.w.update(0); MM.W3.animCtx(this.g, 0); this.g.w.snapCamera(); }
       this.count = 3.6; this.lastCount = 4; this.paused = false; this.err = null;
-      audio.setMood('game');
+      audio.setMood(this.def.music || 'action', { seed: this.def.id });
     },
     update(dt) {
       const g = this.g;
       if (this.paused || this.err) return;
       if (this.count > 0) {
+        if (g.w) MM.W3.animCtx(g, dt);
         this.count -= dt;
         const n = Math.ceil(this.count - 0.6);
         if (n !== this.lastCount && n >= 0) { this.lastCount = n; audio.play(n > 0 ? 'count' : 'go'); }
@@ -1150,6 +1372,7 @@
       }
       try {
         stepCtx(g, dt, (p) => readSlot(p.slot));
+        audio.intensity(!this.def.noTimer && g.timeLeft < 10 ? 1 : 0);
       } catch (e) {
         console.error(e); this.err = e;
         g.finish();
@@ -1164,8 +1387,8 @@
     draw(c) {
       const g = this.g;
       c.save();
-      if (fx.shakeA) c.translate(U.rand(-1, 1) * fx.shakeA, U.rand(-1, 1) * fx.shakeA);
-      try { this.def.draw(g, c); } catch (e) { if (!this.err) { console.error(e); this.err = e; g.finish(); } }
+      if (fx.shakeA && !g.w) c.translate(U.rand(-1, 1) * fx.shakeA, U.rand(-1, 1) * fx.shakeA);
+      try { if (this.def.draw) this.def.draw(g, c); } catch (e) { if (!this.err) { console.error(e); this.err = e; g.finish(); } }
       fx.draw(c);
       c.restore();
       if (fx.flashA > 0) { c.globalAlpha = fx.flashA; c.fillStyle = fx.flashC; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
@@ -1196,6 +1419,8 @@
       }
     },
     onKey(e) { if (e.code === 'Escape' || e.code === 'KeyP') this.paused = !this.paused; },
+    world3() { return this.g && this.g.w; },
+    leave() { if (this.g && this.g.w) { this.g.w.dispose(); this.g.w = null; } },
   };
 
   function drawHud(c, g, def) {
@@ -1255,7 +1480,7 @@
         party.history.push({ id: def.id, winners: this.winners });
       }
     },
-    enter() { this.t = 0; audio.play('win'); fx.clear(); fx.confetti(W / 2, 200, 160); audio.setMood('menu'); },
+    enter() { this.t = 0; audio.play('win'); fx.clear(); fx.confetti(W / 2, 200, 160); audio.setMood('results'); },
     update(dt) {
       this.t += dt;
       if (this.t > 0.6 && Math.random() < dt * 3) fx.confetti(U.rand(200, W - 200), U.rand(100, 300), 30, { speed: 400 });
@@ -1440,7 +1665,7 @@
   };
 
   function toggleFullscreen() {
-    try { if (document.fullscreenElement) document.exitFullscreen(); else cv.requestFullscreen(); } catch (e) { /* ignore */ }
+    try { if (document.fullscreenElement) document.exitFullscreen(); else (document.getElementById('stage') || cv).requestFullscreen(); } catch (e) { /* ignore */ }
   }
   keyListeners.push((e) => {
     if (e.code === 'KeyM') audio.toggleMute();
@@ -1468,6 +1693,9 @@
       else if (screen === playScreen && playScreen.count <= 0 && !playScreen.paused) fx.update(dt);
       updateWipe(dt);
     }
+    const w3 = screen && screen.world3 && screen.world3();
+    if (glCanvas) glCanvas.style.visibility = w3 ? 'visible' : 'hidden';
+    if (w3) w3.render();
     c.setTransform(scale, 0, 0, scale, 0, 0);
     c.globalAlpha = 1; c.setLineDash([]);
     c.clearRect(0, 0, W, H);
@@ -1486,7 +1714,7 @@
   }
 
   MM.register = function (def) {
-    const need = ['id', 'name', 'emoji', 'init', 'update', 'draw'];
+    const need = def.three ? ['id', 'name', 'emoji', 'init', 'update', 'maps'] : ['id', 'name', 'emoji', 'init', 'update', 'draw'];
     for (const k of need) if (!def[k]) { console.error('Minigame missing', k, def.id || def.name); return; }
     if (MM.games.some((g) => g.id === def.id)) { console.error('Duplicate minigame id', def.id); return; }
     MM.games.push(def);
@@ -1508,14 +1736,15 @@
         let frames = 0;
         try {
           def.init(g);
-          def.draw(g, oc);
+          if (g.w) g.w.render(); else def.draw(g, oc);
           const maxFrames = Math.ceil(((def.duration || 30) + 20) * 60);
           let rnd = { x: 0, y: 0, a: false };
           while (!g.finished && frames < maxFrames) {
             if (frames % 20 === 0) rnd = { x: U.rand(-1, 1), y: U.rand(-1, 1), a: Math.random() < 0.5 };
             stepCtx(g, 1 / 60, () => rnd);
             fx.update(1 / 60);
-            if (frames % 12 === 0) { def.draw(g, oc); fx.draw(oc); }
+            if (g.w) { if (frames % 90 === 0) g.w.render(); if (def.draw && frames % 12 === 0) def.draw(g, oc); }
+            else if (frames % 12 === 0) { def.draw(g, oc); fx.draw(oc); }
             frames++;
           }
           r.t = +g.t.toFixed(2);
@@ -1528,6 +1757,7 @@
           if (groups.flat().length !== g.players.length) { r.ok = false; r.error = 'ranking lost players'; }
         } catch (e) { r.ok = false; r.error = String(e && e.stack || e).slice(0, 400); }
         r.msPerFrame = +((performance.now() - t0) / Math.max(1, frames)).toFixed(3);
+        if (g.w) { r.map = g.map ? g.map.name : '-'; g.w.dispose(); }
         report.push(r);
         fx.clear();
       }
@@ -1537,6 +1767,7 @@
 
   MM.start = function () {
     MM.games.sort((a, b) => a.name.localeCompare(b.name));
+    if (MM.W3 && glCanvas) MM.W3.init(glCanvas);
     setScreen(titleScreen);
     requestAnimationFrame(frame);
     // play music once the browser allows audio

@@ -10,23 +10,33 @@
   html, body { margin: 0; height: 100%; background: #0d0720; color: #f8fafc; }
   body { font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; user-select: none; -webkit-user-select: none; overflow: hidden; }
   #bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; width: min(100%, calc((100vh - 70px) * 16 / 9)); font-size: 13px; color: #b9b3d9; }
-  #game { display: block; width: min(100%, calc((100vh - 70px) * 16 / 9)); aspect-ratio: 16 / 9; height: auto; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.6); touch-action: none; outline: none; }
+  #stage { position: relative; width: min(100%, calc((100vh - 70px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,0.6); background: #0d0720; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+  #game { touch-action: none; outline: none; }
+  #stage:fullscreen { width: 100vw; height: 100vh; border-radius: 0; background: #000; }
   #help { opacity: 0.85; }
-  #game:fullscreen { width: 100vw; height: 100vh; object-fit: contain; background: #000; border-radius: 0; }
 </style>
 </head>
 <body>
   <div id="bar"><div id="mg-chip"></div><div id="help">P1 WASD+Space · P2 Arrows+Enter · P3 IJKL+U · P4 Numpad+0 · gamepads work too · Esc pause · M mute · ⛶ fullscreen</div><div id="mg-account"></div></div>
   <div id="mg-picker"></div>
-  <canvas id="game" width="1280" height="720" tabindex="0"></canvas>
+  <div id="stage">
+    <canvas id="game3d" width="1280" height="720"></canvas>
+    <canvas id="game" width="1280" height="720" tabindex="0"></canvas>
+  </div>
   <script src="/arcade/_sdk/marshellis.js"></script>
   <script src="/arcade/_sdk/rounds.js" data-game="minigame-mayhem"></script>
+  <script src="./three.min.js"></script>
   <script src="./engine.js"></script>
+  <script src="./world.js"></script>
+  <script src="./music.js"></script>
   <script src="./games/core.js"></script>
-  <script src="./games/arena.js"></script>
-  <script src="./games/reflex.js"></script>
-  <script src="./games/race.js"></script>
-  <script src="./games/party.js"></script>
+  <script src="./games/g3-arena.js"></script>
+  <script src="./games/g3-battle.js"></script>
+  <script src="./games/g3-skill.js"></script>
+  <script src="./games/g3-brain.js"></script>
+  <script src="./games/g3-race.js"></script>
+  <script src="./games/g3-party.js"></script>
   <script>MM.start(); document.getElementById('game').focus();</script>
 </body>
 </html>
