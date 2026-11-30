@@ -1,0 +1,14 @@
+{
+  "title": "Lava Run",
+  "description": "The volcano is erupting and the lava is rising! Run, jump, double jump and dash across crumbling basalt columns to the glowing gate. Dodge lava bombs and fire vents, ride steam vents, collect crystals and earn three stars on each of three levels. Keys: W/A/S/D to run, mouse to look, Space to jump (twice for a double jump), Shift to dash.",
+  "emoji": "🌋",
+  "author": "Marshall",
+  "createdAt": "2026-11-30",
+  "tags": [
+    "arcade",
+    "3d",
+    "platformer",
+    "parkour",
+    "unity"
+  ]
+}
