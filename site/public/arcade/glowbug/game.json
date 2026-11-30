@@ -1,0 +1,8 @@
+{
+  "title": "Glowbug",
+  "description": "You're a glowbug in a dark garden and your light is fading. Catch sparks to keep glowing and dodge the red-eyed shades. They slow down in your light, get faster as you score, and you can dash right through them. Arrows/WASD or hold the mouse to fly, Space to dash.",
+  "emoji": "🪲",
+  "author": "Bailey, for Ellis",
+  "createdAt": "2026-11-30",
+  "tags": ["arcade", "3d", "dodge", "unity"]
+}
