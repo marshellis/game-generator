@@ -1,0 +1,15 @@
+{
+  "title": "Ridge Rally",
+  "description": "A realistic rally game. Race the clock through three stages: forest gravel with a jump and a water splash, snow between snowbanks, and mountain tarmac at sunset. Real car physics, a co-driver who calls every corner out loud, crash damage, medals and the ghost of your best run. Keyboard: W/A/S/D, Space for the handbrake.",
+  "emoji": "🏎️",
+  "author": "Bailey, for Ellis",
+  "createdAt": "2026-11-29",
+  "tags": [
+    "arcade",
+    "3d",
+    "racing",
+    "driving",
+    "simulator",
+    "unity"
+  ]
+}
