@@ -16,10 +16,9 @@
     padding: 28px 36px; border-radius: 50%; background: radial-gradient(closest-side, rgba(2,1,10,.75), rgba(2,1,10,.45) 70%, transparent);
     text-shadow: 0 0 8px #000, 0 0 16px #000; pointer-events: none; transition: opacity .5s; }
   #situation .result { display: block; font-size: .85em; margin-top: .5em; opacity: .95; }
-  #situation .tag { display: inline-block; font-size: .6em; letter-spacing: .15em; text-transform: uppercase;
-    padding: .2em .7em; border-radius: 99px; margin-bottom: .6em; }
-  .tag.good { background: #16a34a55; color: #86efac; } .tag.bad { background: #dc262655; color: #fca5a5; }
-  .tag.weird { background: #9333ea55; color: #e9d5ff; }
+  #situation .day { display: block; font-size: .55em; letter-spacing: .25em; text-transform: uppercase; opacity: .55; margin-bottom: .6em; }
+  #situation .callback { display: block; font-size: .72em; font-style: italic; color: #c7d2fe; margin-bottom: .7em; }
+  #situation .you { display: block; font-size: .8em; opacity: .7; }
 
   /* The three decisions, glowing around the edges */
   .choice { position: fixed; width: min(30vw, 250px); padding: 14px 16px; border-radius: 16px; cursor: pointer;
@@ -106,29 +105,80 @@
   }
   addEventListener("resize", build); build(); requestAnimationFrame(draw);
 
-  // ---------- Decisions (never run out) ----------
-  const FILL = window.DG_FILL, BANK = window.DG_SITUATIONS;
+  // ---------- Your story (one long story that never ends, saved on this device) ----------
+  const FILL = window.DG_FILL, BANK = window.DG_SITUATIONS, LATER = window.DG_LATER || {};
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const cap = (s) => s.replace(/(^|[.!?]\s+)([a-z])/g, (m, p, c) => p + c.toUpperCase());
-  let deck = [], recent = [];
+  const fillWith = (words) => (s) => cap(s.replace(/\{(\w+)\}/g, (_, k) => (words[k] = words[k] || pick(FILL[k] || [k]))));
+  const KEY = "decision-galaxy:story", STEPS_PER_DAY = 3;
+  const SAME_DAY = ["Later that day,", "A little later,", "After that,", "That afternoon,", "Before dinner,"];
+  const REPUTATION = {
+    good: ["People have started to notice you're someone they can count on.", "{friend} says you're the most trustworthy person they know."],
+    bad: ["Some people are still a little upset about the things you've done lately.", "{friend} asks if everything is okay with you. You've been kind of rough."],
+    weird: ["Kids at school have started calling you \"the weird legend\".", "{friend} says hanging out with you is never boring. Ever."],
+  };
+
+  function fresh() { return { day: 1, step: 0, picks: 0, friend: pick(FILL.friend), deck: [], recent: [], pending: [], counts: { good: 0, bad: 0, weird: 0 } }; }
+  let story;
+  try { story = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || "null") || {}); } catch (e) { story = fresh(); }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(story)); } catch (e) { /* private mode: story still runs */ } };
+
+  function lead(prefix, text) { // "Later that day," + "You find..." -> "Later that day, you find..."
+    return prefix + " " + (/^(You|Your|There|It's|Someone|A|The)\b/.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
+  }
+
   function nextSituation() {
-    if (!deck.length) deck = shuffle(BANK.map((_, i) => i)).filter((i) => !recent.includes(i));
-    const i = deck.pop(); recent.push(i); if (recent.length > 8) recent.shift();
-    const src = BANK[i], words = {};
-    const fill = (s) => cap(s.replace(/\{(\w+)\}/g, (_, k) => (words[k] = words[k] || pick(FILL[k] || [k]))));
-    const out = { s: fill(src.s) };
+    if (!story.deck.length) story.deck = shuffle(BANK.map((_, i) => i)).filter((i) => !story.recent.includes(i));
+    const i = story.deck.pop(); story.recent.push(i); if (story.recent.length > 8) story.recent.shift();
+    const src = BANK[i], words = { friend: story.friend }, fill = fillWith(words);
+    const out = { i, words, s: fill(src.s) };
     for (const k of ["good", "bad", "weird"]) out[k] = [fill(src[k][0]), fill(src[k][1])];
+
+    // Where we are in the story
+    let prefix = "";
+    if (story.picks > 0) {
+      if (story.step >= STEPS_PER_DAY) { story.day++; story.step = 0; prefix = story.day % 7 === 6 ? "Saturday morning," : "The next morning,"; }
+      else prefix = pick(SAME_DAY);
+    }
+    story.step++;
+    out.day = story.day;
+    out.main = prefix ? lead(prefix, out.s) : out.s;
+
+    // Something you did earlier comes back
+    const due = story.pending.findIndex((p) => p.due <= story.picks);
+    if (due >= 0) out.callback = story.pending.splice(due, 1)[0].text;
+    else if (story.picks >= 6 && Math.random() < .2) {
+      const top = Object.keys(story.counts).sort((a, b) => story.counts[b] - story.counts[a])[0];
+      out.callback = fillWith({ friend: story.friend })(pick(REPUTATION[top]));
+    }
+    save();
     return out;
+  }
+
+  function remember(kind, sit) {
+    story.picks++; story.counts[kind]++;
+    const later = LATER[sit.i] && LATER[sit.i][kind];
+    if (later) story.pending.push({ text: fillWith(Object.assign({}, sit.words))(later), due: story.picks + 2 + Math.floor(Math.random() * 4) });
+    if (story.pending.length > 6) story.pending.shift();
+    if (/moving to another state/.test(BANK[sit.i].s)) { // your best friend moved away: someone new comes into your story
+      const old = story.friend; story.friend = pick(FILL.friend.filter((n) => n !== old));
+      story.pending.push({ text: `A new kid named ${story.friend} moves in down the street. You two hit it off right away.`, due: story.picks + 1 });
+    }
+    save();
   }
 
   const sitEl = document.getElementById("situation"), box = document.getElementById("choices");
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let busy = false, picks = 0;
+  let busy = false;
 
   function show(sit) {
     sitEl.style.opacity = 0;
-    setTimeout(() => { sitEl.innerHTML = esc(sit.s); sitEl.style.opacity = 1; }, 300);
+    setTimeout(() => {
+      sitEl.innerHTML = `<span class="day">Day ${sit.day}</span>` +
+        (sit.callback ? `<span class="callback">${esc(sit.callback)}</span>` : "") + esc(sit.main);
+      sitEl.style.opacity = 1;
+    }, 300);
     box.innerHTML = ""; // old decisions are removed, so the screen never fills up
     const spots = shuffle(["left", "right", "top", "bottom"]).slice(0, 3);
     shuffle(["good", "bad", "weird"]).forEach((kind, n) => {
@@ -142,18 +192,19 @@
   }
 
   function choose(el, kind, sit) {
-    if (busy) return; busy = true; picks++;
+    if (busy) return; busy = true;
+    remember(kind, sit);
     for (const c of box.children) c.classList.add(c === el ? "picked" : "gone");
     el.style.left = innerWidth / 2 + "px"; el.style.top = innerHeight / 2 + "px"; el.style.right = el.style.bottom = "auto";
     el.style.transform = "translate(-50%, -50%) scale(.3)";
     sitEl.style.opacity = 0;
-    setTimeout(() => {
-      sitEl.innerHTML = `<span class="tag ${kind}">${kind}</span><br>${esc(sit[kind][0])}<span class="result">${esc(sit[kind][1])}</span>`;
+    setTimeout(() => { // what happens - it never says if it was good, bad or weird
+      sitEl.innerHTML = `<span class="you">${esc(sit[kind][0])}</span><span class="result">${esc(sit[kind][1])}</span>`;
       sitEl.style.opacity = 1;
     }, 350);
-    if (picks % 10 === 0) window.MGRounds && MGRounds.end(); // every 10 decisions counts as one round
+    if (story.picks % 10 === 0) window.MGRounds && MGRounds.end(); // every 10 decisions counts as one round
     const go = () => { removeEventListener("pointerdown", skip); show(nextSituation()); };
-    const timer = setTimeout(go, 3400);
+    const timer = setTimeout(go, 3800);
     function skip() { clearTimeout(timer); go(); }
     setTimeout(() => addEventListener("pointerdown", skip, { once: true }), 700);
   }
