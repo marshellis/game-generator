@@ -15,12 +15,8 @@
     width: min(78vw, 460px); text-align: center; font-size: clamp(16px, 2.6vw, 24px); line-height: 1.35;
     padding: 28px 36px; border-radius: 50%; background: radial-gradient(closest-side, rgba(2,1,10,.75), rgba(2,1,10,.45) 70%, transparent);
     text-shadow: 0 0 8px #000, 0 0 16px #000; pointer-events: none; transition: opacity .5s; }
-  #situation .result { display: block; font-size: .85em; margin-top: .5em; opacity: .95; }
   #situation .day { display: block; font-size: .55em; letter-spacing: .25em; text-transform: uppercase; opacity: .55; margin-bottom: .6em; }
   #situation .callback { display: block; font-size: .72em; font-style: italic; color: #c7d2fe; margin-bottom: .7em; }
-  #situation .you { display: block; font-size: .72em; opacity: .6; margin-bottom: .3em; }
-  #situation .you::before { content: "\203A  "; }
-  #situation .opener { display: block; font-size: .62em; letter-spacing: .12em; text-transform: uppercase; color: #a5b4fc; margin: .2em 0 .5em; }
 
   /* The three decisions, glowing around the edges */
   .choice { position: fixed; width: min(30vw, 250px); padding: 14px 16px; border-radius: 16px; cursor: pointer;
@@ -153,13 +149,11 @@
     const sc = SCENES[story.scene];
     sitEl.style.opacity = 0;
     setTimeout(() => {
-      sitEl.innerHTML = `<span class="day">Day ${story.day}</span>` +
-        (lead && lead.chose ? `<span class="you">${esc(fill(lead.chose))}</span>` : "") +
+      sitEl.innerHTML = `<span class="day">Day ${story.day} · ${SLOTS[story.slot].label}</span>` +
         (lead && lead.then ? `<span class="callback">${esc(fill(lead.then))}</span>` : "") +
-        (lead && lead.opener ? `<span class="opener">${esc(lead.opener)}</span>` : "") +
         esc(fill(sc.text));
       sitEl.style.opacity = 1;
-    }, 300);
+    }, 200);
     box.innerHTML = ""; // old decisions are removed, so the screen never fills up
     const spots = shuffle(["left", "right", "top", "bottom"]).slice(0, 3);
     shuffle(["good", "bad", "weird"]).forEach((kind, n) => {
@@ -167,22 +161,21 @@
       el.className = "choice " + spots[n]; el.textContent = fill(sc[kind][0]);
       el.addEventListener("click", () => choose(el, sc[kind]));
       box.appendChild(el);
-      setTimeout(() => el.classList.add("show"), 600 + n * 150);
+      setTimeout(() => el.classList.add("show"), 350 + n * 100);
     });
     busy = false;
   }
 
   function choose(el, choice) {
     if (busy) return; busy = true;
-    const [chose, next, flags] = choice;
+    const [, next, flags] = choice;
     applyFlags(flags); story.picks++;
-    const lead = { chose };
+    const lead = {};
     if (SCENES[next]) story.scene = next; // the story carries straight on from what you did
     else { // this part of the day is over: what happened, then the next part of your day
       lead.then = next;
       story.slot = (story.slot + 1) % SLOTS.length;
       if (story.slot === 0) story.day++;
-      lead.opener = SLOTS[story.slot].opener;
       story.scene = startArc();
     }
     save();
