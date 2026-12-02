@@ -32,6 +32,11 @@
   .choice.gone { opacity: 0; pointer-events: none; }
   @keyframes pulse { 50% { border-color: rgba(220, 180, 255, .95); } }
 
+  /* Tiny corner button to switch stories */
+  #modes { position: fixed; left: 10px; top: 10px; z-index: 5; background: transparent; border: 0; color: #c7d2fe;
+    opacity: .45; font: inherit; font-size: 13px; cursor: pointer; padding: 6px 8px; }
+  #modes:hover { opacity: .9; }
+
   /* Edge spots */
   .left   { left: 2vw; top: 50%; transform: translateY(-50%); }
   .right  { right: 2vw; top: 50%; transform: translateY(-50%); }
@@ -47,10 +52,14 @@
 <canvas id="sky"></canvas>
 <div id="situation"></div>
 <div id="choices"></div>
+<button id="modes" title="Pick a different story">☰ Stories</button>
 
 <script src="/arcade/_sdk/marshellis.js"></script>
 <script src="/arcade/_sdk/rounds.js" data-game="decision-galaxy"></script>
-<script src="./story.js"></script>
+<script src="./kid.js"></script>
+<script src="./grownup.js"></script>
+<script src="./jail.js"></script>
+<script src="./videogame.js"></script>
 <script>
 (function () {
   "use strict";
@@ -103,33 +112,45 @@
   }
   addEventListener("resize", build); build(); requestAnimationFrame(draw);
 
-  // ---------- Your story: one connected story through your day, forever (saved on this device) ----------
-  const WORDS = window.DG_WORDS, SLOTS = window.DG_SLOTS, ARCS = window.DG_ARCS, SCENES = window.DG_SCENES;
+  // ---------- Your story: pick a version (kid, grown-up, jail, video game); each is one connected story, saved ----------
+  const MODES = window.DG_MODES, ORDER = ["kid", "grownup", "jail", "videogame"].filter((k) => MODES[k]);
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const cap = (s) => s.replace(/(^|(?<!\.)[.!?]["”]?\s+)([a-z])/g, (m, p, c) => p + c.toUpperCase());
-  const KEY = "decision-galaxy:story2";
+  const MODE_KEY = "decision-galaxy:mode";
+  const storyKey = (k) => (k === "kid" ? "decision-galaxy:story2" : "decision-galaxy:" + k); // kid keeps its older saves
+  const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  const store = (k, v) => { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch (e) { /* private mode: still playable */ } };
 
-  function fresh() {
-    const words = {}; for (const k in WORDS) words[k] = pick(WORDS[k]);
-    return { day: 1, slot: 0, scene: null, flags: {}, words, last: {}, picks: 0 };
+  let modeKey = null, M = null, story = null;
+  const save = () => store(storyKey(modeKey), story);
+  const fill = (s) => s.replace(/\{(\w+)\}/g, (_, k, at) => { // "{animal} is on your porch" -> "A raccoon is on your porch"
+    const v = story.words[k] || k;
+    return at === 0 || /(?<!\.)[.!?]["”]?\s+$/.test(s.slice(0, at)) ? v[0].toUpperCase() + v.slice(1) : v;
+  });
+
+  function useMode(k) {
+    modeKey = k; M = MODES[k]; store(MODE_KEY, k);
+    story = load(storyKey(k));
+    if (!story || !M.scenes[story.scene]) {
+      const words = {}; for (const w in M.words) words[w] = pick(M.words[w]);
+      story = { day: 1, slot: 0, scene: null, flags: {}, words, last: {}, picks: 0 };
+      story.scene = startArc();
+      if (M.first) story.scene = story.last[M.slots[0].name] = M.first; // a version can choose how its story begins
+      save();
+    }
+    show(null);
   }
-  let story;
-  try { story = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { story = null; }
-  if (!story || !SCENES[story.scene]) story = fresh();
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(story)); } catch (e) { /* private mode: the story still runs */ } };
-  const fill = (s) => cap(s.replace(/\{(\w+)\}/g, (_, k) => story.words[k] || k));
 
   function startArc() { // pick what happens in this part of the day: something you set up earlier comes first
-    const slot = SLOTS[story.slot].name, here = ARCS.filter((a) => a.slot === slot);
+    const slot = M.slots[story.slot].name, here = M.arcs.filter((a) => a.slot === slot);
     let arc = here.find((a) => a.need && story.flags[a.need]);
     if (arc) delete story.flags[arc.need];
     else {
-      const base = here.filter((a) => !a.need), fresh = base.filter((a) => a.start !== story.last[slot]);
-      arc = pick(fresh.length ? fresh : base);
+      const base = here.filter((a) => !a.need), unseen = base.filter((a) => a.start !== story.last[slot]);
+      arc = pick(unseen.length ? unseen : base);
     }
     story.last[slot] = arc.start;
-    if (arc.start === "a_walk" && !story.flags.pet) story.words.animal = pick(WORDS.animal); // a new animal, unless one already follows you
+    if (arc.start === "a_walk" && M.words.animal && !story.flags.pet) story.words.animal = pick(M.words.animal); // kid: a new animal, unless one already follows you
     return arc.start;
   }
 
@@ -140,54 +161,68 @@
     }
   }
 
-  const sitEl = document.getElementById("situation"), box = document.getElementById("choices");
+  const sitEl = document.getElementById("situation"), box = document.getElementById("choices"), modesBtn = document.getElementById("modes");
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let busy = false;
 
-  // lead = what you just did and how it turned out, so the new scene reads straight on from it
-  function show(lead) {
-    const sc = SCENES[story.scene];
-    sitEl.style.opacity = 0;
-    setTimeout(() => {
-      sitEl.innerHTML = `<span class="day">Day ${story.day} · ${SLOTS[story.slot].label}</span>` +
-        (lead && lead.then ? `<span class="callback">${esc(fill(lead.then))}</span>` : "") +
-        esc(fill(sc.text));
-      sitEl.style.opacity = 1;
-    }, 200);
-    box.innerHTML = ""; // old decisions are removed, so the screen never fills up
-    const spots = shuffle(["left", "right", "top", "bottom"]).slice(0, 3);
-    shuffle(["good", "bad", "weird"]).forEach((kind, n) => {
+  function cards(items) { // items: [{ label, onPick }] placed around the edges; old ones are removed so the screen never fills up
+    box.innerHTML = "";
+    const spots = shuffle(["left", "right", "top", "bottom"]).slice(0, items.length);
+    items.forEach((it, n) => {
       const el = document.createElement("div");
-      el.className = "choice " + spots[n]; el.textContent = fill(sc[kind][0]);
-      el.addEventListener("click", () => choose(el, sc[kind]));
+      el.className = "choice " + (items.length === 4 ? ["top", "right", "bottom", "left"][n] : spots[n]); el.textContent = it.label;
+      el.addEventListener("click", () => { if (busy) return; busy = true;
+        for (const c of box.children) c.classList.add(c === el ? "picked" : "gone");
+        el.style.left = innerWidth / 2 + "px"; el.style.top = innerHeight / 2 + "px"; el.style.right = el.style.bottom = "auto";
+        el.style.transform = "translate(-50%, -50%) scale(.3)";
+        setTimeout(it.onPick, 250); });
       box.appendChild(el);
       setTimeout(() => el.classList.add("show"), 350 + n * 100);
     });
     busy = false;
   }
 
-  function choose(el, choice) {
-    if (busy) return; busy = true;
+  function text(html) { sitEl.style.opacity = 0; setTimeout(() => { sitEl.innerHTML = html; sitEl.style.opacity = 1; }, 200); }
+
+  function showPicker() {
+    modesBtn.style.display = "none";
+    text(`<span class="day">Decision Galaxy</span>Pick your story.`);
+    cards(ORDER.map((k) => {
+      const saved = load(storyKey(k)), m = MODES[k];
+      return { label: `${m.emoji} ${m.title}` + (saved && saved.picks ? ` · ${m.unit} ${saved.day}` : ""), onPick: () => useMode(k) };
+    }));
+  }
+
+  // lead = how your last choice turned out, so the new scene reads straight on from it
+  function show(lead) {
+    modesBtn.style.display = "";
+    const sc = M.scenes[story.scene];
+    text(`<span class="day">${M.emoji} ${M.unit} ${story.day} · ${M.slots[story.slot].label}</span>` +
+      (lead && lead.then ? `<span class="callback">${esc(fill(lead.then))}</span>` : "") + esc(fill(sc.text)));
+    cards(shuffle(["good", "bad", "weird"]).map((kind) => ({ label: fill(sc[kind][0]), onPick: () => choose(sc[kind]) })));
+  }
+
+  function choose(choice) {
     const [, next, flags] = choice;
     applyFlags(flags); story.picks++;
     const lead = {};
-    if (SCENES[next]) story.scene = next; // the story carries straight on from what you did
-    else { // this part of the day is over: what happened, then the next part of your day
+    if (M.scenes[next]) story.scene = next; // the story carries straight on from what you did
+    else { // this part of the day is over: what happened, then the next part
       lead.then = next;
-      story.slot = (story.slot + 1) % SLOTS.length;
+      story.slot = (story.slot + 1) % M.slots.length;
       if (story.slot === 0) story.day++;
       story.scene = startArc();
     }
     save();
-    for (const c of box.children) c.classList.add(c === el ? "picked" : "gone");
-    el.style.left = innerWidth / 2 + "px"; el.style.top = innerHeight / 2 + "px"; el.style.right = el.style.bottom = "auto";
-    el.style.transform = "translate(-50%, -50%) scale(.3)";
     if (story.picks % 10 === 0) window.MGRounds && MGRounds.end(); // every 10 decisions counts as one round
-    setTimeout(() => show(lead), 250);
+    show(lead);
   }
 
-  if (!story.scene) { story.scene = startArc(); save(); }
-  show(null);
+  modesBtn.addEventListener("click", showPicker);
+  const last = (() => { try { return localStorage.getItem(MODE_KEY); } catch (e) { return null; } })();
+  if (MODES[last]) useMode(last);
+  else if (load(storyKey("kid"))) useMode("kid"); // played before versions existed: carry on as Kid
+  else showPicker();
 })();
 </script>
 </body>

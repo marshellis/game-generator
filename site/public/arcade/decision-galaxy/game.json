@@ -1,8 +1,12 @@
 {
   "title": "Decision Galaxy",
-  "description": "Real-life choices floating in space: one good, one bad, one weird. Pick one and three new ones appear, forever.",
+  "description": "Pick your story (kid, grown-up, jail or video game) and make choices in space: one good, one bad, one weird. The story never ends.",
   "emoji": "🌌",
   "author": "Marshall",
   "createdAt": "2026-12-02",
-  "tags": ["arcade", "choices", "story"]
+  "tags": [
+    "arcade",
+    "choices",
+    "story"
+  ]
 }
