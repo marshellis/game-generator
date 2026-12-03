@@ -1,350 +1,359 @@
-/* Minigame Mayhem — core minigames (worked examples of the contract in games/README.md). */
+/* Minigame Mayhem — core minigames, 3D free-roam versions (the worked examples for games/README.md). */
 'use strict';
 (function () {
-  const { U, W, H } = MM;
+  const { U } = MM;
   const TAU = U.TAU;
 
-  // shared: momentum movement + circle bumps between players
-  function bumpPlayers(g, r, strength = 1) {
+  // 2D helper kept for any 2D minigame still in the set
+  MM.bumpPlayers = function (g, r, strength = 1) {
     const ps = g.players.filter((p) => !p.out && !p.falling);
     for (let a = 0; a < ps.length; a++) for (let b = a + 1; b < ps.length; b++) {
       const p = ps[a], q = ps[b];
       const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
       if (d > 0 && d < r * 2) {
-        const nx = dx / d, ny = dy / d, overlap = r * 2 - d;
-        p.x -= nx * overlap / 2; p.y -= ny * overlap / 2; q.x += nx * overlap / 2; q.y += ny * overlap / 2;
+        const nx = dx / d, ny = dy / d, ov = r * 2 - d;
+        p.x -= nx * ov / 2; p.y -= ny * ov / 2; q.x += nx * ov / 2; q.y += ny * ov / 2;
         const rel = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
-        if (rel < 0) {
-          const j = -rel * (1.0 + 0.6 * strength);
-          const pd = p.dashT > 0 ? 1.8 : 1, qd = q.dashT > 0 ? 1.8 : 1;
-          p.vx -= nx * j * qd / pd * 0.6; p.vy -= ny * j * qd / pd * 0.6;
-          q.vx += nx * j * pd / qd * 0.6; q.vy += ny * j * pd / qd * 0.6;
-          if (Math.abs(rel) > 150) {
-            g.fx.burst((p.x + q.x) / 2, (p.y + q.y) / 2, ['#fff', '#ffe27a'], 10, { speed: 260, life: 0.4, gravity: 0, shape: 'star' });
-            g.sfx('hit'); g.shake(Math.min(12, Math.abs(rel) / 60));
-            p.squish = 0.25; q.squish = 0.25;
-            p.hitBy = q; q.hitBy = p;
-          }
-        }
+        if (rel < 0) { const j = -rel * (1 + 0.6 * strength) * 0.6; p.vx -= nx * j; p.vy -= ny * j; q.vx += nx * j; q.vy += ny * j; }
       }
     }
-  }
-  MM.bumpPlayers = bumpPlayers;
+  };
 
   // ===================================================================== SUMO SMASH
+  // A floating ring that shrinks. Dash into people to knock them off. Last one standing wins.
+  function sumoMap(name, sky, top, side, below, opts = {}) {
+    return {
+      name,
+      build(g, w) {
+        w.setSky(sky);
+        const s = g.state;
+        s.R0 = 10; s.R = 10; s.ice = opts.ice || 0;
+        if (below === 'lava' || below === 'water') w.liquid(below, 220, -2.5);
+        s.island = w.island(top, s.R0, 2.4, side);
+        // a white boundary ring on the island
+        const T = g.T;
+        s.edge = new T.Mesh(new T.TorusGeometry(1, 0.035, 6, 72), new T.MeshBasicMaterial({ color: opts.edge || '#ffffff' }));
+        s.edge.rotation.x = Math.PI / 2; s.edge.position.y = 0.03; w.scene.add(s.edge);
+        const mark = new T.Mesh(new T.RingGeometry(2.6, 2.85, 48), new T.MeshBasicMaterial({ color: opts.edge || '#ffffff', transparent: true, opacity: 0.5 }));
+        mark.rotation.x = -Math.PI / 2; mark.position.y = 0.02; w.scene.add(mark);
+        if (opts.decor) opts.decor(g, w);
+        g.floorAt = (x, z) => (Math.hypot(x, z) <= s.R + 0.15 ? 0 : null);
+        w.cam.minDist = 15; w.cam.maxDist = 21; w.cam.tilt = 0.82;
+      },
+    };
+  }
   MM.register({
-    id: 'sumo-smash', name: 'Sumo Smash', emoji: '🤼', hue: 20,
+    id: 'sumo-smash', name: 'Sumo Smash', emoji: '🤼', hue: 20, music: 'action', three: true,
     tag: 'Push everyone off the ring!',
-    desc: 'The ring is floating over lava and it keeps shrinking. Ram the others off the edge and be the last one standing.',
+    desc: 'The ring floats over danger and keeps shrinking. Ram the others off the edge and be the last one standing.',
     controls: 'Move · Action = DASH (charge into people)',
     goal: 'Last one on the ring wins!',
     duration: 45, rankBy: 'survival',
+    maps: [
+      sumoMap('Lava Lake', 'lava', 'stone', '#4a2a20', 'lava', {
+        edge: '#ffb000',
+        decor(g, w) {
+          w.scatter(() => g.props.rock({ color: '#3a2620', scale: U.rand(1.5, 3.5) }), 18, 16, 30);
+          for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const t = g.props.torch(); t.scale.setScalar(1.6); g.add(t, Math.cos(a) * 12.5, -2.4, Math.sin(a) * 12.5); }
+          w.onUpdate((dt) => { if (Math.random() < dt * 25) w.fx.burst(U.rand(-25, 25), -2.3, U.rand(-25, 10), ['#ffb000', '#ff5a00', '#ffe27a'], 1, { speed: 0.5, life: 2.5, size: 0.12, gravity: -1.5, up: 1 }); });
+        },
+      }),
+      sumoMap('Sky Temple', 'day', 'grass', '#8a6a4a', 'none', {
+        decor(g, w) {
+          for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; const pl = g.props.pillar(U.rand(3, 5)); g.add(pl, Math.cos(a) * 14, -6, Math.sin(a) * 14); }
+          w.clouds(10, -4); w.clouds(8, 18);
+          const ground = w.ground('grass', 300, { y: -40 });
+          ground.material.color.set('#9fd18a');
+        },
+      }),
+      sumoMap('Frozen Pond', 'snow', 'ice', '#9fc4dc', 'water', {
+        ice: 0.65, edge: '#3fa7ff',
+        decor(g, w) {
+          w.scatter(() => g.props.pine({ snow: Math.random() < 0.5, scale: U.rand(1.2, 2) }), 30, 15, 34);
+          w.scatter(() => g.props.rock({ color: '#e8f2fb', scale: U.rand(1, 2.5) }), 10, 13, 25);
+          w.onUpdate((dt) => { if (Math.random() < dt * 30) w.fx.burst(U.rand(-25, 25), 12, U.rand(-25, 10), '#ffffff', 1, { speed: 0.3, life: 5, size: 0.08, gravity: 0.6, drag: 0.2, up: 0 }); });
+        },
+      }),
+    ],
     init(g) {
-      const s = g.state;
-      s.cx = W / 2; s.cy = H / 2 + 40; s.R = 290; s.embers = [];
-      g.spawnRing(s.cx, s.cy, 140).forEach((pt, k) => { const p = g.players[k]; p.x = pt.x; p.y = pt.y; p.vx = 0; p.vy = 0; p.dashCd = 0; p.dashT = 0; p.squish = 0; p.fall = 0; p.walk = 0; });
+      g.spawnCircle(0, 0, 4);
+      for (const p of g.players) p.splashed = false;
     },
     update(g, dt) {
       const s = g.state;
-      s.R = Math.max(130, 290 - Math.max(0, g.t - 5) * 5.5);
+      s.R = Math.max(4.2, s.R0 - Math.max(0, g.t - 6) * 0.17);
+      const k = s.R / s.R0;
+      s.island.scale.set(k, 1, k); s.edge.scale.setScalar(s.R - 0.15);
+      s.edge.material.color.setHSL(0.08, 1, 0.55 + 0.25 * Math.sin(g.t * 6));
       for (const p of g.players) {
         if (p.out) continue;
-        if (p.falling) { p.fall += dt; if (p.fall > 0.6) g.eliminate(p, { fx: false }); continue; }
-        const k = p.in;
-        const acc = 1100;
-        p.vx += k.x * acc * dt; p.vy += k.y * acc * dt;
-        p.dashCd -= dt; p.dashT -= dt;
-        if (k.ap && p.dashCd <= 0) {
-          const n = U.norm(k.x || p.vx, k.y || p.vy);
-          p.vx += n.x * 620; p.vy += n.y * 620; p.dashCd = 1.3; p.dashT = 0.25;
-          g.sfx('whoosh'); g.fx.burst(p.x, p.y, p.color.light, 12, { speed: 200, life: 0.35, gravity: 0, angle: Math.atan2(-n.y, -n.x), spread: 0.5 });
+        g.tickTimers(p, dt);
+        if (p.grounded) {
+          if (p.in.ap) g.dash(p, 13, 1.2);
+          g.move(p, dt, { speed: 6.5, ice: s.ice, accel: 9 });
+        } else { p.x += p.vx * dt; p.z += p.vz * dt; }
+        p.mood = p.dashT > 0 ? 'angry' : !p.grounded ? 'wow' : 'happy';
+        const ev = g.physics(p, dt);
+        if (!p.grounded && p.y < -1.2 && !p.splashed) {
+          p.splashed = true; g.sfx(g.mapIndex === 1 ? 'whoosh' : 'splash');
+          g.burst(p.x, -2.2, p.z, g.mapIndex === 0 ? ['#ff5a00', '#ffb000', '#ffe27a'] : ['#bfe8ff', '#ffffff'], 30, { speed: 6, life: 0.9 });
         }
-        const drag = Math.exp(-3.6 * dt); p.vx *= drag; p.vy *= drag;
-        p.x += p.vx * dt; p.y += p.vy * dt;
-        p.walk += Math.hypot(p.vx, p.vy) * dt * 0.05;
-        p.squish = Math.max(0, p.squish - dt * 1.5);
-        if (U.dist(p.x, p.y, s.cx, s.cy) > s.R + 10) {
-          p.falling = true; p.fall = 0; g.sfx('lose');
-          g.fx.burst(p.x, p.y, ['#ff7b00', '#ffd000', '#ff3d00'], 40, { speed: 380, gravity: 300 });
-          g.fx.text(p.x, p.y - 40, 'SPLASH!', '#ffb703', 34); g.shake(10);
-        }
+        if (ev === 'fall') g.eliminate(p, { fx: false });
+        p.score = -Math.hypot(p.x, p.z);
       }
-      bumpPlayers(g, 34, 0);
-      if (Math.random() < dt * 30) s.embers.push({ x: U.rand(0, W), y: H + 10, v: U.rand(40, 120), r: U.rand(2, 5), life: U.rand(2, 5) });
-      for (let i = s.embers.length - 1; i >= 0; i--) { const e = s.embers[i]; e.y -= e.v * dt; e.life -= dt; if (e.life <= 0) s.embers.splice(i, 1); }
-      // tiebreak: closer to center ranks higher if time runs out
-      for (const p of g.players) if (!p.out) p.score = -U.dist(p.x, p.y, s.cx, s.cy);
+      g.collide(0.5, 0, (a, b) => { if (a.dashT > 0) b.stun = 0.22; if (b.dashT > 0) a.stun = 0.22; });
     },
     bot(g, p) {
       const s = g.state;
-      const others = g.players.filter((q) => q !== p && !q.out && !q.falling);
-      // look ahead: where will momentum carry me?
-      const look = U.lerp(0.15, 0.45, g.botSkill);
-      const fx = p.x + p.vx * look, fy = p.y + p.vy * look;
-      const dc = U.dist(fx, fy, s.cx, s.cy);
-      if (dc > s.R * U.lerp(0.95, 0.7, g.botSkill)) return Object.assign(g.steer(p, s.cx, s.cy, 0.3), { a: false });
-      let tgt = null, bd = 1e9;
-      for (const q of others) { const d = U.dist(p.x, p.y, q.x, q.y) - U.dist(q.x, q.y, s.cx, s.cy) * 0.5; if (d < bd) { bd = d; tgt = q; } }
+      const look = U.lerp(0.15, 0.5, g.botSkill);
+      const fx = p.x + p.vx * look, fz = p.z + p.vz * look;
+      if (Math.hypot(fx, fz) > s.R * U.lerp(0.95, 0.72, g.botSkill)) return g.steer(p, 0, 0, 0.3);
+      const others = g.players.filter((q) => q !== p && !q.out && q.grounded);
+      let tgt = null, best = 1e9;
+      for (const q of others) { const v = g.dist(p, q) - Math.hypot(q.x, q.z) * 0.6; if (v < best) { best = v; tgt = q; } }
       if (!tgt) return { x: 0, y: 0 };
-      // aim to push the target outward: approach from the center side
-      const n = U.norm(tgt.x - s.cx, tgt.y - s.cy);
-      const ax = tgt.x - n.x * 50, ay = tgt.y - n.y * 50;
-      const near = U.dist(p.x, p.y, tgt.x, tgt.y) < 140;
-      const mv = near ? g.steer(p, tgt.x, tgt.y) : g.steer(p, ax, ay);
-      const aimed = Math.abs(Math.atan2(tgt.y - p.y, tgt.x - p.x) - Math.atan2(n.y, n.x)) < 0.9;
-      return Object.assign(mv, { a: near && aimed && p.dashCd <= 0 && Math.random() < 0.05 * (0.4 + g.botSkill) });
-    },
-    draw(g, c) {
-      const s = g.state;
-      // lava sea
-      const lg = c.createLinearGradient(0, 0, 0, H);
-      lg.addColorStop(0, '#2a0500'); lg.addColorStop(0.5, '#8a1c00'); lg.addColorStop(1, '#ff5e00');
-      c.fillStyle = lg; c.fillRect(0, 0, W, H);
-      for (let i = 0; i < 7; i++) {
-        c.fillStyle = `rgba(255,${120 + i * 15},0,${0.07 + i * 0.02})`;
-        c.beginPath(); c.moveTo(0, H);
-        for (let x = 0; x <= W; x += 40) c.lineTo(x, 300 + i * 60 + Math.sin(x * 0.01 + g.t * (1 + i * 0.3) + i) * 16);
-        c.lineTo(W, H); c.closePath(); c.fill();
-      }
-      for (const e of s.embers) { c.fillStyle = `rgba(255,${180 + Math.random() * 60},60,${Math.min(1, e.life)})`; c.beginPath(); c.arc(e.x, e.y, e.r, 0, TAU); c.fill(); }
-      // ring platform (3D-ish disc)
-      c.save(); c.translate(s.cx, s.cy);
-      c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(0, 40, s.R + 20, s.R * 0.9, 0, 0, TAU); c.fill();
-      const side = c.createLinearGradient(0, 0, 0, 40); side.addColorStop(0, '#6d4c41'); side.addColorStop(1, '#3e2723');
-      c.fillStyle = side; c.beginPath(); c.ellipse(0, 24, s.R + 10, s.R + 10, 0, 0, TAU); c.fill();
-      const top = c.createRadialGradient(-60, -80, 20, 0, 0, s.R + 10);
-      top.addColorStop(0, '#fff3d6'); top.addColorStop(0.7, '#e9c46a'); top.addColorStop(1, '#b5892e');
-      c.fillStyle = top; c.beginPath(); c.arc(0, 0, s.R + 10, 0, TAU); c.fill();
-      c.strokeStyle = '#fff'; c.lineWidth = 8; c.beginPath(); c.arc(0, 0, s.R - 8, 0, TAU); c.stroke();
-      c.strokeStyle = 'rgba(160,40,40,0.55)'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, s.R * 0.35, 0, TAU); c.stroke();
-      c.beginPath(); c.moveTo(-40, 0); c.lineTo(-12, 0); c.moveTo(12, 0); c.lineTo(40, 0); c.stroke();
-      // warning glow at edge when shrinking
-      c.strokeStyle = `rgba(255,80,0,${0.4 + 0.3 * Math.sin(g.t * 8)})`; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, s.R + 8, 0, TAU); c.stroke();
-      c.restore();
-      // players, back to front
-      const ps = g.players.filter((p) => !p.out).sort((a, b) => a.y - b.y);
-      for (const p of ps) {
-        if (p.falling) { const k = Math.min(1, p.fall / 0.6); g.blob(c, p, p.x, p.y + k * 40, 34 * (1 - k * 0.8), { mood: 'wow', alpha: 1 - k, shadow: false }); continue; }
-        if (p.dashT > 0) { c.globalAlpha = 0.3; g.blob(c, p, p.x - p.vx * 0.04, p.y - p.vy * 0.04, 34, { shadow: false }); c.globalAlpha = 1; }
-        const lk = U.norm(p.vx, p.vy);
-        g.blob(c, p, p.x, p.y, 34, { look: lk, squash: p.squish * Math.sin(g.t * 40) * 0.6, mood: p.dashT > 0 ? 'angry' : 'happy', walk: p.walk });
-        if (p.dashCd > 0) { c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 4; c.beginPath(); c.arc(p.x, p.y - 52, 8, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - p.dashCd / 1.1)); c.stroke(); }
-      }
+      const n = U.norm(tgt.x, tgt.z);
+      const near = g.dist(p, tgt) < 2.8;
+      const mv = near ? g.steer(p, tgt.x, tgt.z) : g.steer(p, tgt.x - n.x * 1.2, tgt.z - n.y * 1.2);
+      // only dash when the target is between me and the edge
+      const aligned = (tgt.x - p.x) * n.x + (tgt.z - p.z) * n.y > 0.4;
+      return Object.assign(mv, { a: near && aligned && (p.dashCd || 0) <= 0 && Math.random() < 0.06 * (0.4 + g.botSkill) });
     },
   });
 
   // ===================================================================== COIN RUSH
+  function coinMap(name, sky, ground, decor) {
+    return { name, build(g, w) { w.setSky(sky); w.ground(ground, 120, { tile: 3 }); decor(g, w); g.state.bounds = { x0: -13, x1: 13, z0: -7.5, z1: 7.5 }; w.cam.minDist = 20; w.cam.maxDist = 23; w.cam.tilt = 1.05; w.cam.fixed = { pos: [0, 15.5, 15], look: [0, 0, 1.2] }; } };
+  }
+  function wallRing(g, w, make, step = 2.2) {
+    const b = { x0: -14.2, x1: 14.2, z0: -8.7, z1: 8.7 };
+    for (let x = b.x0; x <= b.x1 + 0.01; x += step) { g.add(make(), x, 0, b.z0); g.add(make(), x, 0, b.z1); }
+    for (let z = b.z0 + step; z < b.z1; z += step) { g.add(make(), b.x0, 0, z); g.add(make(), b.x1, 0, z); }
+  }
   MM.register({
-    id: 'coin-rush', name: 'Coin Rush', emoji: '🪙', hue: 48,
+    id: 'coin-rush', name: 'Coin Rush', emoji: '🪙', hue: 48, music: 'funky', three: true,
     tag: 'Grab the most coins!',
-    desc: 'Coins rain onto the treasure room floor. Grab as many as you can. Dash into someone and they drop coins for you to steal!',
+    desc: 'Coins rain down from the sky. Grab as many as you can. Dash into someone and their coins go flying for you to steal!',
     controls: 'Move · Action = DASH (knock coins loose)',
     goal: 'Most coins when time runs out wins!',
     duration: 30, rankBy: 'score',
+    maps: [
+      coinMap('Treasure Cave', 'indoor', 'stone', (g, w) => {
+        wallRing(g, w, () => g.props.rock({ color: U.choice(['#5a4a44', '#6b5a50', '#4a3a34']), scale: U.rand(1.6, 2.4) }), 1.8);
+        for (const [x, z] of [[-14, -8.5], [14, -8.5], [-14, 8.5], [14, 8.5], [0, -9]]) { const t = g.props.torch(); t.scale.setScalar(1.8); g.add(t, x, 0, z); w.point('#ffaa44', 1.4, 16, x, 2.6, z); }
+        for (let i = 0; i < 12; i++) { const gm = g.props.gem(U.choice(['#4cc9f0', '#c77dff', '#4ee07a'])); gm.scale.setScalar(U.rand(1.5, 3)); g.add(gm, U.choice([-1, 1]) * U.rand(15, 22), -0.5, U.rand(-12, 10)); }
+        w.scene.add(new g.T.AmbientLight('#ffcc88', 0.15));
+      }),
+      coinMap('Pirate Beach', 'day', 'sand', (g, w) => {
+        w.liquid('water', 240, -0.3);
+        const isl = w.island('sand', 1, 1, '#d9b877', 'box', 1); isl.scale.set(16, 1, 10.5); isl.position.y = -0.48;
+        w.scatter(() => g.props.palm({ scale: U.rand(1.1, 1.6) }), 10, 18, 26);
+        for (let i = 0; i < 8; i++) g.add(g.props.barrel(), U.choice([-1, 1]) * U.rand(14.5, 16), 0, U.rand(-9, 9));
+        const chest = g.props.crate({ size: 1.4 }); g.add(chest, 0, 0, -9.6);
+        w.clouds(6, 14);
+      }),
+      coinMap('Candy Clouds', 'sunset', 'checker', (g, w) => {
+        wallRing(g, w, () => g.props.balloon(), 2.4);
+        w.scatter(() => g.props.mushroom(), 30, 16, 30);
+        w.scatter(() => { const c = g.props.cloud({ scale: U.rand(1.5, 2.5) }); c.position.y = U.rand(-3, -1); return c; }, 14, 18, 32);
+      }),
+    ],
     init(g) {
-      const s = g.state; s.coins = []; s.spawn = 0; s.sparkles = [];
-      g.spawnRing(W / 2, H / 2 + 40, 200).forEach((pt, k) => { const p = g.players[k]; Object.assign(p, { x: pt.x, y: pt.y, vx: 0, vy: 0, dashCd: 0, dashT: 0, squish: 0, walk: 0, stun: 0 }); });
-      for (let i = 0; i < 10; i++) addCoin(s);
+      const s = g.state; s.coins = []; s.spawn = 0;
+      g.spawnCircle(0, 0, 3.5);
+      for (let i = 0; i < 10; i++) addCoin(g, false, true);
     },
     update(g, dt) {
-      const s = g.state, A = g.arena;
+      const s = g.state;
       s.spawn -= dt;
-      if (s.spawn <= 0 && s.coins.length < 26) { s.spawn = 0.25; addCoin(s, Math.random() < 0.06); }
+      if (s.spawn <= 0 && s.coins.length < 26) { s.spawn = 0.25; addCoin(g, Math.random() < 0.07); }
       for (const p of g.players) {
-        const k = p.in;
-        p.stun -= dt; p.dashCd -= dt; p.dashT -= dt;
-        const acc = p.stun > 0 ? 0 : 1700;
-        p.vx += k.x * acc * dt; p.vy += k.y * acc * dt;
-        if (k.ap && p.dashCd <= 0 && p.stun <= 0) {
-          const n = U.norm(k.x || p.vx, k.y || p.vy);
-          p.vx += n.x * 800; p.vy += n.y * 800; p.dashCd = 1.0; p.dashT = 0.25; g.sfx('whoosh');
-        }
-        const drag = Math.exp(-5 * dt); p.vx *= drag; p.vy *= drag;
-        p.x = U.clamp(p.x + p.vx * dt, A.x + 30, A.x + A.w - 30); p.y = U.clamp(p.y + p.vy * dt, A.y + 30, A.y + A.h - 30);
-        p.walk += Math.hypot(p.vx, p.vy) * dt * 0.05; p.squish = Math.max(0, p.squish - dt * 1.5);
+        g.tickTimers(p, dt);
+        if (p.in.ap) g.dash(p, 14, 1);
+        g.move(p, dt, { speed: 7.5 });
+        g.physics(p, dt);
+        g.bound(p, s.bounds, 0.3);
+        p.mood = p.stun > 0 ? 'dizzy' : p.dashT > 0 ? 'angry' : 'happy';
         for (let i = s.coins.length - 1; i >= 0; i--) {
-          const cn = s.coins[i];
-          if (cn.z > 4) continue;
-          if (U.dist(p.x, p.y, cn.x, cn.y) < 44) {
-            const v = cn.big ? 5 : 1;
-            g.addScore(p, v, { x: cn.x, y: cn.y - 20 });
-            g.sfx(cn.big ? 'win' : 'coin');
-            g.fx.sparkle(cn.x, cn.y, cn.big ? '#b9f6ff' : '#ffe27a', cn.big ? 24 : 8);
-            s.coins.splice(i, 1);
+          const c = s.coins[i];
+          if (c.y > 1.2) continue;
+          if (Math.hypot(p.x - c.x, p.z - c.z) < 0.95) {
+            g.addScore(p, c.big ? 5 : 1, { x: c.x, y: 1.4, z: c.z });
+            g.sfx(c.big ? 'good' : 'coin');
+            g.burst(c.x, 0.6, c.z, c.big ? ['#bff6ff', '#4cc9f0', '#ffffff'] : ['#ffe27a', '#ffcc22', '#ffffff'], c.big ? 24 : 10, { speed: 4, life: 0.5, size: 0.1, gravity: 4 });
+            g.remove(c.obj); s.coins.splice(i, 1);
           }
         }
       }
       // dash hits knock coins loose
       for (const p of g.players) for (const q of g.players) {
         if (p === q || p.dashT <= 0 || q.stun > 0) continue;
-        if (U.dist(p.x, p.y, q.x, q.y) < 70) {
+        if (g.dist(p, q) < 1.3) {
           const drop = Math.min(q.score, 3);
-          q.score -= drop; q.stun = 0.7;
-          const n = U.norm(q.x - p.x, q.y - p.y); q.vx += n.x * 700; q.vy += n.y * 700;
-          for (let i = 0; i < drop; i++) s.coins.push({ x: q.x, y: q.y, z: 60, vz: U.rand(200, 380), vx: U.rand(-260, 260), vy: U.rand(-260, 260), big: false, spin: U.rand(0, 6) });
-          g.fx.text(q.x, q.y - 50, drop ? '-' + drop : 'BONK!', '#ff8fa3', 30); g.sfx('hit'); g.shake(8);
+          q.score -= drop; q.stun = 0.7; g.knock(q, q.x - p.x, q.z - p.z, 10);
+          for (let i = 0; i < drop; i++) addCoin(g, false, false, q.x, q.z);
+          g.pop(q.x, 1.8, q.z, drop ? '-' + drop : 'BONK!', '#ff8fa3', 32); g.sfx('hit'); g.shake(6);
           p.dashT = 0;
         }
       }
-      bumpPlayers(g, 30, 0.4);
-      for (const cn of s.coins) {
-        cn.spin += dt * 6;
-        if (cn.z > 0 || cn.vz) {
-          cn.vz -= 1400 * dt; cn.z += cn.vz * dt; cn.x += cn.vx * dt; cn.y += cn.vy * dt;
-          cn.x = U.clamp(cn.x, A.x + 20, A.x + A.w - 20); cn.y = U.clamp(cn.y, A.y + 20, A.y + A.h - 20);
-          if (cn.z <= 0) { cn.z = 0; if (Math.abs(cn.vz) > 200) cn.vz = -cn.vz * 0.4; else { cn.vz = 0; cn.vx = 0; cn.vy = 0; } cn.vx *= 0.6; cn.vy *= 0.6; }
-        }
+      g.collide(0.5, 0.2);
+      for (const c of s.coins) {
+        c.vy -= 22 * dt; c.x += c.vx * dt; c.z += c.vz * dt; c.y += c.vy * dt;
+        c.x = U.clamp(c.x, s.bounds.x0, s.bounds.x1); c.z = U.clamp(c.z, s.bounds.z0, s.bounds.z1);
+        if (c.y <= 0) { c.y = 0; if (Math.abs(c.vy) > 3) { c.vy = -c.vy * 0.4; if (c.fresh) { g.sfx('tick'); c.fresh = false; } } else c.vy = 0; c.vx *= 0.6; c.vz *= 0.6; }
+        c.obj.position.set(c.x, c.y + Math.sin(g.t * 3 + c.ph) * 0.08, c.z);
+        c.obj.rotation.y += dt * 3;
+        c.shadow.position.set(c.x, 0.02, c.z); c.shadow.scale.setScalar(Math.max(0.2, 1 - c.y / 14));
       }
     },
     bot(g, p) {
       const s = g.state;
       let best = null, bv = -1e9;
-      for (const cn of s.coins) {
-        const d = U.dist(p.x, p.y, cn.x, cn.y);
-        // avoid coins someone else is clearly closer to
-        let rival = 1e9; for (const q of g.players) if (q !== p) rival = Math.min(rival, U.dist(q.x, q.y, cn.x, cn.y));
-        const v = (cn.big ? 5 : 1) * 300 - d - (rival < d * 0.6 ? 200 : 0);
-        if (v > bv) { bv = v; best = cn; }
+      for (const c of s.coins) {
+        const d = Math.hypot(p.x - c.x, p.z - c.z);
+        let rival = 1e9; for (const q of g.players) if (q !== p) rival = Math.min(rival, Math.hypot(q.x - c.x, q.z - c.z));
+        const v = (c.big ? 5 : 1) * 12 - d * U.lerp(1.6, 1, g.botSkill) - (rival < d * 0.6 ? 8 : 0) - (c.y > 4 ? 3 : 0);
+        if (v > bv) { bv = v; best = c; }
       }
       const leader = g.players.filter((q) => q !== p).sort((a, b) => b.score - a.score)[0];
-      const dashAt = leader && leader.score > 2 && U.dist(p.x, p.y, leader.x, leader.y) < 120 && Math.random() < 0.06 * g.botSkill;
-      if (dashAt) return Object.assign(g.steer(p, leader.x, leader.y), { a: true });
+      if (leader && leader.score > 2 && g.dist(p, leader) < 3 && Math.random() < 0.06 * g.botSkill) return Object.assign(g.steer(p, leader.x, leader.z), { a: true });
       if (!best) return { x: 0, y: 0 };
-      return g.steer(p, best.x, best.y);
-    },
-    draw(g, c) {
-      const s = g.state, A = g.arena;
-      // treasure room floor: checker tiles with warm lighting
-      c.fillStyle = '#3b2416'; c.fillRect(0, 0, W, H);
-      const ts = 80;
-      for (let y = A.y; y < A.y + A.h; y += ts) for (let x = A.x; x < A.x + A.w; x += ts) {
-        c.fillStyle = ((x + y) / ts) % 2 ? '#7a4b2a' : '#8d5a33';
-        c.fillRect(x, y, Math.min(ts, A.x + A.w - x), Math.min(ts, A.y + A.h - y));
-      }
-      const glow = c.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 700);
-      glow.addColorStop(0, 'rgba(255,210,120,0.25)'); glow.addColorStop(1, 'rgba(0,0,0,0.55)');
-      c.fillStyle = glow; c.fillRect(0, 0, W, H);
-      c.strokeStyle = '#d4a017'; c.lineWidth = 10; U.roundRect(c, A.x - 5, A.y - 5, A.w + 10, A.h + 10, 18); c.stroke();
-      // torches
-      for (const tx of [A.x + 10, A.x + A.w - 10]) for (const ty of [A.y + 60, A.y + A.h - 60]) {
-        const f = 1 + Math.sin(g.t * 20 + tx) * 0.15;
-        const tg = c.createRadialGradient(tx, ty, 2, tx, ty, 60 * f);
-        tg.addColorStop(0, 'rgba(255,240,180,0.9)'); tg.addColorStop(0.3, 'rgba(255,150,30,0.5)'); tg.addColorStop(1, 'rgba(255,100,0,0)');
-        c.fillStyle = tg; c.beginPath(); c.arc(tx, ty, 60 * f, 0, TAU); c.fill();
-      }
-      // coins
-      for (const cn of s.coins) {
-        const r = cn.big ? 22 : 15;
-        c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(cn.x, cn.y + r * 0.8, r * 0.9, r * 0.3, 0, 0, TAU); c.fill();
-        const w = Math.abs(Math.cos(cn.spin)) * r + 2;
-        const y = cn.y - cn.z - Math.sin(g.t * 4 + cn.spin) * 3;
-        if (cn.big) {
-          c.save(); c.translate(cn.x, y); c.rotate(g.t * 2);
-          const gg = c.createLinearGradient(-r, -r, r, r); gg.addColorStop(0, '#e0fbff'); gg.addColorStop(0.5, '#4cc9f0'); gg.addColorStop(1, '#3a0ca3');
-          c.fillStyle = gg; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill();
-          c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.restore();
-        } else {
-          const cg = c.createLinearGradient(cn.x - w, y - r, cn.x + w, y + r); cg.addColorStop(0, '#fff6c2'); cg.addColorStop(0.5, '#ffcc00'); cg.addColorStop(1, '#b37400');
-          c.fillStyle = cg; c.beginPath(); c.ellipse(cn.x, y, w, r, 0, 0, TAU); c.fill();
-          c.strokeStyle = '#8a5a00'; c.lineWidth = 2; c.stroke();
-        }
-      }
-      for (const p of g.players.slice().sort((a, b) => a.y - b.y)) {
-        if (p.dashT > 0) { c.globalAlpha = 0.3; g.blob(c, p, p.x - p.vx * 0.05, p.y - p.vy * 0.05, 30, { shadow: false }); c.globalAlpha = 1; }
-        g.blob(c, p, p.x, p.y, 30, { look: U.norm(p.vx, p.vy), mood: p.stun > 0 ? 'dizzy' : p.dashT > 0 ? 'angry' : 'happy', walk: p.walk });
-        if (p.stun > 0) for (let i = 0; i < 3; i++) { const a = g.t * 6 + i * TAU / 3; g.text(c, '★', p.x + Math.cos(a) * 26, p.y - 40 + Math.sin(a) * 8, { size: 16, color: '#ffe27a', stroke: false }); }
-      }
+      return g.steer(p, best.x, best.z);
     },
   });
-  function addCoin(s, big) {
-    s.coins.push({ x: U.rand(120, W - 120), y: U.rand(150, H - 80), z: 400, vz: 0, vx: 0, vy: 0, big: !!big, spin: U.rand(0, 6) });
+  function addCoin(g, big, onGround, x, z) {
+    const s = g.state;
+    const obj = big ? g.props.gem('#4cc9f0') : g.props.coin();
+    if (!big) obj.children[0].position.y = 0.4;
+    obj.scale.setScalar(big ? 1.3 : 1.15);
+    g.add(obj);
+    const shadow = new g.T.Mesh(MM.W3.geo('coinshadow', () => new g.T.CircleGeometry(0.35, 16)), new g.T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; g.scene.add(shadow);
+    const dropped = x !== undefined;
+    s.coins.push({
+      obj, shadow, big: !!big, ph: U.rand(0, TAU), fresh: true,
+      x: dropped ? x : U.rand(s.bounds.x0 + 1, s.bounds.x1 - 1), z: dropped ? z : U.rand(s.bounds.z0 + 1, s.bounds.z1 - 1),
+      y: onGround ? 0 : dropped ? 1 : 14, vx: dropped ? U.rand(-6, 6) : 0, vz: dropped ? U.rand(-6, 6) : 0, vy: dropped ? U.rand(6, 10) : 0,
+    });
   }
 
   // ===================================================================== MASH DASH
+  // Free-roam sprint down a long course: mash to build speed, steer around obstacles, first over the line wins.
+  const LEN = 70;
+  function dashMap(name, sky, ground, edge, decor) {
+    return {
+      name,
+      build(g, w) {
+        w.setSky(sky);
+        w.ground(edge, 300, { tile: 4 });
+        const T = g.T;
+        const track = new T.Mesh(new T.PlaneGeometry(13, LEN + 20), new T.MeshStandardMaterial({ map: MM.W3.surfaceTexture(ground, 1), roughness: 0.85 }));
+        track.material.map.repeat.set(3, 20); track.rotation.x = -Math.PI / 2; track.position.set(0, 0.01, -LEN / 2 + 4); track.receiveShadow = true; w.scene.add(track);
+        for (const sx of [-1, 1]) { const line = new T.Mesh(new T.PlaneGeometry(0.25, LEN + 20), new T.MeshBasicMaterial({ color: '#ffffff' })); line.rotation.x = -Math.PI / 2; line.position.set(sx * 6.5, 0.02, -LEN / 2 + 4); w.scene.add(line); }
+        // finish line: checker strip + arch
+        const fc = document.createElement('canvas'); fc.width = 256; fc.height = 32; const fx = fc.getContext('2d'); for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { fx.fillStyle = (i + j) % 2 ? '#111' : '#fff'; fx.fillRect(i * 16, j * 16, 16, 16); }
+        const fin = new T.Mesh(new T.PlaneGeometry(13, 1.6), new T.MeshBasicMaterial({ map: new T.CanvasTexture(fc) })); fin.rotation.x = -Math.PI / 2; fin.position.set(0, 0.03, -LEN); w.scene.add(fin);
+        for (const sx of [-1, 1]) { const post = g.props.pillar(4.5, '#ff4d6d'); g.add(post, sx * 7, 0, -LEN); }
+        const banner = MM.W3.mesh(new T.BoxGeometry(14.5, 1, 0.3), MM.W3.mat('#ff4d6d')); banner.position.set(0, 4.6, -LEN); w.scene.add(banner);
+        const bb = g.props.bunting(14); bb.position.set(0, 4.0, -LEN + 0.2); w.scene.add(bb);
+        // distance markers
+        for (let m = 10; m < LEN; m += 10) { const fl = g.props.flag(m % 20 ? '#3fa7ff' : '#ffcf33'); g.add(fl, -7.2, 0, -m); g.add(g.props.flag(m % 20 ? '#3fa7ff' : '#ffcf33'), 7.2, 0, -m); }
+        // obstacles: rows of cones/hay with gaps
+        const obs = [];
+        for (let z = -10; z > -LEN + 6; z -= U.rand(7, 9)) {
+          const gap = U.randi(0, 3);
+          for (let k = 0; k < 4; k++) {
+            if (k === gap) continue;
+            const x = -4.9 + k * 3.27 + U.rand(-0.4, 0.4);
+            const o = decor.obstacle(g); g.add(o, x, 0, z);
+            obs.push({ x, z, r: 0.8 });
+          }
+        }
+        g.state.obs = obs;
+        decor.scene(g, w);
+        w.cam.tilt = 0.62; w.cam.minDist = 13; w.cam.maxDist = 22; w.cam.lookAhead = -3; w.cam.smooth = 3;
+      },
+    };
+  }
   MM.register({
-    id: 'mash-dash', name: 'Mash Dash', emoji: '🏃', hue: 120,
+    id: 'mash-dash', name: 'Mash Dash', emoji: '🏃', hue: 120, music: 'race', three: true,
     tag: 'Mash to sprint!',
-    desc: 'A 100 meter sprint! Tap your action button as fast as you can to run. The faster you tap, the faster you go.',
-    controls: 'Tap ACTION as fast as you can!',
+    desc: 'A sprint down an obstacle course! Tap your action button as fast as you can to build speed, and steer around the obstacles.',
+    controls: 'Tap ACTION fast to run · steer left/right',
     goal: 'First across the finish line wins!',
-    duration: 25, rankBy: 'score',
+    duration: 35, rankBy: 'score',
+    maps: [
+      dashMap('Stadium Sprint', 'day', 'road', 'grass', {
+        obstacle: (g) => { const c = new g.T.Group(); const cone = MM.W3.mesh(MM.W3.geo('cone', () => new g.T.ConeGeometry(0.45, 1.1, 12)), MM.W3.mat('#ff7a00')); cone.position.y = 0.55; c.add(cone); const band = MM.W3.mesh(MM.W3.geo('coneband', () => new g.T.CylinderGeometry(0.27, 0.33, 0.18, 12)), MM.W3.mat('#ffffff')); band.position.y = 0.6; c.add(band); return c; },
+        scene: (g, w) => { for (let z = 0; z > -LEN - 10; z -= 9) for (const sx of [-1, 1]) { const b = g.props.bleachers(9, 3); b.position.set(sx * 10.5, 0, z); b.rotation.y = sx * Math.PI / 2; w.scene.add(b); } w.clouds(8, 16); },
+      }),
+      dashMap('Beach Dash', 'sunset', 'sand', 'sand', {
+        obstacle: (g) => { const c = g.props.crate({ size: 1.1 }); return c; },
+        scene: (g, w) => { w.liquid('water', 300, -0.2).position.x = 60; for (let z = 0; z > -LEN - 10; z -= 6) { g.add(g.props.palm(), -9 - U.rand(0, 3), 0, z + U.rand(-2, 2)); g.add(g.props.palm(), 9 + U.rand(0, 3), 0, z + U.rand(-2, 2)); } },
+      }),
+      dashMap('Moon Run', 'space', 'metal', 'space', {
+        obstacle: (g) => g.props.rock({ color: '#b7b2d6', scale: 1.3 }),
+        scene: (g, w) => { w.scatter(() => g.props.rock({ color: '#8a85a8', scale: U.rand(2, 5) }), 30, 12, 40, 0, -35); g.gravity = 20; const planet = new g.T.Mesh(new g.T.SphereGeometry(14, 32, 24), MM.W3.mat('#7b6cff', { flat: false, emissive: '#2a1a7a', ei: 0.5 })); planet.position.set(-30, 18, -90); w.scene.add(planet); },
+      }),
+    ],
     init(g) {
-      const s = g.state; s.len = 100; s.order = []; s.cam = 0;
-      g.players.forEach((p) => { p.d = 0; p.v = 0; p.walk = 0; p.done = false; p.botT = 0; p.taps = 0; });
+      const s = g.state; s.order = []; s.lastT = 0;
+      g.spawnLine(2, -4.5, 4.5);
+      for (const p of g.players) { p.boost = 0; p.done = false; p.taps = 0; p.botT = 0; p.face = Math.PI; }
     },
     update(g, dt) {
       const s = g.state;
       for (const p of g.players) {
-        if (p.done) { p.v *= Math.exp(-3 * dt); p.d += p.v * dt * 0.3; continue; }
-        if (p.in.ap) { p.v = Math.min(13, p.v + 1.7); p.taps++; if (p.taps % 2) g.sfx('tick'); g.fx.burst(lanePos(g, p, s).x - 20, lanePos(g, p, s).y + 30, '#e9d8a6', 3, { speed: 120, life: 0.3, gravity: 200, angle: Math.PI, spread: 0.6 }); }
-        p.v *= Math.exp(-1.3 * dt);
-        p.d += p.v * dt; p.walk += p.v * dt * 1.2;
-        p.score = p.d;
-        if (p.d >= s.len) {
-          p.done = true; s.order.push(p); g.sfx(s.order.length === 1 ? 'win' : 'good');
-          const lp = lanePos(g, p, s); g.fx.confetti(lp.x, lp.y - 40, 40, { speed: 400 });
-          g.fx.text(lp.x, lp.y - 70, ['1ST!', '2ND!', '3RD!', '4TH'][s.order.length - 1], p.color.light, 36);
+        g.tickTimers(p, dt);
+        if (p.done) { p.vx *= 0.9; p.vz *= 0.9; p.x += p.vx * dt; p.z += p.vz * dt; p.mood = 'grin'; g.physics(p, dt); continue; }
+        if (p.in.ap && p.stun <= 0) { p.boost = Math.min(9, p.boost + 1.2); p.taps++; if (p.taps % 2) g.sfx('tick'); }
+        p.boost *= Math.exp(-1.1 * dt);
+        const fwd = p.stun > 0 ? 0 : 1.2 + p.boost;
+        p.vz += (-fwd - p.vz) * (1 - Math.exp(-8 * dt));
+        p.vx += (p.in.x * 5.5 - p.vx) * (1 - Math.exp(-10 * dt));
+        p.x += p.vx * dt; p.z += p.vz * dt;
+        g.bound(p, { x0: -6, x1: 6, z0: -LEN - 30, z1: 3 });
+        g.physics(p, dt);
+        p.face = Math.atan2(p.vx * 0.4, -1) ;
+        p.mood = p.stun > 0 ? 'dizzy' : p.boost > 6 ? 'angry' : 'happy';
+        if (p.boost > 6 && Math.random() < dt * 20) g.burst(p.x, 0.2, p.z + 0.5, ['#ffffff', p.color.light], 1, { speed: 1, life: 0.4, size: 0.12, gravity: -1 });
+        for (const o of s.obs) {
+          if (Math.hypot(p.x - o.x, p.z - o.z) < o.r + 0.45 && p.stun <= 0) {
+            p.stun = 0.55; p.boost *= 0.3; p.vz = 4; g.sfx('hit'); g.shake(4); p.squash = 0.35;
+            g.burst(p.x, 0.8, p.z - 0.5, ['#ffffff', '#ffe27a'], 10, { speed: 4, life: 0.4, size: 0.12 });
+          }
+        }
+        p.score = -p.z;
+        if (p.z <= -LEN) {
+          p.done = true; s.order.push(p);
+          g.sfx(s.order.length === 1 ? 'win' : 'good');
+          g.confetti(p.x, 2, p.z, 50);
+          g.pop(p.x, 2.4, p.z, ['1ST!', '2ND!', '3RD!', '4TH'][s.order.length - 1], p.color.light, 40);
         }
       }
-      const lead = Math.max(...g.players.map((p) => p.d));
-      s.cam = U.lerp(s.cam, Math.min(lead, s.len + 6), 1 - Math.exp(-4 * dt));
+      g.collide(0.5, 0.2);
       if (s.order.length === g.players.length) g.finish(s.order);
-      else if (s.order.length) {
-        // once someone finishes, the rest get 4 seconds
-        s.lastT = (s.lastT || 0) + dt;
-        if (s.lastT > 4) g.finish(s.order.concat(g.players.filter((p) => !p.done).sort((a, b) => b.d - a.d)));
-      }
+      else if (s.order.length) { s.lastT += dt; if (s.lastT > 4) g.finish(s.order.concat(g.players.filter((p) => !p.done).sort((a, b) => a.z - b.z))); }
     },
     bot(g, p, dt) {
-      p.botT -= dt;
-      p.rate = p.rate || U.lerp(4.2, 7.6, g.botSkill) * U.rand(0.88, 1.12);
-      const rate = p.rate * (0.85 + 0.25 * Math.sin(g.t * 1.3 + p.i * 2));
-      if (p.botT <= 0) { p.botT = 1 / (rate * 2); p.botTap = !p.botTap; }
-      return { x: 0, y: 0, a: !!p.botTap };
-    },
-    hudText(g, p) { return p.done ? 'FINISHED' : Math.floor(p.d) + ' m'; },
-    draw(g, c) {
       const s = g.state;
-      const px = (m) => 260 + (m - s.cam) * 60;
-      // sky + parallax
-      g.bg(c, '#5ec8ff', '#d9f3ff');
-      c.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { const x = ((i * 300 - s.cam * 8) % (W + 300) + W + 300) % (W + 300) - 150; cloud(c, x, 120 + (i % 3) * 30, 1 + (i % 2) * 0.4); }
-      c.fillStyle = '#7fb069'; c.beginPath(); c.moveTo(0, 300);
-      for (let x = 0; x <= W; x += 20) c.lineTo(x, 270 + Math.sin((x + s.cam * 20) * 0.006) * 40); c.lineTo(W, 330); c.lineTo(0, 330); c.fill();
-      // crowd stand
-      c.fillStyle = '#5c4d7d'; c.fillRect(0, 250, W, 90);
-      for (let i = 0; i < 70; i++) {
-        const x = ((i * 37 - s.cam * 30) % (W + 40) + W + 40) % (W + 40) - 20;
-        const y = 290 + (i % 3) * 18 - Math.abs(Math.sin(g.t * 8 + i)) * 8;
-        c.fillStyle = MM.COLORS[i % 4].main; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.fill();
+      p.rate = p.rate || U.lerp(4.2, 8, g.botSkill) * U.rand(0.9, 1.1);
+      p.botT -= dt;
+      if (p.botT <= 0) { p.botT = 1 / (p.rate * 2); p.botTap = !p.botTap; }
+      // steer toward the gap in the next obstacle row ahead
+      let ahead = s.obs.filter((o) => o.z < p.z - 0.5 && o.z > p.z - U.lerp(3.5, 8, g.botSkill));
+      let tx = p.tx ?? p.x;
+      if (ahead.length) {
+        const rowZ = Math.max(...ahead.map((o) => o.z));
+        const row = ahead.filter((o) => Math.abs(o.z - rowZ) < 0.5).map((o) => o.x).sort((a, b) => a - b);
+        const lanes = [-4.9, -1.63, 1.63, 4.9];
+        let bestL = lanes[0], bd = 1e9;
+        for (const L of lanes) { const blocked = row.some((x) => Math.abs(x - L) < 1.4); if (!blocked && Math.abs(L - p.x) < bd) { bd = Math.abs(L - p.x); bestL = L; } }
+        tx = bestL; p.tx = tx;
       }
-      // track
-      const n = g.players.length;
-      const top = 340, laneH = (H - top) / n;
-      c.fillStyle = '#c0392b'; c.fillRect(0, top, W, H - top);
-      for (let i = 0; i <= n; i++) { c.fillStyle = '#fff'; c.fillRect(0, top + i * laneH - 2, W, 4); }
-      // distance markers
-      for (let m = 0; m <= s.len; m += 10) {
-        const x = px(m); if (x < -50 || x > W + 50) continue;
-        c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x - 2, top, 4, H - top);
-        g.text(c, m + 'm', x, top - 16, { size: 16, color: '#fff' });
-      }
-      // finish line
-      const fx = px(s.len);
-      for (let y = top; y < H; y += 20) for (let k = 0; k < 2; k++) { c.fillStyle = ((y - top) / 20 + k) % 2 ? '#111' : '#fff'; c.fillRect(fx + k * 20 - 20, y, 20, 20); }
-      g.text(c, 'FINISH', fx, top - 40, { size: 28, color: '#ffcf33' });
-      // runners
-      g.players.forEach((p) => {
-        const lp = lanePos(g, p, s);
-        const bob = Math.abs(Math.sin(p.walk * 3)) * 14 * Math.min(1, p.v / 4);
-        if (p.v > 9) { c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 3; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(lp.x - 40 - i * 10, lp.y - 10 + i * 10); c.lineTo(lp.x - 90 - i * 18, lp.y - 10 + i * 10); c.stroke(); } }
-        g.blob(c, p, lp.x, lp.y - bob, Math.min(34, laneH * 0.36), { look: { x: 1, y: 0 }, walk: p.walk * 6, squash: -0.08 * Math.sin(p.walk * 6), mood: p.done ? 'grin' : p.v > 9 ? 'angry' : 'happy', crown: s.order[0] === p });
-      });
-      function cloud(cc, x, y, k) { cc.beginPath(); cc.arc(x, y, 30 * k, 0, TAU); cc.arc(x + 30 * k, y - 10 * k, 36 * k, 0, TAU); cc.arc(x + 64 * k, y, 28 * k, 0, TAU); cc.fill(); }
+      const dx = tx - p.x;
+      return { x: U.clamp(dx * 1.5, -1, 1) * (0.6 + 0.4 * g.botSkill), y: 0, a: !!p.botTap };
     },
+    hudText(g, p) { return p.done ? 'FINISHED' : Math.max(0, Math.floor(LEN + p.z)) + ' m to go'; },
   });
-  function lanePos(g, p, s) {
-    const n = g.players.length, top = 340, laneH = (H - top) / n;
-    return { x: 260 + (p.d - s.cam) * 60, y: top + laneH * (p.i + 0.6) };
-  }
 })();

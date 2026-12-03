@@ -1,70 +1,81 @@
-# Minigame Mayhem — writing a minigame
+# Minigame Mayhem — writing a minigame (v2: 3D, free roam, several maps)
 
-Each file in this folder registers minigames with `MM.register({...})`. The engine (`../engine.js`) owns
-everything around the minigame: wheel, intro card, 3-2-1 countdown, HUD (timer + player chips), FINISH banner,
-results, party scoring, effects, sound and input. A minigame only simulates and draws its own round.
+Every minigame is a **3D free-roam** game built on three.js (r128, global `THREE`, already loaded) through the
+engine's world helpers in `../world.js`. Each file in this folder registers minigames with `MM.register({...})`.
+`core.js` holds three finished examples (Sumo Smash = survival, Coin Rush = score, Mash Dash = race): copy their
+structure and match or beat their polish.
 
-The canvas is a fixed **1280 × 720** logical space (`MM.W`, `MM.H`). The HUD covers the top ~75 px: keep
-important things below y ≈ 90 (`g.arena` = `{x:40, y:96, w:1200, h:584}` is a good play area).
+The engine owns everything around a round: the 3D hub and wheel, intro card (shows the map name), 3-2-1, HUD
+(timer + player chips, a 2D overlay on top of the 3D view), FINISH, results, points, music and sound.
+
+## Rules for every minigame
+- **Free roam:** every player controls their own character and can walk/run anywhere in the play area
+  (stick/keys move on the ground plane). The action button is the minigame's special move (dash, jump, throw,
+  swing, grab, …). No lanes, no fixed stations, no "just press the button" games: even reaction and timing games
+  happen while you move around (e.g. run to the right target, then press).
+- **2-3 maps** (`maps: [...]`): each map is a different place with its own sky, ground, props and layout, and
+  where possible a gameplay twist (slippery ice, low gravity, holes, a smaller arena, moving hazards…).
+- **3D and polished:** use `g.props` and the world helpers for scenery (trees, rocks, crowds, lamps, torches,
+  water/lava, clouds…), particle bursts for every hit/pickup/score, `g.shake`, squash on landing, and
+  `g.sfx(...)` sounds. Players are the engine's characters (`p.obj`), so animate them by setting
+  `p.x, p.y, p.z, p.vx, p.vz, p.vy`, `p.mood`, `p.squash`, `p.face` (radians, optional).
+- Rounds 20-45 s; survival games shouldn't end in under about 10 s with 4 Normal bots.
+- Good bots in `bot()`, scaling with `g.botSkill` (that bot's own skill, 0.3 Easy … 1.0 Expert).
+- Keep it fast: share geometries/materials (`MM.W3.geo(key, make)`, `MM.W3.mat(color, opts)`), and avoid
+  creating meshes every frame (pool or reuse them; remove with `g.remove(obj)`). Few point lights (≤ 4).
 
 ## The definition
-
 ```js
 MM.register({
-  id: 'sumo-smash',            // unique kebab-case
-  name: 'Sumo Smash',          // short (≤ 16 chars looks best on the wheel)
-  emoji: '🤼',
-  hue: 20,                     // background hue for the intro card (0-360)
-  tag: 'Push everyone off!',   // 3-6 word hook shown when the wheel lands
-  desc: 'One or two sentences for the intro card.',
-  controls: 'Move · Action = DASH',
-  goal: 'Last one on the ring wins!',
-  duration: 30,                // seconds; the engine ends the round when it runs out
-  rankBy: 'score',             // 'score' (highest p.score wins) or 'survival' (last alive wins, auto-ends at 1 left)
-  init(g) {},                  // set up g.state and player fields
-  update(g, dt) {},            // simulate; read p.in for input
-  draw(g, c) {},               // draw EVERYTHING (background too) onto 2D context c
-  bot(g, p, dt) { return { x, y, a }; },  // AI input for bot players (x,y in -1..1, a = action held)
-  hudText(g, p) { return '3 laps'; },     // optional: text under the player's name in the HUD + results
-  noTimer: false,              // optional: true = no time limit (you MUST call g.finish yourself)
-  inputWhenOut: false,         // optional: eliminated players still get input
+  id: 'sumo-smash', name: 'Sumo Smash', emoji: '🤼', hue: 20,
+  three: true,                    // required for 3D minigames
+  music: 'action',                // action | race | chill | funky | spooky | epic (song style for the round)
+  tag: 'Push everyone off!', desc: '1-2 sentences.', controls: 'Move · Action = DASH', goal: 'Last one standing wins!',
+  duration: 45, rankBy: 'survival',   // or 'score' (highest p.score wins); g.finish(order) ends early with an order
+  maps: [
+    { name: 'Lava Lake', build(g, w) { w.setSky('lava'); w.island('stone', 10, 2.4, '#4a2a20'); w.liquid('lava'); /* props */ } },
+    { name: 'Frozen Pond', build(g, w) { ... } },
+  ],
+  init(g) {},                     // after the map is built: spawn players, set up state (g.state)
+  update(g, dt) {},               // simulate: read p.in; the engine animates characters, camera and particles after this
+  bot(g, p, dt) { return { x, y, a }; },   // y = +Z on the ground (down on the stick = toward the camera)
+  hudText(g, p) { return '3 laps'; },       // optional HUD/results text
+  camera(g, cam, dt) {},          // optional per-frame camera tweaks
+  draw(g, c) {},                  // optional 2D overlay on top of the 3D view (1280x720 canvas)
 });
 ```
 
-## The context `g`
+## Coordinates and input
+Ground = XZ plane, +Y up, 1 unit ≈ a character's width (body radius 0.5). Arenas are usually about 20-28 units
+across. The camera looks from +Z toward −Z: `p.in.x` → +X (right), `p.in.y` → +Z (down/toward camera).
+`p.in.a` = action held, `p.in.ap` = action pressed this frame.
 
-- `g.players` — the participants (2-4). Each `p` has `i` (0..n-1 index in this round), `slot` (0-3),
-  `color` (`{main, light, dark}`), `name`, `bot`, `score`, `out`, and `p.in = {x, y, a, ap}` (`ap` = action
-  pressed THIS frame). Store your own fields on `p` (`p.x`, `p.vx`, …) — the object is fresh every round.
-- `g.state` — your round state object. `g.t` seconds elapsed, `g.timeLeft`, `g.duration`, `g.botSkill` (0..1).
-- Ending: `rankBy:'survival'` ends itself when one is left; otherwise time runs out and highest `p.score` wins.
-  Call `g.finish()` to end early, or `g.finish([pA, [pB, pC], pD])` to give an explicit order (inner arrays = tie).
-  Players you leave out are ranked after, by the default rule.
-- `g.eliminate(p)` — knock a player out (with boom/particles). `g.addScore(p, n, {x, y})` adds score + pops "+n".
-- `g.alive()`, `g.spawnRing(cx, cy, r)`, `g.spawnRow(y, x0, x1)` — start positions, one per player.
-- Bots: `g.steer(p, tx, ty)` → `{x,y}` toward a point with skill wobble; `g.chance(ratePerSec, dt)`;
-  `g.reaction()` → a human-ish delay in seconds. Make bots beatable on Easy (botSkill 0.35) and tough on Hard (0.92).
-- Effects: `g.fx.burst(x, y, color|[colors], n, {speed, life, size, gravity, shape:'circle'|'square'|'star'|'confetti', angle, spread})`,
-  `g.fx.confetti(x,y,n)`, `g.fx.sparkle(x,y,color,n)`, `g.fx.text(x,y,'WOW',color,size)`, `g.fx.ring(x,y,color,r)`,
-  `g.shake(px)`, `g.flash(color, alpha)`. The engine updates and draws fx above your `draw`.
-- Sound: `g.sfx(name)` with `blip select tick jump hit coin pop boom zap whoosh splash shoot count go good bad win fanfare lose spin ding`.
-- Drawing: `g.blob(c, p, x, y, r, {look:{x,y}, mood:'happy'|'grin'|'angry'|'sad'|'wow'|'dizzy'|'out', squash, walk, crown, alpha, shadow, feet, rot})`
-  draws the player's character (use it for players!). `g.text(c, str, x, y, {size, color, align, stroke})` outlined text.
-  `g.bg(c, topColor, bottomColor)`, `g.vignette(c, a)`, `MM.U.roundRect(c,x,y,w,h,r)`, `MM.shade(hex, amt)`.
-- Utils: `MM.U` = `{rand, randi, choice, shuffle, clamp, lerp, dist, angle, norm, easeOutBack, easeOutCubic, easeInOut, easeOutElastic, TAU}`.
-
-Shared helper from `core.js`: `MM.bumpPlayers(g, radius, strength)` (circle collisions; uses `p.x,p.y,p.vx,p.vy`, `p.dashT`).
-
-## Quality bar
-
-High-polish, high-animation: layered gradient backgrounds, something always moving (parallax, waves, lights),
-squash/stretch and motion trails on characters, particles + screen shake + sounds on every hit, score and pickup,
-clear readable objects. Rounds 20-45 s. Every player must be able to tell at a glance where they are (draw them
-with `g.blob`, in their colour). No external images/fonts/CDNs: draw everything with canvas. Use `Math.random`
-freely. Keep per-frame cost low (no thousands of shadowBlur calls).
+## The context `g` (3D helpers)
+- `g.w` the world, `g.scene`, `g.T` (= THREE), `g.props`, `g.map` / `g.mapIndex`, `g.state`, `g.t`, `g.timeLeft`.
+- Movement: `g.move(p, dt, {speed, accel, ice})`, `g.physics(p, dt)` (gravity + `g.floorAt(x,z)` → height or
+  `null` for a hole; returns `'land'` / `'fall'` when y < −6), `g.jump(p, v)`, `g.dash(p, power, cooldown)`,
+  `g.tickTimers(p, dt)` (dashCd/dashT/stun), `g.knock(p, dx, dz, power)`, `g.bound(p, {r,cx,cz} | {x0,x1,z0,z1}, bounce)`,
+  `g.solid(p, [{x,z,r}])`, `g.collide(radius, strength, onHit)`, `g.gravity` (default 32).
+- Spawns: `g.spawnCircle(cx, cz, r)`, `g.spawnLine(z, x0, x1)`. Queries: `g.dist(a,b)`, `g.nearest(p, list)`, `g.alive()`.
+- Scoring/ending: `g.addScore(p, n, {x,y,z})`, `g.eliminate(p)`, `g.finish([order])`.
+- Bots: `g.steer(p, tx, tz, wobble)`, `g.flee(p, tx, tz)`, `g.chance(ratePerSec, dt)`, `g.reaction()`.
+- Effects: `g.burst(x,y,z,colors,n,{speed,life,size,gravity,up})`, `g.confetti(x,y,z,n)`, `g.pop(x,y,z,'+1',color,size)`
+  (floating 2D text at a 3D point), `g.shake(amount)`, `g.sfx(name)` (blip select tick jump hit coin pop boom zap
+  whoosh splash shoot count go good bad win fanfare lose spin ding).
+- Scene: `g.add(obj, x, y, z)`, `g.remove(obj)`, `w.setSky(day|sunset|night|space|storm|snow|lava|underwater|indoor)`,
+  `w.ground(surface, size, {tile, y, scroll})`, `w.island(surface, radius, depth, sideColor, 'circle'|'box', halfDepth)`,
+  `w.liquid('water'|'lava', size, y)`, `w.scatter(makeFn, n, rMin, rMax)`, `w.clouds(n, y)`, `w.point(color, intensity, dist, x,y,z)`,
+  `w.onUpdate((dt, t) => ...)`, `w.cam` = `{ minDist, maxDist, tilt, yaw, lookAhead, fixed: {pos:[x,y,z], look:[x,y,z]}, extra: [points to keep in frame] }`.
+  Surfaces: grass sand snow dirt stone tiles wood ice lava water metal space neon checker carpet road.
+- Props (`g.props.*`, each returns a THREE.Group/Mesh you place with `g.add`): tree pine palm rock crate barrel
+  fence(len) lamp mushroom cactus flowers coin gem(color) bomb cloud pillar(h,color) platform(w,d,h,color,surface)
+  flag(color) bunting(len) crowd(n,len) bleachers(len,rows) torch house balloon(color) star(color).
+  Anything else: build it from THREE primitives with `MM.W3.mat(color, {rough, metal, emissive, ei, flat})`.
+- Characters: `p.obj` (already in the scene). Optional per-player visuals: `p.mood` ('happy','angry','wow','dizzy',
+  'sad','grin'), `p.crown`, `p.hidden`, `p.scale`, `p.keepVisible` (don't shrink away when out), `p.ring = false`.
 
 ## Testing
-
-`node ~/work/marshellis/mayhem-tools/selftest.mjs --only id1,id2 --shots /tmp/shots` runs each minigame with
-4, 2 and 3 bots at 60 fps simulated (also with random input), reports how it ended and who won, and saves a
-screenshot after ~9 s of real bot play. A good minigame: `ok`, varied winners, ends by `game` or `time`, never `NEVER`.
+`node ~/work/marshellis/mayhem-tools/selftest.mjs --only id1,id2 --shots /tmp/shots` runs each minigame with 4, 2
+and 3 bots at 60 fps simulated, reports how it ended and who won, and saves a 3D screenshot of real bot play.
+Every run must be `ok`. LOOK at the screenshots and fix anything ugly, dark, cluttered or unreadable.
+Rendering in the headless browser is software-only and slow, so screenshots take a while.
