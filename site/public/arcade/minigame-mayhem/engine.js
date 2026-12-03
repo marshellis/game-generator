@@ -1130,12 +1130,12 @@
     drawWheelArt(wctx, 512, 512, 440, 0, hubScreen.segs, { flat3d: true });
     const tex = new T.CanvasTexture(wc); tex.anisotropy = 8;
     const face = new T.Mesh(new T.CircleGeometry(3.62, 72), new T.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.05, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.45 }));
-    face.position.z = 0.19; spinG.add(face);
+    face.position.z = 0.26; face.material.polygonOffset = true; face.material.polygonOffsetFactor = -2; spinG.add(face);
     const back = MM.W3.mesh(new T.CylinderGeometry(3.5, 3.5, 0.36, 72), M('#d99a1c', { metal: 0.6, rough: 0.35, flat: false })); back.rotation.x = Math.PI / 2; spinG.add(back);
     const rim = MM.W3.mesh(new T.TorusGeometry(3.62, 0.2, 12, 72), M('#ffcc33', { metal: 0.85, rough: 0.25, flat: false, emissive: '#5a3a00', ei: 0.3 })); rim.position.z = 0.1; wheel.add(rim);
     // pegs on the rim (spin with the wheel)
     const n = hubScreen.segs.length;
-    for (let i = 0; i < n; i++) { const a = -i * TAU / n; const pg = MM.W3.mesh(new T.CylinderGeometry(0.06, 0.06, 0.3, 8), M('#ffffff', { metal: 0.5, rough: 0.3 })); pg.rotation.x = Math.PI / 2; pg.position.set(Math.cos(a) * 3.33, Math.sin(a) * 3.33, 0.3); spinG.add(pg); }
+    for (let i = 0; i < n; i++) { const a = -i * TAU / n; const pg = MM.W3.mesh(new T.CylinderGeometry(0.06, 0.06, 0.3, 8), M('#ffffff', { metal: 0.5, rough: 0.3 })); pg.rotation.x = Math.PI / 2; pg.position.set(Math.cos(a) * 3.33, Math.sin(a) * 3.33, 0.38); spinG.add(pg); }
     // bulbs (static, blinking)
     const bOn = M('#fff6c8', { emissive: '#ffd36b', ei: 1.6, flat: false }), bOff = M('#a86a00', { emissive: '#3a2200', ei: 0.3, flat: false });
     const bulbs = [];
@@ -1270,7 +1270,7 @@
           // highlight wedge on the winning segment
           const T = g.T;
           const wedge = new T.Mesh(new T.CircleGeometry(3.1, 24, -(this.pick + 1) * seg, seg), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4, depthWrite: false }));
-          wedge.position.z = 0.21; P.spinG.add(wedge); P.wedge = wedge;
+          wedge.position.z = 0.28; P.spinG.add(wedge); P.wedge = wedge;
         }
       } else if (this.state === 'land') {
         if (P.wedge) P.wedge.material.opacity = 0.25 + 0.3 * Math.abs(Math.sin(this.t * 12));
