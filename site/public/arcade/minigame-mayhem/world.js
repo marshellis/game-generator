@@ -26,6 +26,22 @@
     return true;
   };
   W3.ok = () => !!renderer && !failed;
+  // automatic quality: 0 = full (pixel ratio up to 1.5, 2048 shadows), 1 = lighter, 2 = lightest (no shadows)
+  let quality = 0, slow = 0, fast = 0;
+  W3.quality = () => quality;
+  W3.setQuality = function (q) {
+    if (!renderer) return;
+    quality = q;
+    renderer.setPixelRatio(q === 0 ? Math.min(window.devicePixelRatio || 1, 1.5) : q === 1 ? 1 : 0.75);
+    renderer.shadowMap.enabled = q < 2;
+    W3._shadowSize = q === 0 ? 2048 : 1024;
+    renderer.setSize(renderer.getSize(new T.Vector2()).x || 1280, renderer.getSize(new T.Vector2()).y || 720, false);
+  };
+  W3.adapt = function (dt) {
+    if (!renderer || dt <= 0) return;
+    if (dt > 1 / 32) { slow += dt; fast = 0; } else { fast += dt; slow = Math.max(0, slow - dt * 0.5); }
+    if (slow > 2.5 && quality < 2) { W3.setQuality(quality + 1); slow = 0; console.info('Minigame Mayhem: lowering 3D quality to', quality); }
+  };
   function resize() {
     if (!renderer) return;
     const w = glCanvas.clientWidth || 1280, h = glCanvas.clientHeight || 720;
@@ -612,7 +628,7 @@
       if (!w.sun) {
         w.sun = new T.DirectionalLight(S.sun, S.sunI);
         w.sun.position.set(-12, 22, 10); w.sun.castShadow = true;
-        w.sun.shadow.mapSize.set(2048, 2048);
+        w.sun.shadow.mapSize.set(W3._shadowSize || 2048, W3._shadowSize || 2048);
         const sc = w.sun.shadow.camera; sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 1; sc.far = 80;
         w.sun.shadow.bias = -0.0005; w.sun.shadow.normalBias = 0.03;
         scene.add(w.sun); scene.add(w.sun.target);

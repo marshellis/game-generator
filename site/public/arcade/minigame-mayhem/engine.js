@@ -302,18 +302,20 @@
   const GAME_KEYS = new Set();
   SCHEMES.forEach((s) => ['up', 'down', 'left', 'right', 'a'].forEach((k) => s[k].forEach((code) => GAME_KEYS.add(code))));
   const keys = new Set();
+  // keys pressed since the last frame: a quick tap counts even if it is released before the game looks
+  const taps = new Set();
   let keyListeners = [];
   window.addEventListener('keydown', (e) => {
     if (GAME_KEYS.has(e.code) || e.code === 'Escape') e.preventDefault();
     audio.ensure();
     if (!e.repeat) {
-      keys.add(e.code);
+      keys.add(e.code); taps.add(e.code);
       keyListeners.forEach((fn) => fn(e));
     }
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', () => keys.clear());
-  const anyKey = (list) => list.some((k) => keys.has(k));
+  const anyKey = (list) => list.some((k) => keys.has(k) || taps.has(k));
 
   function pads() {
     const list = [];
@@ -1805,6 +1807,9 @@
       ui.hits.push({ x: W - 90, y: H - 46, w: 40, h: 46, fn: toggleFullscreen });
     }
     drawWipe(c);
+    taps.clear();
+    // slow computer? measure while a 3D scene is on screen and turn the detail down
+    if (w3 && MM.W3 && MM.W3.adapt) MM.W3.adapt(dt);
   }
 
   MM.register = function (def) {

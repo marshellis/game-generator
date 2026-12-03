@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Minigame Mayhem</title>
+<base href="/arcade/minigame-mayhem/">
 <link rel="icon" href="data:,">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -13,6 +14,11 @@
   #stage { position: relative; width: min(100%, calc((100vh - 70px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,0.6); background: #0d0720; }
   #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
   #game { touch-action: none; outline: none; }
+  #oops { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; background: #1b0f3b; color: #fff; font-size: 18px; z-index: 5; }
+  #oops b { font-size: 30px; color: #ffcf33; }
+  #oops button { font: inherit; font-weight: 800; padding: 10px 22px; border: 0; border-radius: 12px; background: #ff4d6d; color: #fff; cursor: pointer; }
+  #oops small { opacity: 0.6; max-width: 80%; word-break: break-word; }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #ffcf33; font: 900 34px system-ui, sans-serif; letter-spacing: 1px; }
   #stage:fullscreen { width: 100vw; height: 100vh; border-radius: 0; background: #000; }
   #help { opacity: 0.85; }
 </style>
@@ -23,7 +29,23 @@
   <div id="stage">
     <canvas id="game3d" width="1280" height="720"></canvas>
     <canvas id="game" width="1280" height="720" tabindex="0"></canvas>
+    <div id="loading">Loading Minigame Mayhem…</div>
+    <div id="oops"><b>Oops! The game didn't load.</b><span>Press the button to try again. If it keeps happening, tell Bailey what this says:</span><small id="oopsWhy"></small><button onclick="location.reload()">Try again</button></div>
   </div>
+  <script>
+    // never sit on a blank box: remember anything that fails to load and show it
+    window.__mmErrors = [];
+    window.addEventListener('error', function (e) {
+      var t = e.target;
+      window.__mmErrors.push(t && t !== window && (t.src || t.href) ? 'could not load ' + (t.src || t.href) : String(e.message || e.error || 'error'));
+    }, true);
+    window.__mmFail = function (why) {
+      var o = document.getElementById('oops'); if (!o) return;
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('oopsWhy').textContent = why || (window.__mmErrors || []).slice(0, 3).join(' · ');
+      o.style.display = 'flex';
+    };
+  </script>
   <script src="/arcade/_sdk/marshellis.js"></script>
   <script src="/arcade/_sdk/rounds.js" data-game="minigame-mayhem"></script>
   <script src="./three.min.js"></script>
@@ -37,6 +59,16 @@
   <script src="./games/g3-brain.js"></script>
   <script src="./games/g3-race.js"></script>
   <script src="./games/g3-party.js"></script>
-  <script>MM.start(); document.getElementById('game').focus();</script>
+  <script>
+    try {
+      if (!window.MM || !window.MM.start) throw new Error('game code missing');
+      if (!window.THREE) window.__mmErrors.push('3D library missing');
+      MM.start();
+      document.getElementById('loading').style.display = 'none';
+      if (MM.games.length < 10) window.__mmErrors.push('only ' + MM.games.length + ' minigames loaded');
+      if (window.__mmErrors.length && MM.games.length < 10) window.__mmFail();
+      document.getElementById('game').focus();
+    } catch (e) { window.__mmFail(String(e && e.message || e) + ' · ' + window.__mmErrors.slice(0, 3).join(' · ')); }
+  </script>
 </body>
 </html>
