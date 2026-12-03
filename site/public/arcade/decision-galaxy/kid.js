@@ -1,4 +1,4 @@
-/* Decision Galaxy - one connected story. KEEP IT SHORT: a scene is one quick sentence, a choice a few words,
+/* Decision Galaxy - KID mode: one connected story. KEEP IT SHORT: a scene is one quick sentence, a choice a few words,
  * an outcome a few words (Marshall: long text takes too long to read).
  *
  * Your story follows your day: morning -> school -> lunch -> after school -> evening -> night -> next morning, forever.
@@ -7,7 +7,9 @@
  * remembered and come back later: an arc with `need: "trouble"` is played as soon as that part of the day comes round.
  * {words} stay the same for your whole story (your friend, your teacher...).
  */
-window.DG_WORDS = {
+window.DG_MODES = window.DG_MODES || {};
+window.DG_MODES.kid = { title: "Kid", emoji: "🧒", unit: "Day" };
+window.DG_MODES.kid.words = {
   friend: ["Maya", "Leo", "Jordan", "Ava", "Sam", "Noah", "Zoe", "Eli", "Riley", "Kai", "Lily", "Max"],
   newkid: ["Theo", "Nina", "Omar", "Harper", "Jace", "Priya", "Luca", "Ruby"],
   teacher: ["Mr. Park", "Ms. Rivera", "Mrs. Lopez", "Mr. Chen", "Ms. Brooks", "Mr. Diaz"],
@@ -17,7 +19,7 @@ window.DG_WORDS = {
   subject: ["math", "science", "spelling", "history"],
 };
 
-window.DG_SLOTS = [
+window.DG_MODES.kid.slots = [
   { name: "morning", label: "Morning" },
   { name: "school", label: "School" },
   { name: "lunch", label: "Lunch" },
@@ -26,7 +28,7 @@ window.DG_SLOTS = [
   { name: "night", label: "Night" },
 ];
 
-window.DG_ARCS = [
+window.DG_MODES.kid.arcs = [
   { slot: "morning", start: "m_late" },
   { slot: "morning", start: "m_dog" },
   { slot: "morning", start: "m_tired", need: "tired" },
@@ -50,7 +52,7 @@ window.DG_ARCS = [
   { slot: "night", start: "n_storm" },
 ];
 
-window.DG_SCENES = {
+window.DG_MODES.kid.scenes = {
   // ================= MORNING =================
   m_late: { text: "You overslept! The bus is here in 2 minutes.",
     good: ["Speed-dress and sprint", "m_late_fast"],
