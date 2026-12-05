@@ -86,14 +86,16 @@ let touchMode = false;
 const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0, active: false };
 const touchBtns = [
   { key: ' ', label: 'SHOOT' },
-  { key: 'j', label: 'SWAT' },
-  { key: 'k', label: 'STEAL' },
+  { key: 'j', label: 'SWAT', alt: 'CROSS' },
+  { key: 'k', label: 'STEAL', alt: 'FAKE' },
+  { key: 'l', label: '', alt: 'SPIN', ballOnly: true },
 ];
 function layoutTouch() {
   const s = Math.min(cssW, cssH) / 5.2, pad = s * 0.35, r = s * 0.5, bottom = cssH - pad - r;
   touchBtns[0].x = cssW - pad - r * 1.15; touchBtns[0].y = bottom - r * 0.2; touchBtns[0].r = r * 1.15;
   touchBtns[1].x = cssW - pad - r * 3.6; touchBtns[1].y = bottom + r * 0.15; touchBtns[1].r = r * 0.85;
   touchBtns[2].x = cssW - pad - r * 2.6; touchBtns[2].y = bottom - r * 2.1; touchBtns[2].r = r * 0.75;
+  touchBtns[3].x = cssW - pad - r * 4.9; touchBtns[3].y = bottom - r * 0.9; touchBtns[3].r = r * 0.7;
   stick.r = r * 1.1;
 }
 function handleTouches(e) {
@@ -821,6 +823,15 @@ function bodyTargets(p) {
     T.hy = 0.9; T.pitch = -0.2 + Math.sin(st * 22) * 0.1; T.roll = Math.sin(st * 17) * 0.12; T.lfx = -0.22; T.lfz = -0.12; T.rfx = 0.12; T.rfz = 0.12;
   } else if (s === 'pumpfake') {
     T.hy = 0.86 + Math.sin(clamp(st / 0.4, 0, 1) * Math.PI) * 0.05; T.pitch = 0.1; T.head = -0.25; T.lfx = -0.16; T.rfx = 0.16;
+  } else if (s === 'cross') {
+    const lx = p.moveX * -p.fz + p.moveZ * p.fx;
+    T.hy = 0.74; T.pitch = 0.38; T.roll = -0.22 * Math.sign(lx); T.head = -0.2;
+    T.lfx = -0.32; T.rfx = 0.32; T.lfz = 0.05; T.rfz = -0.05;
+    if (lx > 0) { T.lfy = AN + Math.sin(clamp(st / 0.3, 0, 1) * Math.PI) * 0.12; } else { T.rfy = AN + Math.sin(clamp(st / 0.3, 0, 1) * Math.PI) * 0.12; }
+  } else if (s === 'spin') {
+    T.hy = 0.8; T.pitch = 0.28; T.head = -0.15; T.lfx = -0.16; T.rfx = 0.16;
+    const ph = clamp(st / 0.44, 0, 1);
+    T.lfy = AN + Math.max(0, Math.sin(ph * Math.PI * 2)) * 0.14; T.rfy = AN + Math.max(0, -Math.sin(ph * Math.PI * 2)) * 0.14;
   } else if (s === 'stepback') {
     T.hy = 0.8; T.pitch = -0.04; T.lfx = -0.17; T.rfx = 0.17; T.lfz = -0.15; T.rfz = 0.1; T.lfy = AN + Math.sin(clamp(st / 0.24, 0, 1) * Math.PI) * 0.1;
   } else if (s === 'dunk') {
@@ -880,6 +891,20 @@ function handTargets(p, shL, shR) {
   } else if (s === 'pumpfake') {
     const u = Math.sin(clamp(st / 0.38, 0, 1) * Math.PI);
     both(lerp(0.04, 0.08, u), lerp(1.15, 1.85, u), lerp(0.3, 0.24, u));
+  } else if (s === 'cross') {
+    // one hard low bounce across the body, from the old hand to the new one
+    const u = easeInOut(clamp(st / 0.3, 0, 1)), tri = 1 - Math.abs(2 * clamp(st / 0.3, 0, 1) - 1);
+    B.set(lerp(p.dribFrom, p.dribTo, u) * 0.32, lerp(0.7, BALL_R, Math.pow(tri, 0.8)), 0.3); hold = true;
+    const fromH = p.dribFrom > 0 ? Rh : Lh, toH = p.dribFrom > 0 ? Lh : Rh;
+    if (u < 0.45) { fromH.set(B.x, Math.max(B.y + BALL_R, 0.6), B.z - 0.02); toH.set(p.dribTo * 0.38, 0.85, 0.25); }
+    else { toH.set(B.x, Math.max(B.y + BALL_R, 0.6), B.z - 0.02); fromH.set(p.dribFrom * 0.3, 1.0, 0.15); }
+    p.dribTri = tri;
+  } else if (s === 'spin') {
+    // ball pulled tight to the hip on the spin side
+    const sd = p.spinSide;
+    B.set(sd * 0.3, 0.95, -0.02); hold = true;
+    (sd > 0 ? Rh : Lh).set(sd * 0.3, 1.04, -0.04); (sd > 0 ? Lh : Rh).set(-sd * 0.3, 1.2, 0.25);
+    p.dribTri = 0;
   } else if (s === 'stepback') {
     both(0.04, 1.1, 0.28);
   } else if (s === 'jump') {
@@ -1095,7 +1120,7 @@ function finishGame() {
 }
 
 // ---------------------------------------------------------------- intents
-const blankIntent = () => ({ mx: 0, mz: 0, sprint: false, shoot: false, shootHeld: true, swat: false, steal: false, fake: false, stepback: false });
+const blankIntent = () => ({ mx: 0, mz: 0, sprint: false, shoot: false, shootHeld: true, swat: false, steal: false, fake: false, stepback: false, cross: false, spin: false });
 function humanIntent() {
   const I = blankIntent();
   let mx = (keys['arrowright'] || keys['d'] ? 1 : 0) - (keys['arrowleft'] || keys['a'] ? 1 : 0);
@@ -1105,9 +1130,12 @@ function humanIntent() {
   if (l < 0.15) { mx = 0; mz = 0; }
   I.mx = mx; I.mz = mz; I.sprint = !!keys['shift'];
   I.shoot = took(' '); I.shootHeld = !!keys[' '];
-  I.swat = took('j');
-  const k = took('k');
+  // J/K are defence (swat/steal) without the ball and attack moves (crossover/pump fake) with it
+  const j = took('j'), k = took('k'), kl = took('l'), ki = took('i');
+  if (j) { if (human.hasBall) I.cross = true; else I.swat = true; }
   if (k) { if (human.hasBall) I.fake = true; else I.steal = true; }
+  if (kl && human.hasBall) I.spin = true;
+  if (ki && human.hasBall) I.stepback = true;
   return I;
 }
 // what the bot "sees" of the human lags by its reaction time
@@ -1155,6 +1183,7 @@ function cpuDefense(c, I, dt, moveTo) {
     ai.closeT -= dt; c.handsUp = 0.25;
     tx = h.pos.x + nx * 0.85; tz = h.pos.z + nz * 0.85; I.sprint = true;
   }
+  if (ai.readT > 0) { ai.readT -= dt; tx = ai.readX; tz = ai.readZ; I.sprint = true; }
   moveTo(tx, tz, 1, 0.1);
   if (ai.swatAt > 0 && game.t >= ai.swatAt) { ai.swatAt = -1; I.swat = true; }
   // steal only when the ball is on our side and away from his hand
@@ -1195,11 +1224,11 @@ function cpuOffense(c, I, dt, moveTo) {
         else start('shoot', 0.3);
       } else if (inFront && dd < 1.8) {
         const r = Math.random();
-        start(r < 0.34 ? 'cross' : r < 0.52 ? 'hesi' : r < 0.66 ? 'stepback' : r < 0.82 && dH < 8.5 ? 'fake' : 'reset', r < 0.34 ? 0.4 : 0.55);
+        start(r < 0.3 ? 'cross' : r < 0.42 && dH < 6.5 ? 'spin' : r < 0.55 ? 'hesi' : r < 0.67 ? 'stepback' : r < 0.82 && dH < 8.5 ? 'fake' : 'reset', 0.6);
       } else if (!inFront || dd > 2.2) start('drive', rand(0.8, 1.6));
       else start('reset', 0.8);
       if (ai.act === 'reset') ai.spot = [rand(-5.5, 5.5), rand(5.5, 8.5)];
-      if (ai.act === 'cross') { ai.side = -defSide; c.forceSide = -defSide; }
+
     }
   }
   if (ai.act) {
@@ -1214,7 +1243,8 @@ function cpuOffense(c, I, dt, moveTo) {
         if (dH < 2.3 || (dH < 4.2 && inFront && dd < 1.2)) { I.shoot = true; c.relAt = APEX + normal() * D.relSd; ai.act = null; }
         break;
       }
-      case 'cross': moveTo(c.pos.x + (px * ai.side * 0.9 + nx * 0.6) * 2, c.pos.z + (pz * ai.side * 0.9 + nz * 0.6) * 2, 1); I.sprint = true; if (ai.actT <= 0) { start('drive', 0.9); } break;
+      case 'cross': if (el < 0.02) I.cross = true; else if (el > 0.36) start('drive', 0.9); break;
+      case 'spin': if (el < 0.02) I.spin = true; else if (el > 0.48) start('drive', 0.9); break;
       case 'hesi': if (el > 0.28) { start('drive', 0.9); } break;
       case 'stepback': if (el < 0.02) I.stepback = true; else if (el > 0.32) { ai.act = null; if (estMake(dH, open) > 0.3) start('shoot', 0.3); } break;
       case 'fake': if (el < 0.02) I.fake = true; else if (el > 0.5) { ai.act = null; if (!o.grounded || o.state === 'land') start('drive', 1.0); else if (open > 1.4) start('shoot', 0.3); } break;
@@ -1263,6 +1293,10 @@ function startAction(p) {
     { const o = other(p), dx = o.pos.x - p.pos.x, dz = o.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1;
       const lunge = ball.owner === o || (ball.state === 'shot' && !ball.owner) ? clamp(d * 1.7, 0.9, 2.5) : 0.9;
       if (d < 3) { p.vel.x = (dx / d) * lunge; p.vel.z = (dz / d) * lunge; p.yaw = Math.atan2(dx, dz); } else { p.vel.x += p.fx * 0.9; p.vel.z += p.fz * 0.9; } }
+  } else if (I.cross && p.hasBall) {
+    startCross(p);
+  } else if (I.spin && p.hasBall) {
+    startSpin(p);
   } else if (I.fake && p.hasBall) {
     p.set('pumpfake'); p.actionId = ++actionCounter;
   } else if (I.steal && !p.hasBall && p.cool <= 0) {
@@ -1271,6 +1305,52 @@ function startAction(p) {
     const dH = Math.max(0.3, hoopDist(p.pos.x, p.pos.z));
     p.set('stepback'); p.vel.x = -((HOOP.x - p.pos.x) / dH) * 4.6; p.vel.z = -((HOOP.z - p.pos.z) / dH) * 4.6; sfx.squeak();
   }
+}
+// burst direction: the stick/keys if pushed, else sideways toward the new ball hand, a little toward the hoop
+function moveDir(p, side, fwd) {
+  const I = p.in, l = Math.hypot(I.mx || 0, I.mz || 0);
+  if (l > 0.3) return [I.mx / l, I.mz / l];
+  const dH = Math.max(0.3, hoopDist(p.pos.x, p.pos.z)), hx = (HOOP.x - p.pos.x) / dH, hz = (HOOP.z - p.pos.z) / dH;
+  // R (viewer-right of someone facing the hoop) = (-hz, hx)
+  const x = -hz * side + hx * fwd, z = hx * side + hz * fwd, n = Math.hypot(x, z);
+  return [x / n, z / n];
+}
+function ankleCheck(p, dirx, dirz, base) {
+  const o = other(p);
+  if (!autoPlays(o) || !o.grounded || o.state !== 'move' || !o.defending) return;
+  const d = Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z);
+  if (d > 2.2) return;
+  const lean = (o.vel.x * dirx + o.vel.z * dirz) < -1.0; // he was sliding the other way
+  const chance = base * [1.5, 1, 0.55][diffIdx] * (lean ? 2.2 : 1) * (1.4 - d / 2);
+  if (Math.random() < chance) {
+    o.stunLen = 0.65; o.set('stun'); o.vel.x = -dirx * 1.5; o.vel.z = -dirz * 1.5;
+    popup('ANKLES!', headPos(o, 0.6), { size: 44, color: '#ff9bf0', glow: '#d600ff', life: 1.2 });
+    game.excite = 1; sfx.cheer(0.7); slowmo(0.4, 0.3);
+    game.log.push({ e: 'ankles', who: p.name, t: game.t });
+  }
+}
+function startCross(p) {
+  p.set('cross'); p.dribFrom = p.dribSide; p.dribTo = -p.dribSide; p.crossing = false;
+  const [x, z] = moveDir(p, p.dribTo, 0.45);
+  p.moveX = x; p.moveZ = z; p.forceSide = p.dribTo; p.forceT = 1.3;
+  p.actionId = ++actionCounter;
+  sfx.squeak(); sfx.dribble(0.7);
+  ankleCheck(p, x, z, 0.2);
+}
+function startSpin(p) {
+  const o = other(p), dH = Math.max(0.3, hoopDist(p.pos.x, p.pos.z));
+  const lx = (o.pos.x - p.pos.x) * (-(HOOP.z - p.pos.z) / dH) + (o.pos.z - p.pos.z) * ((HOOP.x - p.pos.x) / dH);
+  const side = lx > 0 ? -1 : 1; // spin away from the defender's side
+  p.set('spin'); p.spinSide = side; p.spinYaw0 = p.yaw;
+  const [x, z] = moveDir(p, side * 0.8, 1);
+  p.moveX = x; p.moveZ = z; p.dribSide = side; p.forceSide = side; p.forceT = 1.0;
+  p.actionId = ++actionCounter;
+  sfx.whoosh(); sfx.squeak();
+  p.spinRead = false;
+  const od = Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z);
+  if (autoPlays(o) && o.defending && o.grounded && od < 2.1 && Math.random() < [0.2, 0.4, 0.6][diffIdx]) {
+    p.spinRead = true; o.ai.readT = 0.5; o.ai.readX = p.pos.x + x * 1.6; o.ai.readZ = p.pos.z + z * 1.6; // he reads it and cuts off the lane
+  } else ankleCheck(p, x, z, 0.15);
 }
 function jumpUp(p, mult, state) { p.vel.y = JUMP_V * mult; p.grounded = false; p.air = 0; p.set(state); p.sqV -= 1.6; dust(p); }
 function yawTo(p, x, z) { return Math.atan2(x - p.pos.x, z - p.pos.z); }
@@ -1294,7 +1374,7 @@ function updatePlayer(p, dt) {
       p.lastMoveX = p.vel.x; p.lastMoveZ = p.vel.z;
       if (active) startAction(p);
     } else {
-      const dec = (p.state === 'steal' ? 6 : p.state === 'stepback' ? 4 : 18) * dt;
+      const dec = (p.state === 'steal' ? 6 : p.state === 'stepback' ? 4 : p.state === 'cross' || p.state === 'spin' ? 0 : 18) * dt;
       const l = Math.hypot(p.vel.x, p.vel.z);
       if (l > dec) { p.vel.x -= (p.vel.x / l) * dec; p.vel.z -= (p.vel.z / l) * dec; } else { p.vel.x = 0; p.vel.z = 0; }
       if (p.state === 'gather' && p.st >= 0.1) {
@@ -1313,6 +1393,15 @@ function updatePlayer(p, dt) {
       else if (p.state === 'stun' && p.st >= p.stunLen) { p.stunLen = 0.42; p.set('move'); }
       else if (p.state === 'pumpfake' && p.st >= 0.42) p.set('move');
       else if (p.state === 'stepback' && p.st >= 0.26) p.set('move');
+      else if (p.state === 'cross') {
+        const u = p.st / 0.34, sp = 6.2 * p.speedMul * (u < 0.15 ? 0.6 + u * 2.6 : 1 - (u - 0.15) * 0.35);
+        p.vel.x = p.moveX * sp; p.vel.z = p.moveZ * sp;
+        if (p.st >= 0.34) { p.dribSide = p.dribTo; p.drib = Math.floor(p.drib) + 0.7; p.set('move'); }
+      } else if (p.state === 'spin') {
+        const sp = 5.4 * p.speedMul * (p.st < 0.08 ? 0.6 : 1);
+        p.vel.x = p.moveX * sp; p.vel.z = p.moveZ * sp;
+        if (p.st >= 0.46) { p.drib = Math.floor(p.drib) + 0.7; p.set('move'); }
+      }
     }
     p.squeakT -= dt;
   } else {
@@ -1337,6 +1426,7 @@ function updatePlayer(p, dt) {
   if (p.state !== 'hang') { p.pos.x += p.vel.x * dt; p.pos.z += p.vel.z * dt; }
   p.pos.x = clamp(p.pos.x, -SIDE_X + 0.2, SIDE_X - 0.2); p.pos.z = clamp(p.pos.z, BASE_Z + 0.25, 13);
   // protect the dribble when the defender is in front, and keep the ball on the far side
+  if (p.forceT > 0) { p.forceT -= dt; if (p.forceT <= 0) p.forceSide = 0; }
   { const o = other(p); let want = 0;
     if (p.hasBall && p.state === 'move') {
       const dx = o.pos.x - p.pos.x, dz = o.pos.z - p.pos.z, d = Math.hypot(dx, dz);
@@ -1359,7 +1449,9 @@ function updatePlayer(p, dt) {
   } else if (['gather', 'dgather', 'pumpfake', 'stepback'].includes(p.state) || (p.state === 'shoot' && p.air < 0.1) || p.state === 'dunk') ty = yawTo(p, HOOP.x, HOOP.z);
   else if (p.state === 'steal' && p.st < 0.1) ty = yawTo(p, other(p).pos.x, other(p).pos.z);
   else if (p.state === 'hang') ty = yawTo(p, HOOP.x, HOOP.z);
-  p.yaw += angDiff(p.yaw, ty) * Math.min(1, dt * (p.grounded ? 13 : 6));
+  else if (p.state === 'cross') ty = yawTo(p, HOOP.x, HOOP.z) + angDiff(yawTo(p, HOOP.x, HOOP.z), Math.atan2(p.moveX, p.moveZ)) * 0.45;
+  if (p.state === 'spin') ty = p.spinYaw0 - p.spinSide * TAU * easeInOut(clamp(p.st / 0.44, 0, 1));
+  p.yaw += p.state === 'spin' ? angDiff(p.yaw, ty) : angDiff(p.yaw, ty) * Math.min(1, dt * (p.grounded ? 13 : 6));
   p.fx = Math.sin(p.yaw); p.fz = Math.cos(p.yaw);
   // cycles
   const stride = strideOf(p);
@@ -1385,12 +1477,15 @@ function celebrationFor(p) { const win = game.state === 'over' ? game.winner ===
 function collidePlayers() {
   const a = human, b = cpu;
   if (Math.abs(a.pos.y - b.pos.y) > 0.9 || a.state === 'hang' || b.state === 'hang') return;
-  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), minD = 0.62;
+  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), minD = (a.state === 'spin' && !a.spinRead) || (b.state === 'spin' && !b.spinRead) ? 0.42 : 0.62;
   if (d >= minD || d < 1e-4) return;
-  const nx = dx / d, nz = dz / d, push = (minD - d) / 2;
-  a.pos.x -= nx * push; a.pos.z -= nz * push; b.pos.x += nx * push; b.pos.z += nz * push;
+  const nx = dx / d, nz = dz / d, over = minD - d;
+  // a defender who is set in his stance holds his ground: the ball handler takes most of the bump
+  const setA = a.defending && a.grounded && a.state === 'move', setB = b.defending && b.grounded && b.state === 'move';
+  const wa = setA ? 0.25 : setB ? 0.75 : 0.5, wb = 1 - wa;
+  a.pos.x -= nx * over * wa; a.pos.z -= nz * over * wa; b.pos.x += nx * over * wb; b.pos.z += nz * over * wb;
   const rv = (b.vel.x - a.vel.x) * nx + (b.vel.z - a.vel.z) * nz;
-  if (rv < 0) { a.vel.x += nx * rv * 0.5; a.vel.z += nz * rv * 0.5; b.vel.x -= nx * rv * 0.5; b.vel.z -= nz * rv * 0.5; }
+  if (rv < 0) { a.vel.x += nx * rv * wa; a.vel.z += nz * rv * wa; b.vel.x -= nx * rv * wb; b.vel.z -= nz * rv * wb; }
 }
 
 // ---------------------------------------------------------------- shooting
@@ -1479,7 +1574,7 @@ function stealContact(p) {
   const o = other(p);
   if (ball.owner !== o) return;
   const hand = p.Wj[p.stealHand || 'handR'];
-  const secured = o.state !== 'move' || o.dribTri < 0.25;
+  const secured = o.state === 'cross' ? o.dribTri < 0.35 : o.state !== 'move' || o.dribTri < 0.25;
   // is his body between my shoulder and the ball?
   const myShoulder = p.Wj[p.stealHand === 'handL' ? 'shL' : 'shR'];
   _vc.lerpVectors(o.Wj.hip, o.Wj.sh, 0.3);
@@ -1870,7 +1965,7 @@ function drawHUD() {
   if (g.state === 'play' && g.shotClock < 6) { c.font = `900 26px ${FONT}`; c.fillStyle = Math.floor(g.t * 4) % 2 ? '#ff5a5a' : '#ffd0d0'; c.fillText(`SHOT CLOCK ${Math.ceil(g.shotClock)}`, 34, 170); }
   if (g.hintT > 0 && !touchMode) {
     g.hintT -= 1 / 60; c.globalAlpha = clamp(g.hintT, 0, 1);
-    drawKeysRow(c, 800, 860, [['WASD', 'MOVE'], ['SPACE', 'HOLD · LET GO AT THE TOP'], ['J', 'SWAT'], ['K', 'STEAL / PUMP FAKE'], ['SHIFT', 'SPRINT']], 0.8);
+    drawKeysRow(c, 800, 860, human.hasBall ? [['WASD', 'MOVE'], ['SPACE', 'SHOOT · LET GO AT THE TOP'], ['J', 'CROSSOVER'], ['K', 'PUMP FAKE'], ['L', 'SPIN'], ['I', 'STEP-BACK']] : [['WASD', 'MOVE'], ['SPACE', 'JUMP'], ['J', 'SWAT'], ['K', 'STEAL'], ['SHIFT', 'SPRINT']], 0.8);
     c.globalAlpha = 1;
   }
   for (const pp of popups) if (!pp.w) drawPopupAt(c, pp, 800, 330, 1);
@@ -1878,8 +1973,10 @@ function drawHUD() {
   if (g.paused) {
     c.fillStyle = 'rgba(5,3,12,0.7)'; c.fillRect(-2000, -2000, 6000, 6000);
     c.font = `italic 900 90px ${FONT}`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('PAUSED', 800, 380);
-    drawKeysRow(c, 800, 520, [['WASD', 'MOVE'], ['SPACE', 'SHOOT'], ['J', 'SWAT'], ['K', 'STEAL / FAKE'], ['SHIFT', 'SPRINT']], 1);
-    c.font = `900 20px ${FONT}`; c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillText('P TO RESUME  ·  ESC FOR MENU', 800, 620);
+    c.font = `900 18px ${FONT}`; c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillText('WITH THE BALL', 800, 470); c.fillText('ON DEFENSE', 800, 560);
+    drawKeysRow(c, 800, 505, [['WASD', 'MOVE'], ['SPACE', 'SHOOT'], ['J', 'CROSSOVER'], ['K', 'PUMP FAKE'], ['L', 'SPIN'], ['I', 'STEP-BACK']], 0.9);
+    drawKeysRow(c, 800, 595, [['SPACE', 'JUMP'], ['J', 'SWAT'], ['K', 'STEAL'], ['SHIFT', 'SPRINT']], 0.9);
+    c.font = `900 20px ${FONT}`; c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillText('P TO RESUME  ·  ESC FOR MENU', 800, 670);
   }
   if (touchMode) drawTouch(c);
 }
@@ -1901,10 +1998,13 @@ function drawGameOver(c) {
 }
 function drawTouch(c) {
   c.setTransform(dpr, 0, 0, dpr, 0, 0); layoutTouch();
+  const withBall = human && human.hasBall;
   for (const b of touchBtns) {
+    if (b.ballOnly && !withBall) continue;
+    const label = withBall && b.alt ? b.alt : b.label;
     c.fillStyle = keys[b.key] ? 'rgba(255,170,60,0.55)' : 'rgba(255,255,255,0.10)'; c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 2;
     c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill(); c.stroke();
-    c.fillStyle = '#fff'; c.font = `900 ${Math.round(b.r * 0.34)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.label, b.x, b.y + 1);
+    c.fillStyle = '#fff'; c.font = `900 ${Math.round(b.r * 0.34)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, b.x, b.y + 1);
   }
   if (stick.active) {
     c.strokeStyle = 'rgba(255,255,255,0.4)'; c.lineWidth = 2; c.beginPath(); c.arc(stick.ox, stick.oy, stick.r, 0, TAU); c.stroke();
@@ -2077,7 +2177,7 @@ function drawTitle(c) {
     c.font = `900 28px ${FONT}`; c.fillStyle = '#ffd23f'; c.shadowColor = '#ff8a00'; c.shadowBlur = 20;
     c.fillText(touchMode ? 'TAP TO TIP OFF' : 'PRESS SPACE TO TIP OFF', 800, 828);
     c.shadowBlur = 0; c.globalAlpha = a;
-    if (!touchMode) drawKeysRow(c, 800, 875, [['WASD', 'MOVE'], ['SPACE', 'JUMP + SHOOT'], ['J', 'SWAT'], ['K', 'STEAL / FAKE'], ['SHIFT', 'SPRINT']], 0.75);
+    if (!touchMode) drawKeysRow(c, 800, 875, [['WASD', 'MOVE'], ['SPACE', 'SHOOT'], ['J', 'CROSS / SWAT'], ['K', 'FAKE / STEAL'], ['L', 'SPIN'], ['I', 'STEP-BACK']], 0.72);
     c.globalAlpha = 1;
   }
 }
