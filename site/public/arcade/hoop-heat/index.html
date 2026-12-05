@@ -8,11 +8,22 @@
     <title>Hoop Heat</title>
     <style>
       html, body { margin: 0; height: 100%; background: #05040a; overflow: hidden; }
-      canvas { display: block; width: 100vw; height: 100vh; touch-action: none; user-select: none; -webkit-user-select: none; }
+      canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; touch-action: none; user-select: none; -webkit-user-select: none; }
+      #gl { z-index: 0; }
+      #ui { z-index: 1; }
     </style>
   </head>
   <body>
-    <canvas id="c"></canvas>
+    <canvas id="gl"></canvas>
+    <canvas id="ui"></canvas>
+    <script src="./three.min.js"></script>
+    <script src="./CopyShader.js"></script>
+    <script src="./LuminosityHighPassShader.js"></script>
+    <script src="./Pass.js"></script>
+    <script src="./EffectComposer.js"></script>
+    <script src="./RenderPass.js"></script>
+    <script src="./ShaderPass.js"></script>
+    <script src="./UnrealBloomPass.js"></script>
     <script src="./game.js"></script>
   </body>
 </html>

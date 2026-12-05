@@ -1,8 +1,13 @@
 {
   "title": "Hoop Heat",
-  "description": "1-on-1 streetball in a packed arena. Jump with SPACE and let go at the top to shoot, J to swat, K to steal, and drive in for a slam. First to 15 wins.",
-  "emoji": "🏀",
+  "description": "3D 1-on-1 streetball in a packed arena. WASD to move, hold SPACE and let go at the top to shoot, J to swat, K to steal or pump fake, drive in to dunk. Bots read the floor. First to 15.",
+  "emoji": "\ud83c\udfc0",
   "author": "Marshall",
   "createdAt": "2026-12-05",
-  "tags": ["arcade", "sports", "basketball"]
+  "tags": [
+    "arcade",
+    "sports",
+    "basketball",
+    "3d"
+  ]
 }
