@@ -1,0 +1,8 @@
+{
+  "title": "Warfront",
+  "description": "A huge battlefield, two armies of up to 50 soldiers each, tanks and attack helicopters. Capture the Flag or Team Deathmatch. Five weapons (assault rifle, SMG, pistol, rocket launcher, grenades) with real bullet speed, drop and recoil; 200 health, headshots hit hardest, and the fallen go down as ragdolls. Respawn at your base after 5 seconds and watch a teammate while you wait. Keys: W/A/S/D move, Shift sprint, mouse aim, click shoot, right-click aim down sights, R reload, 1-5 weapons, G grenade, E get in a tank or helicopter (tank: F missile; helicopter: Space climb, C descend, F drop a bomb), Tab scores, Esc pause.",
+  "emoji": "🪖",
+  "author": "Marshall",
+  "createdAt": "2026-12-05",
+  "tags": ["arcade", "3d", "shooter", "war", "vehicles", "unity"]
+}
