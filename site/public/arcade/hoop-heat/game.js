@@ -23,6 +23,7 @@ const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+const normal = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * Math.random()); };
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 0.5;
 const approach = (v, t, d) => (v < t ? Math.min(v + d, t) : Math.max(v - d, t));
 const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
@@ -450,7 +451,7 @@ class Player {
     this.cool = 0; this.sq = 0; this.sqV = 0; this.in = {}; this.ghosts = []; this.ghostT = 0;
     this.L = null; this.W = null; this.ballLocal = null; this.flick = false; this.relAt = APEX;
     this.swatHit = false; this.stealChecked = false; this.stealFail = false; this.whooshed = false;
-    this.lastDir = 0; this.squeakT = 0;
+    this.lastDir = 0; this.squeakT = 0; this.protect = 0; this.dribTri = 0; this.takeoffVx = 0; this.stealDone = false; this.stunLen = 0.42;
     this.ai = { planT: 0, plan: 'mid', tx: 900, juke: 0, trackX: x, swatAt: -1, reactedTo: null, jumpT: 0 };
   }
   get rootY() { return FLOOR_Y - this.h; }
@@ -535,14 +536,16 @@ function handTargets(p, sh) {
     if (p.hasBall) {
       const d = p.drib % 1;
       const tri = d < 0.5 ? d * 2 : (1 - d) * 2;
-      const top = -84 + run * 4;
+      p.dribTri = tri;
+      const top = lerp(-84 + run * 4, -64, p.protect);
       const by = lerp(top, -BALL_R, Math.pow(tri, 1.5));
-      const bx = 42 + run * 18 + Math.sin(d * TAU) * 2;
+      const bx = lerp(42 + run * 18, 12, p.protect) + Math.sin(d * TAU) * 2;
       ball = [bx, by];
       p.ballSq = tri > 0.93 ? (tri - 0.93) / 0.07 : 0;
       hf = [bx - 1, Math.max(by - BALL_R + 3, sh[1] + 30)];
       if (spd > 25) { const a = 0.9 * Math.cos(p.phase); hb = S(Math.sin(a) * 34 + 10, 44 - Math.abs(Math.sin(a)) * 8); }
       else hb = S(34, 30 + Math.sin(t * 3) * 3);
+      if (p.protect > 0.3) hb = [lerp(hb[0], sh[0] + 46, p.protect), lerp(hb[1], sh[1] + 8, p.protect)]; // arm bar
     } else if (p.defending) {
       hf = S(32, -26 + Math.sin(t * 5.3) * 7); hb = S(38, 30 + Math.sin(t * 4.1 + 1) * 6);
     } else if (spd > 25) {
@@ -575,7 +578,12 @@ function handTargets(p, sh) {
     if (p.hasBall) { ball = S(20, 38); hf = on(ball, 4, 10); hb = on(ball, -12, 6); }
     else { hf = S(26, 44); hb = S(16, 46); }
   } else if (s === 'steal') {
-    hf = S(72, 42 + Math.sin(st * 30) * 4); hb = S(-30, 30);
+    const o = other(p);
+    let tgt = S(72, 42);
+    if (theBall.owner === o) tgt = [(theBall.x - p.x) / (Math.abs(p.turn) > 0.3 ? p.turn : p.facing), theBall.y - p.rootY];
+    const u = easeInOut(clamp(st / 0.13, 0, 1)), back = clamp((st - 0.24) / 0.1, 0, 1);
+    const reach = [lerp(sh[0] + 44, tgt[0], u), lerp(sh[1] - 4, tgt[1], u)];
+    hf = [lerp(reach[0], sh[0] + 30, back), lerp(reach[1], sh[1] + 40, back)]; hb = S(-30, 30);
   } else if (s === 'stun') {
     hf = S(Math.sin(st * 18) * 30, -34); hb = S(-30, -20 + Math.cos(st * 16) * 20);
   } else if (s === 'dunk') {
@@ -740,7 +748,8 @@ function drawLeg(c, p, hip, knee, foot, skin, back) {
 }
 
 // ---------------------------------------------------------------- ball / net / rim
-const ball = { x: 0, y: 0, vx: 0, vy: 0, spin: 0, state: 'held', owner: null, shooter: null, value: 2, touched: false, dunk: false, noGrabP: null, noGrabT: 0, trail: [], restT: 0, prevY: 0, blocked: false, sq: 0 };
+const ball = { x: 0, y: 0, vx: 0, vy: 0, spin: 0, spinV: 0, state: 'held', owner: null, shooter: null, value: 2, touched: false, dunk: false, noGrabP: null, noGrabT: 0, trail: [], restT: 0, prevY: 0, blocked: false, sq: 0 };
+const theBall = ball;
 let rimDip = 0, rimV = 0;
 const NET_COLS = 12, NET_ROWS = 6;
 const net = [];
@@ -800,9 +809,9 @@ function rimContact(px, py, r, impact) {
   if (vn < 0) {
     const tx = -ny, ty = nx, vt = ball.vx * tx + ball.vy * ty;
     const e = 0.55;
-    ball.vx = (-vn * e) * nx + vt * 0.86 * tx;
-    ball.vy = (-vn * e) * ny + vt * 0.86 * ty;
-    ball.spin += vt * 0.002;
+    ball.vx = (-vn * e) * nx + vt * 0.84 * tx;
+    ball.vy = (-vn * e) * ny + vt * 0.84 * ty;
+    ball.spinV = ball.spinV * 0.6 + vt / BALL_R * 0.4;
     if (impact && -vn > 90) { impact(-vn); }
   }
   return true;
@@ -887,7 +896,7 @@ function humanIntent(p) {
 function cpuIntent(c, dt) {
   const h = human, ai = c.ai, D = diff();
   const I = { dir: 0, shoot: false, shootHeld: true, swat: false, steal: false };
-  if (game.state !== 'play') return I;
+  if (game.state !== 'play' || window.__hoopFreezeCpu) return I;
   if (c.hasBall) {
     ai.planT -= dt;
     if (ai.planT <= 0) {
@@ -918,7 +927,7 @@ function cpuIntent(c, dt) {
       if (Math.random() < D.bite) ai.swatAt = game.t + rand(D.react[0], D.react[1]) - (h.state === 'dunk' ? 0.08 : 0);
     }
     if (ai.swatAt > 0 && game.t >= ai.swatAt) { ai.swatAt = -1; I.swat = true; }
-    if (Math.abs(h.x - c.x) < 95 && h.grounded && Math.random() < dt * D.steal) I.steal = true;
+    if (Math.abs(h.x - c.x) < 105 && h.grounded && h.state === 'move' && h.dribTri > 0.3 && Math.random() < dt * D.steal * (h.protect > 0.5 ? 1.2 : 3)) I.steal = true;
   } else {
     // loose ball: chase and rebound
     let px = ball.x;
@@ -941,13 +950,14 @@ function startAction(p) {
       const d = HOOP_X - p.x;
       if (d > 80 && d < 300) { p.set('dgather'); sfx.squeak(); }
       else p.set('gather');
+      p.takeoffVx = p.vx;
       p.takeoffId = ++takeoffCounter;
     } else jumpUp(p, 0.95, 'jump');
   } else if (I.swat && !p.hasBall) {
     jumpUp(p, 0.92, 'swat');
     p.vx = p.vx * 0.6 + p.facing * 70; p.swatHit = false; p.whooshed = false;
   } else if (I.steal && !p.hasBall && p.cool <= 0) {
-    p.set('steal'); p.vx = p.facing * 220; p.stealChecked = false; p.stealFail = false; p.cool = 0.8;
+    p.set('steal'); p.vx = p.facing * 200; p.stealDone = false; p.cool = 0.8;
   }
 }
 function jumpUp(p, mult, state) {
@@ -978,9 +988,8 @@ function updatePlayer(p, dt) {
         p.set('dunk'); p.sqV -= 2.4; dust(p.x, 10, 1); sfx.whoosh();
       } else if (p.state === 'land' && p.st >= 0.17) p.set('move');
       else if (p.state === 'steal') {
-        if (!p.stealChecked && p.st >= 0.12) { p.stealChecked = true; checkSteal(p); }
-        if (p.st >= 0.34) { if (p.stealFail) p.set('stun'); else p.set('move'); }
-      } else if (p.state === 'stun' && p.st >= 0.42) p.set('move');
+        if (p.st >= 0.34) { if (!p.stealDone) { p.stunLen = 0.3; p.set('stun'); } else p.set('move'); }
+      } else if (p.state === 'stun' && p.st >= p.stunLen) { p.stunLen = 0.42; p.set('move'); }
     }
     p.squeakT -= dt;
   } else {
@@ -1007,6 +1016,10 @@ function updatePlayer(p, dt) {
   if (p.state !== 'hang') p.x += p.vx * dt;
   if (p.x < 34) { p.x = 34; p.vx = Math.max(0, p.vx); }
   if (p.x > 1545) { p.x = 1545; p.vx = Math.min(0, p.vx); }
+  // protect the dribble when the defender is in front
+  { const o = other(p); let want = 0;
+    if (p.hasBall && p.state === 'move') { const dx = (o.x - p.x) * p.facing; if (o.grounded && dx > -20 && dx < 140) want = 1; }
+    p.protect = approach(p.protect, want, dt * 5); }
   // facing
   if (p.grounded && p.state === 'move') {
     if (p.hasBall) { if (Math.abs(p.vx) > 90) p.facing = Math.sign(p.vx); else if (Math.abs(HOOP_X - p.x) > 24) p.facing = HOOP_X > p.x ? 1 : -1; }
@@ -1020,7 +1033,7 @@ function updatePlayer(p, dt) {
   p.phase += (dt * (p.vx * p.facing)) / (stride * 0.64);
   if (p.hasBall && p.grounded && p.state === 'move') {
     const before = p.drib;
-    p.drib += dt * (Math.abs(p.vx) > 60 ? 2.9 : 2.2);
+    p.drib += dt * ((Math.abs(p.vx) > 60 ? 2.9 : 2.2) + p.protect * 0.8);
     if (Math.floor(before + 0.5) !== Math.floor(p.drib + 0.5)) { sfx.dribble(0.8); }
   }
   // dunk / swat afterimages
@@ -1063,18 +1076,25 @@ function releaseShot(p) {
     const up = opp.state === 'swat' || opp.state === 'jump' ? 1 : opp.grounded ? (opp.defending ? 0.5 : 0.25) : 0.7;
     contest = close * up;
   }
-  let spread = tSpread + dist * 0.016 + contest * 30;
-  if (grade === 'PERFECT') spread *= contest > 0.45 ? 0.6 : 0.25;
-  if (p.cpu) spread *= diff().spread;
-  const off = (Math.random() + Math.random() - 1) * spread * 1.25;
-  const tx = HOOP_X + off + 1;
+  // realistic miss model: the release is slightly off in power and angle, so misses are short / long (front rim, back iron)
+  let sd = { PERFECT: 0.016, GOOD: 0.042 }[grade] || (grade.startsWith('WAY') ? 0.1 : 0.075);
+  let powBias = 0, angMul = 1;
+  if (grade === 'LATE' || grade === 'WAY LATE') powBias = grade === 'LATE' ? -0.012 : -0.025; // falling: short
+  if (grade === 'EARLY' || grade === 'WAY EARLY') angMul = grade === 'EARLY' ? 0.95 : 0.9;     // rushed: flat
+  sd += dist * 0.00003 + contest * 0.045 + clamp(Math.abs(p.takeoffVx || 0) / 320, 0, 1) * 0.02;
+  if (p.cpu) sd *= diff().spread;
+  const tx = HOOP_X + 2;
   const peakY = Math.min(by, RIM_Y) - (140 + dist * 0.2);
   const vy0 = -Math.sqrt(2 * BG * (by - peakY));
   const t1 = -vy0 / BG, t2 = Math.sqrt((2 * (RIM_Y - 6 - peakY)) / BG);
-  ball.vx = (tx - bx) / (t1 + t2); ball.vy = vy0;
+  const ivx = (tx - bx) / (t1 + t2);
+  const sp = Math.hypot(ivx, vy0) * (1 + powBias + normal() * sd);
+  const ang = Math.atan2(vy0 * angMul, ivx) + normal() * sd * 0.6;
+  ball.vx = Math.cos(ang) * sp; ball.vy = Math.sin(ang) * sp;
+  ball.spinV = -Math.sign(ball.vx) * 14; // backspin
   ball.owner = null; ball.state = 'shot'; ball.shooter = p; ball.touched = false; ball.dunk = false; ball.blocked = false;
   ball.value = (p.takeoffX ?? p.x) < THREE_X ? 3 : 2;
-  ball.spin = 0; ball.noGrabP = p; ball.noGrabT = 9;
+  ball.noGrabP = p; ball.noGrabT = 9;
   if (!p.cpu || grade === 'PERFECT') popup(grade, p.x, p.rootY - 290, { size: grade === 'PERFECT' ? 34 : 26, color: col, life: 0.9, glow: grade === 'PERFECT' ? '#2bff6a' : null });
   if (contest > 0.5 && !p.cpu) popup('CONTESTED', p.x, p.rootY - 255, { size: 18, color: '#ffb3b3', life: 0.8 });
   if (grade === 'PERFECT') { sfx.perfect(); sparks(bx, by, 14, '140,255,170', 0.6); slowmo(0.45, 0.22); }
@@ -1089,28 +1109,44 @@ function doSlam(p) {
   sfx.slam(); sparks(HOOP_X, RIM_Y, 30, '255,190,80', 1.2);
   popup('SLAM!', HOOP_X - 150, RIM_Y - 150, { size: 72, color: '#ffd23f', glow: '#ff5a00', life: 1.4 });
 }
-function checkSteal(p) {
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+  const u = l ? clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1) : 0;
+  return Math.hypot(px - ax - dx * u, py - ay - dy * u);
+}
+// a steal only happens if the reaching hand actually touches the ball while it is away from the dribbler's hand
+function stealContact(p) {
   const o = other(p);
-  if (ball.owner === o && o.grounded && o.state === 'move' && Math.abs(o.x - p.x) < 100 && Math.sign(o.x - p.x) === p.facing) {
-    let chance = p.cpu ? diff().stealChance : 0.45;
-    if (Math.abs(o.vx) > 200) chance *= 0.75;
-    if (Math.random() < chance) {
-      o.hasBall = false; ball.owner = null; ball.state = 'loose';
-      ball.vx = Math.sign(p.x - o.x) * rand(160, 260); ball.vy = -rand(320, 420);
-      ball.noGrabP = o; ball.noGrabT = 0.45; ball.touched = true;
-      o.set('stun');
-      popup('STOLEN!', p.x, p.rootY - 250, { size: 38, color: '#7dffe0', glow: '#00c8a0', life: 1 });
-      sfx.steal(); game.excite = Math.max(game.excite, 0.6); slowmo(0.5, 0.15);
-      return;
-    }
+  if (ball.owner !== o || !p.W) return;
+  const hand = p.W.hf;
+  const secured = o.state !== 'move' || o.dribTri < 0.25;
+  if (Math.hypot(hand[0] - ball.x, hand[1] - ball.y) < BALL_R + 9) {
+    p.stealDone = true;
+    if (secured && Math.random() > 0.15) { sfx.dribble(0.3); return; } // slapped a ball that was in their hand: nothing
+    o.hasBall = false; ball.owner = null; ball.state = 'loose';
+    ball.vx = Math.sign(p.x - o.x || p.facing * -1) * rand(110, 280); ball.vy = -rand(240, 420); ball.spinV = rand(-20, 20);
+    ball.noGrabP = o; ball.noGrabT = 0.35; ball.touched = true;
+    o.stunLen = 0.3; o.set('stun');
+    popup('POKED LOOSE!', p.x, p.rootY - 250, { size: 36, color: '#7dffe0', glow: '#00c8a0', life: 1 });
+    sfx.steal(); game.excite = Math.max(game.excite, 0.6); slowmo(0.5, 0.15);
+    return;
   }
-  p.stealFail = true;
+  // hand on the body instead of the ball: reach-in foul
+  const hip = o.toWorld(o.L.hip), sh = o.toWorld(o.L.sh);
+  if (p.st > 0.1 && (segDist(hand[0], hand[1], hip[0], hip[1], sh[0], sh[1]) < 24 || Math.hypot(hand[0] - o.W.hf[0], hand[1] - o.W.hf[1]) < 14)) {
+    p.stealDone = true;
+    if (Math.random() > 0.35) { p.stunLen = 0.35; p.set('stun'); return; } // reach went into the arm bar: no call
+    p.stunLen = 0.75; p.set('stun');
+    game.shotClock = Math.max(game.shotClock, 14);
+    popup('REACH-IN FOUL!', p.x, p.rootY - 250, { size: 32, color: '#ffd27d', glow: '#ff9a00', life: 1.1 });
+    tone(2800, 0.18, 'square', 0.06); tone(2800, 0.3, 'square', 0.06, null, 0.22);
+  }
 }
 function block(swatter, fromHands) {
   const victim = other(swatter);
   if (fromHands) { victim.hasBall = false; if (victim.state === 'dunk' || victim.state === 'shoot') victim.set('jump'); }
   ball.owner = null; ball.state = 'loose'; ball.blocked = true; ball.touched = true;
-  ball.vx = swatter.facing * rand(380, 620); ball.vy = -rand(180, 420); ball.spin = 0;
+  ball.vx = swatter.facing * rand(380, 620); ball.vy = -rand(180, 420); ball.spinV = swatter.facing * 25;
   ball.noGrabP = victim; ball.noGrabT = 0.5;
   swatter.swatHit = true;
   popup(Math.random() < 0.5 ? 'REJECTED!' : 'GET THAT OUTTA HERE!', ball.x, ball.y - 70, { size: 46, color: '#ff6b6b', glow: '#ff0040', life: 1.3 });
@@ -1138,7 +1174,8 @@ function updateBall(dt) {
   ball.prevY = ball.y;
   ball.vy += BG * dt;
   ball.x += ball.vx * dt; ball.y += ball.vy * dt;
-  ball.spin += (ball.vx / BALL_R) * dt * (ball.y > FLOOR_Y - BALL_R - 2 ? 1 : -0.6);
+  if (ball.y > FLOOR_Y - BALL_R - 2) { ball.spinV = lerp(ball.spinV, ball.vx / BALL_R, 0.1); }
+  ball.spin += ball.spinV * dt;
   const touch = (strength, kind) => {
     if (!ball.touched) ball.touched = true;
     if (ball.state === 'shot') game.shotClock = 24;
@@ -1169,7 +1206,7 @@ function updateBall(dt) {
       if (ball.state === 'shot' && !ball.touched && game.state === 'play') popup('AIR BALL', ball.x, ball.y - 90, { size: 30, color: '#cccccc', life: 1 });
       sfx.dribble(clamp(ball.vy / 900, 0.15, 1));
       if (ball.vy > 300) dust(ball.x, 3, 0.4);
-      ball.vy = -ball.vy * 0.7; ball.vx *= 0.9;
+      ball.vy = -ball.vy * 0.7; ball.vx = ball.vx * 0.88 + ball.spinV * BALL_R * 0.18; ball.spinV *= 0.4;
     } else { ball.vy = 0; ball.vx *= 0.985; }
     if (ball.state === 'shot') { ball.state = 'loose'; ball.noGrabT = Math.min(ball.noGrabT, 0); }
   }
@@ -1197,6 +1234,8 @@ function interactions() {
     if (ball.owner === o && (o.state === 'shoot' || o.state === 'dunk') && d < BALL_R + 26) block(p, true);
     else if (!ball.owner && ball.state === 'shot' && ball.shooter === o && !ball.touched && ball.vy < 160 && ball.x < RIM_FRONT - 15 && d < BALL_R + 22) block(p, false);
   }
+  // steals
+  for (const p of [human, cpu]) if (p.state === 'steal' && !p.stealDone && p.st > 0.05 && p.st < 0.27) stealContact(p);
   // pickups
   for (const p of [human, cpu]) {
     if (!canGrab(p)) continue;
