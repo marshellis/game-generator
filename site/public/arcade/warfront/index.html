@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
+    <title>Warfront</title>
+    <!-- games.marshellis.com: the arcade SDK and the round counter (parents' brain breaks). On any other host these
+         two files are just missing, and the game works the same. -->
+    <script src="/arcade/_sdk/marshellis.js"></script>
+    <script src="/arcade/_sdk/rounds.js" data-game="warfront"></script>
+        <style>
+      html, body { margin: 0; height: 100%; background: #070806; overflow: hidden; }
+      #unity-canvas { width: 100%; height: 100%; display: block; background: #05070a; }
+
+      /* ---------- The loading screen ---------- */
+      #loading { position: fixed; inset: 0; overflow: hidden; background: #070806; color: #e9e8df;
+                 font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; transition: opacity .9s ease; z-index: 5; }
+      #loading.gone { opacity: 0; pointer-events: none; }
+
+      /* A military map: contour lines drifting slowly, a grid, and a radar sweep. */
+      #topo { position: absolute; inset: -20%; opacity: .55; animation: pan 60s linear infinite alternate;
+              background:
+                repeating-radial-gradient(ellipse at 30% 40%, transparent 0 22px, rgba(180,170,120,.22) 23px 24px),
+                repeating-radial-gradient(ellipse at 72% 62%, transparent 0 30px, rgba(180,170,120,.16) 31px 32px),
+                repeating-radial-gradient(circle at 55% 20%, transparent 0 18px, rgba(180,170,120,.12) 19px 20px),
+                radial-gradient(ellipse at 40% 50%, #2a2e1f 0%, #14160f 60%, #070806 100%); }
+      @keyframes pan { from { transform: translate(-3%, -2%) rotate(-2deg) scale(1.05); } to { transform: translate(3%, 2%) rotate(2deg) scale(1.12); } }
+      #grid { position: absolute; inset: 0; opacity: .18;
+              background-image: linear-gradient(rgba(255,255,255,.25) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.25) 1px, transparent 1px);
+              background-size: 80px 80px; }
+      #radar { position: absolute; right: 8vw; top: 12vh; width: min(34vw, 420px); aspect-ratio: 1; border-radius: 50%;
+               border: 1px solid rgba(255,184,56,.35); box-shadow: 0 0 40px rgba(255,184,56,.08) inset;
+               background: repeating-radial-gradient(circle, transparent 0 18%, rgba(255,184,56,.18) 18.3% 18.6%); }
+      #radar::before { content: ""; position: absolute; inset: 0; border-radius: 50%; animation: sweep 4s linear infinite;
+                       background: conic-gradient(from 0deg, rgba(255,184,56,.35), rgba(255,184,56,0) 22%); }
+      #radar::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(255,184,56,.25); }
+      @keyframes sweep { to { transform: rotate(360deg); } }
+      .blip { position: absolute; width: 8px; height: 8px; border-radius: 50%; animation: blip 4s ease-out infinite; }
+      .blip.r { background: #ff5a48; box-shadow: 0 0 10px #ff5a48; } .blip.b { background: #4ea0ff; box-shadow: 0 0 10px #4ea0ff; }
+      @keyframes blip { 0%, 60% { opacity: 0; } 65% { opacity: 1; } 100% { opacity: 0; } }
+      @media (max-width: 800px) { #radar { display: none; } }
+
+      /* Darken it so the writing stands out: a vignette, a deep fade at the bottom, and a hint of film grain. */
+      #shade { position: absolute; inset: 0;
+               background: radial-gradient(ellipse at 50% 40%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 100%),
+                           linear-gradient(180deg, rgba(5,7,10,.35) 0%, rgba(5,7,10,0) 30%, rgba(5,7,10,.25) 55%, rgba(5,7,10,.95) 100%); }
+      #grain { position: absolute; inset: -50%; opacity: .07; pointer-events: none; animation: grain .5s steps(4) infinite;
+               background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+      @keyframes grain { 0% { transform: translate(0,0) } 25% { transform: translate(-3%,2%) } 50% { transform: translate(2%,-3%) } 75% { transform: translate(-2%,-1%) } 100% { transform: translate(0,0) } }
+
+      /* Title. */
+      #title { position: absolute; left: 6vw; top: 9vh; line-height: .86; text-transform: uppercase; font-weight: 900; font-style: italic;
+               letter-spacing: -.01em; animation: titleIn 1.1s cubic-bezier(.2,.9,.2,1) both; }
+      #title .small { display: block; font: 700 clamp(13px, 1.5vw, 19px)/1.2 system-ui, sans-serif; letter-spacing: .5em; color: #ffb838;
+                      text-shadow: 0 2px 6px #000; margin-bottom: 10px; font-style: normal; }
+      #title .big { display: block; font-size: clamp(64px, 12vw, 176px); font-style: normal; letter-spacing: .04em; color: #ece9dc;
+                    text-shadow: 0 4px 0 #000, 0 0 40px rgba(0,0,0,.7); -webkit-text-stroke: 1px #000; }
+      #title .rule { display: block; width: 140px; height: 6px; background: #ffb838; margin: 14px 0 0 4px; box-shadow: 0 0 18px rgba(255,184,56,.5); }
+      #title .tag { display: block; margin-top: 14px; font: 600 clamp(12px, 1.4vw, 17px)/1.3 system-ui, sans-serif; font-style: normal;
+                    letter-spacing: .32em; color: #c9cbbf; text-shadow: 0 2px 6px #000; }
+      @keyframes titleIn { from { opacity: 0; transform: translateX(-40px) skewX(-6deg); } to { opacity: 1; transform: none; } }
+
+      /* The bottom panel: wanted stars, progress, what's happening, and a tip. */
+      #panel { position: absolute; left: 6vw; right: 6vw; bottom: 6vh; animation: up 1s .3s cubic-bezier(.2,.9,.2,1) both; }
+      @keyframes up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+      #stars { display: flex; gap: 8px; margin-bottom: 16px; }
+      #stars svg { width: clamp(26px, 3vw, 38px); height: auto; transition: transform .35s cubic-bezier(.3,1.8,.4,1); }
+      #stars svg path { fill: rgba(255,255,255,.12); stroke: rgba(255,255,255,.35); stroke-width: 1.2; transition: fill .35s, stroke .35s; }
+      #stars svg.lit { transform: scale(1.18); }
+      #stars svg { overflow: visible; }
+      #stars svg.lit { filter: drop-shadow(0 0 6px rgba(255,184,56,.85)); }
+      #stars svg.lit path { fill: #ffb838; stroke: #fff0c8; }
+      #row { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 8px; }
+      #stage { font-weight: 700; font-size: clamp(14px, 1.5vw, 18px); letter-spacing: .04em; text-shadow: 0 2px 6px #000; }
+      #stage .dots::after { content: ""; animation: dots 1.4s steps(4) infinite; }
+      @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+      #pct { font: 800 clamp(20px, 2.4vw, 30px)/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #ffd23f; text-shadow: 0 2px 8px #000; }
+      #bar { position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden;
+             box-shadow: inset 0 1px 2px rgba(0,0,0,.6); }
+      #fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 4px; transition: width .25s ease-out;
+              background: linear-gradient(90deg, #f39a12, #ffd23f 70%, #fff3b0); box-shadow: 0 0 14px rgba(255,190,40,.7); }
+      #fill::after { content: ""; position: absolute; inset: 0; animation: shine 1.6s linear infinite;
+                     background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.55) 50%, transparent 100%); background-size: 40% 100%; background-repeat: no-repeat; }
+      @keyframes shine { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+      #sub { margin-top: 8px; font-size: 13px; color: #9aa6b2; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px #000; min-height: 1em; }
+      #tip { margin-top: 22px; max-width: 760px; display: flex; gap: 12px; align-items: flex-start; font-size: clamp(13px, 1.35vw, 16px);
+             line-height: 1.45; color: #dfe6ec; text-shadow: 0 2px 6px #000; transition: opacity .5s; }
+      #tip b.k { display: inline-block; min-width: 1.4em; padding: 1px 7px; margin: 0 2px; border-radius: 5px; text-align: center;
+                 font: 700 .85em/1.5 ui-monospace, Menlo, monospace; color: #111; background: #e8edf2; box-shadow: 0 2px 0 #7b8691; }
+      #tip .label { flex: none; font-weight: 800; font-size: .78em; letter-spacing: .18em; color: #ffd23f; padding-top: .25em; }
+      #tip.fade { opacity: 0; }
+      #err { color: #ff6b5b; font-weight: 600; }
+      @media (max-height: 520px) { #title { top: 5vh; } #tip { display: none; } }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading">
+      <div id="topo"></div>
+      <div id="grid"></div>
+      <div id="radar"><div class="blip r" style="left:30%;top:22%;animation-delay:0.3s"></div><div class="blip r" style="left:62%;top:30%;animation-delay:0.9s"></div><div class="blip r" style="left:44%;top:18%;animation-delay:1.4s"></div><div class="blip b" style="left:35%;top:70%;animation-delay:2.6s"></div><div class="blip b" style="left:58%;top:76%;animation-delay:3.1s"></div><div class="blip b" style="left:70%;top:64%;animation-delay:2.2s"></div><div class="blip r" style="left:20%;top:40%;animation-delay:3.6s"></div><div class="blip b" style="left:48%;top:58%;animation-delay:1.9s"></div></div>
+      <div id="shade"></div>
+      <div id="grain"></div>
+      <div id="title"><span class="small">Operation Ironvale</span><span class="big">WARFRONT</span><span class="rule"></span><span class="tag">100 soldiers · tanks · helicopters · one flag</span></div>
+      <div id="panel">
+        <div id="stars"></div>
+        <div id="row"><div id="stage">Moving up to the front<span class="dots"></span></div><div id="pct">0%</div></div>
+        <div id="bar"><div id="fill"></div></div>
+        <div id="sub"></div>
+        <div id="tip"></div>
+      </div>
+    </div>
+    <script>
+      // the game calls this when a round ends (Assets/Plugins/WebGL/Marshellis.jslib)
+      window.gtmRoundEnd = function () { window.MGRounds && MGRounds.end(); };
+      var canvas = document.querySelector("#unity-canvas");
+      var loading = document.querySelector("#loading");
+      var fill = document.querySelector("#fill"), pct = document.querySelector("#pct"), stage = document.querySelector("#stage"),
+          sub = document.querySelector("#sub"), tipBox = document.querySelector("#tip");
+
+      // ---- Rank chevrons: one lights up for every fifth of the way ----
+      var starSvg = '<svg viewBox="0 0 24 24"><path d="M2 9l10-6 10 6v5l-10-6-10 6zM2 17l10-6 10 6v4l-10-6-10 6z"/></svg>';
+      var starsBox = document.querySelector("#stars");
+      for (var i = 0; i < 5; i++) starsBox.insertAdjacentHTML("beforeend", starSvg);
+      var stars = starsBox.querySelectorAll("svg");
+
+      // ---- Tips ----
+      var K = function (k) { return '<b class="k">' + k + '</b>'; };
+      var tips = [
+        "Bullets take time to fly and they drop over distance. Aim a little high on far-away targets, and ahead of moving ones.",
+        "Right-click to aim down the sights. Firing from the hip sprays everywhere.",
+        "Fire in short bursts: hold the trigger and the rifle climbs. Pull the mouse down to fight the recoil.",
+        "Headshots do four times the damage. Arms and legs take less. You have " + "200" + " health.",
+        "Rifle bullets bounce off tanks. Switch to the rocket launcher with " + K("4") + ", or in a tank fire the guided missile with " + K("F") + ".",
+        "Walk up to a tank or helicopter at your base and press " + K("E") + " to get in.",
+        "In a helicopter: " + K("Space") + " to climb, " + K("W") + " to tip the nose and fly forward, " + K("F") + " to drop a bomb.",
+        "Throw a grenade with " + K("G") + ". It goes off three and a half seconds later, so cook your throws.",
+        "Dead? You're back at your base in 5 seconds. Until then you watch a teammate: click to switch.",
+        "Capture the flag: grab theirs, bring it home, and touch your own flag. Yours has to be at home to score.",
+        "Hold " + K("Tab") + " for the scoreboard. " + K("Esc") + " pauses."
+      ];
+      var tipAt = Math.floor(Math.random() * tips.length);
+      function nextTip() {
+        tipBox.classList.add("fade");
+        setTimeout(function () {
+          tipBox.innerHTML = '<span class="label">TIP</span><span>' + tips[tipAt++ % tips.length] + "</span>";
+          tipBox.classList.remove("fade");
+        }, 450);
+      }
+      tipBox.innerHTML = '<span class="label">TIP</span><span>' + tips[tipAt++ % tips.length] + "</span>";
+      var tipTimer = setInterval(nextTip, 6500);
+
+      // ---- Progress ----
+      var shown = 0;
+      function progress(p, what, detail) {
+        p = Math.max(shown, Math.min(1, p));      // never goes backwards
+        shown = p;
+        fill.style.width = (p * 100).toFixed(1) + "%";
+        pct.textContent = Math.floor(p * 100) + "%";
+        for (var i = 0; i < 5; i++) stars[i].classList.toggle("lit", p >= (i + 1) / 5 - 0.001);
+        if (what) stage.innerHTML = what + '<span class="dots"></span>';
+        if (detail !== undefined) sub.textContent = detail;
+      }
+      function mb(n) { return (n / 1048576).toFixed(1); }
+
+      var buildUrl = "Build";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/WebGL.data.unityweb",
+        frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
+        codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Marshellis",
+        productName: "Warfront",
+        productVersion: "1.0",
+        showBanner: function (m, type) { if (type === "error") showError(m); },
+      };
+      function showError(m) {
+        stage.innerHTML = '<span id="err">Couldn’t load the game</span>';
+        sub.textContent = String(m) + "  —  try refreshing the page.";
+      }
+
+      // The game's data file is bigger than the website allows for one file, so on the website it is cut into
+      // pieces listed in Build/parts.json. Download the pieces and glue them back together. (A normal build has no
+      // parts.json and loads the one file.)
+      function loadParts() {
+        return fetch(buildUrl + "/parts.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+          .then(function (list) {
+            if (!list || !list.parts || !list.parts.length) return null;
+            var total = list.size || 0, got = new Array(list.parts.length).fill(0), t0 = performance.now();
+            return Promise.all(list.parts.map(function (name, i) {
+              return fetch(buildUrl + "/" + name).then(function (r) {
+                if (!r.ok) throw new Error("missing " + name);
+                if (!r.body || !total) return r.arrayBuffer();
+                var reader = r.body.getReader(), chunks = [];
+                function pump() {
+                  return reader.read().then(function (x) {
+                    if (x.done) return new Blob(chunks).arrayBuffer();
+                    chunks.push(x.value); got[i] += x.value.length;
+                    var sum = got.reduce(function (a, b) { return a + b; }, 0);
+                    var secs = (performance.now() - t0) / 1000, rate = sum / Math.max(secs, 0.1);
+                    var left = rate > 0 ? Math.max(0, (total - sum) / rate) : 0;
+                    progress(0.8 * sum / total, "Moving up to the front",
+                      mb(sum) + " / " + mb(total) + " MB" + (secs > 1.5 && left > 1 ? "  ·  about " + Math.ceil(left) + "s left" : ""));
+                    return pump();
+                  });
+                }
+                return pump();
+              });
+            })).then(function (bufs) { return URL.createObjectURL(new Blob(bufs)); });
+          });
+      }
+
+      var script = document.createElement("script");
+      script.src = buildUrl + "/WebGL.loader.js";
+      script.onload = function () {
+        progress(0, "Moving up to the front", "");
+        loadParts().then(function (blobUrl) {
+          var split = !!blobUrl;
+          if (split) config.dataUrl = blobUrl;
+          return createUnityInstance(canvas, config, function (p) {
+            if (split) progress(0.8 + 0.18 * p, p < 0.9 ? "Building the battlefield" : "Starting engines", "");
+            else progress(0.98 * p, p < 0.9 ? "Moving up to the front" : "Starting engines", "");
+          });
+        }).then(function () {
+          progress(1, "Deploy", "");
+          setTimeout(function () {
+            loading.classList.add("gone");
+            clearInterval(tipTimer);
+            setTimeout(function () { loading.style.display = "none"; }, 1000);
+            canvas.focus();
+          }, 450);
+        }).catch(function (e) { showError(e); });
+      };
+      script.onerror = function () { showError("the game files are missing"); };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
