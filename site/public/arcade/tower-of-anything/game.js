@@ -246,16 +246,22 @@
         if (r.role === 'attack' || e.charge > 0.25) ui.chargeRing(s, e.charge, col);
         if (this.mode === 'title') break;
         if (s === 0) ui.moveCard(r, true);
-        else { ui.bubble(r.text); if (r.power >= 7.5 && r.role === 'attack') ui.moveCard(Object.assign({}, r, { name: '⚠ ' + r.name + ' incoming!' }), false); }
+        else {
+          ui.bubble(r.text);
+          if (r.power >= 7.5 && r.role === 'attack') ui.moveCard(Object.assign({}, r, { name: '⚠ ' + r.name + ' incoming!' }), false);
+          if (r.role === 'attack' && (r.power >= 5 || e.charge >= 0.9)) ui.danger(r, e.id, (e.charge || r.charge) + (r.travel || 0.2));
+        }
         break;
       }
       case 'release': M.onRelease(e, side(e.p)); break;
-      case 'defend': M.onDefend(e, side(e.p)); ui.stopRing(side(e.p)); break;
+      case 'defend': M.onDefend(e, side(e.p)); ui.stopRing(side(e.p));
+        if (side(e.p) === 0) { ui.dangerSafe('🛡️ ' + (e.recipe.name || 'Defence').toUpperCase().slice(0, 26) + ' READY!'); if (e.tired >= 2) ui.floatText(this.fighters[0].group.position.clone().setY(3.4), 'shield tired…', 'tired'); }
+        break;
       case 'heal': M.onHeal(e, side(e.p)); ui.stopRing(side(e.p)); break;
       case 'buff': M.onBuff(e, side(e.p)); ui.stopRing(side(e.p)); break;
-      case 'impact': M.onImpact(e, side(e.p), side(e.target)); break;
+      case 'impact': M.onImpact(e, side(e.p), side(e.target)); if (side(e.target) === 0 && !e.counter) ui.dangerOff(e.id); break;
       case 'dot': M.onDot(e, side(e.target)); break;
-      case 'interrupt': M.onInterrupt(e, side(e.p)); ui.stopRing(side(e.p)); break;
+      case 'interrupt': M.onInterrupt(e, side(e.p)); ui.stopRing(side(e.p)); ui.dangerOff(e.id); break;
       case 'defense-end': M.endDefense(side(e.p)); break;
       case 'buff-end': M.onBuffEnd(side(e.p)); break;
       case 'ko': this.onKO(e, side); break;
@@ -265,7 +271,7 @@
     const ws = side(e.winner), ls = side(e.loser);
     const W = this.fighters[ws], L = this.fighters[ls];
     this.moves.endDefense(0); this.moves.endDefense(1);
-    this.ui.stopRing(0); this.ui.stopRing(1);
+    this.ui.stopRing(0); this.ui.stopRing(1); this.ui.dangerOff();
     if (this.mode === 'title') return;
     L.ko(); setTimeout(() => { if (!this.climbing) W.victory(); }, 700);
     this.ui.announce(e.timeout ? 'TIME!' : 'K.O.!', 'ko', 2.2);

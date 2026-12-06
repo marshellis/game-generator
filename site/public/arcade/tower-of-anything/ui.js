@@ -16,6 +16,14 @@
     'earthquake', 'rainbow beam', 'poison cloud', 'shadow clone decoy', 'power up', 'grow giant', 'bubble dome', 'throw a car', 'summon a giant robot', 'dragon breath',
     'cosmic nova', 'ice spikes from the ground', 'kraken tentacles', 'swarm of bats', 'magnet pull', 'acid rain', 'super saiyan', 'pillow fort', 'hammer smash', 'firework missiles'];
 
+  const DEF_IDEAS = ['shield', 'dodge', 'reflect', 'counter punch', 'parry', 'teleport', 'ice wall', 'bubble dome', 'hide behind a giant turtle', 'eat the attack',
+    'stone armor', 'shadow clone decoy', 'block with a frying pan', 'summon a golem to protect me', 'catch it and throw it back', 'force field', 'duck and roll'];
+  // the element that blocks `el` best ("water" vs fire), or null
+  function counterElement(el) {
+    const L = window.TowerLexicon; if (!L || !L.elements) return null;
+    for (const k of Object.keys(L.elements)) { const d = L.elements[k]; if (!d.colorOnly && d.counters && d.counters.indexOf(el) >= 0) return k; }
+    return null;
+  }
   function UI(game) {
     this.game = game;
     this.hist = []; this.histI = -1;
@@ -49,10 +57,42 @@
     this.game.playerMove(text);
     this.input.focus({ preventScroll: true });
   };
-  UI.prototype.newChips = function () {
-    const picks = []; while (picks.length < 3) { const s = U.pick(IDEAS); if (picks.indexOf(s) < 0) picks.push(s); }
+  UI.prototype.newChips = function (defs) {
+    const picks = [];
+    if (defs) for (const d of defs) if (picks.length < 3 && picks.indexOf(d) < 0) picks.push(d);
+    const want = defs ? 3 : 2;
+    while (picks.length < want) { const s = U.pick(IDEAS); if (picks.indexOf(s) < 0) picks.push(s); }
+    if (!defs) { let d; do { d = U.pick(DEF_IDEAS); } while (picks.indexOf(d) >= 0); picks.splice(Math.floor(Math.random() * 3), 0, d); }
     this.chipsEl.innerHTML = '';
-    for (const p of picks) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = p; this.chipsEl.appendChild(b); }
+    for (const p of picks) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = p;
+      const r = window.TowerInterpreter ? window.TowerInterpreter.interpret(p) : null;
+      b.className = 'chip' + (r && r.role === 'defend' ? ' def' : '');
+      this.chipsEl.appendChild(b);
+    }
+  };
+  // A big move is coming at you: red warning with a countdown, and the idea chips become defences that beat it.
+  UI.prototype.danger = function (r, id, secs) {
+    const el = $('danger'); if (!el) return;
+    this.dangerId = id; this.dangerT = secs; this.dangerDur = secs;
+    el.className = 'on';
+    el.querySelector('.dtxt').textContent = '⚠️ ' + (r.name || 'BIG MOVE').toUpperCase().slice(0, 28) + ' INCOMING! DEFEND!';
+    const ce = counterElement(r.element);
+    const big = r.delivery === 'vortex' || r.delivery === 'rain' || (r.delivery === 'area' && r.size >= 2.4);
+    const defs = [];
+    if (ce) defs.push(ce + (r.delivery === 'beam' ? ' wall' : ' shield'));
+    defs.push(big ? 'teleport' : r.delivery === 'melee' || r.delivery === 'charge' ? 'counter punch' : r.delivery === 'beam' || r.delivery === 'projectile' ? 'reflect' : 'dodge');
+    defs.push(big ? 'eat the attack' : U.pick(['shield', 'parry', 'hide behind a giant turtle', 'dodge']));
+    this.newChips(defs);
+  };
+  UI.prototype.dangerSafe = function (text) {
+    const el = $('danger'); if (!el || !this.dangerId) return;
+    el.className = 'on safe'; el.querySelector('.dtxt').textContent = text;
+  };
+  UI.prototype.dangerOff = function (id) {
+    if (id != null && id !== this.dangerId) return;
+    const el = $('danger'); if (el) el.className = '';
+    if (this.dangerId) { this.dangerId = null; this.newChips(); }
   };
   UI.prototype.showInput = function (on) {
     this.inputWrap.classList.toggle('on', !!on);
@@ -128,6 +168,12 @@
   const P2 = { x: 0, y: 0, z: 0 };
   UI.prototype.clearFloaters = function () { for (const f of this.floaters) { f.on = false; f.el.className = 'floater'; f.el.style.opacity = '0'; } };
   UI.prototype.update = function (dt) {
+    if (this.dangerId) {
+      this.dangerT -= dt;
+      const bar = document.querySelector('#danger .dbar i');
+      if (bar) bar.style.transform = 'scaleX(' + Math.max(0, this.dangerT / (this.dangerDur || 1)).toFixed(3) + ')';
+      if (this.dangerT < -0.8) this.dangerOff();
+    }
     const g = this.game, F = g.fighters;
     const W = g.canvas.clientWidth, H = g.canvas.clientHeight;
     // the move box sits under YOUR fighter, clamped on screen
