@@ -14,10 +14,13 @@
     'freeze him in an ice cage', 'vines from the ground', 'rain tacos', 'lightning storm', 'drive a monster truck into him', 'time stop', 'reflect', 'shield', 'dodge', 'heal',
     'combo punch', 'uppercut', 'kamehameha', 'stampede of cows', 'banana barrage', 'ninja star', 'teleport behind him', 'rocket punch', 'ghost army', 'sonic scream', 'katana slash',
     'earthquake', 'rainbow beam', 'poison cloud', 'shadow clone decoy', 'power up', 'grow giant', 'bubble dome', 'throw a car', 'summon a giant robot', 'dragon breath',
-    'cosmic nova', 'ice spikes from the ground', 'kraken tentacles', 'swarm of bats', 'magnet pull', 'acid rain', 'super saiyan', 'pillow fort', 'hammer smash', 'firework missiles'];
+    'cosmic nova', 'ice spikes from the ground', 'kraken tentacles', 'swarm of bats', 'magnet pull', 'acid rain', 'super saiyan', 'pillow fort', 'hammer smash', 'firework missiles',
+    'dragon fist', 'spirit bomb', 'chain lightning', 'army of skeletons', 'spinning tornado kick', 'prism beam', 'disco ball', 'phoenix dive', 'giant hand from the sky',
+    'hundred hand slap', 'sakura storm', 'galaxy spiral', 'robot drones', 'homing hearts', 'snowball gatling', 'time rewind', 'battle cry', 'pizza party'];
 
   const DEF_IDEAS = ['shield', 'dodge', 'reflect', 'counter punch', 'parry', 'teleport', 'ice wall', 'bubble dome', 'hide behind a giant turtle', 'eat the attack',
-    'stone armor', 'shadow clone decoy', 'block with a frying pan', 'summon a golem to protect me', 'catch it and throw it back', 'force field', 'duck and roll'];
+    'stone armor', 'shadow clone decoy', 'block with a frying pan', 'summon a golem to protect me', 'catch it and throw it back', 'force field', 'duck and roll',
+    'smoke bomb', 'giant umbrella', 'crystal fortress', 'trampoline', 'spinning blade wall', 'angel wings'];
   // the element that blocks `el` best ("water" vs fire), or null
   function counterElement(el) {
     const L = window.TowerLexicon; if (!L || !L.elements) return null;

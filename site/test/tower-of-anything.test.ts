@@ -3,6 +3,7 @@
 // loaded with require. The reader must never refuse: every input, however odd, becomes a valid move.
 import { describe, it, expect } from "vitest";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 const DIR = "../public/arcade/tower-of-anything/";
@@ -312,7 +313,7 @@ const REALISTIC: [string, string, Want?][] = [
   ["make a decoy", "defend", { form: "decoy" }],
   ["time stop", "attack", { form: "timestop", element: "time" }],
   ["za warudo", "attack", { form: "timestop" }],
-  ["rewind time", "attack", { form: "timestop" }],
+  ["rewind time", "heal", { form: "timerewind" }],
   ["earthquake", "attack", { form: "quake", element: "earth" }],
   ["split the ground open", "attack", { form: "quake" }],
   ["volcano eruption", "attack", { form: "pillar", element: "lava" }],
@@ -339,7 +340,7 @@ const REALISTIC: [string, string, Want?][] = [
   ["crystal spikes from the ground", "attack", { delivery: "ground", element: "crystal" }],
   ["vines from the ground", "attack", { form: "vines", element: "nature" }],
   ["zombie hands from the ground", "attack", { form: "vines" }],
-  ["summon an army of skeletons", "attack", { form: "summon", subject: "skeleton" }],
+  ["summon an army of skeletons", "attack", { form: "skeletonarmy" }],
   ["raise the dead", "attack", { form: "summon", subject: "zombie" }],
   ["call my dog", "attack", { form: "summon", subject: "dog" }],
   ["summon a pack of wolves", "attack", { form: "summon", subject: "wolf" }],
@@ -420,8 +421,8 @@ const REALISTIC: [string, string, Want?][] = [
   ["shrink him", "attack", { effect: "shrink" }],
   ["blind him", "attack", { effect: "blind" }],
   ["flashbang", "attack", { effect: "blind" }],
-  ["smoke bomb", "attack", { element: "smoke" }],
-  ["throw a smoke bomb and vanish", "defend", { form: "teleport" }],
+  ["smoke bomb", "defend", { form: "smokebomb", element: "smoke" }],
+  ["throw a smoke bomb and vanish", "defend", { form: ["teleport", "smokebomb"] }],
   ["summon a ninja", "attack", { form: "summon", subject: "ninja" }],
   ["summon godzilla", "attack", { form: "summon" }],
   ["drive a monster truck into him", "attack", { form: "charge", subject: "monster_truck" }],
@@ -576,5 +577,132 @@ describe('defensive moves', () => {
     const d = TC.createDuel({ seed: 2 }); const tired: number[] = [];
     for (let i = 0; i < 300; i++) { if (i % 50 === 0) TC.cast(d, 0, 'shield'); for (const e of TC.tick(d, 0.05)) if (e.type === 'defend') tired.push(e.duration); }
     expect(tired[3]).toBeLessThan(tired[0]);
+  });
+});
+
+// ---------------- ~100 new named moves (Marshall: "make around 100 more moves") ----------------
+// Each phrase is how a kid might type it; the reader must pick the named special move (its own animation in moves.js).
+const NEW_MOVES: [string, string, string][] = [
+  // melee
+  ["dragon fist", "dragonfist", "attack"], ["ice dragon fist", "dragonfist", "attack"], ["spinning tornado kick", "tornadokick", "attack"],
+  ["hurricane kick!!", "tornadokick", "attack"], ["elbow drop from the sky", "elbowdrop", "attack"], ["flying elbow drop on him", "elbowdrop", "attack"],
+  ["rapid knife hands", "knifehands", "attack"], ["bear hug", "bearhug", "attack"], ["give him a bear hug", "bearhug", "attack"], ["judo flip", "judoflip", "attack"],
+  ["tail whip", "tailwhip", "attack"], ["drill punch", "drillpunch", "attack"], ["fire drill punch", "drillpunch", "attack"], ["piledriver", "piledriver", "attack"],
+  ["hundred hand slap", "hundredslap", "attack"], ["lightning jab", "lightningjab", "attack"], ["rocket knee", "rocketknee", "attack"], ["flying knee", "rocketknee", "attack"],
+  ["cartwheel kick", "cartwheelkick", "attack"], ["wolf claw combo", "wolfclaw", "attack"], ["vampire bite", "vampirebite", "attack"],
+  // projectiles
+  ["spirit bomb", "spiritbomb", "attack"], ["throw a giant spirit bomb", "spiritbomb", "attack"], ["chain lightning", "chainlightning", "attack"],
+  ["bouncing ball", "bouncingball", "attack"], ["dodgeball", "bouncingball", "attack"], ["boomerang storm", "boomerangstorm", "attack"], ["homing hearts", "hominghearts", "attack"],
+  ["paper airplane squadron", "paperplanes", "attack"], ["paper airplanes", "paperplanes", "attack"], ["ricochet laser", "ricochetlaser", "attack"],
+  ["snowball gatling", "snowballgatling", "attack"], ["snowball machine gun", "snowballgatling", "attack"], ["fire serpent", "fireserpent", "attack"],
+  ["poison dart volley", "poisondarts", "attack"], ["sticky goo shot", "gooshot", "attack"], ["bubble barrage", "bubblebarrage", "attack"],
+  ["shuriken spiral", "shurikenspiral", "attack"], ["plasma rings", "plasmarings", "attack"], ["sonic disc", "sonicdisc", "attack"], ["squid ink", "inkblast", "attack"],
+  // beams
+  ["prism beam", "prismbeam", "attack"], ["rainbow beam", "rainbowbeam", "attack"], ["solar flare", "solarflare", "attack"], ["twin beams", "twinbeams", "attack"],
+  ["spiral beam", "spiralbeam", "attack"], ["death stare", "deathstare", "attack"], ["drill beam", "drillbeam", "attack"], ["ice beam", "icebeam", "attack"],
+  ["gravity beam", "gravitybeam", "attack"],
+  // areas
+  ["sakura storm", "sakurastorm", "attack"], ["cherry blossom storm", "sakurastorm", "attack"], ["blizzard", "blizzarddome", "attack"], ["lava geysers", "lavageysers", "attack"],
+  ["poison fog", "poisonfog", "attack"], ["fart cloud", "poisonfog", "attack"], ["glitch zone", "glitchzone", "attack"], ["disco ball dance off", "discoball", "attack"],
+  ["magnetic pulse", "magneticpulse", "attack"], ["holy cross", "holycross", "attack"], ["spike cage", "spikecage", "attack"], ["mirror maze", "mirrormaze", "attack"],
+  ["gravity flip", "gravityflip", "attack"], ["earthquake rings", "quakerings", "attack"], ["starfall", "starfall", "attack"], ["solar eclipse", "eclipse", "attack"],
+  ["firework show", "fireworkshow", "attack"], ["flashbang", "flashbang", "attack"], ["size swap", "sizeswap", "attack"],
+  // summons
+  ["army of skeletons", "skeletonarmy", "attack"], ["skeleton army", "skeletonarmy", "attack"], ["kraken tentacles from the floor", "kraken", "attack"],
+  ["phoenix dive", "phoenixdive", "attack"], ["hydra", "hydra", "attack"], ["mech suit fist", "mechfist", "attack"], ["giant hand from the sky", "skyhand", "attack"],
+  ["hand of god", "skyhand", "attack"], ["ghost parade", "ghostparade", "attack"], ["wolf pack", "wolfpack", "attack"], ["beehive", "beehive", "attack"],
+  ["robot drones", "robotdrones", "attack"], ["angel choir", "angelchoir", "attack"],
+  // wave / vortex / charge
+  ["surf attack", "surfattack", "attack"], ["galaxy spiral", "galaxyspiral", "attack"], ["spin dash", "spindash", "attack"],
+  // defences
+  ["crystal fortress", "crystalfortress", "defend"], ["water bubble", "bubbleprison", "defend"], ["lava moat", "lavamoat", "defend"], ["ring of fire", "lavamoat", "defend"],
+  ["sand tornado shield", "sandshield", "defend"], ["magnet repel field", "magnetrepel", "defend"], ["time slow bubble", "timebubble", "defend"],
+  ["spinning blade wall", "bladewall", "defend"], ["angel wings", "angelwings", "defend"], ["leaf armor", "leafarmor", "defend"], ["bone wall", "bonewall", "defend"],
+  ["giant umbrella", "umbrella", "defend"], ["trampoline", "trampoline", "defend"], ["smoke bomb", "smokebomb", "defend"], ["ninja smoke bomb", "smokebomb", "defend"],
+  ["invisibility cloak", "invisicloak", "defend"], ["mirror clone", "mirrorclone", "defend"], ["shrink myself", "tinyme", "defend"],
+  // heals, buffs, utility
+  ["time rewind", "timerewind", "heal"], ["rewind", "timerewind", "heal"], ["healing rain", "healingrain", "heal"], ["meditate", "meditate", "heal"],
+  ["photosynthesis", "photosynthesis", "heal"], ["pizza party", "feast", "heal"], ["second wind", "secondwind", "heal"], ["group hug", "grouphug", "heal"],
+  ["energy drink", "energydrink", "buff"], ["battle cry", "battlecry", "buff"], ["rage aura", "rageaura", "buff"], ["go berserk", "berserk", "buff"],
+  ["speed boost", "speedboost", "buff"], ["lucky clover", "luckyclover", "buff"], ["pep talk", "peptalk", "buff"], ["third eye", "thirdeye", "buff"],
+];
+
+describe("tower of anything: the ~100 new named moves", () => {
+  const MOVES_SRC = readFileSync(new URL(DIR + "moves.js", import.meta.url), "utf8");
+  const special = Object.keys(LEX.forms).filter((k) => LEX.forms[k].pri);
+  it("there are about 100 of them, spread over attacks, defences and heals/buffs", () => {
+    expect(special.length).toBeGreaterThanOrEqual(95);
+    const by = (role: string) => special.filter((k) => (LEX.forms[k].role || "attack") === role).length;
+    expect(by("attack")).toBeGreaterThanOrEqual(60);
+    expect(by("defend")).toBeGreaterThanOrEqual(15);
+    expect(by("heal") + by("buff")).toBeGreaterThanOrEqual(14);
+  });
+  it(`the table covers every new move (${NEW_MOVES.length} phrases)`, () => {
+    expect(NEW_MOVES.length).toBeGreaterThanOrEqual(100);
+    const covered = new Set(NEW_MOVES.map((x) => x[1]));
+    for (const k of special) expect(covered.has(k), k).toBe(true);
+  });
+  for (const [text, form, role] of NEW_MOVES) {
+    it(`"${text}" -> ${form}`, () => {
+      const r = TI.interpret(text);
+      checkRecipe(r, text);
+      expect(r.form, `${r.role}/${r.form}/${r.element}`).toBe(form);
+      expect(r.role).toBe(role);
+      if (role === "defend") expect(r.charge).toBeLessThanOrEqual(0.4);
+    });
+  }
+  it("every form in the dictionary has a renderer branch (named moves: their own FX look, the rest: their delivery)", () => {
+    for (const k of Object.keys(LEX.forms)) {
+      const f = LEX.forms[k];
+      if (f.pri) expect(MOVES_SRC.includes(`FX('${k}'`), `moves.js has no FX('${k}', ...)`).toBe(true);
+      else expect(MOVES_SRC.includes(`DELIVER.${f.delivery} =`), `${k}: DELIVER.${f.delivery}`).toBe(true);
+    }
+    // and every FX look belongs to a real form, of the right kind
+    for (const m of MOVES_SRC.matchAll(/^ {2}FX\('(\w+)', \{/gm)) {
+      const f = LEX.forms[m[1]];
+      expect(f, m[1]).toBeTruthy();
+      const body = MOVES_SRC.slice(m.index!, MOVES_SRC.indexOf("\n  FX(", m.index! + 5) > 0 ? MOVES_SRC.indexOf("\n  FX(", m.index! + 5) : undefined);
+      const need = { attack: "release(m)", defend: "defend(d,", heal: "heal(C,", buff: "buff(C," }[(f.role || "attack") as "attack"];
+      expect(body.includes(need), `${m[1]} needs ${need}`).toBe(true);
+    }
+  });
+  it("old phrases keep their old shape (only the ones a named move fits better change)", () => {
+    for (const [t, form] of [["fireball", "orb"], ["punch", "punch"], ["kick", "kick"], ["spin kick with fire", "kick"], ["summon a pack of wolves", "summon"],
+      ["throw a beehive", "throw"], ["release the kraken", "summon"], ["vines from the ground", "vines"], ["laser beam", "beam"], ["freeze ray", "beam"],
+      ["time stop", "timestop"], ["power up", "powerup"], ["rage mode", "powerup"], ["sandstorm", "tornado"], ["earthquake", "quake"], ["meteor shower", "meteor"],
+      ["shield", "shield"], ["dodge", "dodge"], ["cartwheel", "dodge"], ["umbrella", "umbrella"], ["throw a paper airplane", "throw"], ["summon a cheerleader", "summon"]])
+      expect(TI.interpret(t).form, t).toBe(form);
+  });
+  it("a named move takes on whatever element you add (ice dragon fist is ice, fire drill punch is fire)", () => {
+    expect(TI.interpret("ice dragon fist").element).toBe("ice");
+    expect(TI.interpret("fire drill punch").element).toBe("fire");
+    expect(TI.interpret("spirit bomb").element).toBe("energy");
+    expect(TI.interpret("lava spirit bomb").element).toBe("lava");
+  });
+  it("named moves stay inside the fairness caps, even pumped up", () => {
+    for (const k of special) for (const pre of ["", "giant ultra mega infinite ", "1000 god tier "]) {
+      const text = pre + String(LEX.forms[k].words).split("|")[0];
+      const r = TI.interpret(text);
+      checkRecipe(r, text);
+      expect(r.power, text).toBeLessThanOrEqual(10);
+      expect(r.damage, text).toBeLessThanOrEqual(36);
+      if (r.role === "defend") { expect(r.charge, text).toBeLessThanOrEqual(0.4); expect(r.block, text).toBeLessThanOrEqual(0.95); }
+      if (r.role === "attack" && r.power >= 9.5) expect(r.charge, text).toBeGreaterThanOrEqual(0.9);
+    }
+  });
+  it("new defences get tired when spammed, like the old ones", () => {
+    for (const def of ["crystal fortress", "giant umbrella", "smoke bomb"]) {
+      const d = TC.createDuel({ seed: 3 }); const durs: number[] = [];
+      for (let i = 0; i < 300; i++) { if (i % 50 === 0) TC.cast(d, 0, def); for (const e of TC.tick(d, 0.05)) if (e.type === "defend") durs.push(e.duration); }
+      expect(durs[3], def).toBeLessThan(durs[0]);
+    }
+  });
+  it("time rewind heals back damage you just took", () => {
+    const d = TC.createDuel({ seed: 4 });
+    TC.cast(d, 1, "giant meteor"); for (let i = 0; i < 80; i++) TC.tick(d, 0.05);
+    const hurt = 100 - d.p[0].hp; expect(hurt).toBeGreaterThan(15);
+    d.p[0].energy = 100; TC.cast(d, 0, "time rewind"); let healed = 0;
+    for (let i = 0; i < 60; i++) for (const e of TC.tick(d, 0.05)) if (e.type === "heal") healed = e.amount;
+    expect(healed).toBeGreaterThanOrEqual(Math.min(40, Math.round(hurt * 0.8)) - 1);
   });
 });
