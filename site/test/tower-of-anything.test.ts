@@ -109,7 +109,7 @@ describe("tower of anything: the reader never refuses", () => {
     // deterministic: the same text gives the same move (the room server and both players rely on it)
     for (let i = 0; i < phrases.length; i += 7) expect(TI.interpret(phrases[i]), phrases[i].slice(0, 60)).toEqual(results[i]);
     expect(ms, `10k phrases took ${ms.toFixed(0)} ms`).toBeLessThan(5000);
-  });
+  }, 30000); // the 10k checks are slow on CI; the reader itself is asserted fast above
 
   it("one phrase takes well under 2 ms", () => {
     const sample = phrases.slice(0, 2000);
