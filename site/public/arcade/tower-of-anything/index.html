@@ -59,6 +59,18 @@
   #move::placeholder { color: rgba(220,210,255,.55); font-weight: 600; }
   #sendBtn { font: inherit; font-weight: 900; font-size: 15px; border: 0; border-radius: 14px; padding: 0 14px; background: #fff; color: #3a1a7a; cursor: pointer; min-width: 58px; }
   #sendBtn:active { transform: scale(.95); }
+  #danger { display: none; margin-bottom: 6px; padding: 6px 10px; border-radius: 10px; background: linear-gradient(90deg, rgba(255,40,40,.92), rgba(255,140,0,.92)); color: #fff; font-weight: 900; font-size: 15px; text-align: center; text-shadow: 0 2px 0 rgba(0,0,0,.4); box-shadow: 0 0 18px rgba(255,60,30,.8); animation: dpulse .5s ease-in-out infinite alternate; }
+  #danger.on { display: block; }
+  #danger.safe { background: linear-gradient(90deg, rgba(30,160,255,.92), rgba(60,220,190,.92)); box-shadow: 0 0 18px rgba(60,200,255,.8); animation: none; }
+  #danger .dbar { height: 5px; margin-top: 4px; border-radius: 3px; background: rgba(0,0,0,.35); overflow: hidden; }
+  #danger .dbar i { display: block; height: 100%; width: 100%; background: #fff; transform-origin: left; }
+  @keyframes dpulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+  .chip.def { background: rgba(40,120,255,.55); border-color: rgba(140,200,255,.9); }
+  .chip.def::before { content: '🛡️ '; }
+  .floater.perfect { font-size: 46px; color: #ffe14a; text-shadow: 0 3px 0 #000, 0 0 22px #ffb300; }
+  .floater.super { font-size: 34px; color: #7fffd4; text-shadow: 0 3px 0 #000, 0 0 18px #00ffc8; }
+  .floater.counter { font-size: 42px; color: #ff7a3a; text-shadow: 0 3px 0 #000, 0 0 18px #ff3c00; }
+  .floater.tired { font-size: 18px; color: #c8c8d8; }
   .hint { margin-top: 6px; font-size: 12.5px; text-align: center; color: rgba(255,255,255,.9); text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.8); font-weight: 700; }
   #chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
   .chip { font: inherit; font-size: 13px; font-weight: 700; color: #fff; padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,.45); background: rgba(20,10,40,.62); cursor: pointer; backdrop-filter: blur(4px); }
@@ -184,6 +196,7 @@
     <div id="floaters"></div>
     <div id="announce"></div>
     <div id="inputWrap">
+      <div id="danger"><div class="dtxt"></div><div class="dbar"><i></i></div></div>
       <div class="ibox"><input id="move" type="text" maxlength="140" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="type ANY move…" aria-label="Type a move" /><button id="sendBtn" type="button">GO!</button></div>
       <div class="hint">type anything: punch, open a black hole, summon 100 sharks…</div>
       <div id="chips"></div>
@@ -204,7 +217,10 @@
         <div id="how"><ul>
           <li><b>Anything you type becomes a move.</b> A punch, a tornado of bees, throwing a piano, opening a black hole… there are no premade attacks.</li>
           <li><b>Big moves charge longer and cost more energy.</b> Watch your blue bar.</li>
-          <li><b>See a big one coming?</b> Type a defence fast: shield, dodge, reflect, wall, teleport.</li>
+          <li><b>See a big one coming?</b> A red warning pops up. Type a defence fast: <i>shield, dodge, reflect, wall, teleport</i>, or say how you protect yourself (<i>"hide behind a cow"</i>, <i>"block with a frying pan"</i>, <i>"eat the black hole"</i>).</li>
+          <li><b>Counter:</b> <i>"counter punch"</i>, <i>"parry"</i>, <i>"catch it and throw it back"</i> dodges the hit AND hits back.</li>
+          <li><b>PERFECT block:</b> defend just before the hit lands to block all of it and get energy back. The right element blocks extra (water beats fire): <b>SUPER BLOCK!</b></li>
+          <li>Spamming shields makes them weaker. Defend when it counts!</li>
           <li>Win a floor and you leap up to the next one. Floor 10 has a boss.</li>
         </ul></div>
       </div>

@@ -118,16 +118,41 @@
     if (m.big) this.ctx.punch(this.F[m.cs].group.position, 0.2, 0.5);
   };
   Moves.prototype.onImpact = function (e, cs, ts) {
+    if (e.counter) return this.counterStrike(e, cs, ts);
     let m = this.live[e.id];
     if (!m) {
       // the bounce-back of a reflected move (or a move we never saw cast): draw it on the target
       m = { id: e.id, r: e.recipe, cs, ts, pal: this.palette(e.recipe), scale: U.clamp(e.recipe.size, 0.35, 4), big: false, phase: 'travel', generic: true, actors: [] };
     }
-    m.impacted = true; m.phase = 'impact'; m.result = e.result;
+    // a countered move whiffs exactly like a dodged one (the punch back is drawn by counterStrike)
+    const ve = e.result === 'countered' ? Object.assign({}, e, { result: 'evaded' }) : e;
+    m.impacted = true; m.phase = 'impact'; m.result = ve.result;
     const T = this.F[ts];
     const D = m.generic ? null : DELIVER[m.r.delivery] || DELIVER.projectile;
-    if (D && D.impact) D.impact.call(this, m, e); else this.genericImpact(m, e);
+    if (D && D.impact) D.impact.call(this, m, ve); else this.genericImpact(m, ve);
     this.applyResult(m, e);
+    m.doneAt = this.fx.time;
+  };
+  // COUNTER: the defender (cs) blurs across the gap and punches the attacker (ts), then hops home.
+  Moves.prototype.counterStrike = function (e, cs, ts) {
+    const C = this.F[cs], T = this.F[ts], P = TOA.POSES, ctx = this.ctx;
+    const m = { id: e.id, r: e.recipe, cs, ts, pal: this.palette(e.recipe), scale: 1, big: false, phase: 'impact', actors: [], impacted: true, result: 'hit' };
+    this.live[e.id] = m;
+    this.endDefense(cs);
+    C.moveTo(C.reachOffset(T, 1.25), 0, 0, 0.12, 0.3, U.easeOutQuad);
+    C.play([[0, P.leap], [0.1, P.uppercut || P.punch], [0.4, P.uppercut || P.punch]], { k: 30, hold: 0.15, name: 'strike' });
+    T.headPos(_a); _a.y += 1.1; this.text(_a, e.perfect ? 'PERFECT COUNTER!' : 'COUNTER!', 'counter');
+    this.later(0.12, () => {
+      T.chestPos(_b);
+      this.impactBurst(m, _b.x - T.facing * 0.3, _b.y, _b.z, 1.2);
+      this.ring(_b.x, _b.y, _b.z, m.pal.main, 2.4, 0.3, false);
+      this.burstP(TOA.PT.spark, _b.x, _b.y, _b.z, 30, 3, 8, 0.4, 0.25, 0.02, WHITE, m.pal.main, 4, 1);
+      T.hit(e.dmg || 6, { push: true, big: !!e.perfect });
+      if (e.dmg > 0) this.damageNumber(T, e.dmg, e.perfect ? 'crit' : 'hit');
+      ctx.shake(e.perfect ? 0.6 : 0.4); ctx.hitStop(e.perfect ? 0.14 : 0.08); ctx.punch(_b, 0.22, 0.4);
+      if (e.perfect) ctx.slowMo(0.4, 0.6);
+      this.later(0.3, () => { if (!C.koed && !C.falling) { C.home(0.4); C.play([[0, P.leap], [0.4, P.stance]], { k: 12, hold: 0.1, name: 'return' }); } });
+    });
     m.doneAt = this.fx.time;
   };
   Moves.prototype.onInterrupt = function (e, cs) {
@@ -276,7 +301,13 @@
     T.chestPos(_a);
     const res = e.result;
     const push = r.effects && r.effects.indexOf('push') >= 0;
-    if (res === 'evaded') {
+    if (e.perfect && res !== 'countered') { this.later(0.05, () => { _c.set(T.base.x, T.base.y + 3.3, 0); this.text(_c, 'PERFECT!', 'perfect'); }); this.ctx.flash(0.12, _k.setRGB(1, 0.85, 0.3)); this.ring(T.base.x, T.base.y + 1.3, 0, _k.setRGB(1, 0.85, 0.3), 3.2, 0.35, false); }
+    else if (e.super && res !== 'hit') { this.later(0.05, () => { _c.set(T.base.x, T.base.y + 3.3, 0); this.text(_c, 'SUPER BLOCK!', 'super'); }); }
+    if (res === 'countered') {
+      // the defender slips the hit; the punch back is its own impact event
+      T.moveTo(0, 0, 1.2, 0.1, 0.2, U.easeOutQuad); this.later(0.15, () => T.home(0.1));
+      this.burstP(TOA.PT.dust, T.base.x, T.base.y + 0.1, 0, 12, 1, 3, 0.5, 0.4, 0.8, _k.setRGB(0.85, 0.85, 0.9), null, 0, 2, 0.5, true);
+    } else if (res === 'evaded') {
       _b.set(T.base.x, T.base.y + 2.6, 0); this.text(_b, 'MISS!', 'miss');
     } else if (res === 'blocked') {
       this.defenseFlash(m.ts, 'crack', m.pal.main); T.block(0.4); _a.y += 1; this.text(_a, 'BLOCKED!', 'block');
@@ -287,7 +318,7 @@
       this.bounceBack(m, e);
       ctx.shake(0.3);
     } else if (res === 'reduced') {
-      this.defenseFlash(m.ts, 'flash', m.pal.main); T.hit(dmg * 0.6, { push }); if (dmg > 0) this.damageNumber(T, dmg, 'reduced');
+      this.defenseFlash(m.ts, 'flash', m.pal.main); T.hit(dmg * 0.6, { push }); if (dmg >= 1) this.damageNumber(T, dmg, 'reduced');
       ctx.shake(0.15 + dmg / 80);
     } else {
       T.hit(dmg, { push, big: m.big });
@@ -1177,6 +1208,44 @@
     const d = { side, form: f, t: 0, dur, flashV: 0, crack: 0, actors: [], end: null, flash: null };
     this.def[side] = d;
     const pos = () => C.group.position;
+    if (f === 'counter' || r.counter) {
+      // ready stance: fists glowing, a spinning ring at the feet
+      C.play([[0, P.chMelee], [dur, P.chMelee]], { k: 20, hold: 0.1, name: 'block' });
+      const ring = fx.glowMesh(G.ringFlat, pal.main, 0.9);
+      fx.addActor({ update(dt) {
+        t += dt;
+        if (ring) { ring.position.set(C.group.position.x, C.base.y + 0.04, C.group.position.z); const k = 0.9 + Math.sin(t * 14) * 0.08; ring.scale.set(k, 1, k); ring.rotation.y = t * 6; }
+        if (Math.random() < 0.6) { C.handPos(_a, false); fx.spawn(self.pp(self.ptype(r.particle), _a.x, _a.y, _a.z, U.rr(-0.5, 0.5), U.rr(0.3, 1.2), U.rr(-0.5, 0.5), 0.35, 0.25, 0.04, pal.hot, pal.main)); }
+        if (d.ending) d.endT += dt;
+        return !d.ending;
+      }, dispose() { fx.free(ring); } });
+      d.end = () => {}; d.flash = () => {};
+      _a.set(C.base.x, C.base.y + 2.8, 0); this.text(_a, 'COUNTER READY', 'def');
+      return;
+    }
+    if (f === 'guardian') {
+      // the thing you named jumps in front of you and takes the hit
+      C.play([[0, P.block], [dur, P.block]], { k: 18, hold: 0.1, name: 'block' });
+      const emo = r.subject ? r.subject.emoji : null;
+      const gsz = 2.4 * Math.min(1.5, Math.max(0.8, r.size || 1));
+      const sp = emo ? this.emojiSprite(emo, gsz, C.facing > 0) : null;
+      const glow = fx.glowMesh(G.plane, pal.main, 0.5);
+      const gx = C.base.x + C.facing * 1.5;
+      let hitV = 0;
+      d.flash = () => { hitV = 1; self.burstP(emo ? TOA.PT.star : TOA.PT.rock, gx, C.base.y + 1.3, 0, 18, 2, 5, 0.6, 0.3, 0.3, pal.hot, pal.main, 4, 0.8); };
+      this.burstP(TOA.PT.puff, gx, C.base.y + 1, 0, 16, 1, 3, 0.6, 0.6, 1.2, WHITE);
+      fx.addActor({ update(dt) {
+        t += dt; hitV = Math.max(0, hitV - dt * 4);
+        const up = U.easeOutBack(Math.min(1, t / 0.22)), out = d.ending ? Math.min(1, d.endT / 0.35) : 0;
+        const y = C.base.y + gsz * 0.5 - 0.1 + Math.sin(t * 5) * 0.06 + out * 2.5;
+        if (sp) { sp.position.set(gx + Math.sin(t * 50) * 0.05 * hitV, y, 0.3); sp.scale.set(gsz * up * (1 - out * 0.5), gsz * up * (1 - out * 0.5), 1); sp.material.opacity = 1 - out; sp.material.rotation = Math.sin(t * 3) * 0.06 + hitV * 0.2; }
+        if (glow) { glow.position.set(gx + C.facing * 0.2, y, 0); glow.rotation.y = Math.PI / 2; glow.scale.set(gsz * 1.3 * up, gsz * 1.3 * up, 1); glow.material.opacity = (sp ? 0.25 : 0.6) + hitV * 0.5; }
+        if (d.ending) d.endT += dt;
+        return !(d.ending && d.endT > 0.4);
+      }, dispose() { self.freeSprite(sp); fx.free(glow); } });
+      _a.set(C.base.x, C.base.y + 2.8, 0); this.text(_a, (r.subject ? r.subject.label.toUpperCase() : 'GUARDIAN') + ' GUARD!', 'def');
+      return;
+    }
     if (f === 'dodge' || r.evade && f !== 'decoy' && f !== 'teleport') {
       // sidestep toward/away from the camera, or a backflip
       const flip = (e.id % 2) === 0;

@@ -212,7 +212,9 @@ describe("tower of anything: fairness caps", () => {
       expect(r.power, p).toBeLessThanOrEqual(10);
       expect(r.damage, p).toBeLessThanOrEqual(36);
       expect(r.cost, p).toBeLessThanOrEqual(70);
-      expect(r.charge, p).toBeGreaterThanOrEqual(0.9); // a max-power move is slow to charge, so it can be answered
+      // a max-power ATTACK is slow to charge, so it can be answered (defences come up fast on purpose)
+      if (r.role === 'attack') expect(r.charge, p).toBeGreaterThanOrEqual(0.9);
+      else expect(r.block, p).toBeLessThanOrEqual(0.95);
     }
   });
 });
@@ -296,7 +298,7 @@ const REALISTIC: [string, string, Want?][] = [
   ["ice wall", "defend", { form: "wall", element: "ice" }],
   ["fire wall", "defend", { form: "wall", element: "fire" }],
   ["make a wall of ice", "defend", { form: "wall", element: "ice" }],
-  ["build a fort", "defend", { form: "wall" }],
+  ["build a fort", "defend", { form: ["wall", "guardian"] }],
   ["stone armor", "defend", { form: "armor", element: "earth" }],
   ["iron skin", "defend", { form: "armor", element: "metal" }],
   ["god mode", "defend", { form: "armor" }],
@@ -304,7 +306,7 @@ const REALISTIC: [string, string, Want?][] = [
   ["hide in a box", "defend", { form: "dome" }],
   ["mirror shield", "defend", { form: "reflect" }],
   ["reflect it back", "defend", { form: "reflect" }],
-  ["counter attack", "defend", { form: "reflect" }],
+  ["counter attack", "defend", { form: "counter" }],
   ["absorb the attack", "defend", { form: "absorb" }],
   ["shadow clone jutsu", "defend", { form: "decoy" }],
   ["make a decoy", "defend", { form: "decoy" }],
@@ -505,7 +507,7 @@ describe("tower of anything: combat still works with the bigger dictionary", () 
       let steps = 0;
       while (!duel.over && steps < 30 * 600) {
         for (let i = 0; i < 2; i++) {
-          const m = TC.botThink(duel, i, 1 + ((g + i * 3) % 10), rng);
+          const m = TC.botThink(duel, i, 1 + ((g + i * 3) % 10), rng, dt);
           if (m) TC.cast(duel, i, m);
         }
         TC.tick(duel, dt);
@@ -524,5 +526,55 @@ describe("tower of anything: combat still works with the bigger dictionary", () 
     for (const m of TC.BOT_MOVES.attack) expect(TI.interpret(m).role, m).toBe("attack");
     for (const m of TC.BOT_MOVES.defend) expect(TI.interpret(m).role, m).toBe("defend");
     for (const m of TC.BOT_MOVES.other) expect(["heal", "buff"], m).toContain(TI.interpret(m).role);
+  });
+});
+
+// ---------------- defences (Marshall: "make defensive moves you can do") ----------------
+describe('defensive moves', () => {
+  const D: Array<[string, string]> = [
+    ['shield', 'shield'], ['dodge', 'dodge'], ['ice wall', 'wall'], ['reflect', 'reflect'], ['teleport', 'teleport'],
+    ['counter punch', 'counter'], ['parry', 'counter'], ['catch it and throw it back', 'counter'], ['dodge and punch back', 'counter'],
+    ['eat the black hole', 'absorb'], ['freeze the attack', 'absorb'], ['hide behind a cow', 'guardian'],
+    ['block with a frying pan', 'guardian'], ['summon a dragon to protect me', 'guardian'], ['wrap myself in vines', 'wall'],
+  ];
+  for (const [text, form] of D) {
+    it(`"${text}" is a ${form} defence that comes up fast`, () => {
+      const r = TI.interpret(text);
+      expect(r.role).toBe('defend');
+      expect(r.form).toBe(form);
+      expect(r.charge).toBeLessThanOrEqual(0.4);
+    });
+  }
+  it('attacks stay attacks', () => {
+    for (const t of ['open a black hole', 'punch', 'throw a piano', 'summon 100 sharks', 'fireball']) expect(TI.interpret(t).role).toBe('attack');
+    expect(TI.interpret('heal myself').role).toBe('heal');
+  });
+  function fight(def: string | null, atk: string, lead: number) {
+    const d = TC.createDuel({ seed: 1 }); TC.cast(d, 1, atk);
+    const evs: any[] = [];
+    for (let i = 0; i < 200 && !evs.some((e) => e.type === 'impact' && e.target === 0); i++) {
+      if (def && Math.abs(d.t - lead) < 0.026) TC.cast(d, 0, def);
+      evs.push(...TC.tick(d, 0.05));
+    }
+    for (let i = 0; i < 10; i++) evs.push(...TC.tick(d, 0.05));
+    return { d, hits: evs.filter((e) => e.type === 'impact') };
+  }
+  it('a shield right before the hit is PERFECT (no damage)', () => {
+    const { d, hits } = fight('shield', 'fireball', 1.0);
+    expect(hits[0].perfect).toBe(true); expect(hits[0].dmg).toBe(0); expect(d.p[0].hp).toBe(100);
+  });
+  it('the right element is a SUPER BLOCK', () => {
+    expect(fight('water shield', 'fireball', 0.1).hits[0].super).toBe(true);
+  });
+  it('a counter dodges and hits back', () => {
+    const { d, hits } = fight('counter punch', 'fireball', 0.5);
+    expect(hits[0].result).toBe('countered');
+    expect(hits.some((e) => e.counter && e.target === 1 && e.dmg > 0)).toBe(true);
+    expect(d.p[1].hp).toBeLessThan(100); expect(d.p[0].hp).toBe(100);
+  });
+  it('spamming shields makes them tired', () => {
+    const d = TC.createDuel({ seed: 2 }); const tired: number[] = [];
+    for (let i = 0; i < 300; i++) { if (i % 50 === 0) TC.cast(d, 0, 'shield'); for (const e of TC.tick(d, 0.05)) if (e.type === 'defend') tired.push(e.duration); }
+    expect(tired[3]).toBeLessThan(tired[0]);
   });
 });
