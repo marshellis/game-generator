@@ -1,5 +1,5 @@
 // Real-browser smoke test against a deployed site (read-only: guest only, creates nothing).
-//   cd site && npx --yes -p playwright node e2e/live-smoke.mjs [https://games.marshellis.com]
+//   cd site && npm ci && node e2e/live-smoke.mjs [https://games.marshellis.com]
 // (first time: npx playwright install chromium). Exit code 1 on any failed check. Complements the jsdom sim:
 // the sim proves the logic, this proves the real browser/CSP/cross-origin plumbing on the real deployment.
 import { chromium, firefox, webkit } from "playwright";
