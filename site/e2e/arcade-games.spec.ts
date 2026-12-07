@@ -18,7 +18,7 @@ const ENV_NOISE = /WebGL|webgl|GPU|AudioContext|autoplay|Failed to load resource
 const WEBKIT_MEDIA_POLICY_NOISE = /^(Permission policy '(Camera|Microphone)' check failed for document with origin '[^']*'\.|Not allowed to call enumerateDevices\.)(\n|$)/;
 
 // Software-rendered 3D / wasm engines can starve the main thread on a CI box; load + one click is the honest check there.
-const HEAVY = new Set(["hide-and-seek", "reverse-zelda", "battle-royale", "nexus", "ragdoll-siege"]); // ragdoll-siege hung once when the box was busy
+const HEAVY = new Set(["hide-and-seek", "reverse-zelda", "battle-royale", "nexus", "ragdoll-siege", "grand-theft-marshall"]); // ragdoll-siege hung once when the box was busy; grand-theft-marshall (v0.16+: 40 cars, full-size houses) times out screenshotting on software GL
 
 for (const slug of arcadeSlugs()) {
   test.describe(slug, () => {
