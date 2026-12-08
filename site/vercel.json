@@ -7,7 +7,10 @@
       "has": [{ "type": "host", "value": "play.marshellis.com" }],
       "destination": "https://games.marshellis.com/$1",
       "permanent": false
-    }
+    },
+    { "source": "/arcade/:slug((?!_)[^/.]+)", "has": [{ "type": "host", "value": "games.marshellis.com" }], "destination": "/arcade/:slug/play", "permanent": false },
+    { "source": "/arcade/:slug((?!_)[^/.]+)/", "has": [{ "type": "host", "value": "games.marshellis.com" }], "destination": "/arcade/:slug/play", "permanent": false },
+    { "source": "/arcade/:slug((?!_)[^/.]+)/index.html", "has": [{ "type": "host", "value": "games.marshellis.com" }], "destination": "/arcade/:slug/play", "permanent": false }
   ],
   "headers": [
     {
