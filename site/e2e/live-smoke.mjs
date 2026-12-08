@@ -63,6 +63,12 @@ for (const slug of SLUGS) {
 const ctx = await browser.newContext(); const page = await ctx.newPage();
 const idx = await page.goto(`${BASE}/arcade`); check(idx.status() === 200, "arcade index 200");
 const fam = await page.goto(`${BASE}/family`); check(fam.status() === 200, "family page 200");
+// a raw game file never runs on the main origin (it would have the site's cookies): it is sent to the wrapper.
+// Also mends the no-slash link (/arcade/<slug>), whose relative Build/ paths resolved one folder too high.
+if (process.env.EXPECT_ISOLATED !== "0") for (const path of ["", "/", "/index.html"]) {
+  await page.goto(`${BASE}/arcade/${SLUGS[0]}${path}`);
+  check(new URL(page.url()).pathname === `/arcade/${SLUGS[0]}/play`, `/arcade/${SLUGS[0]}${path} goes to the play page`, page.url());
+}
 const hdr = (await page.goto(`${BASE}/`)).headers();
 check(/frame-ancestors 'self'/.test(hdr["content-security-policy"] ?? ""), "site sends frame-ancestors 'self'");
 await browser.close();
