@@ -20,7 +20,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save playwright && npx playwright install --with-deps ${{ matrix.browser }}
+      # Use the lockfile's Playwright (the same one e2e.yml uses). `npm i --no-save playwright` pulled the newest
+      # release (1.65.x) for the import while `npx playwright install` ran the locked 1.64.1 CLI, so the browser
+      # build it downloaded was never the one the script launched ("Executable doesn't exist", red since 2026-11).
+      - run: npm ci
+        working-directory: site
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: site
       - run: node e2e/live-smoke.mjs
         working-directory: site

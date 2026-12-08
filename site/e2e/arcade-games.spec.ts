@@ -9,16 +9,27 @@ import { ORIGINS } from "../playwright.config";
 const blockRealtime = (page: Page) => page.route(/\.fly\.dev|peerjs|stun\.|metered\.|googleapis/i, (r) => r.abort());
 // Headless CI has no GPU; 3D games log this and nothing else is wrong.
 const ENV_NOISE = /WebGL|webgl|GPU|AudioContext|autoplay|Failed to load resource|net::ERR|WebSocket|ERR_BLOCKED|Pointer ?lock|requestPointerLock|fullscreen/i;
+// WebKit only, and not an exception: every Unity WebGL build probes navigator.mediaDevices.enumerateDevices() at
+// startup (webcam/mic support). The host iframe deliberately grants no camera/microphone (play.astro `allow=`), so
+// WebKit logs "Permission policy 'Camera'|'Microphone' check failed for document with origin '…'" and "Not allowed
+// to call enumerateDevices." as console errors; Unity catches the call. Playwright's WebKit backend reports every
+// console error with source "javascript" as a pageerror, split at the first ':' (hence the truncated
+// "/127.0.0.1:4321'." messages). Matched on the full text (e.stack) so a real exception never slips through.
+const WEBKIT_MEDIA_POLICY_NOISE = /^(Permission policy '(Camera|Microphone)' check failed for document with origin '[^']*'\.|Not allowed to call enumerateDevices\.)(\n|$)/;
 
 // Software-rendered 3D / wasm engines can starve the main thread on a CI box; load + one click is the honest check there.
-const HEAVY = new Set(["hide-and-seek", "reverse-zelda", "battle-royale", "nexus", "ragdoll-siege"]); // ragdoll-siege hung once when the box was busy
+const HEAVY = new Set(["hide-and-seek", "reverse-zelda", "battle-royale", "nexus", "ragdoll-siege", "grand-theft-marshall"]); // ragdoll-siege hung once when the box was busy; grand-theft-marshall (v0.16+: 40 cars, full-size houses) times out screenshotting on software GL
 
 for (const slug of arcadeSlugs()) {
   test.describe(slug, () => {
-    test("loads on the isolated origin, renders, survives input, stays inside its sandbox", async ({ page }) => {
+    test("loads on the isolated origin, renders, survives input, stays inside its sandbox", async ({ page, browserName }) => {
       test.setTimeout(HEAVY.has(slug) ? 180_000 : 90_000);
       const errors: string[] = [];
-      page.on("pageerror", (e) => { if (!ENV_NOISE.test(e.message)) errors.push(e.message.slice(0, 160)); });
+      page.on("pageerror", (e) => {
+        if (ENV_NOISE.test(e.message)) return;
+        if (browserName === "webkit" && WEBKIT_MEDIA_POLICY_NOISE.test(e.stack ?? "")) return;
+        errors.push(e.message.slice(0, 160));
+      });
       await blockRealtime(page);
       await page.goto(`/arcade/${slug}/play`);
       const frameEl = page.locator("#game-frame");
