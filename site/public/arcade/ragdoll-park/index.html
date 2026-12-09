@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <!-- Marshellis platform: parent time limits + brain breaks -->
+  <script src="/arcade/_sdk/marshellis.js"></script>
+  <script src="/arcade/_sdk/rounds.js" data-game="ragdoll-park"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ragdoll Park</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="hud">
+    <div id="cross"><i></i><i></i><i></i><i></i></div>
+    <div id="hitmark"></div>
+    <div id="top">
+      <div id="kills">☠ <b id="killN">0</b> <span>dummies</span></div>
+      <div id="next"><div id="nextLbl">Next unlock</div><div id="bar"><div id="fill"></div></div></div>
+    </div>
+    <div id="weapon"></div>
+    <div id="hotbar"></div>
+    <div id="toast"></div>
+    <div id="slowmo">SLOW-MO</div>
+    <div id="vignette"></div>
+    <div id="hint">R reset · Q spawn dummy · T slow-mo · H help</div>
+  </div>
+  <div id="pops"></div>
+  <div id="start">
+    <div class="card">
+      <h1>RAGDOLL PARK</h1>
+      <p class="sub">A park full of mogging dummies. Do whatever you want.</p>
+      <div class="cols">
+        <div><b>WASD</b> move · <b>Space</b> jump · <b>Shift</b> sprint</div>
+        <div><b>Mouse</b> look · <b>Left click</b> attack / use</div>
+        <div><b>Right click</b> rope: throw · guns: aim</div>
+        <div><b>1–0 / wheel</b> switch weapon</div>
+        <div><b>Rope:</b> click a dummy to grab, wheel = pull closer/farther, click to drop</div>
+        <div><b>R</b> reset all dummies · <b>Q</b> spawn a dummy · <b>T</b> slow-mo</div>
+      </div>
+      <p class="sub">Unlock new weapons by knocking out dummies. Find the <b>Mega Slide</b>, the <b>Mog Arena</b> and the <b>grinders</b>.</p>
+      <button id="play">CLICK TO PLAY</button>
+    </div>
+  </div>
+  <script src="./three.min.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
