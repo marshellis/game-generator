@@ -173,7 +173,7 @@ function collide(p, bounce = 0.15, ropes = true) {
       if (z > H) contact(p, 0, 0, -1, z - H, 0.9, 0.7); else if (z < -H) contact(p, 0, 0, 1, -H - z, 0.9, 0.7);
     }
   }
-  const B = 86; // park fence
+  const B = 74; // park fence
   if (p.x > B) contact(p, -1, 0, 0, p.x - B, 0.8, 0.3); if (p.x < -B) contact(p, 1, 0, 0, -B - p.x, 0.8, 0.3);
   if (p.z > B) contact(p, 0, 0, -1, p.z - B, 0.8, 0.3); if (p.z < -B) contact(p, 0, 0, 1, -B - p.z, 0.8, 0.3);
   return ground;
@@ -332,20 +332,20 @@ function buildPark() {
   for (const [x, z, r] of [[8, 26, 0], [-8, 26, 0], [26, 8, Math.PI / 2], [26, -8, Math.PI / 2], [-26, 8, Math.PI / 2], [-12, -24, 0], [12, -24, 0], [44, 30, 0.6], [-20, 40, 0]]) bench(x, z, r);
   for (const [x, z] of [[4, 18], [-4, 18], [4, -14], [-4, -14], [16, 4], [-16, 4], [16, -4], [-16, -4], [42, 0], [-42, 0], [0, 42], [0, -42 + 0], [30, 30], [-30, 30]]) if (!pitAt(x, z, 1)) lamp(x, z);
   // picnic tables
-  for (const [x, z] of [[50, 50], [56, 44], [-62, -40]]) { solidBox(mats.wood, x - 1.2, 0.8, z - 0.6, x + 1.2, 0.9, z + 0.6); mesh(geo.box, mats.wood, x, 0.4, z, 0.2, 0.8, 0.2); block(x - 2, z - 2, x + 2, z + 2); }
+  for (const [x, z] of [[46, 46], [52, 40], [-60, -40]]) { solidBox(mats.wood, x - 1.2, 0.8, z - 0.6, x + 1.2, 0.9, z + 0.6); mesh(geo.box, mats.wood, x, 0.4, z, 0.2, 0.8, 0.2); block(x - 2, z - 2, x + 2, z + 2); }
   // fence
-  for (let i = -86; i <= 86; i += 4) for (const [x, z] of [[i, -86.5], [i, 86.5], [-86.5, i], [86.5, i]]) mesh(geo.cyl, mats.wood, x, 0, z, 0.1, 1.3, 0.1, scene, false);
-  for (const [x, z, w, d] of [[0, -86.5, 173, .1], [0, 86.5, 173, .1], [-86.5, 0, .1, 173], [86.5, 0, .1, 173]]) for (const y of [0.5, 1.1]) mesh(geo.box, mats.wood, x, y, z, w || .1, 0.1, d || .1, scene, false);
+  for (let i = -74; i <= 74; i += 4) for (const [x, z] of [[i, -74.5], [i, 74.5], [-74.5, i], [74.5, i]]) mesh(geo.cyl, mats.wood, x, 0, z, 0.1, 1.3, 0.1, scene, false);
+  for (const [x, z, w, d] of [[0, -74.5, 149, .1], [0, 74.5, 149, .1], [-74.5, 0, .1, 149], [74.5, 0, .1, 149]]) for (const y of [0.5, 1.1]) mesh(geo.box, mats.wood, x, y, z, w || .1, 0.1, d || .1, scene, false);
   // trees (outside everything else)
   block(-4, 4, 4, 46); block(-4, -46, 4, -4); block(4, -4, 46, 4); block(-46, -4, -4, 4);
   let placed = 0, tries = 0;
-  while (placed < 70 && tries++ < 2000) {
-    const x = (R() - .5) * 166, z = (R() - .5) * 166;
+  while (placed < 58 && tries++ < 2000) {
+    const x = (R() - .5) * 142, z = (R() - .5) * 142;
     const d = Math.hypot(x, z); if (d > 38 && d < 46) continue; if (Math.hypot(x, z - 25) < 12) continue;
     if (blocked(x, z, 2)) continue; tree(x, z, 0.8 + R() * 0.7); block(x - 1, z - 1, x + 1, z + 1); placed++;
   }
   // distant hills + clouds
-  for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; mesh(geo.sph, M(0x6fae55, { flatShading: true }), Math.cos(a) * 170, -8, Math.sin(a) * 170, 30 + R() * 20, 18 + R() * 14, 30 + R() * 20, scene, false).castShadow = false; }
+  for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; mesh(geo.sph, M(0x6fae55, { flatShading: true }), Math.cos(a) * 150, -8, Math.sin(a) * 150, 30 + R() * 20, 18 + R() * 14, 30 + R() * 20, scene, false).castShadow = false; }
   for (let i = 0; i < 16; i++) {
     const g = new T.Group(); g.position.set((R() - .5) * 300, 55 + R() * 25, (R() - .5) * 300); scene.add(g);
     for (let k = 0; k < 4; k++) { const c = new T.Mesh(geo.sph, M(0xffffff, { roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.4 })); c.position.set(k * 4 - 6, R() * 2, R() * 3); c.scale.set(5 + R() * 3, 3 + R() * 2, 4 + R() * 2); g.add(c); }
@@ -398,8 +398,9 @@ const sfx = {
 
 // ---------------------------------------------------------------- faces (the mog)
 function faceTexture(kind) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 256);
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
+  g.translate(128, 128); g.scale(1.75, 1.75); g.translate(-128, -142); // face fills the front of the block head
   const cx = 128; g.lineCap = 'round'; g.lineJoin = 'round';
   const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
   // chiseled jaw + cheekbones (always — he mogs even when knocked out)
@@ -455,13 +456,17 @@ const LINKS = [[H, NECK, 1], [NECK, CHEST, 1], [CHEST, PELV, 1], [LS, LE, 1], [L
 const LIMB_ROOT = { uarmL: LS, uarmR: RS, thighL: LHIP, thighR: RHIP };
 
 const bodyGeo = {
-  head: new T.SphereGeometry(0.155, 28, 20),
-  torso: (() => { const g = new T.CylinderGeometry(0.175, 0.125, 1, 14); g.scale(1.35, 1, 0.72); g.translate(0, 0.5, 0); return g; })(),
-  hips: new T.SphereGeometry(1, 14, 10),
-  foot: new T.BoxGeometry(0.11, 0.08, 0.25),
-  jaw: new T.BoxGeometry(0.19, 0.065, 0.13),
-  glove: new T.SphereGeometry(0.1, 14, 10),
+  head: new T.BoxGeometry(0.27, 0.31, 0.27),
+  limb: new T.BoxGeometry(2, 1, 2).translate(0, 0.5, 0), // scaled by (half width, length, half depth)
+  chest: new T.BoxGeometry(0.46, 0.3, 0.25),
+  belly: new T.BoxGeometry(0.36, 0.2, 0.21),
+  hips: new T.BoxGeometry(0.36, 0.17, 0.22),
+  foot: new T.BoxGeometry(0.12, 0.09, 0.26),
+  hand: new T.BoxGeometry(0.09, 0.11, 0.06),
+  jaw: new T.BoxGeometry(0.25, 0.07, 0.14),
+  glove: new T.BoxGeometry(0.15, 0.15, 0.15),
 };
+const HURT1 = new T.Color(0x8a2fd0), HURT2 = new T.Color(0x34085a), WHITE = new T.Color(0xffffff);
 const decalGeo = new T.SphereGeometry(1, 10, 8);
 const bruiseMat = [M(0xb57edc, { roughness: 0.9 }), M(0x8e44ad, { roughness: 0.9 }), M(0x5b2a86, { roughness: 0.9 }), M(0x3c1361, { roughness: 0.9 })];
 const woundMat = M(0x3a0a5c, { roughness: 0.2 });
@@ -490,39 +495,39 @@ class Dummy {
     this.base = { x, z }; this.groundH = y0; this.walk = 0; this.phase = 0; this.walkTo = null; this.think = rand(1, 4);
     this.pitch = rand(0.8, 1.3); this.lastOof = 0; this.frozen = 0; this.freezeAcc = 0; this.zap = 0; this.grind = 0; this.removed = false;
     this.clutch = null; this.punchT = 0; this.punchCD = rand(0.5, 1.5); this.punchHand = LH; this.flash = 0; this.held = false; this.slapT = 0;
-    this.mat = M(0xffffff, { roughness: 0.55 }); this.headMat = M(0xffffff, { roughness: 0.55, map: FACES.mog });
+    this.headMat = M(0xffffff, { roughness: 0.6, map: FACES.mog });
     this.group = new T.Group(); scene.add(this.group);
     this.parts = [];
-    const RAD = { head: 0.15, neck: 0.06, torso: 0.2, uarm: 0.058, farm: 0.047, thigh: 0.078, shin: 0.062 };
-    const part = (name, a, b, build) => { const g = new T.Group(); this.group.add(g); const pt = { name, a, b, g, meshes: [], d: this, rad: RAD[name.replace(/[LR]$/, '')] }; build(g, pt); this.parts.push(pt); return pt; };
-    const add = (g, pt, geom, m, px, py, pz, sx, sy, sz) => { const o = new T.Mesh(geom, m); o.position.set(px, py, pz); o.scale.set(sx, sy, sz); o.castShadow = true; o.receiveShadow = true; o.userData.part = pt; g.add(o); pt.meshes.push(o); return o; };
+    // every body part has its own material so the WHOLE part can go purple where it gets hit
+    const HALF = { head: [0.135, 0.155, 0.135], neck: [0.06, 0, 0.06], torso: [0.23, 0, 0.125], uarm: [0.065, 0, 0.065], farm: [0.055, 0, 0.055], thigh: [0.085, 0, 0.085], shin: [0.07, 0, 0.07] };
+    const part = (name, a, b, build) => { const g = new T.Group(); this.group.add(g); const key = name.replace(/[LR]$/, ''); const pt = { name, a, b, g, meshes: [], d: this, half: HALF[key], hurt: 0, mat: M(0xffffff, { roughness: 0.6 }) }; build(g, pt); this.parts.push(pt); return pt; };
+    const add = (g, pt, geom, m, px, py, pz, sx = 1, sy = 1, sz = 1) => { const o = new T.Mesh(geom, m); o.position.set(px, py, pz); o.scale.set(sx, sy, sz); o.castShadow = true; o.receiveShadow = true; o.userData.part = pt; g.add(o); pt.meshes.push(o); return o; };
     const len = (a, b) => Math.hypot(REST[a][0] - REST[b][0], REST[a][1] - REST[b][1], REST[a][2] - REST[b][2]);
     part('head', NECK, H, (g, pt) => {
-      add(g, pt, bodyGeo.head, this.headMat, 0, 0, 0, 0.93, 1.08, 1);
-      add(g, pt, bodyGeo.jaw, this.mat, 0, -0.105, 0.045, 1, 1, 1);
-      for (const s of [-1, 1]) add(g, pt, geo.sph, this.mat, s * 0.145, -0.01, -0.01, 0.025, 0.045, 0.035);
-      add(g, pt, geo.box, this.mat, 0, 0.05, 0.12, 0.17, 0.025, 0.05); // brow ridge
+      const m = pt.mat; add(g, pt, bodyGeo.head, [m, m, m, m, this.headMat, m], 0, 0, 0);
+      add(g, pt, bodyGeo.jaw, m, 0, -0.13, 0.01);                                    // big square jaw
+      for (const s of [-1, 1]) add(g, pt, geo.box, m, s * 0.145, -0.01, 0, 0.03, 0.08, 0.06); // ears
+      add(g, pt, geo.box, m, 0, 0.05, 0.14, 0.24, 0.03, 0.03);                         // brow ridge
     });
-    part('neck', CHEST, NECK, (g, pt) => add(g, pt, geo.cyl, this.mat, 0, 0, 0, 0.06, len(CHEST, NECK) + 0.04, 0.06));
+    part('neck', CHEST, NECK, (g, pt) => add(g, pt, bodyGeo.limb, pt.mat, 0, 0, 0, 0.06, len(CHEST, NECK) + 0.04, 0.06));
     part('torso', PELV, NECK, (g, pt) => {
-      add(g, pt, bodyGeo.torso, this.mat, 0, 0, 0, 1, len(PELV, NECK), 1);
-      add(g, pt, bodyGeo.hips, this.mat, 0, 0.03, -0.01, 0.16, 0.11, 0.095);
-      for (const s of [-1, 1]) add(g, pt, geo.box, this.mat, s * 0.075, 0.41, 0.095, 0.13, 0.09, 0.03); // pecs
+      add(g, pt, bodyGeo.chest, pt.mat, 0, 0.42, 0); add(g, pt, bodyGeo.belly, pt.mat, 0, 0.18, 0); add(g, pt, bodyGeo.hips, pt.mat, 0, 0.0, 0);
+      for (const s of [-1, 1]) add(g, pt, geo.box, pt.mat, s * 0.09, 0.44, 0.13, 0.17, 0.12, 0.03); // pecs
     });
     for (const [side, S, E, Hd, Hp, K, F] of [['L', LS, LE, LH, LHIP, LK, LF], ['R', RS, RE, RH, RHIP, RK, RF]]) {
-      part('uarm' + side, S, E, (g, pt) => { add(g, pt, geo.cyl, this.mat, 0, 0, 0, 0.058, len(S, E), 0.058); add(g, pt, geo.sph, this.mat, 0, 0, 0, 0.075, 0.075, 0.075); });
+      part('uarm' + side, S, E, (g, pt) => { add(g, pt, bodyGeo.limb, pt.mat, 0, -0.03, 0, 0.065, len(S, E) + 0.03, 0.065); add(g, pt, geo.box, pt.mat, 0, 0, 0, 0.16, 0.13, 0.15); });
       part('farm' + side, E, Hd, (g, pt) => {
-        const L = len(E, Hd); add(g, pt, geo.cyl, this.mat, 0, 0, 0, 0.047, L, 0.047); add(g, pt, geo.sph, this.mat, 0, 0, 0, 0.054, 0.054, 0.054);
-        if (this.boxer) add(g, pt, bodyGeo.glove, gloveMat, 0, L + 0.02, 0, 1, 1.1, 1); else add(g, pt, geo.sph, this.mat, 0, L, 0, 0.06, 0.07, 0.045);
+        const L = len(E, Hd); add(g, pt, bodyGeo.limb, pt.mat, 0, 0, 0, 0.055, L, 0.055);
+        if (this.boxer) add(g, pt, bodyGeo.glove, gloveMat, 0, L + 0.04, 0); else add(g, pt, bodyGeo.hand, pt.mat, 0, L + 0.03, 0);
       });
-      part('thigh' + side, Hp, K, (g, pt) => add(g, pt, geo.cyl, this.mat, 0, 0, 0, 0.078, len(Hp, K), 0.078));
+      part('thigh' + side, Hp, K, (g, pt) => add(g, pt, bodyGeo.limb, pt.mat, 0, -0.02, 0, 0.085, len(Hp, K) + 0.02, 0.085));
       part('shin' + side, K, F, (g, pt) => {
-        const L = len(K, F); add(g, pt, geo.cyl, this.mat, 0, 0, 0, 0.062, L, 0.062); add(g, pt, geo.sph, this.mat, 0, 0, 0, 0.07, 0.07, 0.07);
-        add(g, pt, bodyGeo.foot, this.mat, 0, L - 0.02, -0.06, 1, 1, 1);
+        const L = len(K, F); add(g, pt, bodyGeo.limb, pt.mat, 0, -0.02, 0, 0.07, L + 0.02, 0.07);
+        add(g, pt, bodyGeo.foot, pt.mat, 0, L - 0.02, -0.06);
       });
     }
     if (this.boxer) { // boxing shorts
-      const t = this.parts[2]; const o = new T.Mesh(bodyGeo.hips, M(0x7b2cbf)); o.scale.set(0.185, 0.15, 0.135); o.position.y = -0.01; o.castShadow = true; t.g.add(o);
+      const t = this.parts[2]; const o = new T.Mesh(geo.box, M(0x7b2cbf)); o.scale.set(0.38, 0.24, 0.235); o.position.y = 0.02; o.castShadow = true; t.g.add(o);
     }
     this.side = new T.Vector3(); this.fwd = new T.Vector3();
     this.updateMeshes();
@@ -689,10 +694,12 @@ class Dummy {
       if (pt.name === 'head') pt.g.position.copy(B);
     }
     const fl = this.flash;
-    const col = this.frozen > 0 ? iceColor : null;
-    for (const m of [this.mat, this.headMat]) {
-      if (col) m.color.copy(col); else m.color.setRGB(1, 1, 1);
-      m.emissive.setRGB(fl * 0.6, fl * 0.15, fl * 0.8);
+    for (const pt of this.parts) {
+      const h = pt.hurt, c = pt.mat.color, untouched = h <= 0;
+      if (this.frozen > 0) c.copy(iceColor); else if (untouched) c.copy(WHITE);
+      else { c.copy(WHITE).lerp(HURT1, Math.min(1, 0.35 + h * 1.6)); if (h > 0.6) c.lerp(HURT2, (h - 0.6) / 0.4 * 0.85); }
+      pt.mat.emissive.setRGB(fl * 0.6, fl * 0.15, fl * 0.8);
+      if (pt.name === 'head') { this.headMat.color.copy(c); this.headMat.emissive.copy(pt.mat.emissive); }
     }
   }
   limbSide(pt) { const v = new T.Vector3(1, 0, 0); return v; }
@@ -732,6 +739,7 @@ class Dummy {
     let dm = dmg * (this.frozen > 0 ? 1.5 : 1);
     if (pt.name === 'head') dm *= kind === 'bullet' ? 2.2 : 1.4;
     this.flash = 1; this.faceT = 0.55 + imp * 0.02;
+    pt.hurt = Math.min(1, pt.hurt + 0.15 + dm / 70 + imp / 90);
     if (this.alive) {
       this.hp -= dm;
       if (tier === 1) { this.balance = Math.min(this.balance, 0.55); }            // flinch: stagger, stay up
@@ -743,29 +751,18 @@ class Dummy {
     }
     if (kind === 'blade' && Math.random() < (this.alive ? 0.25 : 0.6)) this.cut(pt);
   }
-  toSurface(pt, point) {
+  toSurface(pt, point) { // project onto the part's block surface
     pt.g.updateMatrixWorld(true);
-    const l = pt.g.worldToLocal(point.clone());
-    if (pt.name === 'head') { const e = new T.Vector3(l.x / 0.144, l.y / 0.167, l.z / 0.155); if (e.lengthSq() < 1e-6) e.set(0, 0, 1); e.normalize(); return l.set(e.x * 0.144, e.y * 0.167, e.z * 0.155); }
-    let ax = l.x, az = l.z, d = Math.hypot(ax, az); if (d < 1e-4) { const a = Math.random() * 6.28; ax = Math.cos(a); az = Math.sin(a); d = 1; }
-    let rx = pt.rad, rz = pt.rad;
-    if (pt.name === 'torso') { const f = clamp(l.y / 0.57, 0, 1); rx = lerp(0.169, 0.236, f); rz = lerp(0.09, 0.126, f); }
-    const nx = ax / d, nz = az / d, k = 1 / Math.hypot(nx / rx, nz / rz);
-    return l.set(nx * k, l.y, nz * k);
+    const l = pt.g.worldToLocal(point.clone()), [hx, hy, hz] = pt.half;
+    if (pt.name === 'head') { let m = Math.max(Math.abs(l.x) / hx, Math.abs(l.y) / hy, Math.abs(l.z) / hz); if (m < 1e-4) { l.set(0, 0, hz); m = 1; } return l.multiplyScalar(1 / m); }
+    let m = Math.max(Math.abs(l.x) / hx, Math.abs(l.z) / hz); if (m < 1e-4) { l.x = hx; m = 1; }
+    return l.set(l.x / m, l.y, l.z / m);
   }
-  bruise(pt, point, size) {
-    const local = this.toSurface(pt, point);
-    let near = null;
-    for (const c of pt.g.children) if (c.userData.bruise && c.position.distanceTo(local) < 0.07) { near = c; break; }
-    if (near) { near.userData.lvl = Math.min(3, near.userData.lvl + 1); near.material = bruiseMat[near.userData.lvl]; near.scale.multiplyScalar(1.18); if (near.scale.x > 0.09) near.scale.setScalar(0.09); return; }
-    if (pt.g.children.length > 40) return;
-    const o = new T.Mesh(decalGeo, bruiseMat[size > 1.3 ? 1 : 0]); o.userData = { bruise: true, lvl: size > 1.3 ? 1 : 0 };
-    o.position.copy(local).multiplyScalar(0.96); o.scale.setScalar(0.03 * size); pt.g.add(o);
-  }
+  bruise(pt, point, size) { pt.hurt = Math.min(1, pt.hurt + 0.1 * size); }
   wound(pt, point, size) {
     if (pt.g.children.length > 40) return;
     const local = this.toSurface(pt, point);
-    const ring = new T.Mesh(decalGeo, bloodMat); ring.position.copy(local).multiplyScalar(0.97); ring.scale.setScalar(0.034 * size); pt.g.add(ring);
+    const ring = new T.Mesh(decalGeo, bloodMat); ring.position.copy(local); ring.scale.setScalar(0.034 * size); pt.g.add(ring);
     const hole = new T.Mesh(decalGeo, woundMat); hole.position.copy(local); hole.scale.setScalar(0.017 * size); pt.g.add(hole);
     this.drips = (this.drips || []); if (this.drips.length < 6) this.drips.push({ pt, local, t: 4 });
   }
@@ -795,7 +792,7 @@ class Dummy {
     sfx.clank();
   }
   unfreeze() { this.extra = []; this.frozen = 0; this.stun = 0.8; }
-  remove() { this.removed = true; scene.remove(this.group); this.group.traverse(o => { if (o.material && o.material !== bloodMat && !bruiseMat.includes(o.material) && o.material !== woundMat && o.material !== gloveMat) o.material.dispose && o.material.dispose(); }); }
+  remove() { this.removed = true; scene.remove(this.group); this.group.traverse(o => { if (o.material && !Array.isArray(o.material) && o.material !== bloodMat && !bruiseMat.includes(o.material) && o.material !== woundMat && o.material !== gloveMat) o.material.dispose && o.material.dispose(); }); }
 }
 const _up = new T.Vector3(), _fw = new T.Vector3(), _rt = new T.Vector3(), _m4 = new T.Matrix4();
 function frameGroup(g, a, b, side, fallback) {
@@ -957,7 +954,7 @@ function animal(kind, x, z) {
 }
 function animalOk(a, x, z) {
   if (a.kind === 'duck') return Math.hypot(x + 45, z - 48) < 9.5;
-  if (Math.abs(x) > 82 || Math.abs(z) > 82) return false;
+  if (Math.abs(x) > 71 || Math.abs(z) > 71) return false;
   if (pitAt(x, z, 3) || inRing(x, z, -2) || Math.hypot(x, z) < 4.5) return false;
   if (Math.hypot(x + 45, z - 48) < 12) return false;
   if (x > 25 && x < 35 && z > -63 && z < 18) return false;
@@ -1024,7 +1021,7 @@ function updatePlayer(dt) {
     if (k === 0) P.pos.x = b.x0 - rad; else if (k === 1) P.pos.x = b.x1 + rad; else if (k === 2) P.pos.z = b.z0 - rad; else P.pos.z = b.z1 + rad;
   }
   for (const r of ramps) if (r.rails) { const q = rampAt(r, P.pos.x, P.pos.z); if (q.u > 0 && q.u < r.len && Math.abs(q.v) < r.w / 2 + 0.4 && P.pos.y > q.h - 0.5 && P.pos.y < q.h + 1) { const lim = r.w / 2 - 0.3; if (Math.abs(q.v) > lim) { const sgn = Math.sign(q.v), c = (Math.abs(q.v) - lim) * sgn; P.pos.x -= -r.dz * c; P.pos.z -= r.dx * c; } } }
-  P.pos.x = clamp(P.pos.x, -85.5, 85.5); P.pos.z = clamp(P.pos.z, -85.5, 85.5);
+  P.pos.x = clamp(P.pos.x, -73.5, 73.5); P.pos.z = clamp(P.pos.z, -73.5, 73.5);
   // floor
   const wasGround = P.ground;
   const sup = supportAt(P.pos.x, P.pos.z, P.pos.y + 0.55, 0.1);
@@ -1142,6 +1139,7 @@ function fire() {
 }
 function meleeHit(w) {
   const o = camera.position.clone(), dir = camDir();
+  if (w.id === 'kick') { dir.y -= 0.4; dir.normalize(); } // kicks land on the body, not the face
   let h = castDummies(o, dir, w.range);
   if (!h) { // forgiving cone
     let best = null, bd = 1e9;
@@ -1155,6 +1153,19 @@ function meleeHit(w) {
   if (w.id === 'slap') { sfx.slap(); h.pt.d.velAll(push.x, push.y, push.z, 12); h.pt.d.stun = Math.max(h.pt.d.stun, 4); }
   else if (w.kind === 'blade') sfx.splat(); else if (w.imp > 12) sfx.thud(1.3); else sfx.punch();
   if (w.word && (w.imp > 10 || Math.random() < 0.35)) popText(h.point, w.word[(Math.random() * w.word.length) | 0]);
+}
+// KICK (F) — works with any weapon in your hands
+const KICK = { id: 'kick', dmg: 16, imp: 15, range: 2.5, up: 0.4, kind: 'blunt', word: ['KICK', 'WHAM', 'BOOT', 'SPARTA'] };
+let kickT = 0, kickCD = 0;
+const kickLeg = new T.Group(); vmScene.add(kickLeg); kickLeg.visible = false;
+{
+  const jeans = M(0x2f4f8f), shoe = M(0x222222), sole = M(0xffffff);
+  const b = (m, x, y, z, sx, sy, sz) => { const o = new T.Mesh(geo.box, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); kickLeg.add(o); };
+  b(jeans, 0, 0, -0.32, 0.2, 0.2, 0.66); b(shoe, 0, 0.03, -0.72, 0.21, 0.17, 0.2); b(shoe, 0, -0.03, -0.86, 0.21, 0.11, 0.14); b(sole, 0, -0.1, -0.78, 0.22, 0.03, 0.34);
+}
+function doKick() {
+  if (kickCD > 0) return; kickCD = 0.55; kickT = 0.001; sfx.swish();
+  setTimeout(() => meleeHit(KICK), 110);
 }
 let flash = null;
 function muzzle() {
@@ -1396,6 +1407,7 @@ addEventListener('keydown', e => {
   if (/^Digit\d$/.test(e.code)) { const n = Number(e.code[5]); selectWeapon(n === 0 ? 9 : n - 1); }
   if (e.code === 'KeyR') resetAll();
   if (e.code === 'KeyQ') spawnInFront();
+  if (e.code === 'KeyF') doKick();
   if (e.code === 'KeyT') { slow = !slow; $('slowmo').style.display = slow ? 'block' : 'none'; }
   if (e.code === 'KeyH') { $('start').style.display = ''; $('play').textContent = 'BACK TO THE PARK'; document.exitPointerLock && document.exitPointerLock(); }
 });
@@ -1469,6 +1481,10 @@ function frame(t) {
     } else if (vm.userData.swing) { const p = vm.userData.swing; p.rotation.x = -0.3 - s * 1.6; p.rotation.z = (w.id === 'slap' ? 0 : -0.5) + s * 1.1; p.position.x = -s * 0.25; }
   }
   if (vm.userData.spin) vm.userData.spin.rotation.z += dt * spin * 40;
+  kickCD -= dt;
+  if (kickT > 0) { kickT += dt / 0.42; if (kickT >= 1) kickT = 0; }
+  kickLeg.visible = kickT > 0;
+  if (kickT > 0) { const s = Math.sin(Math.min(1, kickT) * Math.PI); kickLeg.position.set(0.08, -0.95 + s * 0.8, -0.15); kickLeg.rotation.set(-1.1 + s * 1.05, 0, 0.12); }
   if (flash && flash.visible) { flash.userData.t -= dt; if (flash.userData.t <= 0) flash.visible = false; }
 
   renderer.clear();
@@ -1479,15 +1495,15 @@ function frame(t) {
 
 // ---------------------------------------------------------------- go
 for (let i = 0; i < 3; i++) animal('dog', rand(-30, 30), rand(15, 35));
-for (let i = 0; i < 3; i++) animal('deer', rand(50, 75), rand(-60, 60));
-for (let i = 0; i < 4; i++) animal('bunny', rand(-75, -50), rand(-60, -20));
+for (let i = 0; i < 3; i++) animal('deer', rand(45, 66), rand(-55, 55));
+for (let i = 0; i < 4; i++) animal('bunny', rand(-68, -48), rand(-60, -20));
 for (let i = 0; i < 6; i++) { const a = rand(0, 6.28), r = rand(0, 8); animal('duck', -45 + Math.cos(a) * r, 48 + Math.sin(a) * r); }
-for (const a of animals) if (!animalOk(a, a.g.position.x, a.g.position.z)) { for (let k = 0; k < 50; k++) { const x = rand(-75, 75), z = rand(-75, 75); if (animalOk(a, x, z)) { a.g.position.set(x, 0, z); break; } } }
+for (const a of animals) if (!animalOk(a, a.g.position.x, a.g.position.z)) { for (let k = 0; k < 50; k++) { const x = rand(-68, 68), z = rand(-68, 68); if (animalOk(a, x, z)) { a.g.position.set(x, 0, z); break; } } }
 spawnAll();
 vmRoot.add(vms[cur]);
 hud();
 player.yaw = 0;
 requestAnimationFrame(frame);
 // debug/test hook
-window.__park = { dummies, player, WEAPONS, resetAll, spawnInFront, selectWeapon: i => selectWeapon(i), fire: () => fire(), grab: () => grabRope(), drop: t => dropRope(t), get rope() { return rope; }, get kills() { return kills; } };
+window.__park = { dummies, player, WEAPONS, resetAll, spawnInFront, selectWeapon: i => selectWeapon(i), fire: () => fire(), kick: () => doKick(), grab: () => grabRope(), drop: t => dropRope(t), get rope() { return rope; }, get kills() { return kills; } };
 })();
