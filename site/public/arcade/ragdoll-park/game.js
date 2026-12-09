@@ -21,13 +21,13 @@ renderer.autoClear = false;
 document.body.prepend(renderer.domElement);
 
 const scene = new T.Scene();
-scene.fog = new T.Fog(0xbfe3ff, 70, 210);
+scene.fog = new T.Fog(0xcfeaff, 80, 230); // always high noon
 const camera = new T.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 500);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
-scene.add(new T.HemisphereLight(0xe3f4ff, 0x4f7f34, 0.8));
-const sun = new T.DirectionalLight(0xfff0d0, 1.7);
+scene.add(new T.HemisphereLight(0xeaf6ff, 0x5a8a3c, 0.95));
+const sun = new T.DirectionalLight(0xfffaf0, 2.0);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
@@ -40,7 +40,7 @@ scene.add(sun, sun.target);
   const g = new T.SphereGeometry(400, 32, 16);
   const m = new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new T.Color(0x3d8bff) }, bot: { value: new T.Color(0xcfeaff) } },
+    uniforms: { top: { value: new T.Color(0x2f86ff) }, bot: { value: new T.Color(0xd6eeff) } },
     vertexShader: 'varying vec3 vp; void main(){ vp = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying vec3 vp; void main(){ float h = clamp(normalize(vp).y*1.6, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, h), 1.0); }',
   });
@@ -602,7 +602,7 @@ class Dummy {
   think_(dt) {
     const P = this.p;
     if (this.removed) return;
-    this.faceT -= dt; this.flash = Math.max(0, this.flash - dt * 4); if (this.clutch) this.clutch.t -= dt;
+    this.faceT -= dt; this.force = (this.force || 0) * Math.exp(-dt * 4.5); this.flash = Math.max(0, this.flash - dt * 4); if (this.clutch) this.clutch.t -= dt;
     if (this.frozen > 0) { this.frozen -= dt; if (this.frozen <= 0) this.unfreeze(); }
     if (this.zap > 0) { this.zap -= dt; for (let i = 0; i < 16; i++) this.vel(i, rand(-2.5, 2.5), rand(-1, 3), rand(-2.5, 2.5)); }
     const pel = P[PELV];
@@ -709,6 +709,20 @@ class Dummy {
     this.vel(pt.b, dir.x * imp * ib * 1.6 * scale, dir.y * imp * ib * 1.6 * scale, dir.z * imp * ib * 1.6 * scale);
     this.velAll(dir.x, dir.y, dir.z, imp * 0.22 * scale);
     if (pt.name === 'head' || pt.name === 'neck') this.vel(H, dir.x * imp * 0.8, dir.y * imp * 0.8, dir.z * imp * 0.8); // whiplash
+    // how hard was that? quick hits stack (shotgun pellets, combos, bullet sprays)
+    const prevF = this.force || 0;
+    const f = this.force = prevF + imp * (pt.name === 'head' ? 1.3 : 1);
+    const tier = imp <= 0 ? 0 : f < 8 ? 1 : f < 18 ? 2 : 3;
+    if (tier === 2 && prevF < 8) { // trip: top goes with the hit, feet get swept the other way
+      const hx = dir.x, hz = dir.z, hl = Math.hypot(hx, hz) || 1;
+      for (const i of [H, NECK, CHEST]) this.vel(i, hx / hl * 2.2, 0.3, hz / hl * 2.2);
+      for (const i of [LF, RF, LK, RK]) this.vel(i, -hx / hl * 1.6, 0.8, -hz / hl * 1.6);
+    } else if (tier === 3 && prevF < 18) { // LAUNCH
+      const k = Math.min(1, (f - 10) / 40), hl = Math.hypot(dir.x, dir.z) || 1;
+      this.velAll(dir.x / hl, 0, dir.z / hl, 5 + k * 16); this.velAll(0, 1, 0, 4 + k * 11);
+      for (let i = 0; i < 16; i++) this.vel(i, rand(-1.5, 1.5), rand(-1, 1.5), rand(-1.5, 1.5)); // spin
+      popText(this.pv(H).add(new T.Vector3(0, 0.4, 0)), f > 40 ? 'SENT TO ORBIT' : 'LAUNCHED!');
+    }
     // marks
     if (kind === 'blunt' || kind === 'blast') this.bruise(pt, point, kind === 'blast' ? 1.4 : clamp(imp / 10, 0.7, 2));
     else if (kind === 'bullet') { this.wound(pt, point, 1); spawnBlood(point, dir, 10 + (imp | 0), 2.5 + imp * 0.25); }
@@ -720,9 +734,10 @@ class Dummy {
     this.flash = 1; this.faceT = 0.55 + imp * 0.02;
     if (this.alive) {
       this.hp -= dm;
-      this.stun = Math.max(this.stun, imp * 0.09 - 0.25);
-      this.balance = Math.min(this.balance, clamp(1.15 - imp / 9, 0, 1));
-      if (this.stun < 0.3 && imp < 9) this.clutch = { part: pt, local: pt.g.worldToLocal(new T.Vector3().copy(point)), t: 1.0 };
+      if (tier === 1) { this.balance = Math.min(this.balance, 0.55); }            // flinch: stagger, stay up
+      else if (tier === 2) { this.stun = Math.max(this.stun, 1.1 + (f - 8) * 0.12); this.balance = 0; } // knocked over
+      else if (tier === 3) { this.stun = Math.max(this.stun, 2.4 + Math.min(2, (f - 18) * 0.05)); this.balance = 0; } // launched
+      if (tier === 1) this.clutch = { part: pt, local: pt.g.worldToLocal(new T.Vector3().copy(point)), t: 1.0 };
       if (now - this.lastOof > 0.25) { this.lastOof = now; sfx.oof(this.pitch); }
       if (this.hp <= 0) this.die(kind);
     }
@@ -1027,14 +1042,14 @@ function updatePlayer(dt) {
 
 // ---------------------------------------------------------------- weapons
 const WEAPONS = [
-  { id: 'fists', name: 'Fists', icon: '👊', unlock: 0, type: 'melee', dmg: 11, imp: 6.5, range: 2.4, rate: 0.28, kind: 'blunt', word: ['POW', 'BAM', 'WHAP'] },
-  { id: 'pistol', name: 'Pistol', icon: '🔫', unlock: 0, type: 'gun', dmg: 34, imp: 9, rate: 0.22, spread: 0.004, pellets: 1, snd: 'pistol' },
+  { id: 'fists', name: 'Fists', icon: '👊', unlock: 0, type: 'melee', dmg: 11, imp: 6, range: 2.4, rate: 0.28, kind: 'blunt', word: ['POW', 'BAM', 'WHAP'] },
+  { id: 'pistol', name: 'Pistol', icon: '🔫', unlock: 0, type: 'gun', dmg: 34, imp: 7, rate: 0.22, spread: 0.004, pellets: 1, snd: 'pistol' },
   { id: 'rope', name: 'Grab Rope', icon: '🪢', unlock: 0, type: 'rope' },
   { id: 'bat', name: 'Baseball Bat', icon: '🏏', unlock: 5, type: 'melee', dmg: 28, imp: 15, range: 2.9, rate: 0.55, kind: 'blunt', up: 0.35, word: ['BONK', 'HOME RUN', 'CRACK'] },
   { id: 'shotgun', name: 'Shotgun', icon: '💥', unlock: 10, type: 'gun', dmg: 13, imp: 4.5, rate: 0.85, spread: 0.065, pellets: 10, snd: 'shotgun' },
   { id: 'grenade', name: 'Grenade', icon: '💣', unlock: 18, type: 'throw', rate: 0.8, proj: 'grenade' },
   { id: 'katana', name: 'Katana', icon: '🗡️', unlock: 26, type: 'melee', dmg: 40, imp: 8, range: 3.0, rate: 0.38, kind: 'blade', word: ['SLICE', 'SHING'] },
-  { id: 'rifle', name: 'Assault Rifle', icon: '🔫', unlock: 35, type: 'gun', dmg: 20, imp: 6, rate: 0.085, spread: 0.018, pellets: 1, auto: true, snd: 'rifle' },
+  { id: 'rifle', name: 'Assault Rifle', icon: '🔫', unlock: 35, type: 'gun', dmg: 20, imp: 5, rate: 0.085, spread: 0.018, pellets: 1, auto: true, snd: 'rifle' },
   { id: 'hammer', name: 'Sledgehammer', icon: '🔨', unlock: 45, type: 'melee', dmg: 65, imp: 26, range: 3.1, rate: 0.95, kind: 'blunt', up: 0.5, word: ['SMASH', 'CRUNCH', 'KABONK'] },
   { id: 'rpg', name: 'Rocket Launcher', icon: '🚀', unlock: 58, type: 'throw', rate: 1.1, proj: 'rocket' },
   { id: 'freeze', name: 'Freeze Ray', icon: '❄️', unlock: 72, type: 'beam', effect: 'freeze' },
@@ -1435,7 +1450,7 @@ function frame(t) {
   const targetFov = zoomed ? 18 : sliding ? 90 : (keys.ShiftLeft && P.ground) ? 82 : 75;
   if (Math.abs(camera.fov - targetFov) > 0.1) { camera.fov = lerp(camera.fov, targetFov, Math.min(1, dt * 8)); camera.updateProjectionMatrix(); }
   camera.userData.sky.position.copy(camera.position);
-  sun.position.set(P.pos.x + 30, 70, P.pos.z + 25); sun.target.position.set(P.pos.x, 0, P.pos.z);
+  sun.position.set(P.pos.x + 8, 100, P.pos.z + 6); // sun straight overhead, short noon shadows sun.target.position.set(P.pos.x, 0, P.pos.z);
   drawRope();
 
   // view model animation
