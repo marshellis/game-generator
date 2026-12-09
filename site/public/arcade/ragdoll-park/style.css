@@ -42,3 +42,8 @@ canvas { display: block; }
 #start b { color: #ffe14d; }
 #start button { font: inherit; font-size: 24px; font-weight: 900; padding: 12px 36px; border: 0; border-radius: 14px; background: #9d4edd; color: #fff; cursor: pointer; box-shadow: 0 6px 0 #5a189a; }
 #start button:active { transform: translateY(4px); box-shadow: 0 2px 0 #5a189a; }
+
+.bubble { position: absolute; background: #fff; color: #1b1b22; font: 700 16px "Trebuchet MS", system-ui, sans-serif; padding: 7px 12px; border-radius: 16px; max-width: 240px; text-align: center; transform-origin: 50% 100%; box-shadow: 0 3px 0 #0003, 0 0 0 2px #1b1b22; line-height: 1.2; }
+.bubble::after { content: ""; position: absolute; left: 50%; bottom: -10px; margin-left: -8px; border: 8px solid transparent; border-top-color: #fff; border-bottom: 0; filter: drop-shadow(0 2px 0 #1b1b22); }
+.bubble.shout { background: #fff3b0; font-size: 18px; }
+.bubble.shout::after { border-top-color: #fff3b0; }
