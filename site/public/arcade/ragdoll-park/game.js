@@ -204,6 +204,16 @@ TXR.roof = tex(256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyl
 TXR.paint = tex(128, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); noiseLayer(g, w, h, 4, ['#00000010', '#ffffff00', '#00000006'], 1); for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(Math.random() * w, Math.random() * h, 1, 4 + Math.random() * 8); } }, 1, 4);
 TXR.metal = tex(128, 256, (g, w, h) => { g.fillStyle = '#9aa0a8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.strokeStyle = `rgba(${pick(['255,255,255', '40,40,50'])},.12)`; g.beginPath(); const x = Math.random() * w; g.moveTo(x, 0); g.lineTo(x + (Math.random() - .5) * 3, h); g.stroke(); } }, 1, 2);
 TXR.hills = retex(TXR.grass, 18, 18);
+TXR.concrete = tex(512, 512, (g, w, h) => {
+  g.fillStyle = '#a7a7a2'; g.fillRect(0, 0, w, h);
+  noiseLayer(g, w, h, 128, ['#9c9c97', '#b1b1ac', '#a3a39e', '#959590'], 0.7);
+  noiseLayer(g, w, h, 24, ['#a0a09b', '#b4b4af', '#999994'], 0.45);
+  noiseLayer(g, w, h, 4, ['#8f8f8a', '#bdbdb8', '#a6a6a1'], 0.35);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = pick(['rgba(70,70,68,.35)', 'rgba(230,230,225,.35)', 'rgba(120,115,105,.3)']); g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 1.5, 1 + Math.random() * 1.5); }
+  for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(${pick(['80,78,70', '110,100,85', '60,60,62'])},.1)`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 20 + Math.random() * 60, 14 + Math.random() * 40, Math.random() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 5; i++) { let x = Math.random() * w, y = Math.random() * h; g.strokeStyle = 'rgba(50,50,50,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (Math.random() - .5) * 40; y += (Math.random() - .5) * 40; g.lineTo(x, y); } g.stroke(); }
+  g.fillStyle = 'rgba(45,45,45,.55)'; g.fillRect(0, 0, w, 4); g.fillRect(0, 0, 4, h); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 4, w, 2); g.fillRect(4, 0, 2, h);
+}, 1, 1);
 
 // wind for grass and leaves (vertex shader sway, top of each card moves most)
 const windU = { value: 0 };
@@ -244,6 +254,7 @@ Object.assign(mats, {
   post: PM({ color: 0x1d6fd8, map: TXR.paint, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
   metal: M(0xffffff, { map: TXR.metal, metalness: 0.75, roughness: 0.35 }),
   roof: PM({ color: 0xffffff, map: TXR.roof, roughness: 0.45, clearcoat: 0.5, side: T.DoubleSide }),
+  concrete: M(0xffffff, { map: retex(TXR.concrete, 0.5, 0.5), bumpMap: bumpOf(retex(TXR.concrete, 0.5, 0.5)), bumpScale: 0.02, roughness: 0.92 }),
   lampPost: PM({ color: 0x24503a, map: TXR.paint, roughness: 0.4, clearcoat: 0.5 }),
 });
 const geo = {
@@ -438,13 +449,13 @@ function finishTrees() {
   if (cards) cards.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: TXR.leaves, alphaTest: 0.5 });
 }
 function scatterGrass() {
-  const onPath = (x, z) => { const d = Math.hypot(x, z); return (d > 39.6 && d < 43.9) || (Math.abs(x) < 2.1 && Math.abs(z) < 44) || (Math.abs(z) < 2.1 && Math.abs(x) < 44); };
+  const onPath = (x, z) => { const d = Math.hypot(x, z); return (d > 39.6 && d < 43.9) || (Math.abs(x) < 2.6 && Math.abs(z) < 44) || (Math.abs(z) < 2.6 && Math.abs(x) < 44); };
   const make = (texMap, n, smin, smax, tintFn) => {
     const mat = windify(new T.MeshLambertMaterial({ map: texMap, alphaTest: 0.45, side: T.DoubleSide }), 0.09);
     const im = new T.InstancedMesh(crossQuadGeo(), mat, n); const c = new T.Color(); let k = 0;
     for (let tries = 0; k < n && tries < n * 6; tries++) {
       const x = (Math.random() - .5) * 146, z = (Math.random() - .5) * 146;
-      if (onPath(x, z) || pitAt(x, z, 1) || inRing(x, z, -1.5) || Math.hypot(x + 45, z - 48) < 13.5 || Math.hypot(x, z) < 4 || (x > 26 && x < 34 && z > -64 && z < 20)) continue;
+      if (onPath(x, z) || pitAt(x, z, 1) || inRing(x, z, -1.5) || Math.hypot(x + 45, z - 48) < 13.5 || Math.hypot(x, z) < 13.2 || (x > 46 && x < 72 && z > -13 && z < 15) || (Math.abs(x) < 7 && z > 18 && z < 37) || (x > 26 && x < 34 && z > -64 && z < 20)) continue;
       const sc = smin + Math.random() * (smax - smin);
       _o3.position.set(x, 0, z); _o3.quaternion.setFromAxisAngle(_upv, Math.random() * 3.14); _o3.scale.set(sc * 1.2, sc, sc * 1.2); _o3.updateMatrix(); im.setMatrixAt(k, _o3.matrix);
       im.setColorAt(k, tintFn(c)); k++;
@@ -466,6 +477,42 @@ function lamp(x, z) {
   addCyl(x, z, 0.1, 4);
 }
 
+function concreteMat(rx, ry) { const m = mats.concrete.clone(); m.map = retex(TXR.concrete, rx, ry); m.bumpMap = bumpOf(m.map); return m; }
+function concreteSlab(x0, z0, x1, z1, y = 0.02) {
+  const m = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), concreteMat((x1 - x0) / 2.5, (z1 - z0) / 2.5)); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); return m;
+}
+function concreteBox(x0, y0, z0, x1, y1, z1) { return solidBox(concreteMat(Math.max(1, (x1 - x0 + z1 - z0) / 3), Math.max(1, (y1 - y0) / 1.5)), x0, y0, z0, x1, y1, z1, 0.85); }
+function concreteRamp(sx, sz, dx, dz, len, w, h0, h1) { // a solid concrete wedge with a walkable/slidable slope
+  addRamp(sx, sz, dx, dz, len, w, h0, h1, 0.88);
+  const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(len, 0); sh.lineTo(len, h1); sh.lineTo(0, h0); sh.lineTo(0, 0);
+  const g = new T.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false }); g.translate(0, 0, -w / 2);
+  const m = new T.Mesh(g, mats.concrete); m.rotation.y = Math.atan2(-dz, dx); m.position.set(sx, 0, sz); m.castShadow = m.receiveShadow = true; scene.add(m); worldMeshes.push(m);
+  const wall = (ex, ez, hh) => { if (hh < 0.3) return; const hx = Math.abs(dz) * w / 2 + Math.abs(dx) * 0.12, hz = Math.abs(dx) * w / 2 + Math.abs(dz) * 0.12; addBox(ex - hx, 0, ez - hz, ex + hx, hh - 0.05, ez + hz); };
+  wall(sx + dx * len, sz + dz * len, h1); wall(sx, sz, h0);
+}
+function railing(x0, z0, x1, z1, y, h = 1.05, collide = true) {
+  const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 1.2));
+  for (let i = 0; i <= n; i++) { const t = i / n; mesh(geo.cyl, mats.metal, lerp(x0, x1, t), y, lerp(z0, z1, t), 0.035, h, 0.035, scene, false); }
+  const top = new T.Mesh(geo.box, mats.metal); top.position.set((x0 + x1) / 2, y + h, (z0 + z1) / 2); top.rotation.y = Math.atan2(-(z1 - z0), x1 - x0); top.scale.set(L, 0.06, 0.06); top.castShadow = true; scene.add(top);
+  const mid = top.clone(); mid.position.y = y + h * 0.5; scene.add(mid);
+  if (collide) addBox(Math.min(x0, x1) - 0.06, y, Math.min(z0, z1) - 0.06, Math.max(x0, x1) + 0.06, y + h, Math.max(z0, z1) + 0.06);
+}
+function concreteStairs(sx, sz, dx, dz, len, w, h) { // stairs going DOWN from (sx,sz) at height h along (dx,dz)
+  addRamp(sx, sz, dx, dz, len, w, h, 0, 0.85);
+  const n = Math.max(4, Math.round(h / 0.2)), m = concreteMat(2, 1);
+  for (let i = 0; i < n; i++) {
+    const top = h * (1 - i / n), u0 = i * len / n, u1 = (i + 1) * len / n; // step i: solid block from the ground up to its tread
+    const cx = sx + dx * (u0 + u1) / 2, cz = sz + dz * (u0 + u1) / 2, L = u1 - u0 + 0.01;
+    const o = mesh(geo.box, m, cx, top / 2, cz, Math.abs(dx) * L + Math.abs(dz) * w, top, Math.abs(dz) * L + Math.abs(dx) * w); o.receiveShadow = true;
+  }
+  for (const sg of [-1, 1]) { // handrails along the sides
+    const px = -dz * sg * (w / 2 - 0.1), pz = dx * sg * (w / 2 - 0.1);
+    const a = new T.Vector3(sx + px, h + 0.95, sz + pz), b = new T.Vector3(sx + dx * len + px, 0.95, sz + dz * len + pz);
+    const r = new T.Mesh(geo.cyl, mats.metal); r.position.copy(a); r.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); r.scale.set(0.04, a.distanceTo(b), 0.04); r.castShadow = true; scene.add(r);
+    for (let i = 0; i <= 3; i++) { const t = i / 3; mesh(geo.cyl, mats.metal, sx + dx * len * t + px, h * (1 - t), sz + dz * len * t + pz, 0.035, 0.95, 0.035, scene, false); }
+  }
+}
+
 function buildPark() {
   // ground with holes for the grinder pits (pits created first)
   makeGrinder(0, -46, 8, 4);
@@ -477,14 +524,39 @@ function buildPark() {
 
   // paths
   const ring = new T.Mesh(new T.RingGeometry(40, 43.5, 96), M(0xffffff, { map: retex(TXR.pavers, 22, 22), bumpMap: bumpOf(retex(TXR.pavers, 22, 22)), bumpScale: 0.02, roughness: 0.92 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.015; ring.receiveShadow = true; scene.add(ring);
-  for (const [x, z, w, d] of [[0, 20, 3.5, 40], [0, -20, 3.5, 36], [21, 0, 42, 3.5], [-21, 0, 42, 3.5]]) {
-    const m = new T.Mesh(new T.PlaneGeometry(w, d), M(0xffffff, { map: retex(TXR.pavers, w / 4, d / 4), roughness: 0.92 })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); m.receiveShadow = true; scene.add(m);
+  for (const [x, z, w, d] of [[0, 20, 4.6, 40], [0, -20, 4.6, 36], [21, 0, 42, 4.6], [-21, 0, 42, 4.6]]) {
+    const m = new T.Mesh(new T.PlaneGeometry(w, d), concreteMat(w / 2.3, d / 2.3)); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); m.receiveShadow = true; scene.add(m);
   }
+  // concrete plaza around the fountain, with planters
+  { const pl = new T.Mesh(new T.CircleGeometry(12.5, 72), concreteMat(10, 10)); pl.rotation.x = -Math.PI / 2; pl.position.y = 0.02; pl.receiveShadow = true; scene.add(pl);
+    const edge = new T.Mesh(new T.RingGeometry(12.5, 12.9, 72), mats.stone); edge.rotation.x = -Math.PI / 2; edge.position.y = 0.025; scene.add(edge);
+    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, x = Math.cos(a) * 9.5, z = Math.sin(a) * 9.5;
+      concreteBox(x - 1.2, 0, z - 1.2, x + 1.2, 0.7, z + 1.2);
+      for (let k = 0; k < 3; k++) mesh(geo.ico, M(0xffffff, { map: TXR.leafCore, color: 0x9fc08a, roughness: 0.95 }), x + (k - 1) * 0.6, 1.05, z + (Math.random() - .5) * 0.5, 0.55, 0.45, 0.55, scene, false); } }
   // fountain in the middle
   mesh(geo.cyl, mats.stone, 0, 0, 0, 3.2, 0.6, 3.2); mesh(geo.cyl, mats.water, 0, 0.6, 0, 2.9, 0.02, 2.9, scene, false);
   mesh(geo.cyl, mats.stone, 0, 0, 0, 0.5, 2.2, 0.5); mesh(geo.cyl, mats.stone, 0, 2.2, 0, 1.2, 0.25, 1.2);
   addCyl(0, 0, 3.2, 0.6); addCyl(0, 0, 0.5, 2.45); block(-5, -5, 5, 5);
 
+  // ---- raised concrete SPAWN platform with stairs down to the plaza
+  { const y = 3, x0 = -6, x1 = 6, z0 = 26, z1 = 36;
+    concreteBox(x0, 0, z0, x1, y - 0.15, z1); solidBox(concreteMat(5, 4), x0 - 0.15, y - 0.15, z0 - 0.15, x1 + 0.15, y, z1 + 0.15);
+    railing(x0, z1, x1, z1, y); railing(x0, z0, x0, z1, y); railing(x1, z0, x1, z1, y); railing(x0, z0, -2.7, z0, y); railing(2.7, z0, x1, z0, y);
+    concreteStairs(0, z0, 0, -1, 6.5, 5.2, y);
+    for (const sx of [x0 + 0.5, x1 - 0.5]) { mesh(geo.cyl, mats.lampPost, sx, y, z1 - 0.5, 0.07, 3.2, 0.07); mesh(geo.sph, M(0xfff5c0, { emissive: 0xffe9a0, emissiveIntensity: 0.6 }), sx, y + 3.3, z1 - 0.5, 0.22, 0.22, 0.22, scene, false); }
+    mesh(geo.box, new T.MeshStandardMaterial({ map: signTexture('RAGDOLL PARK', '#7b2cbf', '#fff') }), 0, y + 2.4, z1 + 0.05, 5, 1.5, 0.12, scene, false);
+    for (const sx of [-2.2, 2.2]) mesh(geo.cyl, mats.metal, sx, y, z1 + 0.05, 0.05, 1.65, 0.05, scene, false);
+    block(x0 - 1.5, 17, x1 + 1.5, z1 + 1.5); }
+  // ---- concrete SKATE PARK (east side)
+  { concreteSlab(48, -12, 70, 14);
+    concreteRamp(52, 1, 1, 0, 4, 4, 0, 1); concreteBox(56, 0, -1, 62, 1, 3); concreteRamp(66, 1, -1, 0, 4, 4, 0, 1); // funbox
+    concreteRamp(51, -8, 1, 0, 3, 3, 0, 1.2);                                                                  // kicker
+    concreteRamp(66.4, -2, 1, 0, 3.6, 9, 0, 2.3); concreteBox(70, 0, -6.5, 71.2, 2.3, 2.5);                       // big bank + deck
+    concreteBox(60, 0, 9, 68, 0.55, 10); concreteBox(50, 0, 10.5, 56, 0.45, 11.4);                                // ledges
+    { const r = new T.Mesh(geo.cylC, mats.metal); r.rotation.z = Math.PI / 2; r.position.set(63, 0.62, -8); r.scale.set(0.05, 10, 0.05); r.castShadow = true; scene.add(r);
+      for (const x of [58.5, 63, 67.5]) mesh(geo.cyl, mats.metal, x, 0, -8, 0.04, 0.6, 0.04, scene, false); addBox(58, 0.55, -8.06, 68, 0.67, -7.94); } // grind rail
+    concreteBox(48, 0, 4, 51, 1.5, 9); concreteStairs(51, 6.5, 1, 0, 3.2, 5, 1.5);                              // stair set
+    block(46, -14, 72, 16); }
   // ---- boxing ring "MOG ARENA"
   const { cx, cz, half, floor } = RING;
   solidBox(mats.blue, cx - half, 0, cz - half, cx + half, floor - 0.1, cz + half);
@@ -855,6 +927,7 @@ class Dummy {
       p.x += vx; p.y += vy - 9.81 * dt * dt; p.z += vz;
     }
     this.muscles(dt);
+    this.reflexes(dt);
     const all = this.extra.length ? this.links.concat(this.extra) : this.links;
     for (let it = 0; it < 8; it++) {
       for (const c of all) {
@@ -880,24 +953,34 @@ class Dummy {
     const tgt = (i, ox = 0, oy = 0, oz = 0) => { const r = REST[i]; const lx = r[0] + ox, lz = r[2] + oz; return [this.base.x + lx * c + lz * s, gh + r[1] + oy, this.base.z - lx * s + lz * c]; };
     const bob = this.walk ? Math.abs(Math.sin(this.phase)) * 0.04 : Math.sin(now * 1.7 + this.pitch * 9) * 0.01;
     const lean = this.walk ? 0.06 : 0;
+    // getting up: hands and knees -> kneel -> stand (cr = how crouched we still are)
+    const rise = this.rising ? clamp(this.riseT / this.riseDur, 0, 1) : 1, cr = 1 - rise * rise * (3 - 2 * rise);
+    const cr2 = clamp(cr * 1.6 - 0.6, 0, 1); // the "on all fours" part of it
+    // hurt badly: knees buckle and the body sways
+    const weak = this.hp < 40 ? (40 - this.hp) / 40 : 0, sway = Math.sin(now * 2.3 + this.pitch * 7) * 0.06 * weak;
+    // recoil: upper body leans away from the last hit for a moment
+    const rc = this.recoil && this.recoil.t > 0 ? this.recoil.t / 0.35 : 0, rx = rc ? this.recoil.x * rc * 0.22 : 0, rz = rc ? this.recoil.z * rc * 0.22 : 0;
     let t;
-    t = tgt(PELV, 0, bob - 0.01, 0); pull(PELV, ...t, 0.09);
-    t = tgt(CHEST, 0, bob, lean); pull(CHEST, ...t, 0.09);
-    t = tgt(NECK, 0, bob, lean); pull(NECK, ...t, 0.06);
+    t = tgt(PELV, sway * 0.5, bob - 0.01 - 0.6 * cr - 0.12 * weak, -0.12 * cr); pull(PELV, ...t, 0.09);
+    t = tgt(CHEST, sway, bob - 0.55 * cr - 0.12 * cr2 - 0.1 * weak, lean + 0.38 * cr); t[0] += rx; t[2] += rz; pull(CHEST, ...t, 0.09);
+    t = tgt(NECK, sway, bob - 0.62 * cr - 0.15 * cr2 - 0.1 * weak, lean + 0.48 * cr); t[0] += rx * 1.3; t[2] += rz * 1.3; pull(NECK, ...t, 0.06);
     // head: look at the player (the stare)
     let lx = 0, lz = 0.03 + lean;
     if (this.lookAtPlayer) { const dx = player.pos.x - P[H].x, dz = player.pos.z - P[H].z, dd = Math.hypot(dx, dz) || 1; const rx = dx / dd, rz = dz / dd; lx = rx * c - rz * s; lz = rx * s + rz * c; lx *= 0.06; lz = 0.02 + lz * 0.05; }
-    t = tgt(H, lx, bob, lz); pull(H, ...t, 0.07);
-    for (const i of [LS, RS, LHIP, RHIP]) { t = tgt(i, 0, bob, i === LS || i === RS ? lean : 0); pull(i, ...t, 0.03); }
+    t = tgt(H, lx + sway, bob - 0.66 * cr - 0.18 * cr2 - 0.1 * weak, lz + 0.55 * cr); t[0] += rx * 1.7; t[2] += rz * 1.7; pull(H, ...t, 0.07);
+    for (const i of [LS, RS, LHIP, RHIP]) { const up = i === LS || i === RS; t = tgt(i, 0, bob - (up ? 0.6 : 0.6) * cr - (up ? 0.12 * cr2 : 0), up ? lean + 0.4 * cr : -0.1 * cr); pull(i, ...t, 0.03); }
     // legs: stepping
     const stride = this.walk ? 0.28 : 0;
     for (const [F, K, sg] of [[LF, LK, 1], [RF, RK, -1]]) {
       const sw = Math.sin(this.phase) * sg, lift = this.walk ? Math.max(0, Math.cos(this.phase) * sg) * 0.16 : 0;
-      t = tgt(F, 0, lift, sw * stride); pull(F, ...t, 0.14);
-      t = tgt(K, 0, lift * 0.6, 0.06 + sw * stride * 0.5); pull(K, ...t, 0.03);
+      t = tgt(F, 0, lift, sw * stride - 0.22 * cr); pull(F, ...t, 0.14);
+      t = tgt(K, 0, lift * 0.6 - 0.38 * cr - 0.08 * weak, 0.06 + sw * stride * 0.5 + 0.22 * cr + 0.06 * weak); pull(K, ...t, 0.03 + 0.04 * cr);
     }
     // arms
-    if (this.fighting) {
+    if (cr > 0.25) { // pushing off the ground
+      t = tgt(LH, 0.02, -0.84 * cr2, 0.42 * cr); pull(LH, ...t, 0.07); t = tgt(RH, -0.02, -0.84 * cr2, 0.42 * cr); pull(RH, ...t, 0.07);
+      t = tgt(LE, 0.04, -0.5 * cr, 0.3 * cr); pull(LE, ...t, 0.03); t = tgt(RE, -0.04, -0.5 * cr, 0.3 * cr); pull(RE, ...t, 0.03);
+    } else if (this.fighting) {
       for (const [Hd, E, sg] of [[LH, LE, 1], [RH, RE, -1]]) {
         const punching = this.punchT > 0 && this.punchHand === Hd;
         if (punching) { const ex = player.pos.x, ey = player.pos.y + 1.4, ez = player.pos.z; pull(Hd, ex, ey, ez, 0.22); }
@@ -910,6 +993,25 @@ class Dummy {
       const sw = this.walk ? Math.sin(this.phase) * 0.18 : Math.sin(now * 1.3 + this.pitch * 4) * 0.02;
       t = tgt(LH, 0.03, 0, -sw); pull(LH, ...t, 0.025); t = tgt(RH, -0.03, 0, sw); pull(RH, ...t, 0.025);
       t = tgt(LE, 0.01, 0, -sw * 0.5); pull(LE, ...t, 0.012); t = tgt(RE, -0.01, 0, sw * 0.5); pull(RE, ...t, 0.012);
+    }
+  }
+  reflexes(dt) {
+    if (!this.alive || this.frozen > 0) return;
+    const P = this.p, side = this.side, fw = this.fwd;
+    const nudge = (i, x, y, z, q) => { const p = P[i]; if (p.det) return; p.x += (x - p.x) * q; p.y += (y - p.y) * q; p.z += (z - p.z) * q; };
+    if (this.airborne || this.held) { // windmill arms, bicycle legs
+      const w = now * 11 + this.pitch * 3;
+      for (const [S, Hd, sg] of [[LS, LH, 1], [RS, RH, -1]]) {
+        const s0 = P[S], c = Math.cos(w + (sg > 0 ? 0 : Math.PI)), sn = Math.sin(w + (sg > 0 ? 0 : Math.PI));
+        nudge(Hd, s0.x + side.x * sg * 0.15 + (fw.x * c) * 0.55, s0.y + sn * 0.55, s0.z + side.z * sg * 0.15 + (fw.z * c) * 0.55, 0.05);
+      }
+      for (const [Hp, F, sg] of [[LHIP, LF, 1], [RHIP, RF, -1]]) {
+        const h = P[Hp], c = Math.cos(w * 0.8 + sg * 1.57), sn = Math.sin(w * 0.8 + sg * 1.57);
+        nudge(F, h.x + fw.x * c * 0.35, h.y - 0.6 + sn * 0.2, h.z + fw.z * c * 0.35, 0.03);
+      }
+    } else if (this.balance < 0.35 && !this.rising) { // falling over: throw the hands out to catch yourself
+      const ch = P[CHEST], vx = (ch.x - ch.px) / STEP, vz = (ch.z - ch.pz) / STEP, sp = Math.hypot(vx, vz), g = this.groundH;
+      if (sp > 0.8 && ch.y - g > 0.3) { const dx = vx / sp, dz = vz / sp; for (const [Hd, sg] of [[LH, 1], [RH, -1]]) nudge(Hd, ch.x + dx * 0.5 + side.x * sg * 0.25, g + 0.08, ch.z + dz * 0.5 + side.z * sg * 0.25, 0.045); }
     }
   }
   // --- once per frame: brain + reactions
@@ -927,25 +1029,34 @@ class Dummy {
       this.stun = Math.max(this.stun, 1 + imp * 0.2); at(this.pv(PELV), () => sfx.thud(clamp(imp / 8, 0.4, 1.5))); spawnBlood(this.pv(PELV), new T.Vector3(0, 1, 0), (imp * 2) | 0, 2.5);
       if (imp > 6) popText(this.pv(H), 'SPLAT');
     }
+    else if (this.lastVy < -4 && vy > -1.5) { // body slams the ground: dust + thump
+      const g = supportAt(pel.x, pel.z, pel.y + 0.2).h; if (g > -1) puff(new T.Vector3(pel.x, g + 0.1, pel.z), 0xcdbb95, 6, 0.2);
+      const v = clamp(-this.lastVy / 10, 0.3, 1); at(this.pv(PELV), () => sfx.thud(v * 0.7));
+    }
     this.lastVy = vy;
     this.groundH = supportAt(this.base.x, this.base.z, pel.y - 0.3).h;
-    const airborne = pel.y - supportAt(pel.x, pel.z, pel.y).h > 1.5;
-    // flail when flying or held
-    if (this.alive && (airborne || this.held) && this.frozen <= 0) {
-      for (const i of [LH, RH, LF, RF]) this.vel(i, rand(-3, 3), rand(-2, 3), rand(-3, 3));
+    const airborne = this.airborne = pel.y - supportAt(pel.x, pel.z, pel.y).h > 1.5;
+    this.dazed = Math.max(0, (this.dazed || 0) - dt); if (this.recoil) this.recoil.t -= dt;
+    if (this.stun > 1.1 && this.alive) this.dazed = Math.max(this.dazed, 1.2);
+    this.updateStars(dt);
+    if (!this.alive) {
+      this.balance = Math.max(0, this.balance - dt * 3); this.setFace('ko');
+      if (this.twitch > 0) { this.twitch -= dt; if (Math.random() < dt * 9) { const i = [LH, RH, LF, RF, H][(Math.random() * 5) | 0]; this.vel(i, rand(-1.2, 1.2), rand(0, 1.6), rand(-1.2, 1.2)); } }
+      return;
     }
-    if (!this.alive) { this.balance = Math.max(0, this.balance - dt * 3); this.setFace('ko'); return; }
     // stun & recovery
     this.stun -= dt;
     if (this.held || airborne || this.zap > 0 || this.frozen > 0) this.stun = Math.max(this.stun, 0.35);
-    if (this.stun > 0) this.balance = Math.max(0, this.balance - dt * 6);
+    if (this.stun > 0) { this.balance = Math.max(0, this.balance - dt * 6); this.rising = false; }
     else {
       if (this.balance < 0.05) { // start getting up from where we lie
         this.base.x = pel.x; this.base.z = pel.z;
         const fx = P[NECK].x - pel.x, fz = P[NECK].z - pel.z; // stand up facing where the body points
         if (Math.hypot(fx, fz) > 0.2) this.face = Math.atan2(fx, fz);
+        if (pel.y - this.groundH < 0.7) { this.rising = true; this.riseT = 0; this.riseDur = 1.1 + (1 - this.hp / 100) * 1.1; this.balance = 0.75; }
       }
       this.balance = Math.min(1, this.balance + dt * (0.6 + this.hp / 250));
+      if (this.rising) { this.riseT += dt; if (this.riseT >= this.riseDur) this.rising = false; }
     }
     // stumble: if knocked off balance a bit, step to catch yourself
     const ox = pel.x - this.base.x, oz = pel.z - this.base.z, off = Math.hypot(ox, oz);
@@ -956,14 +1067,14 @@ class Dummy {
     const dxp = player.pos.x - pel.x, dzp = player.pos.z - pel.z, dp = Math.hypot(dxp, dzp);
     const legsOk = !P[LHIP].det && !P[RHIP].det;
     const hands = [LH, RH].filter(i => !P[i].det);
-    const able = this.balance > 0.6 && hands.length > 0 && this.frozen <= 0 && !this.held && this.zap <= 0;
+    const able = this.balance > 0.6 && !this.rising && hands.length > 0 && this.frozen <= 0 && !this.held && this.zap <= 0;
     this.angry = (this.angry || 0) - dt; this.fear = (this.fear || 0) - dt;
     if (this.angry > 0 && dp > 28) this.angry = 0; // lost you
     if (this.balance < 0.2) this.wasDown = true;
     if (this.wasDown && this.balance > 0.95) { this.wasDown = false; if (Math.random() < 0.5) say(this, this.angry > 0 ? 'angry' : 'getup'); }
     this.lookAtPlayer = dp < 16 && this.balance > 0.6;
     const ringFight = this.boxer && inRing(player.pos.x, player.pos.z, -0.5) && inRing(pel.x, pel.z);
-    this.fleeing = this.fear > 0 && this.balance > 0.6 && legsOk && dp < 30;
+    this.fleeing = this.fear > 0 && this.balance > 0.6 && !this.rising && legsOk && dp < 30;
     this.fighting = able && !this.fleeing && (ringFight || (this.angry > 0 && dp < 28));
     this.walk = 0;
     if (this.fleeing) {
@@ -979,7 +1090,7 @@ class Dummy {
       }
       if (this.punchT > 0 && !this.landed) { const h = P[this.punchHand]; if (Math.hypot(h.x - player.pos.x, h.y - (player.pos.y + 1.45), h.z - player.pos.z) < 0.6) { this.landed = true; playerHit(dxp / dp, dzp / dp); if (Math.random() < 0.4) say(this, 'landed'); } }
       if (ringFight && !(this.angry > 0) && Math.random() < dt * 0.15) say(this, 'ring'); else if (Math.random() < dt * 0.18) say(this, 'taunt');
-    } else if (this.balance > 0.8) {
+    } else if (this.balance > 0.8 && !this.rising) {
       this.think -= dt;
       if (this.walkTo) {
         const dx = this.walkTo.x - this.base.x, dz = this.walkTo.z - this.base.z, d = Math.hypot(dx, dz);
@@ -992,10 +1103,18 @@ class Dummy {
       if (dp < 20 && Math.random() < dt * 0.05) say(this, dp < 5 ? 'close' : 'idle');
     }
     if (airborne && this.alive && Math.random() < dt * 0.6) say(this, 'launched');
+    if (this.staggerT > 0) { this.staggerT -= dt; this.walk = 1; this.phase += dt * 16; }
     // face
     let f = 'mog';
     if (this.faceT > 0) f = 'hurt'; else if (this.held || airborne || this.frozen > 0 || this.zap > 0) f = 'scared'; else if (this.lookAtPlayer && dp < 6) f = 'stare';
     this.setFace(f);
+  }
+  updateStars(dt) {
+    const on = this.alive && this.dazed > 0 && !this.p[H].det;
+    if (!on) { if (this.stars) this.stars.visible = false; return; }
+    if (!this.stars) { this.stars = new T.Group(); for (let i = 0; i < 4; i++) { const s = new T.Sprite(starMat); s.scale.setScalar(0.13); this.stars.add(s); } scene.add(this.stars); }
+    const h = this.p[H]; this.stars.visible = true; this.stars.position.set(h.x, h.y + 0.28, h.z);
+    this.stars.children.forEach((s, i) => { const a = now * 5 + i * Math.PI / 2; s.position.set(Math.cos(a) * 0.22, Math.sin(a * 2) * 0.03, Math.sin(a) * 0.22); s.material.rotation = a; });
   }
   turnTo(a, k) { let d = a - this.face; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; this.face += clamp(d, -k, k); }
   moveFwd(sp, dt) {
@@ -1075,10 +1194,12 @@ class Dummy {
     let dm = dmg * (this.frozen > 0 ? 1.5 : 1);
     if (pt.name === 'head') dm *= kind === 'bullet' ? 2.2 : 1.4;
     this.flash = 1; this.faceT = 0.55 + imp * 0.02;
+    if (imp > 0) { const hl = Math.hypot(dir.x, dir.z) || 1; this.recoil = { x: dir.x / hl * Math.min(1, imp / 8), z: dir.z / hl * Math.min(1, imp / 8), t: 0.35 }; impactFx(point, kind, imp); }
+    if (imp >= 12 && this.alive) this.dazed = Math.max(this.dazed || 0, 2 + imp * 0.03);
     pt.hurt = Math.min(1, pt.hurt + 0.15 + dm / 70 + imp / 90);
     if (this.alive) {
       this.hp -= dm;
-      if (tier === 1) { this.balance = Math.min(this.balance, 0.55); }            // flinch: stagger, stay up
+      if (tier === 1) { this.balance = Math.min(this.balance, 0.55); this.staggerT = 0.3 + imp * 0.02; const hl = Math.hypot(dir.x, dir.z) || 1; this.base.x += dir.x / hl * imp * 0.025; this.base.z += dir.z / hl * imp * 0.025; } // flinch: stagger back a step
       else if (tier === 2) { this.stun = Math.max(this.stun, 1.1 + (f - 8) * 0.12); this.balance = 0; } // knocked over
       else if (tier === 3) { this.stun = Math.max(this.stun, 2.4 + Math.min(2, (f - 18) * 0.05)); this.balance = 0; } // launched
       if (tier === 1) this.clutch = { part: pt, local: pt.g.worldToLocal(new T.Vector3().copy(point)), t: 1.0 };
@@ -1134,7 +1255,8 @@ class Dummy {
   }
   die(kind) {
     if (!this.alive) return;
-    this.alive = false; this.hp = 0; this.balance = 0; this.stun = 99; this.setFace('ko');
+    this.alive = false; this.hp = 0; this.balance = 0; this.stun = 99; this.setFace('ko'); this.twitch = 1.8; this.rising = false;
+    if (this.pv(PELV).distanceTo(player.pos) < 25) killSlow = 0.45;
     { const pp = this.pitch; at(this.pv(H), () => sfx.ko(pp)); }
     const h = this.p[H]; popText(new T.Vector3(h.x, h.y + 0.4, h.z), ['K.O.!', 'MOGGED', 'DOWN!', 'BONK', 'FLATTENED'][(Math.random() * 5) | 0], 'ko');
     addKill();
@@ -1147,7 +1269,7 @@ class Dummy {
     sfx.clank();
   }
   unfreeze() { this.extra = []; this.frozen = 0; this.stun = 0.8; }
-  remove() { this.removed = true; scene.remove(this.group); this.group.traverse(o => { if (o.material && !Array.isArray(o.material) && o.material !== bloodMat && !bruiseMat.includes(o.material) && o.material !== woundMat && o.material !== gloveMat) o.material.dispose && o.material.dispose(); }); }
+  remove() { this.removed = true; scene.remove(this.group); if (this.stars) scene.remove(this.stars); this.group.traverse(o => { if (o.material && !Array.isArray(o.material) && o.material !== bloodMat && !bruiseMat.includes(o.material) && o.material !== woundMat && o.material !== gloveMat) o.material.dispose && o.material.dispose(); }); }
 }
 const _up = new T.Vector3(), _fw = new T.Vector3(), _rt = new T.Vector3(), _m4 = new T.Matrix4();
 function frameGroup(g, a, b, side, fallback) {
@@ -1210,12 +1332,20 @@ function updateBlood(dt) {
   bloodIM.instanceMatrix.needsUpdate = true;
 }
 
+const starMat = new T.SpriteMaterial({ map: tex(64, 64, g => { g.fillStyle = '#ffe14d'; g.strokeStyle = '#b8860b'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 29, a = i / 10 * 6.283 - 1.57; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke(); }), depthWrite: false });
+const burstTex = tex(128, 128, g => { g.translate(64, 64); for (let i = 0; i < 12; i++) { g.rotate(6.283 / 12); g.fillStyle = i % 2 ? 'rgba(255,255,255,.95)' : 'rgba(255,240,170,.9)'; g.beginPath(); g.moveTo(-5, 10); g.lineTo(0, 60 - (i % 3) * 10); g.lineTo(5, 10); g.fill(); } g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill(); });
+let killSlow = 0;
+function impactFx(point, kind, imp) {
+  const m = new T.SpriteMaterial({ map: burstTex, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, color: kind === 'bullet' ? 0xffd27a : kind === 'blade' ? 0xe0aaff : 0xffffff });
+  const s = new T.Sprite(m); s.position.copy(point); const size = clamp(0.25 + imp * 0.025, 0.25, 1.2); s.material.rotation = Math.random() * 6;
+  addFx(s, 0.16, (o, k) => { o.scale.setScalar(size * (0.5 + k * 0.9)); o.material.opacity = 1 - k; });
+}
 const fx = []; // {o, t, life, kind, ...}
 function addFx(o, life, update) { scene.add(o); fx.push({ o, t: 0, life, update }); }
 function updateFx(dt) {
   for (let i = fx.length - 1; i >= 0; i--) {
     const f = fx[i]; f.t += dt; const k = f.t / f.life;
-    if (k >= 1) { scene.remove(f.o); if (f.o.geometry && f.o.geometry !== geo.sph && f.o.geometry !== geo.box && f.o.geometry !== geo.cylC) f.o.geometry.dispose(); fx.splice(i, 1); continue; }
+    if (k >= 1) { scene.remove(f.o); if (f.o.isSprite) f.o.material.dispose(); else if (f.o.geometry && f.o.geometry !== geo.sph && f.o.geometry !== geo.box && f.o.geometry !== geo.cylC) f.o.geometry.dispose(); fx.splice(i, 1); continue; }
     f.update(f.o, k, dt);
   }
 }
@@ -1371,6 +1501,7 @@ function animalOk(a, x, z) {
   if (pitAt(x, z, 3) || inRing(x, z, -2) || Math.hypot(x, z) < 4.5) return false;
   if (Math.hypot(x + 45, z - 48) < 12) return false;
   if (x > 25 && x < 35 && z > -63 && z < 18) return false;
+  if ((x > 45 && x < 73 && z > -14 && z < 16) || (Math.abs(x) < 8 && z > 17 && z < 38) || Math.hypot(x, z) < 13) return false;
   for (const c of cyls) if (Math.hypot(x - c.x, z - c.z) < c.r + 0.5) return false;
   return true;
 }
@@ -1399,7 +1530,7 @@ function updateAnimals(dt) {
 }
 
 // ---------------------------------------------------------------- player
-const player = { pos: new T.Vector3(0, 0, 30), vel: new T.Vector3(), yaw: 0, pitch: 0, ground: true, on: null, bob: 0, punchFlip: false, hitT: 0 };
+const player = { pos: new T.Vector3(0, 3, 33), vel: new T.Vector3(), yaw: 0, pitch: 0, ground: true, on: null, bob: 0, punchFlip: false, hitT: 0 };
 const keys = {}; let mouseL = false, mouseR = false, locked = false, started = false;
 let shakeAmt = 0; function shake(a) { shakeAmt = Math.min(1.2, shakeAmt + a); }
 function playerHit(nx, nz) { player.vel.x += nx * 7; player.vel.z += nz * 7; player.vel.y += 2.5; shake(0.45); sfx.punch(); player.hitT = 0.35; document.getElementById('vignette').style.opacity = 1; setTimeout(() => document.getElementById('vignette').style.opacity = 0, 250); }
@@ -1841,6 +1972,7 @@ function frame(t) {
   requestAnimationFrame(frame);
   let dt = Math.min(0.05, (t - last) / 1000); last = t;
   if (hitStop > 0) { hitStop -= dt; dt *= 0.08; }
+  if (killSlow > 0) { killSlow -= dt; dt *= 0.4; }
   if (slow) dt *= 0.3;
   now += dt;
   if (started) {
@@ -1926,5 +2058,5 @@ hud();
 player.yaw = 0;
 requestAnimationFrame(frame);
 // debug/test hook
-window.__park = { dummies, player, WEAPONS, resetAll, spawnInFront, selectWeapon: i => selectWeapon(i), fire: () => fire(), kick: () => doKick(), grab: () => grabRope(), drop: t => dropRope(t), get rope() { return rope; }, get kills() { return kills; } };
+window.__park = { dummies, player, WEAPONS, resetAll, spawnInFront, selectWeapon: i => selectWeapon(i), fire: () => fire(), kick: () => doKick(), grab: () => grabRope(), drop: t => dropRope(t), get rope() { return rope; }, dbg: { camera, castDummies: (o, d, f) => castDummies(o, d, f), camDir: () => camDir() }, get kills() { return kills; } };
 })();
