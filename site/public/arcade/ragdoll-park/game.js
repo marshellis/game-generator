@@ -123,8 +123,9 @@ function supportAt(x, z, maxY, pad = 0) {
 
 // Verlet particle contact: push out along n by depth, kill inward velocity, apply friction.
 function contact(p, nx, ny, nz, depth, fr, bounce) {
-  p.x += nx * depth; p.y += ny * depth; p.z += nz * depth;
+  // velocity from BEFORE the push-out, so a deep correction never turns into a launch
   let vx = p.x - p.px, vy = p.y - p.py, vz = p.z - p.pz;
+  p.x += nx * depth; p.y += ny * depth; p.z += nz * depth;
   let vn = vx * nx + vy * ny + vz * nz;
   if (vn < 0) { const k = vn * (1 + bounce); vx -= nx * k; vy -= ny * k; vz -= nz * k; vn = -vn * bounce; }
   const tx = vx - nx * vn, ty = vy - ny * vn, tz = vz - nz * vn;
@@ -691,7 +692,15 @@ class Dummy {
         if (P[root].det) side = this.limbSide(pt);
       }
       frameGroup(pt.g, A, B, side, this.fwd);
-      if (pt.name === 'head') pt.g.position.copy(B);
+      if (pt.name === 'head') {
+        pt.g.position.copy(B);
+        if (pt.loose) {
+          const h = P[H], sp = Math.hypot(h.x - h.px, h.y - h.py, h.z - h.pz) / STEP;
+          pt.loose.w *= sp < 0.6 ? 0.85 : 0.995;
+          pt.loose.q.premultiply(new T.Quaternion().setFromAxisAngle(pt.loose.axis, pt.loose.w * 0.016));
+          pt.g.quaternion.copy(pt.loose.q);
+        }
+      }
     }
     const fl = this.flash;
     for (const pt of this.parts) {
@@ -749,7 +758,10 @@ class Dummy {
       if (now - this.lastOof > 0.25) { this.lastOof = now; sfx.oof(this.pitch); }
       if (this.hp <= 0) this.die(kind);
     }
-    if (kind === 'blade' && Math.random() < (this.alive ? 0.25 : 0.6)) this.cut(pt);
+    const isHead = pt.name === 'head' || pt.name === 'neck';
+    pt.f = (pt.f || 0) * Math.exp(-(now - (pt.ft || 0)) * 4) + imp * (isHead ? 1.3 : 1); pt.ft = now;
+    if (pt.name !== 'torso' && pt.f >= 26) this.cut(pt, dir);
+    else if (kind === 'blade' && Math.random() < (this.alive ? 0.25 : 0.6)) this.cut(pt, dir);
   }
   toSurface(pt, point) { // project onto the part's block surface
     pt.g.updateMatrixWorld(true);
@@ -766,16 +778,26 @@ class Dummy {
     const hole = new T.Mesh(decalGeo, woundMat); hole.position.copy(local); hole.scale.setScalar(0.017 * size); pt.g.add(hole);
     this.drips = (this.drips || []); if (this.drips.length < 6) this.drips.push({ pt, local, t: 4 });
   }
-  cut(pt) { // katana: arms/legs come off at the joint
-    const key = pt.name.replace(/^(farm)/, 'uarm').replace(/^(shin)/, 'thigh');
-    const root = LIMB_ROOT[key]; if (root == null || this.p[root].det) return;
-    const keep = new Set(key.startsWith('uarm') ? [root, root + 1, root + 2] : [root, root + 1, root + 2]);
+  cut(pt, dir) { // arms, legs and heads come off at the joint
+    let keep, root, body;
+    if (pt.name === 'head' || pt.name === 'neck') {
+      if (this.p[H].det) return; keep = new Set([H]); root = H; body = NECK;
+      const hp = this.parts[0]; hp.loose = { q: hp.g.quaternion.clone(), axis: new T.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(), w: rand(8, 16) };
+    } else {
+      const key = pt.name.replace(/^(farm)/, 'uarm').replace(/^(shin)/, 'thigh');
+      root = LIMB_ROOT[key]; if (root == null || this.p[root].det) return;
+      keep = new Set([root, root + 1, root + 2]); body = key.startsWith('uarm') ? NECK : PELV;
+    }
     this.links = this.links.filter(c => keep.has(c.a) === keep.has(c.b));
+    this.extra = this.extra.filter(c => keep.has(c.a) === keep.has(c.b));
     for (const i of keep) this.p[i].det = true;
-    const p = this.p[root]; spawnBlood(new T.Vector3(p.x, p.y, p.z), new T.Vector3(0, 1, 0), 40, 3);
-    this.spurt = { i: root, other: key.startsWith('uarm') ? (root === LS ? CHEST : CHEST) : PELV, t: 2.5 };
-    sfx.splat();
-    if (this.alive) { this.hp -= 35; this.stun = Math.max(this.stun, 1.5); if (this.hp <= 0) this.die('blade'); }
+    if (dir) for (const i of keep) this.vel(i, dir.x * 7 + rand(-1, 1), dir.y * 7 + 3.5, dir.z * 7 + rand(-1, 1)); // it goes flying
+    const p = this.p[root], at = new T.Vector3(p.x, p.y, p.z);
+    spawnBlood(at, new T.Vector3(0, 1, 0), 45, 3.5);
+    this.spurt = { i: body, other: body === NECK ? CHEST : CHEST, t: 3 };
+    sfx.splat(); sfx.thud(1.2); shake(0.15);
+    popText(at.clone().add(new T.Vector3(0, 0.3, 0)), root === H ? ['HEAD POP!', 'HEADLESS', 'NO HEAD'][(Math.random() * 3) | 0] : ['RIPPED OFF', 'LIMB GONE', 'DETACHED'][(Math.random() * 3) | 0]);
+    if (this.alive) { if (root === H) this.die('blade'); else { this.hp -= 35; this.stun = Math.max(this.stun, 1.5); if (this.hp <= 0) this.die('blade'); } }
   }
   die(kind) {
     if (!this.alive) return;
@@ -891,6 +913,7 @@ function explosion(pos, radius, dmg, imp, color = 0xff8c1a) {
       if (dist > radius) continue; const f = 1 - dist / radius; maxF = Math.max(maxF, f);
       d.vel(i, dx / (dist + 0.1) * imp * f, (dy / (dist + 0.1) + 0.7) * imp * f, dz / (dist + 0.1) * imp * f);
     }
+    if (maxF > 0.55) for (const q of d.parts) if (q.name !== 'torso' && Math.random() < (maxF - 0.45) * 0.7) d.cut(q, d.pv(q.b).sub(pos).normalize());
     if (maxF > 0) {
       const pt = d.parts[(Math.random() * d.parts.length) | 0]; const p = d.pv(pt.b);
       d.hit(pt, p, p.clone().sub(pos).normalize(), 0, dmg * maxF, 'blast'); d.stun = Math.max(d.stun, 2.5 * maxF);

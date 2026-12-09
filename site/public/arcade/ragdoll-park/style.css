@@ -33,7 +33,8 @@ canvas { display: block; }
 #pops { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .pop { position: absolute; font-weight: 900; font-size: 30px; color: #ffe14d; -webkit-text-stroke: 2px #3c096c; transform: translate(-50%, -50%); white-space: nowrap; font-family: Impact, "Arial Black", sans-serif; }
 .pop.ko { color: #e0aaff; font-size: 40px; }
-#start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(#0000, #000a); }
+#start { position: fixed; inset: 0; display: flex; overflow-y: auto; padding: 12px; background: radial-gradient(#0000, #000a); }
+#start .card { margin: auto; }
 #start .card { background: #10002bdd; color: #fff; padding: 26px 34px; border-radius: 22px; max-width: 640px; text-align: center; border: 3px solid #9d4edd; }
 #start h1 { margin: 0; font-size: 56px; font-family: Impact, "Arial Black", sans-serif; letter-spacing: 2px; color: #fff; -webkit-text-stroke: 2px #7b2cbf; }
 #start .sub { color: #e0aaff; }
