@@ -931,48 +931,87 @@ function updateAmbience() {
   amb.grinder.gain.setTargetAtTime(0.12 * clamp(1 - dg / 18, 0, 1), AC.currentTime, 0.2);
 }
 
-// ---------------------------------------------------------------- faces (the mog)
+// ---------------------------------------------------------------- faces (smooth painted, still mogging)
 function faceTexture(kind) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
-  g.translate(128, 128); g.scale(1.75, 1.75); g.translate(-128, -142); // face fills the front of the block head
-  const cx = 128; g.lineCap = 'round'; g.lineJoin = 'round';
-  const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
-  // chiseled jaw + cheekbones (always — he mogs even when knocked out)
-  line([cx - 46, 130, cx - 38, 172, cx - 17, 196, cx + 17, 196, cx + 38, 172, cx + 46, 130], 6, 'rgba(70,70,85,.4)');
-  line([cx - 40, 138, cx - 22, 150], 4, 'rgba(70,70,85,.25)'); line([cx + 40, 138, cx + 22, 150], 4, 'rgba(70,70,85,.25)');
-  line([cx, 186, cx, 194], 3, 'rgba(70,70,85,.45)'); // chin cleft
-  line([cx - 1, 116, cx - 4, 142, cx + 4, 145], 3, 'rgba(70,70,85,.45)'); // nose
-  const ink = '#1b1b22';
-  if (kind === 'mog' || kind === 'stare') {
-    // brow shadow, then heavy flat brows angled down at the middle, low over hooded "hunter" eyes
-    g.fillStyle = 'rgba(60,60,80,.18)'; g.fillRect(cx - 46, 98, 92, 22);
-    line([cx - 44, 96, cx - 9, 106], 13, ink); line([cx + 44, 96, cx + 9, 106], 13, ink);
-    for (const s of [-1, 1]) {
-      const ex = cx + s * 25;
-      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ex, 119, 14, 5.5, 0, 0, 7); g.fill();
-      g.fillStyle = ink; g.beginPath(); g.arc(ex + (kind === 'stare' ? -s * 3 : 3), 119, 5.2, 0, 7); g.fill();
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + (kind === 'stare' ? -s * 3 : 3) + 1.5, 117.5, 1.4, 0, 7); g.fill();
-      line([ex - 16, 116, ex - 4, 112, ex + 16, 115], 6, ink); // hooded lid
-      line([ex - 12, 125, ex + 12, 125], 2, 'rgba(0,0,0,.35)');
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  const blur = (px, fn) => { g.save(); g.filter = `blur(${px}px)`; fn(); g.restore(); };
+  const Z = 1.18; g.translate(S / 2, S * 0.52); g.scale(Z, Z); g.translate(-S / 2, -S * 0.52);
+  // skin: soft light from the top-left, shadowed sides and under the jaw
+  const base = g.createRadialGradient(S * 0.44, S * 0.38, 20, S * 0.5, S * 0.5, S * 0.75); base.addColorStop(0, '#ffffff'); base.addColorStop(0.55, '#f2f0f0'); base.addColorStop(1, '#cfcbd0');
+  g.fillStyle = base; g.fillRect(0, 0, S, S);
+  blur(18, () => {
+    g.fillStyle = 'rgba(120,110,130,.22)'; g.beginPath(); g.ellipse(S * 0.08, S * 0.62, 50, 150, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(S * 0.92, S * 0.62, 50, 150, 0, 0, 7); g.fill(); // sides
+    g.fillStyle = 'rgba(110,100,120,.2)'; g.beginPath(); g.ellipse(S * 0.27, S * 0.66, 34, 55, 0.25, 0, 7); g.fill(); g.beginPath(); g.ellipse(S * 0.73, S * 0.66, 34, 55, -0.25, 0, 7); g.fill(); // hollow cheeks
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(S * 0.3, S * 0.55, 46, 20, -0.3, 0, 7); g.fill(); g.beginPath(); g.ellipse(S * 0.7, S * 0.55, 46, 20, 0.3, 0, 7); g.fill(); // cheekbone highlights
+    g.fillStyle = 'rgba(95,85,105,.28)'; g.beginPath(); g.moveTo(S * 0.12, S * 0.78); g.lineTo(S * 0.36, S * 0.97); g.lineTo(S * 0.64, S * 0.97); g.lineTo(S * 0.88, S * 0.78); g.lineTo(S * 0.88, S); g.lineTo(S * 0.12, S); g.fill(); // jaw shadow
+    g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(S * 0.5, S * 0.16, 110, 40, 0, 0, 7); g.fill(); // forehead shine
+  });
+  // stubble
+  for (let i = 0; i < 2600; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()); const x = S * 0.5 + Math.cos(a) * r * 165, y = S * 0.83 + Math.sin(a) * r * 70; if (y < S * 0.7) continue; g.fillStyle = `rgba(70,65,80,${0.05 + Math.random() * 0.1})`; g.fillRect(x, y, 1.6, 1.6); }
+  const ex = [S * 0.315, S * 0.685], ey = S * 0.43;
+  // brow ridge shadow over the eyes (the hunter-eye look)
+  blur(10, () => { g.fillStyle = 'rgba(80,70,95,.35)'; for (const x of ex) { g.beginPath(); g.ellipse(x, ey - 10, 64, 24, 0, 0, 7); g.fill(); } });
+  // nose: soft side shading, a highlight down the bridge, nostrils
+  blur(7, () => {
+    g.fillStyle = 'rgba(100,90,110,.32)'; g.beginPath(); g.moveTo(S * 0.47, S * 0.42); g.quadraticCurveTo(S * 0.44, S * 0.58, S * 0.43, S * 0.65); g.lineTo(S * 0.47, S * 0.66); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(S * 0.51, S * 0.55, 7, 46, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(90,80,100,.35)'; g.beginPath(); g.ellipse(S * 0.5, S * 0.675, 34, 10, 0, 0, 7); g.fill();
+  });
+  g.fillStyle = 'rgba(60,45,60,.6)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(S * 0.5 + s * 15, S * 0.665, 7, 4, s * 0.4, 0, 7); g.fill(); }
+  const hair = (pts, w, col = '#1d1a22') => { // feathered brow made of short hair strokes
+    blur(4, () => { g.strokeStyle = 'rgba(40,32,45,.55)'; g.lineWidth = w * 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(pts[0], pts[1]); g.quadraticCurveTo((pts[0] + pts[2]) / 2, Math.min(pts[1], pts[3]) - 6, pts[2], pts[3]); g.stroke(); });
+    for (let i = 0; i < 260; i++) { const t = Math.random(), x = lerp(pts[0], pts[2], t), y = lerp(pts[1], pts[3], t) - 3 * Math.sin(t * Math.PI) + (Math.random() - 0.5) * w * (1.1 - Math.abs(t - 0.5));
+      g.strokeStyle = col; g.globalAlpha = 0.55 + Math.random() * 0.4; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (pts[2] > pts[0] ? 9 : -9), y - 3 + Math.random() * 2); g.stroke(); }
+    g.globalAlpha = 1;
+  };
+  const eye = (x, y, open, look = 0, lidDrop = 0.45) => {
+    const w = 44, h = 15 * open;
+    // eye socket shading
+    blur(6, () => { g.fillStyle = 'rgba(90,75,100,.3)'; g.beginPath(); g.ellipse(x, y, w + 8, h + 10, 0, 0, 7); g.fill(); });
+    g.save(); g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - 6, y - h * 2.1, x + w, y - 2); g.quadraticCurveTo(x + 4, y + h * 1.5, x - w, y); g.closePath(); g.clip();
+    const wh = g.createRadialGradient(x, y, 4, x, y, w); wh.addColorStop(0, '#ffffff'); wh.addColorStop(1, '#d9d4dc'); g.fillStyle = wh; g.fillRect(x - w, y - 40, w * 2, 80);
+    const ix = x + look * 12, ir = 15;
+    const iris = g.createRadialGradient(ix, y, 2, ix, y, ir); iris.addColorStop(0, '#2b3d4f'); iris.addColorStop(0.55, '#5b7f9e'); iris.addColorStop(1, '#253446'); g.fillStyle = iris; g.beginPath(); g.arc(ix, y, ir, 0, 7); g.fill();
+    g.fillStyle = '#0b0b10'; g.beginPath(); g.arc(ix, y, 6.5, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(ix - 5, y - 5, 3.6, 0, 7); g.fill();
+    g.fillStyle = `rgba(70,55,80,${lidDrop})`; g.fillRect(x - w, y - 40, w * 2, 40 - h * 0.35); // heavy upper lid shadow
+    g.restore();
+    g.strokeStyle = '#2a2230'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - 6, y - h * 2.1, x + w, y - 2); g.stroke(); // lash line
+    g.strokeStyle = 'rgba(90,75,100,.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - w + 6, y - h - 9); g.quadraticCurveTo(x, y - h * 2.4 - 6, x + w - 4, y - h - 7); g.stroke(); // lid crease
+  };
+  const mouth = (shape) => {
+    const mx = S * 0.5, my = S * 0.79;
+    if (shape === 'smirk') {
+      blur(3, () => { g.fillStyle = 'rgba(150,120,145,.55)'; g.beginPath(); g.moveTo(mx - 48, my); g.quadraticCurveTo(mx, my + 18, mx + 52, my - 9); g.quadraticCurveTo(mx, my + 4, mx - 48, my); g.fill(); });
+      g.strokeStyle = '#3c2c3c'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(mx - 46, my); g.quadraticCurveTo(mx - 5, my + 5, mx + 50, my - 9); g.stroke();
+      blur(4, () => { g.fillStyle = 'rgba(100,85,110,.35)'; g.beginPath(); g.ellipse(mx, my + 26, 26, 8, 0, 0, 7); g.fill(); });
+    } else if (shape === 'open') {
+      const m = g.createLinearGradient(0, my - 25, 0, my + 30); m.addColorStop(0, '#2a0e30'); m.addColorStop(1, '#4a1a4f'); g.fillStyle = m; g.beginPath(); g.ellipse(mx, my + 2, 40, 27, 0, 0, 7); g.fill();
+      g.fillStyle = '#f4f2f2'; g.beginPath(); g.rect(mx - 30, my - 24, 60, 11); g.fill(); g.fillStyle = '#c77dff'; g.beginPath(); g.ellipse(mx, my + 18, 22, 9, 0, 0, 7); g.fill();
+      g.strokeStyle = '#8f6f8c'; g.lineWidth = 3; g.beginPath(); g.ellipse(mx, my + 2, 41, 28, 0, 0, 7); g.stroke();
+    } else if (shape === 'o') {
+      g.fillStyle = '#2a0e30'; g.beginPath(); g.ellipse(mx, my + 4, 17, 22, 0, 0, 7); g.fill(); g.strokeStyle = '#8f6f8c'; g.lineWidth = 3.5; g.stroke();
+    } else if (shape === 'slack') {
+      g.fillStyle = '#2a0e30'; g.beginPath(); g.ellipse(mx + 6, my + 2, 28, 9, 0.12, 0, 7); g.fill(); g.fillStyle = '#c77dff'; g.beginPath(); g.ellipse(mx + 16, my + 12, 12, 15, 0.2, 0, 7); g.fill();
     }
-    line([cx - 20, 166, cx + 12, 166, cx + 21, 160], 5, ink); // flat smirk
-    line([cx - 30, 128, cx - 26, 150], 3, 'rgba(70,70,85,.3)'); line([cx + 30, 128, cx + 26, 150], 3, 'rgba(70,70,85,.3)');
+  };
+  if (kind === 'mog' || kind === 'stare') {
+    hair([S * 0.18, S * 0.33, S * 0.44, S * 0.375], 16); hair([S * 0.82, S * 0.33, S * 0.56, S * 0.375], 16);
+    eye(ex[0], ey, 0.75, kind === 'stare' ? 0.6 : 0.15); eye(ex[1], ey, 0.75, kind === 'stare' ? -0.6 : 0.15);
+    mouth('smirk');
   } else if (kind === 'hurt') {
-    line([cx - 42, 98, cx - 10, 86], 11, ink); line([cx + 42, 98, cx + 10, 86], 11, ink);
-    for (const s of [-1, 1]) { const ex = cx + s * 25; line([ex - 13 * s, 110, ex + 9 * s, 118, ex - 13 * s, 126], 6, ink); }
-    g.fillStyle = '#3c096c'; g.beginPath(); g.ellipse(cx, 168, 19, 14, 0, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.fillRect(cx - 15, 156, 30, 6);
+    hair([S * 0.19, S * 0.33, S * 0.44, S * 0.29], 16); hair([S * 0.81, S * 0.33, S * 0.56, S * 0.29], 16);
+    for (const x of ex) { g.strokeStyle = '#2a2230'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 40, ey - 6); g.quadraticCurveTo(x, ey + 10, x + 40, ey - 6); g.stroke(); blur(4, () => { g.fillStyle = 'rgba(80,60,90,.3)'; g.beginPath(); g.ellipse(x, ey + 4, 44, 14, 0, 0, 7); g.fill(); }); }
+    mouth('open');
   } else if (kind === 'scared') {
-    line([cx - 40, 94, cx - 12, 86], 10, ink); line([cx + 40, 94, cx + 12, 86], 10, ink);
-    for (const s of [-1, 1]) { const ex = cx + s * 25; g.strokeStyle = ink; g.lineWidth = 4; g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, 117, 12, 0, 7); g.fill(); g.stroke(); g.fillStyle = ink; g.beginPath(); g.arc(ex, 118, 3.5, 0, 7); g.fill(); }
-    g.fillStyle = '#3c096c'; g.beginPath(); g.ellipse(cx, 170, 9, 12, 0, 0, 7); g.fill();
+    hair([S * 0.19, S * 0.3, S * 0.44, S * 0.27], 14); hair([S * 0.81, S * 0.3, S * 0.56, S * 0.27], 14);
+    eye(ex[0], ey, 1.5, 0, 0.1); eye(ex[1], ey, 1.5, 0, 0.1); mouth('o');
   } else if (kind === 'ko') {
-    for (const s of [-1, 1]) { const ex = cx + s * 25; line([ex - 10, 108, ex + 10, 128], 6, ink); line([ex + 10, 108, ex - 10, 128], 6, ink); }
-    line([cx - 20, 166, cx - 10, 161, cx, 166, cx + 10, 161, cx + 20, 166], 5, ink);
-    g.fillStyle = '#c77dff'; g.beginPath(); g.ellipse(cx + 7, 174, 8, 10, 0, 0, 7); g.fill();
+    hair([S * 0.18, S * 0.34, S * 0.44, S * 0.36], 16); hair([S * 0.82, S * 0.34, S * 0.56, S * 0.36], 16);
+    for (const x of ex) { blur(4, () => { g.fillStyle = 'rgba(80,60,90,.35)'; g.beginPath(); g.ellipse(x, ey + 2, 42, 13, 0, 0, 7); g.fill(); }); g.strokeStyle = '#2a2230'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 40, ey); g.quadraticCurveTo(x, ey + 7, x + 40, ey); g.stroke(); }
+    mouth('slack');
   }
-  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t;
+  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t;
 }
 const FACES = { mog: faceTexture('mog'), stare: faceTexture('stare'), hurt: faceTexture('hurt'), scared: faceTexture('scared'), ko: faceTexture('ko') };
 
@@ -1004,8 +1043,8 @@ const bodyGeo = {
 const HURT1 = new T.Color(0x8a2fd0), HURT2 = new T.Color(0x34085a), WHITE = new T.Color(0xffffff);
 const decalGeo = new T.SphereGeometry(1, 10, 8);
 const bruiseMat = [M(0xb57edc, { roughness: 0.9 }), M(0x8e44ad, { roughness: 0.9 }), M(0x5b2a86, { roughness: 0.9 }), M(0x3c1361, { roughness: 0.9 })];
-const woundMat = M(0x3a0a5c, { roughness: 0.2 });
-const bloodMat = M(0x9d2ff0, { roughness: 0.15, metalness: 0.1 });
+const woundMat = PM({ color: 0x1e0533, roughness: 0.25 });
+const bloodMat = PM({ color: 0x6a1aa0, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04 });
 const gloveMat = M(0xd90429, { roughness: 0.35 });
 const iceColor = new T.Color(0xa8e6ff);
 
@@ -1036,7 +1075,7 @@ class Dummy {
     this.name = pick(NAMES); this.koT = 0; this.limpF = new Uint8Array(16); this.cause = ''; this.causeHint = ''; this.shots = 0;
     this.pitch = rand(0.8, 1.3); this.lastOof = 0; this.frozen = 0; this.freezeAcc = 0; this.zap = 0; this.grind = 0; this.removed = false;
     this.clutch = null; this.punchT = 0; this.punchCD = rand(0.5, 1.5); this.punchHand = LH; this.flash = 0; this.held = false; this.slapT = 0;
-    this.headMat = M(0xffffff, { roughness: 0.6, map: FACES.mog });
+    this.headMat = M(0xffffff, { roughness: 0.48, map: FACES.mog });
     this.group = new T.Group(); scene.add(this.group);
     this.parts = [];
     // every body part has its own material so the WHOLE part can go purple where it gets hit
@@ -1048,7 +1087,6 @@ class Dummy {
       const m = pt.mat; add(g, pt, bodyGeo.head, [m, m, m, m, this.headMat, m], 0, 0, 0);
       add(g, pt, bodyGeo.jaw, m, 0, -0.13, 0.01);                                    // big square jaw
       for (const s of [-1, 1]) add(g, pt, geo.box, m, s * 0.145, -0.01, 0, 0.03, 0.08, 0.06); // ears
-      add(g, pt, geo.box, m, 0, 0.05, 0.14, 0.24, 0.03, 0.03);                         // brow ridge
     });
     part('neck', CHEST, NECK, (g, pt) => add(g, pt, bodyGeo.limb, pt.mat, 0, 0, 0, 0.06, len(CHEST, NECK) + 0.04, 0.06));
     part('torso', PELV, NECK, (g, pt) => {
@@ -1364,7 +1402,7 @@ class Dummy {
     // marks
     this.lastPart = pt.name; if (kind === 'bullet') { pt.shots = (pt.shots || 0) + 1; this.shots++; }
     if (kind === 'blunt' || kind === 'blast') this.bruise(pt, point, kind === 'blast' ? 1.4 : clamp(imp / 10, 0.7, 2));
-    else if (kind === 'bullet') { this.wound(pt, point, 1); spawnBlood(point, dir, 10 + (imp | 0), 2.5 + imp * 0.25); }
+    else if (kind === 'bullet') { this.wound(pt, point, 1); spawnBlood(point, dir, 16 + (imp | 0) * 2, 2.5 + imp * 0.3); spawnBlood(point, new T.Vector3(-dir.x, -dir.y, -dir.z), 5, 1.2); }
     else if (kind === 'blade') { this.wound(pt, point, 1.4); spawnBlood(point, dir, 26, 4); }
     if (kind === 'blunt' && imp > 12) spawnBlood(point, dir, (imp / 2) | 0, 2);
     // damage
@@ -1408,7 +1446,9 @@ class Dummy {
     if (pt.g.children.length > 40) return;
     const local = this.toSurface(pt, point);
     const ring = new T.Mesh(decalGeo, bloodMat); ring.position.copy(local); ring.scale.setScalar(0.034 * size); pt.g.add(ring);
-    const hole = new T.Mesh(decalGeo, woundMat); hole.position.copy(local); hole.scale.setScalar(0.017 * size); pt.g.add(hole);
+    ring.scale.set(0.03 * size, 0.04 * size, 0.03 * size);
+    const hole = new T.Mesh(decalGeo, woundMat); hole.position.copy(local); hole.scale.setScalar(0.014 * size); pt.g.add(hole);
+    const run = new T.Mesh(decalGeo, bloodMat); run.position.copy(local); run.position.y -= 0.035 * size; run.scale.set(0.012 * size, 0.04 * size, 0.012 * size); pt.g.add(run);
     this.drips = (this.drips || []); if (this.drips.length < 6) this.drips.push({ pt, local, t: 4 });
   }
   cut(pt, dir) { // arms, legs and heads come off at the joint
@@ -1450,6 +1490,7 @@ class Dummy {
     if (!this.alive) return;
     this.cause = this.causeHint || (kind === 'bullet' && this.lastPart === 'head' ? 'Headshot' : CAUSE[kind] || 'Knocked out for good'); this.koT = 0;
     this.alive = false; this.hp = 0; this.balance = 0; this.stun = 99; this.setFace('ko'); this.twitch = 1.8; this.rising = false;
+    { const f = this.fwd; for (const i of [LK, RK]) this.vel(i, f.x * 1.6, -0.5, f.z * 1.6); for (const i of [H, NECK, CHEST]) this.vel(i, -f.x * 0.6 + rand(-.4, .4), -1.2, -f.z * 0.6 + rand(-.4, .4)); } // crumple
     if (this.pv(PELV).distanceTo(player.pos) < 25) killSlow = 0.45;
     { const pp = this.pitch; at(this.pv(H), () => sfx.ko(pp)); }
     const h = this.p[H]; popText(new T.Vector3(h.x, h.y + 0.4, h.z), ['K.O.!', 'MOGGED', 'DOWN!', 'BONK', 'FLATTENED'][(Math.random() * 5) | 0], 'ko');
@@ -1494,36 +1535,96 @@ function interDummy() {
 }
 
 // ---------------------------------------------------------------- blood, decals, effects
-const MAXB = 900;
-const bloodIM = new T.InstancedMesh(new T.SphereGeometry(1, 6, 5), bloodMat, MAXB); bloodIM.frustumCulled = false; scene.add(bloodIM);
+// ---------------------------------------------------------------- blood: flying drops, mist, directional splatter, pools
+const MAXB = 1100;
+const dropMat = PM({ color: 0x5a0f8a, roughness: 0.08, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.05 });
+const bloodIM = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), dropMat, MAXB); bloodIM.frustumCulled = false; scene.add(bloodIM);
 const drops = []; let dropHead = 0;
+function splatterTex(seed, kind) {
+  return tex(256, 256, (g, w, h) => {
+    const r = rng(seed), blob = (x, y, rad) => { g.beginPath(); for (let i = 0; i <= 18; i++) { const a = i / 18 * 6.283, rr = rad * (0.75 + r() * 0.4); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); };
+    const ink = (a) => `rgba(${70 + (r() * 20 | 0)},${10 + (r() * 10 | 0)},${110 + (r() * 30 | 0)},${a})`;
+    g.save(); g.filter = 'blur(1.2px)';
+    if (kind === 'pool') { g.fillStyle = ink(0.95); blob(128, 128, 92); for (let i = 0; i < 9; i++) { const a = r() * 6.28; blob(128 + Math.cos(a) * 80, 128 + Math.sin(a) * 80, 20 + r() * 22); } }
+    else {
+      g.fillStyle = ink(0.95); blob(96, 128, 34 + r() * 14);
+      for (let i = 0; i < 7; i++) { const a = (r() - 0.5) * 0.9, d = 40 + r() * 60; g.fillStyle = ink(0.9); blob(96 + Math.cos(a) * d, 128 + Math.sin(a) * d, 4 + r() * 12); }
+      for (let i = 0; i < 26; i++) { const a = (r() - 0.5) * 1.3, d = 50 + r() * 75, x = 96 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, l = 6 + r() * 16; // droplets thrown forward, stretched
+        g.fillStyle = ink(0.85); g.beginPath(); g.ellipse(x, y, l * 0.6, 2 + r() * 3, a, 0, 7); g.fill(); }
+      for (let i = 0; i < 30; i++) { const a = r() * 6.28, d = 35 + r() * 60; g.fillStyle = ink(0.8); g.beginPath(); g.arc(96 + Math.cos(a) * d, 128 + Math.sin(a) * d, 1 + r() * 2.5, 0, 7); g.fill(); }
+    }
+    g.restore();
+    // wet sheen: lighter thin rim + highlight
+    g.globalCompositeOperation = 'source-atop';
+    const sh = g.createRadialGradient(80, 108, 2, 96, 128, 70); sh.addColorStop(0, 'rgba(190,140,240,.45)'); sh.addColorStop(0.3, 'rgba(120,60,170,.0)'); sh.addColorStop(1, 'rgba(20,0,40,.35)'); g.fillStyle = sh; g.fillRect(0, 0, w, h);
+  });
+}
+const SPLAT_KINDS = [1, 2, 3, 4].map(seed => {
+  const t = splatterTex(seed * 77, 'splat');
+  const m = new T.MeshPhysicalMaterial({ map: t, color: 0x9a86a8, transparent: true, depthWrite: false, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const im = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m, 380); im.receiveShadow = true; im.frustumCulled = false; im.renderOrder = 1; scene.add(im); return { im, n: 0 };
+});
+const poolTex = splatterTex(999, 'pool');
+const poolMat = new T.MeshPhysicalMaterial({ map: poolTex, color: 0x8d78a0, transparent: true, depthWrite: false, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+const poolGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), pools = [];
+const mistTex = tex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(120,40,190,.8)'); gr.addColorStop(1, 'rgba(120,40,190,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
 const SPLATS = 1400;
-const splatMat = new T.MeshStandardMaterial({ color: 0x7a1fc4, roughness: 0.12, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-const splatIM = new T.InstancedMesh(new T.CircleGeometry(1, 10).rotateX(-Math.PI / 2), splatMat, SPLATS); splatIM.receiveShadow = true; splatIM.frustumCulled = false; scene.add(splatIM);
 let splatN = 0; const _o = new T.Object3D();
-function clearSplats() { _o.scale.setScalar(0); _o.updateMatrix(); for (let i = 0; i < SPLATS; i++) splatIM.setMatrixAt(i, _o.matrix); splatIM.instanceMatrix.needsUpdate = true; splatN = 0; }
+function clearSplats() {
+  _o.scale.setScalar(0); _o.updateMatrix();
+  for (const k of SPLAT_KINDS) { for (let i = 0; i < k.im.count; i++) k.im.setMatrixAt(i, _o.matrix); k.im.instanceMatrix.needsUpdate = true; k.n = 0; }
+  for (const p of pools) scene.remove(p.m); pools.length = 0; splatN = 0;
+}
 clearSplats();
-for (let i = 0; i < MAXB; i++) { drops.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0 }); }
-function splat(x, y, z, s) { _o.position.set(x, y + 0.012, z); _o.rotation.set(0, Math.random() * 6, 0); _o.scale.set(s, 1, s * rand(0.6, 1)); _o.updateMatrix(); splatIM.setMatrixAt(splatN++ % SPLATS, _o.matrix); splatIM.instanceMatrix.needsUpdate = true; }
+for (let i = 0; i < MAXB; i++) drops.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0 });
+function splat(x, y, z, s, vx = 0, vz = 0) { // directional: stretched along the way the drop was flying
+  const k = SPLAT_KINDS[(Math.random() * 4) | 0], sp = Math.hypot(vx, vz);
+  _o.position.set(x, y + 0.012 + Math.random() * 0.003, z); _o.rotation.set(0, sp > 0.3 ? Math.atan2(-vz, vx) : Math.random() * 6.28, 0);
+  const st = 1 + Math.min(1.6, sp * 0.22); _o.scale.set(s * st, 1, s); _o.updateMatrix(); k.im.setMatrixAt(k.n++ % k.im.count, _o.matrix); k.im.instanceMatrix.needsUpdate = true; splatN++;
+}
+function mist(pos, dir, n = 3, size = 0.3) {
+  for (let i = 0; i < n; i++) {
+    const m = new T.Sprite(new T.SpriteMaterial({ map: mistTex, transparent: true, depthWrite: false })); m.position.copy(pos); const v = new T.Vector3(dir.x, dir.y, dir.z).multiplyScalar(rand(0.5, 1.6)).add(new T.Vector3(rand(-.4, .4), rand(-.2, .5), rand(-.4, .4)));
+    addFx(m, rand(0.25, 0.45), (o, k, dt) => { o.position.addScaledVector(v, dt); o.scale.setScalar(size * (0.4 + k * 1.4)); o.material.opacity = 0.7 * (1 - k); });
+  }
+}
 function spawnBlood(pos, dir, n, sp) {
   for (let i = 0; i < n; i++) {
     const d = drops[dropHead]; dropHead = (dropHead + 1) % MAXB;
-    d.on = true; d.x = pos.x; d.y = pos.y; d.z = pos.z;
-    d.vx = dir.x * sp * rand(0.2, 1) + rand(-1.5, 1.5); d.vy = dir.y * sp * rand(0.2, 1) + rand(0, 2.5); d.vz = dir.z * sp * rand(0.2, 1) + rand(-1.5, 1.5); d.s = rand(0.012, 0.03);
+    d.on = true; d.x = pos.x + rand(-.02, .02); d.y = pos.y + rand(-.02, .02); d.z = pos.z + rand(-.02, .02);
+    const k = Math.pow(Math.random(), 0.7); // most drops slow, a few fast ones
+    d.vx = dir.x * sp * k + rand(-1.2, 1.2); d.vy = dir.y * sp * k + rand(-0.3, 2.2); d.vz = dir.z * sp * k + rand(-1.2, 1.2);
+    d.s = Math.random() < 0.82 ? rand(0.006, 0.016) : rand(0.018, 0.034); // mostly tiny droplets, some big ones
   }
+  if (n >= 6) mist(pos, dir, n > 20 ? 4 : 2, 0.25 + Math.min(0.5, n * 0.01));
 }
+const _q = new T.Quaternion(), _vy = new T.Vector3(0, 1, 0), _vv = new T.Vector3();
 function updateBlood(dt) {
   for (let i = 0; i < MAXB; i++) {
     const d = drops[i];
     if (d.on) {
-      d.vy -= 9.8 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+      d.vy -= 9.8 * dt; d.vx *= 1 - dt * 0.4; d.vz *= 1 - dt * 0.4; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
       const g = supportAt(d.x, d.z, d.y + 0.1).h;
-      if (d.y <= g) { d.on = false; if (g > -1) splat(d.x, g, d.z, d.s * rand(3, 7)); }
-      _o.position.set(d.x, d.y, d.z); _o.scale.setScalar(d.on ? d.s : 0); _o.rotation.set(0, 0, 0);
-    } else _o.scale.setScalar(0);
+      if (d.y <= g) { d.on = false; if (g > -1) splat(d.x, g, d.z, d.s * rand(9, 15), d.vx, d.vz); }
+      const sp = Math.hypot(d.vx, d.vy, d.vz); _vv.set(d.vx, d.vy, d.vz).divideScalar(sp || 1); _q.setFromUnitVectors(_vy, _vv);
+      _o.position.set(d.x, d.y, d.z); _o.quaternion.copy(_q); _o.scale.set(d.s, d.on ? d.s * (1 + Math.min(3, sp * 0.25)) : 0, d.s); if (!d.on) _o.scale.setScalar(0);
+    } else { _o.scale.setScalar(0); _o.quaternion.identity(); }
     _o.updateMatrix(); bloodIM.setMatrixAt(i, _o.matrix);
   }
+  _o.quaternion.identity();
   bloodIM.instanceMatrix.needsUpdate = true;
+  // pools grow under bodies that are down and bleeding
+  for (const dm of dummies) {
+    if (dm.removed) continue;
+    const bleeding = !dm.alive || dm.hp < 45 || dm.shots > 0 || dm.p.some(q => q.det);
+    if (!bleeding || dm.balance > 0.3 || (dm.frozen > 0)) continue;
+    const c = dm.p[CHEST], pe = dm.p[PELV], x = (c.x + pe.x) / 2, z = (c.z + pe.z) / 2, gy = supportAt(x, z, Math.min(c.y, pe.y) + 0.2).h;
+    if (Math.min(c.y, pe.y) - gy > 0.35 || gy < -1) continue;
+    let pl = dm.pool; if (pl && (Math.hypot(pl.x - x, pl.z - z) > 0.9 || Math.abs(pl.y - gy) > 0.2)) pl = null;
+    if (!pl) { if (pools.length > 40) scene.remove(pools.shift().m); const m = new T.Mesh(poolGeo, poolMat); m.position.set(x, gy + 0.016, z); m.rotation.y = Math.random() * 6.28; m.scale.setScalar(0.05); m.receiveShadow = true; m.renderOrder = 2; scene.add(m); pl = dm.pool = { m, x, z, y: gy, r: 0.05 }; pools.push(pl); }
+    const max = (!dm.alive ? 1.5 : 0.8) + Math.min(0.6, (dm.shots || 0) * 0.1);
+    if (pl.r < max) { pl.r += dt * (!dm.alive ? 0.09 : 0.05); pl.m.scale.setScalar(pl.r); }
+  }
 }
 
 const starMat = new T.SpriteMaterial({ map: tex(64, 64, g => { g.fillStyle = '#ffe14d'; g.strokeStyle = '#b8860b'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 29, a = i / 10 * 6.283 - 1.57; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke(); }), depthWrite: false });
@@ -2462,5 +2563,5 @@ hud();
 player.yaw = 0;
 requestAnimationFrame(frame);
 // debug/test hook
-window.__park = { dummies, player, WEAPONS, resetAll, spawnInFront, selectWeapon: i => selectWeapon(i), fire: () => fire(), kick: () => doKick(), grab: () => grabRope(), drop: t => dropRope(t), get rope() { return rope; }, HZ, dbg: { camera, castDummies: (o, d, f) => castDummies(o, d, f), camDir: () => camDir() }, get kills() { return kills; } };
+window.__park = { dummies, player, WEAPONS, resetAll, spawnInFront, selectWeapon: i => selectWeapon(i), fire: () => fire(), kick: () => doKick(), grab: () => grabRope(), drop: t => dropRope(t), get rope() { return rope; }, HZ, pools: () => pools.length, FACES, spawnBlood: (p, d, n, s) => spawnBlood(p, d, n, s), dbg: { camera, castDummies: (o, d, f) => castDummies(o, d, f), camDir: () => camDir() }, get kills() { return kills; } };
 })();
