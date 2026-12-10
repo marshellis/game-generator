@@ -59,3 +59,9 @@ canvas { display: block; }
 #inspect .cause { font-size: 13px; color: #fca5a5; margin-bottom: 4px; }
 #inspect ul { margin: 4px 0 0; padding: 0; list-style: none; } #inspect li { padding: 2px 0; font-size: 13px; }
 #inspect li.bad { color: #fda4af; } #inspect li.mid { color: #e9d5ff; } #inspect li.low { color: #cbd5e1; }
+
+.pop.heal { color: #86efac; -webkit-text-stroke: 2px #14532d; font-size: 26px; }
+#inspect li.heal { color: #86efac; }
+#hotbar .bagbtn { background: #1e293bcc; border-color: #fff6; min-width: 60px; }
+#hotbar.meds div.on { border-color: #86efac; background: #15803dcc; }
+#hotbar.meds .bagbtn { background: #14532dcc; }
