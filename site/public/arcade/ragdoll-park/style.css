@@ -47,3 +47,21 @@ canvas { display: block; }
 .bubble::after { content: ""; position: absolute; left: 50%; bottom: -10px; margin-left: -8px; border: 8px solid transparent; border-top-color: #fff; border-bottom: 0; filter: drop-shadow(0 2px 0 #1b1b22); }
 .bubble.shout { background: #fff3b0; font-size: 18px; }
 .bubble.shout::after { border-top-color: #fff3b0; }
+
+#inspect { position: fixed; left: calc(50% + 46px); top: calc(50% - 30px); width: 270px; background: #0d0a1bdd; color: #fff; border: 2px solid #9d4edd; border-radius: 14px; padding: 10px 12px; font: 600 14px "Trebuchet MS", system-ui, sans-serif; pointer-events: none; opacity: 0; transform: translateX(-8px); transition: opacity .15s, transform .15s; box-shadow: 0 6px 20px #0006; }
+#inspect.show { opacity: 1; transform: none; }
+#inspect .ih { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+#inspect .ih b { font-size: 18px; }
+#inspect .st { font-size: 12px; font-weight: 900; padding: 2px 7px; border-radius: 8px; white-space: nowrap; }
+#inspect .st.ok { background: #14532d; color: #86efac; } #inspect .st.cold { background: #1e3a8a; color: #bfdbfe; } #inspect .st.dead { background: #7f1d1d; color: #fecaca; }
+#inspect .hpb { position: relative; height: 12px; background: #ffffff22; border-radius: 6px; margin: 7px 0 5px; overflow: hidden; }
+#inspect .hpb i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; } #inspect .hpb em { position: absolute; right: 6px; top: -2px; font-size: 10px; font-style: normal; }
+#inspect .cause { font-size: 13px; color: #fca5a5; margin-bottom: 4px; }
+#inspect ul { margin: 4px 0 0; padding: 0; list-style: none; } #inspect li { padding: 2px 0; font-size: 13px; }
+#inspect li.bad { color: #fda4af; } #inspect li.mid { color: #e9d5ff; } #inspect li.low { color: #cbd5e1; }
+
+.pop.heal { color: #86efac; -webkit-text-stroke: 2px #14532d; font-size: 26px; }
+#inspect li.heal { color: #86efac; }
+#hotbar .bagbtn { background: #1e293bcc; border-color: #fff6; min-width: 60px; }
+#hotbar.meds div.on { border-color: #86efac; background: #15803dcc; }
+#hotbar.meds .bagbtn { background: #14532dcc; }
