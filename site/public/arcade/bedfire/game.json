@@ -1,8 +1,16 @@
 {
   "title": "Bedfire",
-  "description": "Bed defence with guns on a huge sky map: four floating team islands of three, each with a bed. While your bed stands you come back when you die. Break the other teams' beds and knock them out; last team standing wins. Collect iron and gold from your generator, diamonds and emeralds from the islands around you, then buy guns (SMG, pump shotgun, assault rifle with red dot, scoped sniper), armour, tools and blocks. Build walls, floors, bridges and stairs from wood, brick, concrete, armoured glass and steel. Eight skins in the Locker. Keys: W/A/S/D move, Shift sprint, Space jump, C or Ctrl crouch, mouse aim, click shoot/break/place, right-click aim down the sights, R reload, 1-9 hotbar, Q change what you build, E shop, M map, Tab scores, Esc pause.",
+  "description": "Bed defence with guns on a huge sky map: four floating team islands of three, each with a bed. While your bed stands you come back when you die. Bots really play: defenders wall in their beds, attackers bridge island to island to break yours, runners fetch diamonds for team upgrades. Pick Easy, Medium or Hard bots on the home screen. Collect iron and gold, buy guns (SMG, pump shotgun, assault rifle with red dot, scoped sniper), armour, tools and blocks, and build walls, floors, bridges and stairs. Eight skins in the Locker. Keys: W/A/S/D move, Shift sprint, Space jump, C or Ctrl crouch, mouse aim, click shoot/break/place, right-click aim down the sights, R reload, 1-9 hotbar, Q change what you build, E shop, M map, Tab scores, Esc pause.",
   "emoji": "🛏️",
   "author": "Marshall",
   "createdAt": "2026-12-11",
-  "tags": ["arcade", "3d", "shooter", "building", "teams", "unity"]
+  "tags": [
+    "arcade",
+    "3d",
+    "shooter",
+    "building",
+    "teams",
+    "bots",
+    "unity"
+  ]
 }
