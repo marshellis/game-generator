@@ -1401,7 +1401,8 @@ class Dummy {
       if (this.alive) { const pp = this.pitch; at(this.pv(H), () => sfx.scream(pp)); }
     }
     // marks
-    this.lastPart = pt.name; if (kind === 'bullet') { pt.shots = (pt.shots || 0) + 1; this.shots++; }
+    this.lastPart = pt.name; this.lastHitPart = pt.name; this.lastHitT = now; if (imp > 0 || dmg > 0) { scanD = this; scanShowT = 12; }
+    if (kind === 'bullet') { pt.shots = (pt.shots || 0) + 1; this.shots++; }
     if (kind === 'blunt' || kind === 'blast') this.bruise(pt, point, kind === 'blast' ? 1.4 : clamp(imp / 10, 0.7, 2));
     else if (kind === 'bullet') { this.wound(pt, point, 1); spawnBlood(point, dir, 16 + (imp | 0) * 2, 2.5 + imp * 0.3); spawnBlood(point, new T.Vector3(-dir.x, -dir.y, -dir.z), 5, 1.2); }
     else if (kind === 'blade') { this.wound(pt, point, 1.4); spawnBlood(point, dir, 26, 4); }
@@ -1777,6 +1778,110 @@ function updateInspect(dt) {
       `<ul>${L.length ? L.slice(0, 9).map(([i, t, c]) => `<li class="${c}">${i} ${t}</li>`).join('') : '<li class="low">✨ Not a scratch. Still mogging.</li>'}${L.length > 9 ? `<li class="low">…and ${L.length - 9} more</li>` : ''}</ul>`;
     inspectEl.classList.add('show');
   }
+}
+// ---------------------------------------------------------------- BODY SCAN (bottom right): the last dummy you hit
+const scanWrap = document.createElement('div'); scanWrap.id = 'scan'; document.getElementById('hud').appendChild(scanWrap);
+const SW = 220, SH = 360, DPR = Math.min(2, window.devicePixelRatio || 1);
+const scanCv = document.createElement('canvas'); scanCv.width = SW * DPR; scanCv.height = SH * DPR; scanCv.style.width = SW + 'px'; scanCv.style.height = SH + 'px'; scanWrap.appendChild(scanCv);
+const sg = scanCv.getContext('2d'); sg.scale(DPR, DPR);
+let scanD = null, scanShowT = 0, scanTick = 0, ecgX = 0, ecgPhase = 0; const ecg = new Float32Array(SW - 24);
+// front view: the dummy's LEFT side is drawn on the viewer's right
+const BX = 110, BY = 66, BS = 0.75; // body drawn at 75% so it fits between the header and the heart monitor
+const SHAPE = {
+  head:   { x: -31, y: 0, w: 62, h: 62 },
+  neck:   { x: -9, y: 62, w: 18, h: 12 },
+  torso:  { x: -46, y: 74, w: 92, h: 104 },
+  uarmL:  { x: 48, y: 78, w: 22, h: 56 },  farmL: { x: 50, y: 136, w: 19, h: 54 },
+  uarmR:  { x: -70, y: 78, w: 22, h: 56 }, farmR: { x: -69, y: 136, w: 19, h: 54 },
+  thighL: { x: 4, y: 180, w: 26, h: 58 },  shinL: { x: 6, y: 240, w: 22, h: 54 },
+  thighR: { x: -30, y: 180, w: 26, h: 58 }, shinR: { x: -28, y: 240, w: 22, h: 54 },
+};
+function rr(x, y, w, h, r) { sg.beginPath(); sg.moveTo(x + r, y); sg.arcTo(x + w, y, x + w, y + h, r); sg.arcTo(x + w, y + h, x, y + h, r); sg.arcTo(x, y + h, x, y, r); sg.arcTo(x, y, x + w, y, r); sg.closePath(); }
+const _c1 = new T.Color(), HURT_HEX = (h, frozen) => { if (frozen) return '#a8e6ff'; _c1.setRGB(1, 1, 1).lerp(HURT1, Math.min(1, h > 0 ? 0.35 + h * 1.6 : 0)); if (h > 0.6) _c1.lerp(HURT2, (h - 0.6) / 0.4 * 0.85); return '#' + _c1.getHexString(); };
+function seeded(i, k) { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }
+function partMissing(d, q) { const lr = LIMB_OF[q.name]; return (q.name === 'head' && d.p[H].det) || (lr != null && d.p[lr].det); }
+function drawBone(x, y, w, h, broken, t) {
+  const vert = h >= w, cx = x + w / 2, cy = y + h / 2, L = (vert ? h : w) * 0.78, th = Math.max(4, (vert ? w : h) * 0.26);
+  sg.save(); sg.translate(cx, cy); if (!vert) sg.rotate(Math.PI / 2);
+  sg.shadowColor = broken ? 'rgba(255,60,60,.9)' : 'rgba(180,230,255,.6)'; sg.shadowBlur = broken ? 8 + 4 * Math.sin(t * 8) : 4;
+  sg.fillStyle = broken ? '#fff1ea' : '#e9f6ff';
+  const knob = (yy) => { sg.beginPath(); sg.arc(-th * 0.55, yy, th * 0.62, 0, 7); sg.arc(th * 0.55, yy, th * 0.62, 0, 7); sg.fill(); };
+  if (broken) { // two pieces, offset, with a jagged crack
+    sg.save(); sg.translate(-1.5, -2); sg.fillRect(-th / 2, -L / 2, th, L / 2 - 2); knob(-L / 2); sg.restore();
+    sg.save(); sg.translate(2, 2); sg.rotate(0.12); sg.fillRect(-th / 2, 2, th, L / 2 - 2); knob(L / 2); sg.restore();
+    sg.shadowBlur = 0; sg.strokeStyle = '#ff3b3b'; sg.lineWidth = 2; sg.beginPath(); sg.moveTo(-th, -1); sg.lineTo(-th * 0.3, 3); sg.lineTo(0, -3); sg.lineTo(th * 0.4, 2); sg.lineTo(th, -1); sg.stroke();
+  } else { sg.fillRect(-th / 2, -L / 2, th, L); knob(-L / 2); knob(L / 2); }
+  sg.restore();
+}
+function drawScan(dt) {
+  const d = scanD, t = now;
+  sg.clearRect(0, 0, SW, SH);
+  // panel
+  const bg = sg.createLinearGradient(0, 0, 0, SH); bg.addColorStop(0, 'rgba(8,16,30,.94)'); bg.addColorStop(1, 'rgba(14,8,30,.94)'); sg.fillStyle = bg; rr(0, 0, SW, SH, 16); sg.fill();
+  sg.save(); rr(0, 0, SW, SH, 16); sg.clip();
+  sg.strokeStyle = 'rgba(80,200,255,.07)'; sg.lineWidth = 1; for (let x = 0; x < SW; x += 12) { sg.beginPath(); sg.moveTo(x, 60); sg.lineTo(x, SH - 64); sg.stroke(); } for (let y = 60; y < SH - 64; y += 12) { sg.beginPath(); sg.moveTo(0, y); sg.lineTo(SW, y); sg.stroke(); }
+  // header
+  sg.fillStyle = '#7df9ff'; sg.font = '800 10px Trebuchet MS, sans-serif'; sg.fillText('BODY SCAN', 14, 18);
+  sg.fillStyle = '#fff'; sg.font = '800 18px Trebuchet MS, sans-serif'; sg.fillText(d.name, 14, 39);
+  let st, sc; if (!d.alive) { st = 'DEAD'; sc = '#f87171'; } else if (d.koT > 0) { st = 'OUT COLD'; sc = '#93c5fd'; } else if (d.frozen > 0) { st = 'FROZEN'; sc = '#a8e6ff'; } else { st = 'ALIVE'; sc = '#4ade80'; }
+  sg.font = '900 11px Trebuchet MS, sans-serif'; const sw = sg.measureText(st).width + 14; sg.fillStyle = sc + '33'; rr(SW - sw - 12, 26, sw, 18, 9); sg.fill(); sg.fillStyle = sc; sg.fillText(st, SW - sw - 5, 39);
+  const hp = Math.max(0, d.hp); sg.fillStyle = 'rgba(255,255,255,.12)'; rr(14, 47, SW - 28, 7, 4); sg.fill();
+  sg.fillStyle = hp > 60 ? '#4ade80' : hp > 30 ? '#facc15' : '#f87171'; if (hp > 0) { rr(14, 47, (SW - 28) * hp / 100, 7, 4); sg.fill(); }
+  // body
+  sg.save(); sg.translate(BX, BY); sg.scale(BS, BS); sg.translate(-BX, -BY);
+  for (const q of d.parts) {
+    const s = SHAPE[q.name]; if (!s) continue; const x = BX + s.x, y = BY + s.y;
+    if (partMissing(d, q)) { sg.setLineDash([4, 3]); sg.strokeStyle = 'rgba(255,120,120,.75)'; sg.lineWidth = 1.5; rr(x, y, s.w, s.h, 5); sg.stroke(); sg.setLineDash([]); sg.fillStyle = 'rgba(255,120,120,.8)'; sg.font = '800 7px sans-serif'; sg.fillText('GONE', x + s.w / 2 - 10, y + s.h / 2 + 3); continue; }
+    const recent = d.lastHitPart === q.name && t - d.lastHitT < 0.6;
+    const g = sg.createLinearGradient(x, y, x + s.w, y + s.h); const c = HURT_HEX(q.hurt, d.frozen > 0); g.addColorStop(0, c); g.addColorStop(1, shade(c, -0.18));
+    sg.fillStyle = g; rr(x, y, s.w, s.h, q.name === 'head' ? 10 : 6); sg.fill();
+    sg.strokeStyle = recent ? `rgba(255,255,255,${0.6 + 0.4 * Math.sin(t * 30)})` : 'rgba(0,0,0,.35)'; sg.lineWidth = recent ? 2.5 : 1; sg.stroke();
+    if (q.name === 'torso') { sg.strokeStyle = 'rgba(0,0,0,.12)'; sg.lineWidth = 1; sg.beginPath(); sg.moveTo(x + s.w / 2, y + 8); sg.lineTo(x + s.w / 2, y + s.h - 30); sg.moveTo(x + 10, y + 34); sg.quadraticCurveTo(x + s.w / 2, y + 44, x + s.w - 10, y + 34); sg.stroke(); }
+    if (q.name === 'head') { // tiny face that matches his state
+      const fx = x + s.w / 2, fy = y + s.h / 2; sg.fillStyle = '#1b1b22'; sg.strokeStyle = '#1b1b22'; sg.lineWidth = 2;
+      if (!d.alive || d.koT > 0) for (const sx of [-12, 12]) { sg.beginPath(); sg.moveTo(fx + sx - 4, fy - 9); sg.lineTo(fx + sx + 4, fy - 1); sg.moveTo(fx + sx + 4, fy - 9); sg.lineTo(fx + sx - 4, fy - 1); sg.stroke(); }
+      else { for (const sx of [-12, 12]) { sg.beginPath(); sg.ellipse(fx + sx, fy - 5, 4, 2.2, 0, 0, 7); sg.fill(); } sg.lineWidth = 3; sg.beginPath(); sg.moveTo(fx - 18, fy - 12); sg.lineTo(fx - 6, fy - 9); sg.moveTo(fx + 18, fy - 12); sg.lineTo(fx + 6, fy - 9); sg.stroke(); }
+      sg.lineWidth = 2; sg.beginPath(); if (d.faceKind === 'hurt' || d.faceKind === 'scared') sg.ellipse(fx, fy + 14, 6, 5, 0, 0, 7); else { sg.moveTo(fx - 9, fy + 14); sg.quadraticCurveTo(fx + 2, fy + 17, fx + 10, fy + 11); } sg.stroke();
+    }
+    if (q.broken || q.splinted) drawBone(x, y, s.w, s.h, q.broken, t);
+    if (q.splinted && !q.broken) { sg.fillStyle = '#b07a43'; sg.fillRect(x - 3, y + 3, 3, s.h - 6); sg.fillRect(x + s.w, y + 3, 3, s.h - 6); sg.fillStyle = '#2f6fd8'; for (const fy of [0.25, 0.75]) sg.fillRect(x - 3, y + s.h * fy - 2, s.w + 6, 4); }
+    if (q.bandaged) { sg.fillStyle = 'rgba(250,248,240,.95)'; const by = q.name === 'head' ? y + 6 : q.name === 'torso' ? y + s.h * 0.45 : y + s.h * 0.35; const bh = q.name === 'torso' ? 24 : q.name === 'head' ? 10 : s.h * 0.3; sg.fillRect(x - 1, by, s.w + 2, bh); sg.strokeStyle = 'rgba(160,150,130,.6)'; sg.lineWidth = 1; for (let k = by + 3; k < by + bh; k += 4) { sg.beginPath(); sg.moveTo(x - 1, k); sg.lineTo(x + s.w + 1, k + 1.5); sg.stroke(); } }
+    for (let k = 0; k < Math.min(q.shots || 0, 8); k++) { const hx = x + 4 + seeded(k, q.a * 7 + q.b) * (s.w - 8), hy = y + 6 + seeded(k + 3, q.b * 5 + q.a) * (s.h - 12); sg.fillStyle = 'rgba(157,47,240,.55)'; sg.beginPath(); sg.arc(hx, hy, 4, 0, 7); sg.fill(); sg.fillStyle = '#1e0533'; sg.beginPath(); sg.arc(hx, hy, 2, 0, 7); sg.fill(); }
+  }
+  // feet + hands nubs
+  for (const [nm, i] of [['farmL', LH], ['farmR', RH], ['shinL', LF], ['shinR', RF]]) { const q = d.parts.find(p => p.name === nm), s = SHAPE[nm]; if (!q || partMissing(d, q) || d.p[i].det) continue; sg.fillStyle = HURT_HEX(q.hurt * 0.6, d.frozen > 0); rr(BX + s.x + (nm.startsWith('shin') ? -2 : 1), BY + s.y + s.h, s.w + (nm.startsWith('shin') ? 4 : -2), 9, 3); sg.fill(); }
+  sg.restore();
+  // scanner sweep
+  const sy = 60 + ((t * 70) % (SH - 130)); const sw2 = sg.createLinearGradient(0, sy - 18, 0, sy + 2); sw2.addColorStop(0, 'rgba(125,249,255,0)'); sw2.addColorStop(1, 'rgba(125,249,255,.22)'); sg.fillStyle = sw2; sg.fillRect(0, sy - 18, SW, 20);
+  // summary line
+  const nb = d.parts.filter(q => q.broken).length, ns = d.parts.reduce((a, q) => a + (q.shots || 0), 0), nm = d.parts.filter(q => (q.name === 'uarmL' || q.name === 'uarmR' || q.name === 'thighL' || q.name === 'thighR' || q.name === 'head') && partMissing(d, q)).length;
+  const bits = []; if (nb) bits.push(`🦴 ${nb} broken`); if (ns) bits.push(`🔫 ${ns} shot${ns > 1 ? 's' : ''}`); if (nm) bits.push(`✂ ${nm} missing`); if (!bits.length) bits.push(d.parts.some(q => q.hurt > 0.3) ? '🟣 just bruised' : '✨ no injuries');
+  sg.fillStyle = '#e9d5ff'; let fs = 11; const line = bits.join('  ·  '); do { sg.font = `700 ${fs}px Trebuchet MS, sans-serif`; fs -= 0.5; } while (sg.measureText(line).width > SW - 28 && fs > 7); sg.fillText(line, 14, SH - 50);
+  // heartbeat monitor
+  const bpm = !d.alive ? 0 : d.koT > 0 ? 45 : 70 + (100 - d.hp) * 0.9 + (d.angry > 0 ? 25 : 0) + (d.fear > 0 ? 40 : 0);
+  const speed = 60; ecgPhase += dt * bpm / 60;
+  for (let n = 0; n < Math.max(1, Math.round(dt * speed)); n++) {
+    const ph = ecgPhase % 1; let v = 0;
+    if (bpm > 0) { if (ph < 0.05) v = Math.sin(ph / 0.05 * Math.PI) * 0.12; else if (ph > 0.1 && ph < 0.13) v = -0.15; else if (ph >= 0.13 && ph < 0.17) v = 1; else if (ph >= 0.17 && ph < 0.21) v = -0.35; else if (ph > 0.32 && ph < 0.45) v = Math.sin((ph - 0.32) / 0.13 * Math.PI) * 0.22; }
+    ecg[ecgX] = v + (Math.random() - 0.5) * 0.03; ecgX = (ecgX + 1) % ecg.length;
+  }
+  const ey = SH - 22, col = !d.alive ? '#f87171' : '#4ade80';
+  sg.strokeStyle = 'rgba(255,255,255,.08)'; sg.beginPath(); sg.moveTo(12, ey); sg.lineTo(SW - 12, ey); sg.stroke();
+  sg.shadowColor = col; sg.shadowBlur = 6; sg.strokeStyle = col; sg.lineWidth = 2; sg.beginPath();
+  for (let k = 0; k < ecg.length; k++) { const idx = (ecgX + k) % ecg.length, px = 12 + k, py = ey - ecg[idx] * 18; if (k === 0) sg.moveTo(px, py); else if (k === ecg.length - 1 || (idx + 1) % ecg.length !== ecgX) sg.lineTo(px, py); }
+  sg.stroke(); sg.shadowBlur = 0;
+  sg.fillStyle = col; sg.font = '900 12px Trebuchet MS, sans-serif'; const bt = bpm ? `♥ ${Math.round(bpm)} BPM` : 'FLATLINE'; sg.fillText(bt, SW - sg.measureText(bt).width - 14, SH - 36);
+  sg.restore();
+  sg.strokeStyle = 'rgba(125,249,255,.35)'; sg.lineWidth = 1.5; rr(0.75, 0.75, SW - 1.5, SH - 1.5, 16); sg.stroke();
+}
+function shade(hex, k) { const c = new T.Color(hex); c.lerp(new T.Color(k < 0 ? 0x000000 : 0xffffff), Math.abs(k)); return '#' + c.getHexString(); }
+function updateScan(dt) {
+  if (scanD && scanD.removed) scanD = null;
+  scanShowT -= dt;
+  const show = !!scanD && scanShowT > 0 && started;
+  scanWrap.classList.toggle('show', show);
+  if (!show) return;
+  scanTick -= dt; if (scanTick > 0) return; scanTick = 1 / 30; drawScan(1 / 30);
 }
 function updateBubbles(dt) {
   const v = new T.Vector3();
@@ -2216,6 +2321,7 @@ function sparkle(pos, n = 8, spread = 0.5) {
 function partLen(pt) { const A = REST[pt.a], B = REST[pt.b]; return Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]); }
 function heal(d, amt, opts = {}) {
   if (!d || d.removed || !d.alive) return 0;
+  if (!opts.quiet || scanD === d) { scanD = d; scanShowT = Math.max(scanShowT, 8); }
   const before = d.hp; d.hp = Math.min(100, d.hp + amt);
   for (const q of d.parts) q.hurt = Math.max(0, q.hurt - amt / 160);
   if (opts.wake && d.koT > 0) { d.koT = 0; d.dazed = 1.5; }
@@ -2241,6 +2347,7 @@ function reattach(d) { // put missing arms / legs / head back where they belong 
 }
 function revive(d) {
   if (!d || d.removed || d.alive) return false;
+  scanD = d; scanShowT = 12;
   if (d.p[H].det) { toast('🧵 NEEDS A HEAD', 'use the Surgery Kit first'); return false; }
   d.alive = true; d.hp = 35; d.cause = ''; d.twitch = 0; d.koT = 0; d.stun = 1.2; d.balance = 0; d.dazed = 3; d.angry = 0; d.fear = 0; d.crushed = false;
   for (const q of d.parts) if (q.hurt > 0.5) q.hurt = 0.5;
@@ -2590,7 +2697,7 @@ function spawnAll() {
 function resetAll() {
   if (rope) dropRope();
   for (const d of dummies) if (!d.removed) d.remove();
-  for (const b of bubbles) b.el.remove(); bubbles.length = 0;
+  for (const b of bubbles) b.el.remove(); bubbles.length = 0; scanD = null;
   for (const r of rains) scene.remove(r.cloud); rains.length = 0;
   dummies.length = 0; for (const p of projs) scene.remove(p.m); projs.length = 0;
   for (const d of drops) d.on = false; clearSplats();
@@ -2718,7 +2825,7 @@ function frame(t) {
   }
   updateGrinders(dt); updateHazards(dt); medicTick(dt);
   if (started) autoRespawn(dt);
-  updateBlood(dt); updateFx(dt); updateAnimals(dt); updatePops(dt); updateBubbles(dt); updateInspect(dt); updateAmbience();
+  updateBlood(dt); updateFx(dt); updateAnimals(dt); updatePops(dt); updateBubbles(dt); updateInspect(dt); updateScan(dt); updateAmbience();
   windU.value = now; TXR.water.offset.set(now * 0.01, now * 0.006);
 
   // camera
