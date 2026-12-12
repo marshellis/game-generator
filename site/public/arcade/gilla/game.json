@@ -1,0 +1,15 @@
+{
+  "title": "Gilla",
+  "description": "First-person horror in the backrooms: endless yellow rooms, humming lights, and something tall and starving that hunts monkeys. Three modes: Escape (you and 10 monkey bots find 6 power cells and run for the EXIT), 5 vs 5 (five monkeys against five monsters, pick your side), and Infection (anyone caught turns into a monster, you too; survive 3 minutes). As a monster, click near a monkey to grab it and swing the mouse to hit it; hard hits knock off limbs. Blood can be switched off on the menu. Keys: W/A/S/D move, mouse look, Shift run, C crouch, F flashlight, click grab/lunge (monster), right click or Q drop, Esc pause.",
+  "emoji": "🐒",
+  "author": "Marshall",
+  "createdAt": "2026-12-12",
+  "tags": [
+    "arcade",
+    "3d",
+    "horror",
+    "first-person",
+    "bots",
+    "unity"
+  ]
+}
