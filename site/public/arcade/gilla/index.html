@@ -108,6 +108,7 @@
       // the game calls this when a round ends (Assets/Plugins/WebGL/Marshellis.jslib)
       window.gtmRoundEnd = function () { window.MGRounds && MGRounds.end(); };
       var canvas = document.querySelector("#unity-canvas");
+      canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });   // right click drops a monkey, not the browser menu
       var loading = document.querySelector("#loading");
       var fill = document.querySelector("#fill"), pct = document.querySelector("#pct"), stage = document.querySelector("#stage"),
           sub = document.querySelector("#sub"), tipBox = document.querySelector("#tip");
