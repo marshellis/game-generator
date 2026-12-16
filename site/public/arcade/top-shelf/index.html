@@ -37,6 +37,8 @@
         companyName: "Marshellis",
         productName: "Top Shelf",
         productVersion: "1.0",
+        // drawing at full retina resolution costs 4x the pixels; the game raises or lowers this (Perf.cs)
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
         showBanner: function (m, type) { if (type === "error") { msg.textContent = m; msg.style.color = "#ff6b5b"; } },
       };
 
