@@ -56,7 +56,9 @@ export const play = {
   lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.97, 0.6, 0.2, "triangle", i * 0.22)); },
 };
 // Music: a small minor-key loop that gets busier in a fight (mood 1) and heavier with a boss (mood 2).
-const CH = [[57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67], [52, 56, 59, 64]], hz = (n) => 440 * 2 ** ((n - 69) / 12);
+const SONGS = { dark: [[57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67], [52, 56, 59, 64]], sky: [[60, 64, 67, 72], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 65]], cup: [[62, 66, 69, 74], [67, 71, 74, 79], [69, 73, 76, 81], [67, 71, 74, 79]], dojo: [[57, 60, 64, 67], [55, 60, 62, 67], [52, 57, 60, 64], [55, 57, 62, 67]] };
+let CH = SONGS.dark; export function song(name) { CH = SONGS[name] || SONGS.dark; }
+const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 export function setMood(m) { mood = m; }
 export function startMusic() {
   if (timer || !ctx) return; nextAt = ctx.currentTime + 0.1;

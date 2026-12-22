@@ -86,3 +86,4 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 640px) { .gcard { width: min(250px, 80vw); padding: 10px; } .gcard canvas { height: 110px; object-fit: cover; } }
 .gcard.rac { border-color: #6ac0ff; background: linear-gradient(#1f64c8, #0e2a6a); } @media (min-width: 900px) { .gcard { width: min(270px, 28vw); } }
 @media (max-width: 640px) { #games h1 { padding-top: 44px; } }
+#pickGame { max-width: 960px; } .gcard.bla { border-color: #ff7a8a; background: linear-gradient(#a82848, #4a1028); } .gcard.win { border-color: #8ae8ff; background: linear-gradient(#2a80d8, #123a88); } .gcard.goa { border-color: #7dffa8; background: linear-gradient(#1c9a50, #0a4424); } @media (min-width: 900px) and (max-height: 860px) { #pickGame { gap: 14px; } .gcard { width: min(230px, 24vw); padding: 10px; gap: 3px; } .gcard b { font-size: 1.25rem; } .gcard em { font-size: .9rem; } }

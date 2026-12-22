@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Camera pictures never leave the device: this rule lets the page talk only to its own site. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
+    <script src="/arcade/_sdk/marshellis.js"></script>
+    <script src="/arcade/_sdk/rounds.js" data-game="hand-wizard"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Dragon Wings</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../run/run.css" />
+    <link rel="stylesheet" href="../kit/kit.css" />
+  </head>
+  <body class="wings">
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
