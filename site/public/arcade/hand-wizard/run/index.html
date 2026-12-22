@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Camera pictures never leave the device: this rule lets the page talk only to its own site. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
+    <script src="/arcade/_sdk/marshellis.js"></script>
+    <script src="/arcade/_sdk/rounds.js" data-game="hand-wizard"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Temple Escape</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="./run.css" />
+  </head>
+  <body>
+    <canvas id="world"></canvas><div id="vignette"></div><div id="speed"></div>
+    <div id="top" hidden><div><div id="score">0</div><div id="dist">0 m</div></div><div id="hearts" role="img"></div><div id="right"><div id="coins">0</div><div id="powers"></div></div></div>
+    <div id="cue" hidden><canvas id="cueArt" width="220" height="220"></canvas><b id="cueText"></b></div><div id="banner"></div><canvas id="pip" width="240" height="180" hidden></canvas>
+    <div class="tools"><button id="pauseBtn" class="small" aria-label="Pause" hidden>II</button><button id="mute" class="small" aria-label="Sound">🔊</button></div>
+    <section id="menu" class="screen"><div class="scroll"><h1><span>Temple</span> Escape</h1><p class="sub">Your body is the runner. Get away from the stone guardian!</p>
+      <div class="how"><div data-pose="side"><b>Step or lean</b>change lane</div><div data-pose="jump"><b>Jump</b>jump over</div><div data-pose="duck"><b>Duck</b>slide under</div><div data-pose="up"><b>Hands up</b>start</div></div>
+      <div id="levels" role="group" aria-label="Difficulty"></div><div id="outfits"></div><p id="outText" class="note"></p>
+      <button id="goCam" class="big">Play with my body</button><div class="row"><button id="goKeys" class="plain">Play with keys or swipes</button><button id="allGames" class="plain">All games</button></div>
+      <p class="note">Clear some space around you first! Your camera picture stays on this device. It is never saved or sent.</p><p id="best" class="note"></p><div id="mg-chip"></div><div id="mg-account"></div></div></section>
+    <section id="loading" class="screen" hidden><div class="scroll"><div class="orb"></div><p id="loadText" class="sub"></p></div></section>
+    <section id="oops" class="screen" hidden><div class="scroll"><h2 id="oopsTitle"></h2><p id="oopsText"></p><button id="retry" class="big">Try again</button><button id="oopsKeys" class="plain">Play with keys or swipes</button><button id="oopsMenu" class="plain">Back to menu</button></div></section>
+    <section id="ready" class="screen" hidden><div class="scroll"><h2 id="readyTitle"></h2><p id="readyText" class="sub"></p><button id="readyMenu" class="plain">Back to menu</button></div></section>
+    <section id="pause" class="screen" hidden><div class="scroll"><h2 id="pauseTitle">Paused</h2><p id="pauseText" class="sub"></p><button id="resume" class="big">Keep running</button><button id="quit" class="plain">Back to menu</button></div></section>
+    <section id="over" class="screen" hidden><div class="scroll"><h2 id="overTitle"></h2><div id="overScore">0</div><p id="overText" class="sub"></p><button id="again" class="big">Run again</button><p id="overHint" class="note"></p><button id="toMenu" class="plain">Back to menu</button><div id="mg-board"></div></div></section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -15,13 +15,13 @@ export function wake() {
   if (ctx.state === "suspended") ctx.resume().catch(() => {});
 }
 export const quiet = (q) => { if (music) music.gain.setTargetAtTime(q ? 0.05 : 0.2, ctx.currentTime, 0.3); };
-function tone(f0, f1, len, vol = 0.3, type = "sine", at = 0, to = sfx) {
+export function tone(f0, f1, len, vol = 0.3, type = "sine", at = 0, to = sfx) {
   if (!ctx) return; const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   o.connect(g); g.connect(to); o.start(t); o.stop(t + len + 0.03);
 }
-function hiss(f0, f1, len, vol = 0.3, at = 0, q = 1) {
+export function hiss(f0, f1, len, vol = 0.3, at = 0, q = 1) {
   if (!ctx) return; const t = ctx.currentTime + at, s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = noiseBuf; s.loop = true; b.type = "bandpass"; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + len);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(b); b.connect(g); g.connect(sfx); s.start(t, Math.random() * 0.5); s.stop(t + len);
@@ -72,4 +72,11 @@ export function startMusic() {
       nextAt += mood > 1 ? 0.118 : 0.135; step++;
     }
   }, 80);
+}
+// A running engine: call often with how fast (0 to 1.4), or null to switch it off.
+let motor = null;
+export function engine(speed) {
+  if (!ctx) return; if (speed == null) { if (motor) { motor.g.gain.setTargetAtTime(0, ctx.currentTime, 0.1); const m = motor; motor = null; setTimeout(() => m.o.forEach((o) => o.stop()), 500); } return; }
+  if (!motor) { const g = ctx.createGain(), f = ctx.createBiquadFilter(); g.gain.value = 0; f.type = "lowpass"; f.connect(g); g.connect(out); motor = { g, f, o: [["sawtooth", 1], ["square", 0.5]].map(([type, k]) => { const o = ctx.createOscillator(); o.type = type; o.k = k; o.connect(f); o.start(); return o; }) }; }
+  const t = ctx.currentTime, hz = 48 + speed * 120; motor.o.forEach((o) => o.frequency.setTargetAtTime(hz * o.k, t, 0.06)); motor.f.frequency.setTargetAtTime(240 + speed * 700, t, 0.08); motor.g.gain.setTargetAtTime(0.035 + speed * 0.03, t, 0.1);
 }

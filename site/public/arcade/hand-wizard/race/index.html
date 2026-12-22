@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Camera pictures never leave the device: this rule lets the page talk only to its own site. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
+    <script src="/arcade/_sdk/marshellis.js"></script>
+    <script src="/arcade/_sdk/rounds.js" data-game="hand-wizard"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Eye Racer</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="./race.css" />
+  </head>
+  <body>
+    <canvas id="world"></canvas><div id="vignette"></div><div id="speed"></div><div class="side" id="sideL"><b>‹</b></div><div class="side" id="sideR"><b>›</b></div>
+    <div id="top" hidden><div><div id="place">1st</div><div id="lap"></div></div><canvas id="eyes" width="260" height="110"></canvas><div id="right"><div id="time">0:00.0</div><div id="coins">0</div></div></div>
+    <div id="turbo" hidden><i></i><b id="turboText">TURBO</b></div><canvas id="map" width="180" height="180" hidden></canvas><div id="banner"></div><canvas id="pip" width="240" height="180" hidden></canvas>
+    <div class="tools"><button id="pauseBtn" class="small" aria-label="Pause" hidden>II</button><button id="mute" class="small" aria-label="Sound">🔊</button></div>
+    <section id="menu" class="screen"><div class="scroll"><h1><span>Eye</span> Racer</h1><p class="sub">Your eyes are the steering wheel. Look left to go left, look right to go right!</p>
+      <div id="tracks" role="group" aria-label="Track"></div><div id="levels" role="group" aria-label="Difficulty"></div>
+      <button id="goCam" class="big">Race with my eyes</button><div class="row"><button id="goKeys" class="plain">Race with keys or touch</button><button id="allGames" class="plain">All games</button></div>
+      <p class="note">Only big, obvious looks steer. Open your mouth wide for turbo! Works best with a light in front of you, not behind you.</p><p class="note">Your camera picture stays on this device. It is never saved or sent.</p><p id="best" class="note"></p><div id="mg-chip"></div><div id="mg-account"></div></div></section>
+    <section id="loading" class="screen" hidden><div class="scroll"><div class="orb"></div><p id="loadText" class="sub"></p></div></section>
+    <section id="oops" class="screen" hidden><div class="scroll"><h2 id="oopsTitle"></h2><p id="oopsText"></p><button id="retry" class="big">Try again</button><button id="oopsKeys" class="plain">Race with keys or touch</button><button id="oopsMenu" class="plain">Back to menu</button></div></section>
+    <section id="teach" class="screen" hidden><div id="dot"><i></i></div><div class="scroll"><h2 id="teachTitle"></h2><p id="teachText" class="sub"></p></div><button id="teachMenu" class="plain">Back to menu</button></section>
+    <section id="pause" class="screen" hidden><div class="scroll"><h2 id="pauseTitle">Paused</h2><p id="pauseText" class="sub"></p><button id="resume" class="big">Keep racing</button><button id="reteach" class="plain">Set up my eyes again</button><button id="quit" class="plain">Back to menu</button></div></section>
+    <section id="over" class="screen" hidden><div class="scroll"><h2 id="overTitle"></h2><div id="overScore">0</div><p id="overText" class="sub"></p><button id="again" class="big">Race again</button><button id="toMenu" class="plain">Back to menu</button><div id="mg-board"></div></div></section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,105 @@
+// Everything you see: the ruined path in the sky, the runner, the stone guardian, coins, fog and light. All built from simple shapes.
+import * as T from "../vendor/three.mjs";
+import { glow, Particles } from "../world.js";
+import { LANE, PIECE, CORNER, dice } from "./course.js";
+const rnd = (a, b) => a + Math.random() * (b - a), PI = Math.PI;
+const C = new T.Color();
+/** Glue coloured shapes into one, so the graphics card draws them in one go. parts: [geometry, colour] */
+function bake(parts) { return T.mergeGeometries(parts.map(([geo, color]) => { const g = geo.index ? geo.toNonIndexed() : geo; g.deleteAttribute("uv"); C.set(color); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = C.r; a[i * 3 + 1] = C.g; a[i * 3 + 2] = C.b; } g.setAttribute("color", new T.BufferAttribute(a, 3)); return g; })); }
+const box = (w, h, d, x = 0, y = 0, z = 0, ry = 0, rz = 0) => new T.BoxGeometry(w, h, d).rotateZ(rz).rotateY(ry).translate(x, y, z), ball = (r, x, y, z, sy = 1, d = 1) => new T.IcosahedronGeometry(r, d).scale(1, sy, 1).translate(x, y, z), cone = (r, h, x, y, z, n = 6) => new T.ConeGeometry(r, h, n).translate(x, y, z), tube = (a, b, h, x, y, z, n = 8) => new T.CylinderGeometry(a, b, h, n).translate(x, y, z);
+const shade = (hex, k) => "#" + new T.Color(hex).multiplyScalar(k).getHexString();
+
+export const ZONES = [
+  { name: "Jungle Ruins", top: 0x1d6f8f, mid: 0xffb56b, low: 0xffe2a0, fog: 0xf0b878, sun: 0xffe0a8, amb: 0x9fc6b0, stone: 0xffffff, deep: 0xc98a52, fire: 0xffa030 },
+  { name: "Lava Caves", top: 0x1a0612, mid: 0x8a1f1a, low: 0xff7a2a, fog: 0x7a2418, sun: 0xffa070, amb: 0xa05858, stone: 0xd89a8c, deep: 0xff5a14, fire: 0xff5a20 },
+  { name: "Frozen Peak", top: 0x0f2f6a, mid: 0x6fb8f0, low: 0xe2f6ff, fog: 0xa9d8f5, sun: 0xffffff, amb: 0xa6c4ee, stone: 0xbfe2ff, deep: 0x7cc4f0, fire: 0x6ae4ff },
+  { name: "Moon Temple", top: 0x05041c, mid: 0x3a2378, low: 0xa050c8, fog: 0x3b2670, sun: 0xc8b8ff, amb: 0x7a6ac0, stone: 0xb8a8f0, deep: 0x8a3ad8, fire: 0xd86aff },
+];
+
+const STONE = 0xc2a878, r0 = dice(5), rr = (a, b) => a + r0() * (b - a);
+function floorPiece() { const parts = [[box(8.2, 1.1, PIECE, 0, -0.75, 0), shade(STONE, 0.5)]]; for (let x = 0; x < 4; x++) for (let z = 0; z < 2; z++) parts.push([box(1.96, 0.3, 1.9, -3 + x * 2 + rr(-0.03, 0.03), -0.17 + rr(-0.025, 0.02), -1 + z * 2), shade(STONE, rr(0.78, 1.06))]); for (const s of [-1, 1]) { parts.push([box(0.5, 0.42, PIECE, s * 4.1, 0.02, 0), shade(STONE, 0.7)]); if (r0() < 0.6) parts.push([ball(rr(0.25, 0.5), s * 3.8, 0.1, rr(-1.5, 1.5), 0.5), 0x5f9a3c]); } parts.push([box(6, 2.2, 3, 0, -2.2, 0), shade(STONE, 0.36)], [box(3.5, 3, 2, rr(-1, 1), -4.5, 0), shade(STONE, 0.28)]); return bake(parts); }
+function wall(h) { const parts = []; let z = -PIECE / 2; while (z < PIECE / 2 - 0.2) { const w = rr(0.8, 1.4), t = h * rr(0.55, 1.1); parts.push([box(0.7, t, w * 0.96, 0, t / 2, z + w / 2), shade(STONE, rr(0.6, 0.85))]); z += w; } if (r0() < 0.7) parts.push([ball(0.55, 0, h * 0.9, 0, 0.45), 0x4f8f38]); return bake(parts); }
+const pillar = () => bake([[box(1.3, 0.6, 1.3, 0, 0.3, 0), shade(STONE, 0.7)], [tube(0.42, 0.5, 4.2, 0, 2.6, 0), shade(STONE, 0.95)], [box(1.2, 0.45, 1.2, 0, 4.9, 0), shade(STONE, 0.75)], [tube(0.4, 0.2, 0.5, 0, 5.35, 0), 0x6a4a34], [ball(0.5, 0.3, 4.1, 0.3, 1.4), 0x5f9a3c]]);
+const GEO = {}; // built once, on first use
+function shapes() {
+  if (GEO.floor) return GEO; GEO.floor = [floorPiece(), floorPiece(), floorPiece()]; GEO.wall = [wall(0.5), wall(1.1), wall(1.7)]; GEO.pillar = pillar();
+  const plat = []; for (let x = 0; x < 4; x++) for (let z = 0; z < 4; z++) plat.push([box(2.2, 0.3, 2.2, -3.38 + x * 2.25, -0.17 + rr(-0.02, 0.02), -3.38 + z * 2.25), shade(STONE, rr(0.8, 1.05))]); GEO.corner = bake([[box(9.2, 1.3, 9.2, 0, -0.95, 0), shade(STONE, 0.5)], ...plat, [box(6, 6, 6, 0, -4.5, 0), shade(STONE, 0.3)]]);
+  const arrow = [[box(3.6, 0.55, 0.3, -0.2, 2.6, 0.5), 0xffc94a], [box(1.9, 0.55, 0.3, 1.25, 3.15, 0.5, 0, -0.785), 0xffc94a], [box(1.9, 0.55, 0.3, 1.25, 2.05, 0.5, 0, 0.785), 0xffc94a]]; GEO.sign = bake([[box(9, 4.8, 0.8, 0, 2.3, 0), shade(STONE, 0.62)], [box(9.6, 0.6, 1.1, 0, 4.9, 0), shade(STONE, 0.8)], ...[-3.6, 3.6].map((x) => [box(1, 5.6, 1.1, x, 2.6, 0), shade(STONE, 0.85)]), ...arrow]);
+  GEO.log = bake([[new T.CylinderGeometry(0.46, 0.5, 8.4, 9).rotateZ(PI / 2).translate(0, 0.48, 0), 0x7a4e2c], ...[-3, -1, 1.4, 3.2].map((x) => [new T.TorusGeometry(0.5, 0.09, 5, 10).rotateY(PI / 2).translate(x, 0.48, 0), 0x4f8f38]), [new T.CylinderGeometry(0.1, 0.16, 0.9, 5).rotateZ(0.6).translate(-2, 1.1, 0), 0x7a4e2c], [new T.CylinderGeometry(0.4, 0.4, 0.05, 9).rotateZ(PI / 2).translate(4.22, 0.48, 0), 0xe0b070], [new T.CylinderGeometry(0.4, 0.4, 0.05, 9).rotateZ(PI / 2).translate(-4.22, 0.48, 0), 0xe0b070], [box(8, 0.12, 0.12, 0, 1.02, 0), 0xffd24a]]);
+  GEO.beam = bake([...[-3.9, 3.9].map((x) => [box(0.9, 3.9, 0.9, x, 1.95, 0), shade(STONE, 0.75)]), [box(8.8, 1.5, 0.9, 0, 2.35, 0), shade(STONE, 0.9)], [box(9.4, 0.4, 1.2, 0, 3.3, 0), shade(STONE, 0.7)], ...Array.from({ length: 9 }, (_, i) => [new T.ConeGeometry(0.2, 0.55, 5).rotateX(PI).translate(-3.2 + i * 0.8, 1.4, 0), 0xe85a3a]), [ball(0.5, 0, 2.45, 0.35, 1), 0x2f9d8f], [box(0.5, 0.12, 0.2, -0.0, 2.45, 0.85), 0xffe14a]]);
+  GEO.block = bake([[box(1.9, 0.5, 1.5, 0, 0.25, 0), shade(STONE, 0.6)], [box(1.6, 1.1, 1.3, 0, 1, 0), shade(STONE, 0.95)], [box(1.75, 1.2, 1.4, 0, 2.15, 0), shade(STONE, 0.8)], [box(0.5, 0.24, 0.1, -0.42, 2.4, 0.74, 0, -0.25), 0xff4a2a], [box(0.5, 0.24, 0.1, 0.42, 2.4, 0.74, 0, 0.25), 0xff4a2a], [box(1, 0.3, 0.1, 0, 1.85, 0.74), 0x3a2418], ...[-0.3, 0, 0.3].map((x) => [box(0.14, 0.2, 0.12, x, 1.93, 0.77), 0xfff0d0]), [box(2.1, 0.3, 1.6, 0, 2.9, 0), shade(STONE, 0.65)], [cone(0.35, 0.8, 0, 3.4, 0, 5), 0xffc94a], ...[-1, 1].map((s) => [box(0.35, 1.3, 0.8, s * 0.98, 1.4, 0), shade(STONE, 0.7)])]);
+  const tree = (h) => bake([[tube(0.5, 0.9, 16, 0, -6, 0, 6), 0x5a3c28], ...Array.from({ length: 4 }, (_, i) => [ball(2.6 - i * 0.4, rr(-1, 1), 2 + i * 1.6 * h, rr(-1, 1), 0.65), shade(0x3f8f42, 0.75 + i * 0.16)])]); const spire = (c) => bake([[cone(2.4, 17, 0, -2, 0, 5), shade(c, 0.8)], [cone(1.4, 11, 1.7, -4, 0.6, 5), c], [cone(1.2, 9, -1.6, -5, -0.4, 5), shade(c, 0.6)]]);
+  const ruin = bake([[box(2.6, 12, 2.6, 0, -4, 0), shade(STONE, 0.6)], [box(3.4, 0.7, 3.4, 0, 2.2, 0), shade(STONE, 0.8)], ...[-1, 1].flatMap((a) => [-1, 1].map((b) => [tube(0.25, 0.3, 2.6, a, 3.8, b, 6), shade(STONE, 0.95)])), [new T.ConeGeometry(2.7, 1.6, 4).rotateY(PI / 4).translate(0, 5.8, 0), 0xb0563a]]);
+  GEO.scenery = [[tree(1), tree(1.35), ruin], [spire(0x6a3434), spire(0x4a2a30), ruin], [spire(0xcfeeff), spire(0x9fd2f5), ruin], [spire(0x6a52b8), ruin, spire(0x463488)]]; GEO.coin = new T.CylinderGeometry(0.42, 0.42, 0.12, 14).rotateX(PI / 2); return GEO;
+}
+
+class Figure { // a jointed body
+  constructor() { this.root = new T.Group(); this.body = this.grp(this.root); this.mats = {}; }
+  grp(to, x = 0, y = 0, z = 0) { const g = new T.Group(); g.position.set(x, y, z); to.add(g); return g; }
+  mat(name, color, emissive = 0) { return (this.mats[name] ??= new T.MeshStandardMaterial({ color, emissive, roughness: 0.75, flatShading: name.startsWith("rock") })); }
+  add(to, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0) { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, 0, rz); to.add(m); return m; }
+}
+const S1 = new T.SphereGeometry(1, 16, 12), CY = new T.CylinderGeometry(1, 0.85, 1, 10), ROCK = new T.DodecahedronGeometry(1, 0), CUBE = new T.BoxGeometry(1, 1, 1);
+export class Runner extends Figure {
+  constructor() {
+    super(); const m = (n, c) => this.mat(n, c), b = this.body, skin = m("skin", 0xe0a878), shirt = m("shirt", 0x2f9d8f), pants = m("pants", 0x8a5a34), hat = m("hat", 0xc98a3c), scarf = m("scarf", 0xff5a3c), dark = m("dark", 0x3a2620), pack = m("pack", 0x9a5a2c);
+    this.hips = this.grp(b, 0, 0.88, 0); this.chest = this.grp(this.hips, 0, 0.06, 0); this.add(this.hips, S1, pants, 0, 0, 0, 0.27, 0.2, 0.21); this.add(this.chest, S1, shirt, 0, 0.3, 0, 0.31, 0.38, 0.23); this.add(this.chest, CUBE, pack, 0, 0.34, 0.27, 0.42, 0.48, 0.22); this.add(this.chest, CY, dark, 0, 0.62, 0.27, 0.11, 0.46, 0.11, 0, PI / 2);
+    this.head = this.grp(this.chest, 0, 0.7, 0); this.add(this.head, S1, skin, 0, 0.2, 0, 0.27, 0.28, 0.26); this.add(this.head, S1, dark, 0, 0.25, 0.05, 0.28, 0.25, 0.25); this.add(this.head, CY, hat, 0, 0.36, 0, 0.5, 0.05, 0.5); this.add(this.head, CY, hat, 0, 0.47, 0, 0.27, 0.24, 0.27); this.add(this.head, CY, scarf, 0, 0.39, 0, 0.285, 0.06, 0.285); this.add(this.head, CY, scarf, 0, -0.02, 0, 0.2, 0.14, 0.2);
+    this.tail = [0, 1, 2].map((i, _, l) => null); let to = this.head; for (let i = 0; i < 3; i++) { const g = this.grp(to, i ? 0 : 0.08, i ? 0 : 0, i ? 0.26 : 0.18); this.add(g, CUBE, scarf, 0, 0, 0.13, 0.15 - i * 0.02, 0.035, 0.27); this.tail[i] = to = g; }
+    this.arms = [-1, 1].map((s) => { const a = this.grp(this.chest, s * 0.34, 0.53, 0), f = this.grp(a, 0, -0.32, 0); this.add(a, CY, shirt, 0, -0.15, 0, 0.1, 0.34, 0.1); this.add(f, CY, skin, 0, -0.13, 0, 0.08, 0.28, 0.08); this.add(f, S1, skin, 0, -0.3, 0, 0.1); return { a, f, s }; });
+    this.legs = [-1, 1].map((s) => { const a = this.grp(this.hips, s * 0.15, -0.05, 0), f = this.grp(a, 0, -0.4, 0); this.add(a, CY, pants, 0, -0.2, 0, 0.13, 0.42, 0.13); this.add(f, CY, pants, 0, -0.16, 0, 0.1, 0.36, 0.1); this.add(f, S1, dark, 0, -0.37, -0.06, 0.12, 0.09, 0.2); return { a, f, s }; });
+    this.bubble = glow(0x5cc8ff, 3.4, 0.5); this.bubble.position.y = 1; this.root.add(this.bubble); this.p = {};
+  }
+  wear(o) { for (const k of ["shirt", "pants", "hat", "scarf"]) this.mats[k].color.set(o[k]); }
+  /** s = { phase, air, y, vy, slide, tilt, side, trip, shield, idle } */
+  pose(s, dt) {
+    const w = s.phase, sw = Math.sin(w), k = 1 - Math.exp(-dt * 16), p = this.p, ease = (n, v) => (p[n] = (p[n] ?? v) + (v - (p[n] ?? v)) * k); const sl = ease("sl", s.slide ? 1 : 0), air = ease("air", s.air ? 1 : 0), run = (1 - sl) * (1 - air) * (s.idle ? 0.12 : 1), trip = s.trip;
+    this.body.rotation.set(sl * 1.2 - run * 0.2 - trip * 0.7 * Math.sin(trip * PI), ease("yaw", -s.side * 0.35), -ease("tilt", s.tilt * 0.7 + s.side * 0.22)); this.body.position.y = run * Math.abs(Math.cos(w)) * 0.13 - sl * 0.52 + air * 0.06; this.body.position.z = -sl * 0.3;
+    this.chest.rotation.set(-air * 0.25 + sl * 0.15, run * sw * 0.25, 0); this.hips.rotation.y = -run * sw * 0.18; this.head.rotation.set(run * 0.12 - sl * 0.7 + (s.look || 0), (s.back || 0), 0);
+    this.legs.forEach(({ a, f, s: q }, i) => { const u = i ? sw : -sw, c = i ? Math.cos(w) : -Math.cos(w); a.rotation.x = run * (u * 1.05 + 0.15) + air * (i ? 1.25 : -0.35) + sl * (i ? 0.35 : 0.1); f.rotation.x = -run * (0.35 + Math.max(0, c) * 1.35) - air * (i ? 1.5 : 0.7) - sl * (i ? 0.9 : 0.05); a.rotation.z = q * sl * 0.1; });
+    this.arms.forEach(({ a, f, s: q }, i) => { const u = i ? -sw : sw; a.rotation.x = run * u * 1.05 + air * 0.6 - sl * 0.7; a.rotation.z = q * (0.12 + air * 1.5 + sl * 0.7 + trip * 1.4); f.rotation.x = run * 1.35 + air * 0.35 + sl * 0.2; });
+    this.tail.forEach((g, i) => { g.rotation.x = Math.sin(w * 1.4 - i * 0.9) * 0.28 + (i ? 0 : -0.1 - air * 0.4) + s.vy * 0.03; g.rotation.y = Math.cos(w * 0.9 - i) * 0.25; }); this.bubble.material.opacity = ease("bub", s.shield ? 0.5 + Math.sin(w) * 0.08 : 0);
+  }
+}
+export class Guardian extends Figure { // a stone ape that wants its treasure back
+  constructor() {
+    super(); const s = this.mat("rock1", 0x8a8f7c), d = this.mat("rock2", 0x5f6656), m = this.mat("moss", 0x4f9a42), e = new T.MeshBasicMaterial({ color: 0x7dffb0 }), b = this.body; this.chest = this.grp(b, 0, 1.7, 0); this.add(this.chest, ROCK, s, 0, 0, 0, 1.05, 0.9, 1.15); this.add(this.chest, ROCK, d, 0, -0.35, 0.8, 0.75, 0.7, 0.75); this.add(this.chest, ROCK, m, 0.2, 0.62, 0.2, 0.7, 0.3, 0.8); for (let i = 0; i < 4; i++) this.add(this.chest, CUBE, m, 0, 0.85 - i * 0.12, -0.4 + i * 0.4, 0.16, 0.35, 0.22);
+    this.head = this.grp(this.chest, 0, 0.45, -1.05); this.add(this.head, ROCK, d, 0, 0, 0, 0.6, 0.55, 0.6); this.jaw = this.add(this.head, CUBE, s, 0, -0.35, -0.35, 0.6, 0.25, 0.55); for (const q of [-1, 1]) { this.add(this.head, S1, e, q * 0.24, 0.12, -0.52, 0.11); const g = glow(0x5aff9a, 0.9, 0.8); g.position.set(q * 0.26, 0.12, -0.62); this.head.add(g); this.add(this.head, ROCK, s, q * 0.5, 0.25, 0.1, 0.2); }
+    this.limbs = [[-1, -0.6], [1, -0.6], [-0.6, 0.9], [0.6, 0.9]].map(([x, z], i) => { const a = this.grp(this.chest, x, -0.05, z), big = i < 2; this.add(a, ROCK, s, 0, -0.45, 0, big ? 0.42 : 0.36, 0.62, 0.42); this.add(a, ROCK, d, 0, -1.25, 0, big ? 0.5 : 0.38, big ? 0.55 : 0.42, 0.5); return a; });
+  }
+  pose(w, roar = 0) { const g = Math.sin(w), h = Math.cos(w); this.body.position.y = Math.max(0, g) * 0.35; this.chest.rotation.x = h * 0.14 + roar * 0.5; this.head.rotation.x = -h * 0.12 + roar * 0.2; this.jaw.position.y = -0.35 - roar * 0.3; this.limbs[0].rotation.x = g * 0.9 + roar * 1.6; this.limbs[1].rotation.x = Math.sin(w - 0.5) * 0.9 + roar * 1.6; this.limbs[2].rotation.x = -g * 0.8; this.limbs[3].rotation.x = -Math.sin(w - 0.5) * 0.8; }
+}
+
+export class Scene {
+  constructor(canvas) {
+    this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); const S = this.s = new T.Scene(); this.cam = new T.PerspectiveCamera(62, 1, 0.1, 400); this.quality = 1; this.shake = 0; this.zone = 0; this.t = 0; this.calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    S.fog = new T.Fog(0xffffff, 26, 92); this.hemi = new T.HemisphereLight(0xffffff, 0x8a7058, 1.7); this.sun = new T.DirectionalLight(0xffffff, 2.3); S.add(this.hemi, this.sun, this.sun.target);
+    this.stone = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); this.gold = new T.MeshStandardMaterial({ color: 0xffd23a, emissive: 0xc87a00, emissiveIntensity: 0.65, metalness: 0.2, roughness: 0.35 });
+    this.sky = new T.Mesh(new T.SphereGeometry(300, 24, 14), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new T.Color() }, mid: { value: new T.Color() }, low: { value: new T.Color() }, t: { value: 0 } }, vertexShader: "varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+      fragmentShader: "varying vec3 p; uniform vec3 top,mid,low; uniform float t; void main(){ float h=p.y; vec3 c=mix(low,mid,smoothstep(-.02,.22,h)); c=mix(c,top,smoothstep(.15,.75,h)); float a=atan(p.x,p.z); float cl=sin(a*7.+t*.03+sin(h*30.)*.6)*sin(a*3.-t*.02+h*22.); c+=vec3(.06)*smoothstep(-.2,1.,cl)*smoothstep(.02,.12,h)*smoothstep(.5,.2,h); gl_FragColor=vec4(c,1.); \n#include <colorspace_fragment>\n }" })); S.add(this.sky);
+    this.deep = new T.Mesh(new T.PlaneGeometry(500, 500).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xffffff })); this.deep.position.y = -16; S.add(this.deep);
+    this.runner = new Runner(); this.guard = new Guardian(); this.blob = new T.Mesh(new T.CircleGeometry(0.55, 18).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false })); S.add(this.runner.root, this.guard.root, this.blob); this.p = new Particles(S, 700); shapes(); this.paint(0); this.resize();
+  }
+  resize() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * this.quality); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.fov = w / h < 0.8 ? 80 : w / h < 1.2 ? 70 : 62; this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); }
+  /** zone can be 1.3: a third of the way from zone 1 to zone 2 */
+  paint(z) { const i = Math.floor(z), k = z - i, a = ZONES[i % 4], b = ZONES[(i + 1) % 4], mix = (n) => new T.Color(a[n]).lerp(new T.Color(b[n]), k), u = this.sky.material.uniforms; u.top.value.copy(mix("top")); u.mid.value.copy(mix("mid")); u.low.value.copy(mix("low")); this.s.fog.color.copy(mix("fog")); this.sun.color.copy(mix("sun")); this.hemi.color.copy(mix("amb")).multiplyScalar(1.5); this.stone.color.copy(mix("stone")); this.deep.material.color.copy(mix("deep")); this.fire = mix("fire"); }
+  /** Build what one stretch looks like. */
+  lay(q, zone, seed) {
+    const g = new T.Group(), r = dice(seed), M = new T.Matrix4(), Q = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), at = (x, y, z, ry = 0, s = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), Q.clone().setFromAxisAngle(Y, ry), new T.Vector3(s, s, s)), bag = new Map(), put = (geo, m) => { if (!bag.has(geo)) bag.set(geo, []); bag.get(geo).push(m); }, n = Math.round((q.len - CORNER * 2) / PIECE); g.position.set(q.x, 0, q.z); g.rotation.y = -q.a; q.fires = [];
+    const holes = new Set(q.obs.filter((o) => o.kind === "gap").map((o) => Math.round((o.s - CORNER - PIECE / 2) / PIECE)));
+    if (q.start) put(GEO.corner, at(0, 0, 0)); for (let i = 0; i < n; i++) { const z = -(CORNER + PIECE / 2 + i * PIECE); if (holes.has(i)) continue; put(GEO.floor[Math.floor(r() * 3)], at(0, 0, z, r() < 0.5 ? PI : 0)); for (const s of [-1, 1]) if (r() < 0.62) put(GEO.wall[Math.floor(r() * 3)], at(s * 4.3, 0, z, r() < 0.5 ? PI : 0)); if (i % 5 === 2 && !holes.has(i)) for (const s of [-1, 1]) { put(GEO.pillar, at(s * 5, -0.1, z)); const f = glow(0xffffff, 2.6, 0.9); f.material.color.copy(this.fire); f.position.set(s * 5, 5.9, z); g.add(f); q.fires.push(f); } }
+    put(GEO.corner, at(0, 0, -q.len)); const sign = new T.Mesh(GEO.sign, this.stone); sign.position.set(0, 0, -q.len - 4.6); if (q.turn < 0) { sign.rotation.y = PI; sign.position.z -= 0; const flip = sign.clone(); flip.rotation.y = 0; flip.scale.x = -1; flip.material = this.flip ??= Object.assign(this.stone.clone(), { side: T.DoubleSide }); g.add(flip); } else g.add(sign);
+    const set = GEO.scenery[zone % 4]; for (let s = 14; s < q.len - 13; s += 6.5) for (const e of [-1, 1]) if (r() < 0.75) put(set[Math.floor(r() * 3)], at(e * (10 + r() * 16), -2 - r() * 4, -s - r() * 4, r() * 6, 0.8 + r() * 0.7));
+    for (const o of q.obs) { if (o.kind === "gap") { const f = glow(0xffffff, 9, 0.5); f.material.color.copy(this.fire); f.position.set(0, -2.5, -o.s); g.add(f); continue; } if (o.kind === "block") for (const l of o.lanes) put(GEO.block, at(l * LANE, 0, -o.s)); else put(GEO[o.kind], at(0, 0, -o.s)); }
+    for (const [geo, list] of bag) { const m = new T.InstancedMesh(geo, this.stone, list.length); list.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; g.add(m); }
+    q.coinMesh = new T.InstancedMesh(GEO.coin, this.gold, Math.max(1, q.coins.length)); q.coinMesh.count = q.coins.length; q.coinMesh.frustumCulled = false; g.add(q.coinMesh); if (q.power) { const c = { shield: 0x5cc8ff, magnet: 0xff5a7a, double: 0xffe14a }[q.power.kind], p = q.power.mesh = new T.Group(); p.add(new T.Mesh(new T.OctahedronGeometry(0.55), new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.6, flatShading: true })), glow(c, 3.2, 0.8)); p.position.set(q.power.lane * LANE, 1.3, -q.power.s); g.add(p); }
+    q.group = g; this.s.add(g);
+  }
+  drop(q) { this.s.remove(q.group); q.group.traverse((m) => { if (m.isInstancedMesh) m.dispose(); if (m.isSprite) m.material.dispose(); }); }
+  coins(q, near) { const M = this.M ??= new T.Object3D(); q.coins.forEach((c, i) => { if (c.got && !c.zero) { c.zero = true; M.scale.setScalar(0); M.updateMatrix(); q.coinMesh.setMatrixAt(i, M.matrix); } if (c.got || Math.abs(c.s - near) > 95) return; M.scale.setScalar(1); M.position.set(c.x ?? c.lane * LANE, c.y, -(c.z ?? c.s)); M.rotation.y = this.t * 4 + c.s * 0.35; M.updateMatrix(); q.coinMesh.setMatrixAt(i, M.matrix); }); q.coinMesh.instanceMatrix.needsUpdate = true; }
+  frame(dt, me) { // me = { x, y, z, a } of the runner on the map
+    this.t += dt; const t = this.t; this.sky.material.uniforms.t.value = t; this.shake = Math.max(0, this.shake - dt * 1.8); const k = this.shake * this.shake * (this.calm ? 0.08 : 0.4), j = (a, b) => (Math.sin(t * a) + Math.sin(t * b)) * 0.5 * k;
+    this.yaw ??= me.a; let d = me.a - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * (1 - Math.exp(-dt * 7)); const far = me.far ?? 6.4, high = me.high ?? 3.9, a = this.yaw + (me.spin || 0), cx = me.mx - Math.sin(a) * far, cz = me.mz + Math.cos(a) * far; this.cam.position.set(cx + j(47, 71), high + me.y * 0.25 + j(53, 83), cz); this.cam.lookAt(me.mx + Math.sin(a) * 7, 1.1 + me.y * 0.2 + (me.up || 0), me.mz - Math.cos(a) * 7); this.cam.rotateZ(j(39, 61) * 0.03 - (me.roll || 0) * 0.05); const fov = this.fov + (this.calm ? 0 : (me.fast || 0) * 9); if (Math.abs(fov - this.cam.fov) > 0.05) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
+    this.sky.position.copy(this.cam.position); this.deep.position.x = cx; this.deep.position.z = cz; this.sun.position.set(cx - 14, 26, cz + 14); this.sun.target.position.set(cx, 0, cz); this.p.update(dt); this.r.render(this.s, this.cam);
+  }
+}

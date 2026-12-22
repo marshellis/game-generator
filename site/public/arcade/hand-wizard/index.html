@@ -29,10 +29,15 @@
     <div id="tip" hidden><div id="tipBig"></div><div id="tipText"></div><button id="skip" class="small">Skip practice</button></div>
     <div id="banner"></div>
 
-    <section id="menu" class="screen">
+    <section id="games" class="screen"><div class="scroll"><h1><span>Motion Control</span> Games</h1><p class="sub">Your camera is the controller. Pick a game!</p>
+      <div id="pickGame"><button id="gameWizard" class="gcard wiz"><canvas id="artWizard" width="260" height="170"></canvas><b>Hand Wizard</b><em>Cast spells with your hands. Alone or with friends.</em></button>
+      <a id="gameTemple" class="gcard tem" href="./run/index.html"><canvas id="artTemple" width="260" height="170"></canvas><b>Temple Escape</b><em>Run, jump and duck with your whole body.</em></a>
+      <a id="gameRacer" class="gcard rac" href="./race/index.html"><canvas id="artRacer" width="260" height="170"></canvas><b>Eye Racer</b><em>Steer a race car with your eyes.</em></a></div>
+      <p class="note">Your camera picture stays on this device. It is never saved or sent.</p></div></section>
+    <section id="menu" class="screen" hidden>
       <div class="scroll">
-        <h1><span>Motion Control</span> Games</h1>
-        <p class="sub"><b class="gametag">Hand Wizard</b> Your real hands cast the spells.</p>
+        <h1><span>Hand</span> Wizard</h1>
+        <p class="sub">Your real hands cast the spells.</p>
         <div class="how">
           <div data-hand="fire"><b>Open hand</b>shoot fire</div>
           <div data-hand="shield"><b>Fist</b>magic shield</div>
@@ -42,7 +47,7 @@
         <div id="book"><div id="bookRow"></div><p id="bookText" class="note"></p></div>
         <div id="levels" role="group" aria-label="Difficulty"></div>
         <button id="goCam" class="big">Play with my hands</button>
-        <div class="row"><button id="goFriends" class="plain friends">Play with friends</button><button id="goMouse" class="plain">Play with mouse or touch</button></div>
+        <div class="row"><button id="goFriends" class="plain friends">Play with friends</button><button id="goMouse" class="plain">Play with mouse or touch</button><button id="allGames" class="plain">All games</button></div>
         <p class="note">Your camera picture stays on this device. It is never saved or sent.</p>
         <p id="best" class="note"></p>
         <div id="mg-chip"></div><div id="mg-account"></div>

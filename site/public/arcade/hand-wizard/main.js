@@ -43,7 +43,7 @@ let input = null, camera = null, pointer = null;
 const spotters = new Map(), casts = new Map();
 
 // ---------- screens ----------
-const SCREENS = ["menu", "friends", "room", "loading", "oops", "upgrade", "unlock", "pause", "over"];
+const SCREENS = ["games", "menu", "friends", "room", "loading", "oops", "upgrade", "unlock", "pause", "over"];
 function show(name) {
   g.screen = name; for (const s of SCREENS) $(s).hidden = s !== name;
   const inGame = name === "play" || name === "upgrade" || name === "unlock" || name === "pause";
@@ -354,7 +354,7 @@ function label(text, x, y, size, color) { pen.textAlign = "center"; pen.font = `
 function mateHand(q, h, now) { const x = h.x * W, y = h.y * H, k = H * 0.055; pen.globalAlpha = 0.5; drawGlove(pen, MATE[h.gesture].map((p) => ({ x: x + p.x * k, y: y + p.y * k })), H * 0.0165, COLOR[h.gesture], now); pen.globalAlpha = 0.9; label(q.name, x, y + H * 0.085, H * 0.021, online.hue(q.id)); pen.globalAlpha = 1; }
 function nameTag(m) { m.center(v1).y += 3.9; const s = world.toScreen(v1), w = H * 0.19; label(m.name, s.x, s.y - 9, H * 0.032, m.hue); pen.fillStyle = "rgba(8,5,30,.75)"; pen.fillRect(s.x - w / 2 - 2, s.y - 2, w + 4, 12); pen.fillStyle = "#ff5a72"; pen.fillRect(s.x - w / 2, s.y, w * clamp(m.hp / m.maxHp, 0, 1), 8); if (m.runeT > 0 && TINT[m.rune]) { pen.globalAlpha = Math.min(1, m.runeT * 2); drawRune(pen, m.rune, s.x, s.y - H * 0.085, H * 0.075, false); pen.globalAlpha = 1; } }
 function drawMagic(now, dt) {
-  pen.setTransform(DPR, 0, 0, DPR, 0, 0); pen.clearRect(0, 0, W, H); const off = !input || ["menu", "friends", "loading", "oops"].includes(g.screen) || (input.kind === "pointer" && g.screen !== "play"); magic.style.visibility = off ? "hidden" : ""; if (off) return;
+  pen.setTransform(DPR, 0, 0, DPR, 0, 0); pen.clearRect(0, 0, W, H); const off = !input || ["games", "menu", "friends", "loading", "oops"].includes(g.screen) || (input.kind === "pointer" && g.screen !== "play"); magic.style.visibility = off ? "hidden" : ""; if (off) return;
   if (g.screen === "play") for (const m of g.monsters) if (m.pid && !m.dying) nameTag(m); else if (!m.boss && !m.dying && m.hp < m.maxHp) { m.center(v1).y += m.d.r + 0.55; const s = world.toScreen(v1), w = H * 0.075; pen.fillStyle = "rgba(8,5,30,.7)"; pen.fillRect(s.x - w / 2 - 2, s.y - 2, w + 4, 9); pen.fillStyle = m.frozen > 0 ? "#8ae4ff" : "#ff5a72"; pen.fillRect(s.x - w / 2, s.y, w * Math.max(0, m.hp / m.maxHp), 5); }
   if (g.shielding && g.screen === "play") drawShield(now); g.ripples = g.ripples.filter((q) => (q.life -= dt) > 0);
   g.sparks = g.sparks.filter((q) => (q.life -= dt) > 0); pen.globalCompositeOperation = "lighter"; for (const q of g.sparks) { q.x += q.vx * dt; q.y += q.vy * dt; pen.globalAlpha = q.life / 0.6; pen.fillStyle = q.c; pen.beginPath(); pen.arc(q.x, q.y, q.s * (0.4 + q.life), 0, 7); pen.fill(); } pen.globalCompositeOperation = "source-over"; pen.globalAlpha = 1;
@@ -410,7 +410,7 @@ function finishOnline({ mode, won, name, draw }) {
   g.ended = true; g.won = false; g.party = won; const duel = mode === "duel"; $("overTitle").textContent = duel ? (won ? "You win the duel!" : draw ? "It's a tie!" : `${name} wins!`) : "The monsters got through"; $("overScore").textContent = duel ? (won ? "🏆" : "") : g.score.toLocaleString(); $("overText").textContent = duel ? "Good duel, wizards!" : `Your team reached wave ${g.wave}.` + (g.known < spellsEarned(g.total) ? " You earned a new spell!" : "");
   $("endless").hidden = true; $("again").textContent = "Back to the room"; won ? snd.play.win() : snd.play.lose(); show("over"); $("mg-board").hidden = true; window.MGRounds && MGRounds.end();
 }
-function problem(text) { if (g.screen === "menu") return; g.netLevel = null; clearField(); camera?.stop(); input = null; $("again").textContent = "Play again"; $("netMsg").textContent = text; show("friends"); }
+function problem(text) { if (g.screen === "menu" || g.screen === "games") return; g.netLevel = null; clearField(); camera?.stop(); input = null; $("again").textContent = "Play again"; $("netMsg").textContent = text; show("friends"); }
 function roomChanged(force) {
   const q = online.room; if (!q || online.on || (g.screen === "over" && !force)) return; $("roomMode").textContent = q.mode === "duel" ? "Wizard duel: last one standing wins" : "Team up: endless waves"; $("roomCode").textContent = q.code; $("roomTip").textContent = q.open ? "Anyone looking for a game can join. Friends can use this code too." : "Tell your friends this code.";
   $("roomWho").replaceChildren(...q.who.map((p, i) => { const d = document.createElement("div"); d.style.setProperty("--hue", HUES[i % 4]); d.textContent = p.name + (p.id === online.id ? " (you)" : ""); return d; })); const lead = q.host === online.id, n = q.who.length; $("roomStart").hidden = !lead || n < 2; $("roomWait").textContent = n < 2 ? "Waiting for another wizard…" : lead ? "" : `Waiting for ${q.who[0].name} to start…`; if (g.screen !== "room") show("room");
@@ -423,5 +423,15 @@ async function goOnline(want) { $("netMsg").textContent = ""; if (mg && !(await 
 $("goFriends").onclick = () => { snd.wake(); $("netMsg").textContent = ""; show("friends"); }; $("friendsBack").onclick = goMenu; $("makeRoom").onclick = () => goOnline({ make: true }); $("quickRoom").onclick = () => goOnline({ quick: true }); $("codeForm").onsubmit = (e) => { e.preventDefault(); const code = $("code").value.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(code)) { $("netMsg").textContent = "A room code is 4 letters."; return; } $("code").blur(); goOnline({ code }); };
 $("roomStart").onclick = () => online.start(); $("roomLeave").onclick = goMenu;
 
-show("menu"); requestAnimationFrame(loop);
+// ---------- choosing a game (Temple Escape lives in run/) ----------
+function gameArt() {
+  let c = $("artWizard").getContext("2d"), q = c.createLinearGradient(0, 0, 0, 170); q.addColorStop(0, "#1a1550"); q.addColorStop(1, "#5b3aa8"); c.fillStyle = q; c.fillRect(0, 0, 260, 170); drawCircle(c, "fire", 130, 85, 72, 700, 0.9); c.drawImage(handIcon("fire", 130, false), 65, 14);
+  c = $("artTemple").getContext("2d"); q = c.createLinearGradient(0, 0, 0, 170); q.addColorStop(0, "#1d6f8f"); q.addColorStop(0.6, "#ffb56b"); c.fillStyle = q; c.fillRect(0, 0, 260, 170); c.fillStyle = "#8a5f3a"; c.beginPath(); c.moveTo(112, 78); c.lineTo(148, 78); c.lineTo(230, 170); c.lineTo(30, 170); c.fill(); c.fillStyle = "#6a4528"; for (const x of [46, 190]) { c.fillRect(x, 40, 24, 90); c.fillRect(x - 6, 32, 36, 12); } c.strokeStyle = "#ffe0a0"; c.lineWidth = 2; for (const [a, b] of [[122, 92], [138, 168]]) { c.beginPath(); c.moveTo(a, 78); c.lineTo(b, 170); c.stroke(); }
+  c.lineCap = "round"; for (const [w, k] of [[15, "#3a1c08"], [9, "#fff"]]) { c.strokeStyle = c.fillStyle = k; c.lineWidth = w; const L = (...p) => { c.beginPath(); p.forEach((v, i) => (i ? c.lineTo(...v) : c.moveTo(...v))); c.stroke(); }; L([132, 72], [126, 104]); L([104, 92], [132, 76], [154, 88], [164, 74]); L([98, 122], [112, 128], [126, 104], [148, 116], [146, 142]); c.beginPath(); c.arc(136, 52, w === 15 ? 15 : 12, 0, 7); c.fill(); }
+  c = $("artRacer").getContext("2d"); q = c.createLinearGradient(0, 0, 0, 170); q.addColorStop(0, "#1f7fe0"); q.addColorStop(0.5, "#c8f0ff"); c.fillStyle = q; c.fillRect(0, 0, 260, 170); c.fillStyle = "#62b84a"; c.fillRect(0, 84, 260, 90); c.fillStyle = "#5a6070"; c.beginPath(); c.moveTo(118, 84); c.lineTo(142, 84); c.lineTo(236, 170); c.lineTo(24, 170); c.fill();
+  for (const x of [82, 178]) { c.fillStyle = "#101838"; c.beginPath(); c.ellipse(x, 50, 45, 39, 0, 0, 7); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.ellipse(x, 50, 40, 34, 0, 0, 7); c.fill(); c.fillStyle = "#1f74e8"; c.beginPath(); c.arc(x + 19, 50, 18, 0, 7); c.fill(); c.fillStyle = "#081028"; c.beginPath(); c.arc(x + 19, 50, 9, 0, 7); c.fill(); }
+  c.fillStyle = "#101018"; for (const x of [92, 146]) c.fillRect(x, 128, 22, 32); c.fillStyle = "#ff3a2a"; c.beginPath(); c.roundRect(104, 116, 52, 36, 8); c.fill(); c.fillRect(94, 104, 72, 9); c.fillStyle = "#fff"; c.beginPath(); c.arc(130, 116, 10, 0, 7); c.fill();
+}
+gameArt(); $("gameWizard").onclick = () => { snd.wake(); goMenu(); }; $("allGames").onclick = () => show("games");
+show(location.hash === "#wizard" ? "menu" : "games"); requestAnimationFrame(loop);
 window.HandWizard = { g, online, fxs, castIce, castMeteor, castFire, shoot, kill, hurtPlayer, goMenu, testHit: (n) => { for (const m of g.monsters) hit(m, n); }, testHurt: (n) => hurtPlayer(n), tick, SPELLS, castWeb, castGun, onTarget, castBolt, castWind, castQuake, castBeam, spellBar, unlockThen, spawn, finish, offer, nextWave, world, get input() { return input; } }; // for tests and tinkering in the console
