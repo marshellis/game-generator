@@ -33,7 +33,7 @@ export class World {
     this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(60, 1, 0.1, 260);
     this.home = new T.Vector3(0, 2.7, 9); this.cam.position.copy(this.home); this.look = new T.Vector3(0, 2.3, -16);
-    this.shake = 0; this.time = 0; this.sky = 0; this.skyTo = 0; this.quality = 1;
+    this.shake = 0; this.kick = 0; this.zoom = 0; this.gust = 0; this.portal = 0; this.bright = 0; this.calm = false; this.time = 0; this.sky = 0; this.skyTo = 0; this.quality = 1;
     this.scene.fog = new T.Fog(SKIES[0].fog, 16, 74);
     this.hemi = new T.HemisphereLight(0x9fb0ff, 0x4a4a6a, 1.9); this.sun = new T.DirectionalLight(0xaebcff, 2.5); this.sun.position.set(-9, 18, 16);
     this.scene.add(this.hemi, this.sun);
@@ -82,13 +82,15 @@ export class World {
     const trunk = paint(new T.CylinderGeometry(0.28, 0.5, 2.6, 6).translate(0, 1.3, 0), 0x5b3d4f);
     const cone = (r, h, y, c) => paint(new T.ConeGeometry(r, h, 7).translate(0, y, 0), c);
     const tree = merge([trunk, cone(2.5, 3.4, 3.6, 0x1f6a55), cone(2, 3, 5.4, 0x2a8062), cone(1.35, 2.6, 7.1, 0x3b9a70)]);
-    const trees = new T.InstancedMesh(tree, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 150), m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
+    const leafy = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); this.sway = { value: 0 }; this.blow = { value: 1 }; // the trees bend in the wind, more at the top
+    leafy.onBeforeCompile = (s) => { s.uniforms.uT = this.sway; s.uniforms.uB = this.blow; s.vertexShader = "uniform float uT; uniform float uB;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n float bend = position.y * position.y * 0.0055 * uB; transformed.x += sin(uT * 1.4 + instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.22) * bend; transformed.z += cos(uT * 1.1 + instanceMatrix[3].z * 0.3) * bend * 0.6;"); };
+    const trees = new T.InstancedMesh(tree, leafy, 150), m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
     for (let i = 0; i < 150; i++) { const side = i % 2 ? 1 : -1, d = 9.5 + sr(0, 1) ** 1.6 * 42, s = sr(0.75, 1.7); trees.setMatrixAt(i, m.compose(new T.Vector3(side * d, Math.min(4, (d - 8) * 0.09) - 0.1, sr(-76, 3)), q.setFromAxisAngle(up, sr(0, 7)), new T.Vector3(s, s * sr(0.85, 1.25), s))); trees.setColorAt(i, new T.Color().setHSL(sr(0.38, 0.6), 0.25, sr(0.75, 0.95))); }
     S.add(trees);
     // glowing mushrooms
     const mush = merge([paint(new T.CylinderGeometry(0.1, 0.15, 0.6, 6).translate(0, 0.3, 0), 0xe8dcc8), paint(new T.SphereGeometry(0.42, 9, 5, 0, 7, 0, 1.6).translate(0, 0.5, 0), 0x66f0ff)]);
     const mushes = new T.InstancedMesh(mush, new T.MeshBasicMaterial({ vertexColors: true }), 46);
-    for (let i = 0; i < 46; i++) { const s = sr(0.5, 1.5), x = (i % 2 ? 1 : -1) * sr(7.3, 11), z = sr(-52, 4); mushes.setMatrixAt(i, m.compose(new T.Vector3(x, 0.02, z), q.setFromAxisAngle(up, sr(0, 7)), new T.Vector3(s, s, s))); if (i % 3 === 0) { const g = glow(0x40d8ff, 2.6 * s, 0.4); g.position.set(x, 0.6, z); S.add(g); } }
+    for (let i = 0; i < 46; i++) { const s = sr(0.5, 1.5), x = (i % 2 ? 1 : -1) * sr(7.3, 11), z = sr(-52, 4); mushes.setMatrixAt(i, m.compose(new T.Vector3(x, 0.02, z), q.setFromAxisAngle(up, sr(0, 7)), new T.Vector3(s, s, s))); if (i % 3 === 0) { const g = glow(0x40d8ff, 2.6 * s, 0.4); g.position.set(x, 0.6, z); S.add(g); (this.shrooms ??= []).push(g); } }
     S.add(mushes);
     // lanterns along the path
     this.lamps = []; const lampG = merge([paint(new T.CylinderGeometry(0.1, 0.16, 3, 6).translate(0, 1.5, 0), 0x3a3350), paint(new T.BoxGeometry(0.9, 0.12, 0.12).translate(0.3, 3, 0), 0x3a3350), paint(new T.ConeGeometry(0.36, 0.3, 6).translate(0.65, 2.9, 0), 0x51476e)]);
@@ -108,6 +110,7 @@ export class World {
     // our castle gate, framing the view
     const wall = []; for (const s of [-1, 1]) { wall.push(paint(new T.CylinderGeometry(1.15, 1.35, 7.5, 8).translate(s * 8.6, 3.7, 1.5), 0x6c6590), paint(new T.CylinderGeometry(1.6, 1.3, 0.8, 8).translate(s * 8.6, 7.6, 1.5), 0x7d75a5), paint(new T.ConeGeometry(1.8, 3.2, 8).translate(s * 8.6, 9.6, 1.5), 0x8a3a6e)); }
     S.add(new T.Mesh(merge(wall), lampM));
+    this.mist = Array.from({ length: 9 }, (_, i) => { const m = glow(0x8f8fff, 15, 0.09); m.scale.y = 4.5; m.position.set(sr(-15, 15), 1, -4 - i * 5); S.add(m); return m; });
     // fireflies
     const f = new Float32Array(110 * 3); for (let i = 0; i < 110; i++) { f[i * 3] = rnd(-17, 17); f[i * 3 + 1] = rnd(0.4, 6); f[i * 3 + 2] = rnd(-46, 5); }
     const fg = new T.BufferGeometry(); fg.setAttribute("position", new T.BufferAttribute(f, 3)); this.flies = new T.Points(fg, new T.PointsMaterial({ map: glowTex, color: 0xd8ff8a, size: 0.42, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); S.add(this.flies);
@@ -119,7 +122,7 @@ export class World {
   }
   resize() {
     const w = innerWidth, h = innerHeight; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * this.quality); this.r.setSize(w, h, false);
-    this.cam.aspect = w / h; this.cam.fov = w / h < 0.8 ? 78 : w / h < 1.2 ? 68 : 60; this.cam.updateProjectionMatrix();
+    this.cam.aspect = w / h; this.cam.fov = this.fov = w / h < 0.8 ? 78 : w / h < 1.2 ? 68 : 60; this.cam.updateProjectionMatrix();
   }
   /** a 3D point -> screen pixels */
   toScreen(v) { const p = v.clone().project(this.cam); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, front: p.z < 1 }; }
@@ -127,22 +130,26 @@ export class World {
   frame(dt) {
     this.time += dt; const t = this.time;
     if (Math.abs(this.sky - this.skyTo) > 0.004) { this.sky += (this.skyTo - this.sky) * Math.min(1, dt * 0.8); this.paintSky(this.sky); }
-    this.skyMat.uniforms.t.value = t; this.portalMat.uniforms.t.value = t; this.portalGlow.material.opacity = 0.45 + Math.sin(t * 2) * 0.1;
+    this.skyMat.uniforms.t.value = t; this.portal = Math.max(0, this.portal - dt * 1.6); this.portalMat.uniforms.t.value += dt * (1 + this.portal * 5); this.portalGlow.material.opacity = Math.min(1, 0.45 + Math.sin(t * 2) * 0.1 + this.portal * 0.4); this.portalGlow.scale.setScalar(27 + this.portal * 9);
+    this.gust = Math.max(0, this.gust - dt * 0.7); this.sway.value += dt * (1 + this.gust * 2); this.blow.value = 1 + this.gust * 2.4; this.bright = Math.max(0, this.bright - dt * 3.5); this.hemi.intensity = 1.9 + this.bright * 1.6;
+    this.shrooms.forEach((m, i) => { m.material.opacity = 0.32 + Math.sin(t * 1.6 + i * 1.3) * 0.16; }); this.mist.forEach((m, i) => { m.position.x += dt * (0.35 + i * 0.05 + this.gust * 4); if (m.position.x > 20) m.position.x = -20; m.material.opacity = 0.09 * Math.min(1, (20 - Math.abs(m.position.x)) / 7); });
     this.lamps.forEach((l, i) => l.scale.setScalar(2.6 + Math.sin(t * 9 + i * 4) * 0.13 + Math.sin(t * 23 + i) * 0.08));
     this.flies.position.set(Math.sin(t * 0.3) * 1.2, Math.sin(t * 0.7) * 0.4, Math.cos(t * 0.24) * 1.2);
     this.spell.forEach((l) => { l.intensity *= Math.max(0, 1 - dt * 7); });
-    this.shake = Math.max(0, this.shake - dt * 1.7); const s = this.shake * this.shake * 0.5;
-    this.cam.position.set(this.home.x + Math.sin(t * 0.5) * 0.12 + rnd(-s, s), this.home.y + Math.sin(t * 0.8) * 0.06 + rnd(-s, s), this.home.z); this.cam.lookAt(this.look);
-    this.particles.update(dt); this.r.render(this.scene, this.cam);
+    this.shake = Math.max(0, this.shake - dt * 1.7); const s = this.shake * this.shake * (this.calm ? 0.1 : 0.42), j = (a, b) => (Math.sin(t * a) + Math.sin(t * b)) * 0.6 * s; this.kick *= Math.max(0, 1 - dt * 9);
+    if (this.zoom > 0.01) { this.zoom *= Math.max(0, 1 - dt * 1.6); this.cam.fov = this.fov - this.zoom * 9; this.cam.updateProjectionMatrix(); }
+    this.cam.position.set(this.home.x + Math.sin(t * 0.5) * 0.12 + j(47, 71), this.home.y + Math.sin(t * 0.8) * 0.06 + j(53, 83), this.home.z + (this.calm ? 0 : this.kick * 0.35)); this.cam.lookAt(this.look); this.cam.rotateZ(j(39, 61) * 0.035);
+    this.particles.update(dt); this.fx?.update(dt); this.r.render(this.scene, this.cam);
   }
   flash(i, pos, color, power = 60) { const l = this.spell[i % 2]; l.position.copy(pos); l.color.set(color); l.intensity = power; }
 }
 
-class Particles {
-  constructor(scene, n = 1400) {
+export class Particles {
+  constructor(scene, n = 1400, smoke = false) {
+    this.smoke = smoke;
     this.n = n; this.i = 0; this.pos = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.col = new Float32Array(n * 3); this.inf = new Float32Array(n * 2); this.life = new Float32Array(n); this.max = new Float32Array(n).fill(1); this.size = new Float32Array(n); this.grav = new Float32Array(n);
     const g = this.g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(this.pos, 3)); g.setAttribute("color", new T.BufferAttribute(this.col, 3)); g.setAttribute("inf", new T.BufferAttribute(this.inf, 2));
-    this.mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { m: { value: glowTex }, h: { value: 700 } },
+    this.mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, uniforms: { m: { value: glowTex }, h: { value: 700 } },
       vertexShader: "attribute vec3 color; attribute vec2 inf; uniform float h; varying vec4 c; void main(){ c=vec4(color,inf.y); vec4 p=modelViewMatrix*vec4(position,1.); gl_PointSize=min(220.,inf.x*h/max(.4,-p.z)); gl_Position=projectionMatrix*p; }",
       fragmentShader: "uniform sampler2D m; varying vec4 c; void main(){ if(c.a<=0.) discard; gl_FragColor=vec4(c.rgb,texture2D(m,gl_PointCoord).a*c.a); \n#include <colorspace_fragment>\n }" });
     const pts = new T.Points(g, this.mat); pts.frustumCulled = false; scene.add(pts); this.tmp = new T.Color();
@@ -157,7 +164,7 @@ class Particles {
   ring(p, color, n, speed, size = 0.7, life = 0.7) { for (let k = 0; k < n; k++) { const a = (k / n) * 6.283; this.add(p.x, p.y, p.z, Math.cos(a) * speed, rnd(0, 1.2), Math.sin(a) * speed, color, size, life, 0); } }
   update(dt) {
     this.mat.uniforms.h.value = innerHeight * 0.9 * (window.devicePixelRatio > 1 ? 1.4 : 1);
-    for (let i = 0; i < this.n; i++) { if (this.life[i] <= 0) { this.inf[i * 2 + 1] = 0; continue; } const j = i * 3; this.life[i] -= dt; const k = Math.max(0, this.life[i] / this.max[i]); this.vel[j + 1] -= this.grav[i] * dt; for (let a = 0; a < 3; a++) this.pos[j + a] += this.vel[j + a] * dt; if (this.pos[j + 1] < 0.05 && this.grav[i] > 0) { this.pos[j + 1] = 0.05; this.vel[j + 1] *= -0.4; } this.inf[i * 2] = this.size[i] * (0.35 + 0.65 * k); this.inf[i * 2 + 1] = k; }
+    for (let i = 0; i < this.n; i++) { if (this.life[i] <= 0) { this.inf[i * 2 + 1] = 0; continue; } const j = i * 3; this.life[i] -= dt; const k = Math.max(0, this.life[i] / this.max[i]); this.vel[j + 1] -= this.grav[i] * dt; for (let a = 0; a < 3; a++) this.pos[j + a] += this.vel[j + a] * dt; if (this.pos[j + 1] < 0.05 && this.grav[i] > 0) { this.pos[j + 1] = 0.05; this.vel[j + 1] *= -0.4; } this.inf[i * 2] = this.size[i] * (this.smoke ? 2 - 1.3 * k : 0.35 + 0.65 * k); this.inf[i * 2 + 1] = this.smoke ? Math.sin(k * 3.14) * 0.5 : k; }
     this.g.attributes.position.needsUpdate = this.g.attributes.color.needsUpdate = this.g.attributes.inf.needsUpdate = true;
   }
 }
