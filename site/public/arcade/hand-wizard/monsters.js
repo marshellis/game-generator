@@ -40,6 +40,13 @@ const BUILD = {
     const arm = k.group(0.8, 1.7, 0.3, b); k.add(G.cyl, k.mat(0x7a5230), 0, 0, 0, 0.06, 2.6, 0.06, 0, 0, 0, arm); const orb = glow(0xff4df0, 1.5, 0.9); orb.position.y = 1.45; arm.add(orb); k.add(G.low, new T.MeshBasicMaterial({ color: 0xffb0fa }), 0, 1.45, 0, 0.24, 0.24, 0.24, 0, 0, 0, arm);
     return (t, e) => { b.position.y = 0.25 + Math.sin(t * 2.5) * 0.18; b.rotation.z = Math.sin(t * 1.8) * 0.05; orb.scale.setScalar(1.3 + (e.charge || 0) * 2.4 + Math.sin(t * 10) * 0.1); arm.rotation.x = -(e.charge || 0) * 0.7; };
   },
+  wizard(k, hue) { // another player
+    const robe = k.mat(new T.Color(hue || "#7a5ce0").multiplyScalar(0.75), 0, { flat: true }), b = k.group(), gold = k.mat(0xffc84a, 0x5a3a00), skin = k.mat(0xf0c8a0), glove = k.mat(0x7a5ce0);
+    k.add(G.cone, robe, 0, 1.5, 0, 1.35, 3.2, 1.1, 0, 0, 0, b); k.add(G.ball, robe, 0, 2.7, 0, 0.85, 0.5, 0.6, 0, 0, 0, b); k.add(G.torus, gold, 0, 1.6, 0, 0.78, 0.65, 0.8, Math.PI / 2, 0, 0, b); k.add(G.ball, skin, 0, 3.45, 0.1, 0.56, 0.58, 0.54, 0, 0, 0, b); k.eyes(0.2, 3.52, 0.56, 0.13, b); k.add(G.cone, k.mat(0xffffff), 0, 2.92, 0.42, 0.36, 0.95, 0.22, Math.PI, 0, 0, b);
+    k.add(G.cyl, robe, 0, 3.85, 0, 0.98, 0.1, 0.98, 0, 0, 0, b); k.add(G.cone, robe, 0, 4.65, -0.1, 0.62, 1.7, 0.62, -0.18, 0, 0.12, b); k.add(G.low, gold, 0.1, 5.5, -0.22, 0.15, 0.15, 0.15, 0, 0, 0, b);
+    const hands = [-1, 1].map((s) => { const a = k.group(s * 1.4, 2.3, 0.7, b); k.add(G.ball, glove, 0, 0, 0, 0.32, 0.36, 0.26, 0, 0, 0, a); const g = glow(0xffa040, 1.8, 0.7); g.position.z = 0.4; a.add(g); a.userData.g = g; return a; }), bubble = glow(0x5cc8ff, 0.1, 0.6); bubble.position.set(0, 2.5, 1.2); b.add(bubble); const col = { open: 0xff8a30, fist: 0x5cc8ff, peace: 0xc4f4ff, point: 0xd98bff, horns: 0xc9d3ff, gun: 0xff4326, pinky: 0xffe14a };
+    return (t, e) => { b.position.y = 0.15 + Math.sin(t * 2.2) * 0.1; const h = e.hands || []; hands.forEach((a, i) => { const q = h[i], s = i ? 1 : -1, x = q ? (0.5 - q.x) * 4.4 : s * 1.4, y = q ? 3.9 - q.y * 3 : 1.7; a.position.x += (x - a.position.x) * 0.2; a.position.y += (y - a.position.y) * 0.2; const c = q && col[q.gesture]; a.userData.g.visible = !!c; if (c) a.userData.g.material.color.setHex(c); }); bubble.scale.setScalar(e.sh ? 8 : 0.1); };
+  },
   golem(k) {
     const s = k.mat(0x77819c, 0, { flat: true }), d = k.mat(0x565e7a, 0, { flat: true }), c = k.mat(0xff9a30, 0xff7a10), b = k.group(); k.add(G.rock, s, 0, 2.3, 0, 1.55, 1.35, 1.1, 0.2, 0.3, 0, b); k.add(G.rock, c, 0, 2.35, 0.78, 0.5, 0.5, 0.4, 0, 0, 0, b); const g = glow(0xff8a20, 3, 0.7); g.position.set(0, 2.35, 1.3); b.add(g);
     k.add(G.rock, d, 0, 3.85, 0.2, 0.72, 0.62, 0.65, 0, 0.4, 0, b); k.glowEyes(0.25, 3.92, 0.85, 0.12, 0xffb030, b); k.add(G.rock, k.mat(0x3f9a5c, 0, { flat: true }), -0.7, 3.3, -0.1, 0.8, 0.3, 0.7, 0, 0, 0.3, b);
@@ -68,9 +75,9 @@ let WEB = null; // the sticky web drawn over a webbed monster
 function webTex() { if (WEB) return WEB; const c = document.createElement("canvas"); c.width = c.height = 256; drawRune(c.getContext("2d"), "web", 128, 128, 280, false); WEB = new T.CanvasTexture(c); WEB.colorSpace = T.SRGBColorSpace; return WEB; }
 const WHITE = new T.Color(0xffffff), ICE = new T.Color(0x3aa8ff);
 export class Monster {
-  constructor(type, hpMul, x = 0, z = -47) {
+  constructor(type, hpMul, x = 0, z = -47, hue = null) {
     const d = TYPES[type]; Object.assign(this, { type, d, hp: d.hp * hpMul, maxHp: d.hp * hpMul, frozen: 0, slow: 0, hurt: 0, age: Math.random() * 6, dead: false, dying: 0, cool: 1.6 + Math.random() * 1.2, attack: 0, charge: 0, swing: 0, born: 0, phase: 0, boss: !!d.boss });
-    const k = new Kit(); this.anim = BUILD[type](k); this.k = k; this.root = k.root; this.root.position.set(x, type === "bat" ? 3 + Math.random() * 2 : 0, z); this.lane = x; this.web = null; this.knock = 0; this.root.scale.setScalar(0.01);
+    const k = new Kit(); this.anim = BUILD[type](k, hue); this.k = k; this.root = k.root; this.root.position.set(x, type === "bat" ? 3 + Math.random() * 2 : 0, z); this.lane = x; this.web = null; this.knock = 0; this.root.scale.setScalar(0.01);
     const sh = new T.Mesh(new T.CircleGeometry(d.r * 1.05, 18), new T.MeshBasicMaterial({ color: 0x05030f, transparent: true, opacity: 0.38, depthWrite: false })); sh.rotation.x = -Math.PI / 2; this.shadow = sh;
   }
   get pos() { return this.root.position; }

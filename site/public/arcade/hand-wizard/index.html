@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <!-- Camera pictures never leave the device: this rule lets the page talk only to its own site. -->
-    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
+    <!-- Camera pictures never leave the device: this rule lets the page talk only to its own site and the game's own online server (which gets hand positions, never pictures). -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: wss://hand-wizard-server.fly.dev" />
     <script src="/arcade/_sdk/marshellis.js"></script>
     <script src="/arcade/_sdk/rounds.js" data-game="hand-wizard"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
@@ -19,6 +19,7 @@
         <div class="bars">
           <div class="bar hp"><i id="hp"></i><b id="hpText">100</b></div>
           <div class="bar sh"><i id="sh"></i><b>SHIELD</b></div>
+          <div id="party"></div>
         </div>
         <div class="mid"><div id="wave">Wave 1</div><div id="bossBox" hidden><span id="bossName"></span><div class="bar boss"><i id="bossHp"></i></div></div></div>
         <div class="right"><div id="score">0</div><div id="combo"></div></div>
@@ -41,12 +42,19 @@
         <div id="book"><div id="bookRow"></div><p id="bookText" class="note"></p></div>
         <div id="levels" role="group" aria-label="Difficulty"></div>
         <button id="goCam" class="big">Play with my hands</button>
-        <button id="goMouse" class="plain">Play with mouse or touch</button>
+        <div class="row"><button id="goFriends" class="plain friends">Play with friends</button><button id="goMouse" class="plain">Play with mouse or touch</button></div>
         <p class="note">Your camera picture stays on this device. It is never saved or sent.</p>
         <p id="best" class="note"></p>
         <div id="mg-chip"></div><div id="mg-account"></div>
       </div>
     </section>
+    <section id="friends" class="screen" hidden><div class="scroll"><h2>Play with friends</h2>
+      <div class="seg" id="modes" role="group" aria-label="Game"><button data-v="coop" class="on">Team up</button><button data-v="duel">Wizard duel</button></div><p id="modeText" class="sub"></p>
+      <div class="seg" id="ctrl" role="group" aria-label="Controls"><button data-v="camera" class="on">My hands</button><button data-v="pointer">Mouse or touch</button></div>
+      <div class="row"><button id="makeRoom" class="big">Make a room</button><button id="quickRoom" class="big blue">Find a game</button></div>
+      <form id="codeForm" class="row"><input id="code" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" /><button class="plain">Join with a code</button></form>
+      <p id="netMsg" class="warn" role="status"></p><p class="note">Up to 4 wizards. Others see your player name and your wizard gloves, never your camera.</p><button id="friendsBack" class="plain">Back</button></div></section>
+    <section id="room" class="screen" hidden><div class="scroll"><p class="sub" id="roomMode"></p><div id="roomCode"></div><p id="roomTip" class="note"></p><div id="roomWho"></div><button id="roomStart" class="big" data-dwell>Start!</button><p id="roomWait" class="sub"></p><button id="roomLeave" class="plain">Leave</button></div></section>
     <section id="loading" class="screen" hidden><div class="orb"></div><p id="loadText"></p></section>
     <section id="oops" class="screen" hidden><div class="scroll"><h2 id="oopsTitle"></h2><p id="oopsText"></p><button id="retry" class="big">Try the camera again</button><button id="oopsMouse" class="plain">Play with mouse or touch</button></div></section>
     <section id="upgrade" class="screen" hidden><div class="scroll"><h2 id="upTitle">Pick a power</h2><p class="sub" id="upHow"></p><div id="cards"></div></div></section>

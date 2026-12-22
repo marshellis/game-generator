@@ -21,7 +21,7 @@ ones - runs under those rules.
         https://play.marshellis.com  (same deployment, different origin: NO cookies, NO site access)
         |  the games themselves: /arcade/<slug>/index.html   (+ _sdk/marshellis.js, compat.js, rounds.js)
         |
-        +--> realtime servers on Fly.io  (battle-royale-server, galaga-server, hide-and-seek-server, nexus-server)
+        +--> realtime servers on Fly.io  (battle-royale-server, galaga-server, hide-and-seek-server, nexus-server, hand-wizard-server)
         |        verify a signed GAME PASS offline; drop the player when it expires
         +--> peer-to-peer (WebRTC) games via a public PeerJS broker (snowball-arena, net-rally, ragdoll-siege)
 ```
