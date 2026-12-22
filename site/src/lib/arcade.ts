@@ -75,6 +75,17 @@ export function validateManifest(raw: unknown, slug: string): ArcadeGame {
   };
 }
 
+/**
+ * Games whose frame may ask for the camera (the browser still asks the player). Everything else stays without one.
+ * Add a game only if it plays with the camera and its pictures never leave the device. Nobody gets the microphone.
+ */
+export const CAMERA_GAMES: ReadonlySet<string> = new Set(["hand-wizard"]);
+
+/** The game iframe's permission policy (`allow=`). */
+export function frameAllow(slug: string): string {
+  return "fullscreen; autoplay; gamepad; pointer-lock" + (CAMERA_GAMES.has(slug) ? "; camera" : "");
+}
+
 /** True for folders that hold a real game (skip `_template`, dotfiles). */
 function isGameFolder(name: string): boolean {
   return !name.startsWith("_") && !name.startsWith(".");

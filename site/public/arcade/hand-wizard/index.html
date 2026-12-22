@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Camera pictures never leave the device: this rule lets the page talk only to its own site. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
+    <script src="/arcade/_sdk/marshellis.js"></script>
+    <script src="/arcade/_sdk/rounds.js" data-game="hand-wizard"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Hand Wizard</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <div id="vignette"></div>
+
+    <div id="hud" hidden>
+      <div class="top">
+        <div class="bars">
+          <div class="bar hp"><i id="hp"></i><b id="hpText">100</b></div>
+          <div class="bar sh"><i id="sh"></i><b>SHIELD</b></div>
+        </div>
+        <div class="mid"><div id="wave">Wave 1</div><div id="bossBox" hidden><span id="bossName"></span><div class="bar boss"><i id="bossHp"></i></div></div></div>
+        <div class="right"><div id="score">0</div><div id="combo"></div></div>
+      </div>
+      <div id="spells">
+        <button class="spell" data-s="open"><i></i><span>✋</span><b>Fire</b></button>
+        <button class="spell" data-s="fist"><i></i><span>✊</span><b>Shield</b></button>
+        <button class="spell" data-s="peace"><i></i><span>✌️</span><b>Ice</b></button>
+        <button class="spell" data-s="point"><i></i><span>☝️</span><b>Meteor</b></button>
+      </div>
+    </div>
+    <div id="tip" hidden><div id="tipBig"></div><div id="tipText"></div><button id="skip" class="small">Skip practice</button></div>
+    <div id="banner"></div>
+
+    <section id="menu" class="screen">
+      <div class="scroll">
+        <h1><span>Hand</span> Wizard</h1>
+        <p class="sub">Your real hands cast the spells.</p>
+        <div class="how">
+          <div><span>✋</span><b>Open hand</b>shoot fire</div>
+          <div><span>✊</span><b>Fist</b>magic shield</div>
+          <div><span>✌️</span><b>Peace sign</b>freeze</div>
+          <div><span>☝️</span><b>Draw a circle</b>meteor!</div>
+        </div>
+        <div id="levels" role="group" aria-label="Difficulty"></div>
+        <button id="goCam" class="big">Play with my hands</button>
+        <button id="goMouse" class="plain">Play with mouse or touch</button>
+        <p class="note">Your camera picture stays on this device. It is never saved or sent.</p>
+        <p id="best" class="note"></p>
+        <div id="mg-chip"></div><div id="mg-account"></div>
+      </div>
+    </section>
+    <section id="loading" class="screen" hidden><div class="orb"></div><p id="loadText"></p></section>
+    <section id="oops" class="screen" hidden><div class="scroll"><h2 id="oopsTitle"></h2><p id="oopsText"></p><button id="retry" class="big">Try the camera again</button><button id="oopsMouse" class="plain">Play with mouse or touch</button></div></section>
+    <section id="upgrade" class="screen" hidden><div class="scroll"><h2 id="upTitle">Pick a power</h2><p class="sub" id="upHow"></p><div id="cards"></div></div></section>
+    <section id="pause" class="screen" hidden><div class="scroll"><h2 id="pauseTitle">Paused</h2><p id="pauseText"></p><button id="resume" class="big" data-dwell>Keep playing</button><button id="quit" class="plain">Back to menu</button></div></section>
+    <section id="over" class="screen" hidden><div class="scroll"><h2 id="overTitle"></h2><div id="overScore"></div><p id="overText" class="sub"></p><div class="row"><button id="endless" class="big" data-dwell>Endless mode</button><button id="again" class="big" data-dwell>Play again</button></div><button id="home" class="plain">Back to menu</button><div id="mg-board"></div></div></section>
+
+    <div id="corner"><button id="pauseBtn" aria-label="Pause" hidden>II</button><button id="mute" aria-label="Sound">🔊</button></div>
+    <canvas id="pip" width="192" height="144" hidden></canvas>
+    <canvas id="magic"></canvas>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

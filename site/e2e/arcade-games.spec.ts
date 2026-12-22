@@ -10,7 +10,7 @@ const blockRealtime = (page: Page) => page.route(/\.fly\.dev|peerjs|stun\.|meter
 // Headless CI has no GPU; 3D games log this and nothing else is wrong.
 const ENV_NOISE = /WebGL|webgl|GPU|AudioContext|autoplay|Failed to load resource|net::ERR|WebSocket|ERR_BLOCKED|Pointer ?lock|requestPointerLock|fullscreen/i;
 // WebKit only, and not an exception: every Unity WebGL build probes navigator.mediaDevices.enumerateDevices() at
-// startup (webcam/mic support). The host iframe deliberately grants no camera/microphone (play.astro `allow=`), so
+// startup (webcam/mic support). The host iframe grants no camera/microphone (`frameAllow`; only CAMERA_GAMES get a camera), so
 // WebKit logs "Permission policy 'Camera'|'Microphone' check failed for document with origin '…'" and "Not allowed
 // to call enumerateDevices." as console errors; Unity catches the call. Playwright's WebKit backend reports every
 // console error with source "javascript" as a pageerror, split at the first ':' (hence the truncated
