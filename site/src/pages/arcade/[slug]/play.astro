@@ -1,7 +1,7 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import GameHeader from "../../../components/GameHeader.astro";
-import { loadArcadeGames, gameUrl } from "../../../lib/arcade";
+import { loadArcadeGames, gameUrl, frameAllow } from "../../../lib/arcade";
 
 export function getStaticPaths() {
   return loadArcadeGames().map((game) => ({
@@ -41,7 +41,7 @@ const src = arcadeOrigin + gameUrl(game.slug);
       data-src={src}
       title={game.title}
       sandbox="allow-scripts allow-same-origin allow-pointer-lock"
-      allow="fullscreen; autoplay; gamepad; pointer-lock"
+      allow={frameAllow(game.slug)}
       class="h-[78vh] w-full rounded-2xl border border-slate-200 bg-white shadow-sm"
       loading="lazy"
     ></iframe>

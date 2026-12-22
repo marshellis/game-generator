@@ -18,6 +18,8 @@ site/public/arcade/<slug>/
 - Folders starting with `_` (`_sdk`, `_template`) are not games. `_template/` is a complete working example - copy it.
 - **Where it runs:** on the isolated origin (`play.marshellis.com`), inside a sandboxed iframe on the wrapper page. The game has **no
   cookies and cannot call the site's API directly**; the wrapper relays an allowlist. `localStorage` works (per origin).
+- **No camera or microphone** by default. A game that plays with the camera is listed in `CAMERA_GAMES` (`site/src/lib/arcade.ts`);
+  `hand-wizard` is the example: pictures are read on the device and never sent (its CSP blocks other sites).
 - **Nothing in your game controls time limits.** The wrapper page meters play time, shows the time-up screen and brain breaks over the
   game and unloads it at the limit - for every game, whether or not it cooperates.
 

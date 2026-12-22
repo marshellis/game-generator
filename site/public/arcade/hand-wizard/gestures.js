@@ -1,0 +1,82 @@
+// Pure hand-shape logic: no DOM, no camera. Unit-tested in site/test/hand-wizard.test.ts.
+// Landmark numbers are MediaPipe's: 0 wrist; thumb 1-4; index 5-8; middle 9-12; ring 13-16; pinky 17-20.
+
+const d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+
+/** Which of the four fingers are straight? Works at any rotation: a straight finger's tip is much further from the wrist than its middle knuckle. */
+export function fingersUp(lm) {
+  return [[8, 6], [12, 10], [16, 14], [20, 18]].map(([tip, pip]) => d3(lm[tip], lm[0]) > d3(lm[pip], lm[0]) * 1.14);
+}
+
+/** 'open' (fire) | 'fist' (shield) | 'peace' (ice) | 'point' (draw a circle) | 'none' */
+export function classify(lm) {
+  if (!lm || lm.length < 21) return "none";
+  const [i, m, r, p] = fingersUp(lm), n = i + m + r + p;
+  if (n === 4 || (n === 3 && i && m && r)) return "open";
+  if (n === 0) return "fist";
+  if (i && m && !r && !p) return "peace";
+  if (i && !m && !r) return "point";
+  return "none";
+}
+
+/** Ignores a shape until it has lasted `hold` ms, so one bad camera frame never drops your shield. */
+export class Steady {
+  constructor(hold = 80) { this.hold = hold; this.value = "none"; this.next = "none"; this.since = 0; }
+  push(g, t) {
+    if (g !== this.next) { this.next = g; this.since = t; }
+    const need = g === "none" ? this.hold * 2.5 : this.hold;
+    if (this.next !== this.value && t - this.since >= need) this.value = this.next;
+    return this.value;
+  }
+}
+
+/** One Euro filter: smooth when the hand is still, quick when it moves. */
+export class Smooth {
+  constructor(minCut = 1.6, beta = 7) { this.minCut = minCut; this.beta = beta; this.x = null; this.dx = 0; this.t = 0; }
+  push(v, t) {
+    if (this.x === null || t - this.t > 400) { this.x = v; this.dx = 0; this.t = t; return v; }
+    const dt = Math.max(0.004, (t - this.t) / 1000), a = (c) => 1 / (1 + 1 / (2 * Math.PI * c * dt));
+    this.dx += a(1) * ((v - this.x) / dt - this.dx);
+    this.x += a(this.minCut + this.beta * Math.abs(this.dx)) * (v - this.x);
+    this.t = t;
+    return this.x;
+  }
+}
+
+/** Watches a fingertip and says when it has gone round in a circle (either direction, wobbly is fine). */
+export class CircleSpotter {
+  constructor() { this.pts = []; }
+  reset() { this.pts = []; }
+  /** x, y in "screen heights". Returns { x, y, r } when a circle is finished, otherwise null. */
+  push(x, y, t) {
+    const last = this.pts[this.pts.length - 1];
+    if (last && t - last.t > 450) this.pts = [];
+    if (last && Math.hypot(x - last.x, y - last.y) < 0.006) return null;
+    this.pts.push({ x, y, t });
+    while (this.pts.length && t - this.pts[0].t > 2600) this.pts.shift();
+    for (let s = 0; s <= this.pts.length - 8; s += 2) {
+      const c = this.check(s);
+      if (c) { this.reset(); return c; }
+    }
+    return null;
+  }
+  check(s) {
+    const p = this.pts, n = p.length - s;
+    let cx = 0, cy = 0;
+    for (let i = s; i < p.length; i++) { cx += p[i].x; cy += p[i].y; }
+    cx /= n; cy /= n;
+    let mean = 0, turn = 0;
+    const rs = [];
+    for (let i = s; i < p.length; i++) {
+      const r = Math.hypot(p[i].x - cx, p[i].y - cy); rs.push(r); mean += r;
+      if (i > s) {
+        let a = Math.atan2(p[i].y - cy, p[i].x - cx) - Math.atan2(p[i - 1].y - cy, p[i - 1].x - cx);
+        if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI;
+        turn += a;
+      }
+    }
+    mean /= n;
+    const wobble = Math.sqrt(rs.reduce((q, r) => q + (r - mean) ** 2, 0) / n) / mean;
+    return mean > 0.045 && wobble < 0.38 && Math.abs(turn) > Math.PI * 1.72 ? { x: cx, y: cy, r: mean } : null;
+  }
+}

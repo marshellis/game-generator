@@ -1,0 +1,67 @@
+// Every sound is made by the browser on the spot: no audio files.
+let ctx = null, out, sfx, music, noiseBuf, timer = 0, step = 0, nextAt = 0, mood = 0, muted = false;
+try { muted = localStorage.getItem("hand-wizard:mute") === "1"; } catch {}
+export const isMuted = () => muted;
+export function toggleMute() { muted = !muted; try { localStorage.setItem("hand-wizard:mute", muted ? "1" : "0"); } catch {} if (out) out.gain.value = muted ? 0 : 0.8; return muted; }
+export function wake() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ctx = new AC(); out = ctx.createGain(); out.gain.value = muted ? 0 : 0.8;
+    const comp = ctx.createDynamicsCompressor(); out.connect(comp); comp.connect(ctx.destination);
+    sfx = ctx.createGain(); sfx.gain.value = 0.55; sfx.connect(out);
+    music = ctx.createGain(); music.gain.value = 0.2; music.connect(out);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ctx.state === "suspended") ctx.resume().catch(() => {});
+}
+export const quiet = (q) => { if (music) music.gain.setTargetAtTime(q ? 0.05 : 0.2, ctx.currentTime, 0.3); };
+function tone(f0, f1, len, vol = 0.3, type = "sine", at = 0, to = sfx) {
+  if (!ctx) return; const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g); g.connect(to); o.start(t); o.stop(t + len + 0.03);
+}
+function hiss(f0, f1, len, vol = 0.3, at = 0, q = 1) {
+  if (!ctx) return; const t = ctx.currentTime + at, s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noiseBuf; s.loop = true; b.type = "bandpass"; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(b); b.connect(g); g.connect(sfx); s.start(t, Math.random() * 0.5); s.stop(t + len);
+}
+export const play = {
+  fire() { hiss(900, 260, 0.22, 0.35); tone(420, 130, 0.18, 0.16, "triangle"); },
+  hit() { hiss(1600, 300, 0.12, 0.3); tone(190, 80, 0.12, 0.25, "square"); },
+  die() { tone(520, 90, 0.35, 0.22, "sawtooth"); hiss(700, 150, 0.35, 0.35); tone(900, 1500, 0.12, 0.1, "sine", 0.08); },
+  shieldUp() { tone(300, 620, 0.22, 0.16, "sine"); tone(450, 930, 0.25, 0.09, "sine", 0.03); },
+  block() { tone(880, 660, 0.3, 0.25, "triangle"); tone(1320, 990, 0.35, 0.12, "sine"); hiss(3000, 1200, 0.1, 0.2); },
+  reflect() { [660, 990, 1320].forEach((f, i) => tone(f, f * 1.3, 0.25, 0.22, "triangle", i * 0.05)); },
+  crack() { hiss(2500, 500, 0.4, 0.5); tone(300, 70, 0.4, 0.3, "square"); },
+  ice() { [1200, 1600, 2100, 2800].forEach((f, i) => tone(f, f * 0.7, 0.5, 0.12, "sine", i * 0.05)); hiss(6000, 1800, 0.7, 0.25); },
+  meteor() { tone(900, 60, 0.95, 0.25, "sawtooth"); hiss(400, 1400, 0.9, 0.3); },
+  boom() { tone(120, 28, 1.1, 0.75, "sine"); hiss(900, 60, 1.2, 0.8, 0, 0.5); },
+  hurt() { tone(220, 70, 0.32, 0.4, "sawtooth"); hiss(500, 120, 0.25, 0.4); },
+  shot() { tone(240, 520, 0.3, 0.14, "sawtooth"); },
+  ready() { [523, 784, 1047].forEach((f, i) => tone(f, f, 0.3, 0.16, "triangle", i * 0.08)); },
+  pick() { [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.35, 0.18, "triangle", i * 0.07)); },
+  wave() { [196, 294, 392].forEach((f, i) => tone(f, f, 0.7, 0.16, "sawtooth", i * 0.14)); },
+  roar() { tone(110, 45, 1.3, 0.5, "sawtooth"); tone(83, 38, 1.4, 0.4, "square"); hiss(300, 90, 1.3, 0.6, 0, 0.7); },
+  nope() { tone(200, 150, 0.2, 0.14, "square"); },
+  win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.5, 0.2, "triangle", i * 0.14)); },
+  lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.97, 0.6, 0.2, "triangle", i * 0.22)); },
+};
+// Music: a small minor-key loop that gets busier in a fight (mood 1) and heavier with a boss (mood 2).
+const CH = [[57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67], [52, 56, 59, 64]], hz = (n) => 440 * 2 ** ((n - 69) / 12);
+export function setMood(m) { mood = m; }
+export function startMusic() {
+  if (timer || !ctx) return; nextAt = ctx.currentTime + 0.1;
+  timer = setInterval(() => {
+    if (ctx.state !== "running") return;
+    if (nextAt < ctx.currentTime - 0.5) nextAt = ctx.currentTime + 0.05;
+    while (nextAt < ctx.currentTime + 0.25) {
+      const at = nextAt - ctx.currentTime, bar = Math.floor(step / 16) % 4, s = step % 16, c = CH[bar];
+      if (s === 0) for (const n of c.slice(0, 3)) tone(hz(n), hz(n), 2.1, 0.13, "triangle", at, music);
+      if (s % (mood ? 2 : 4) === 0) tone(hz(c[(s / 2) % 4 | 0] + 12), hz(c[(s / 2) % 4 | 0] + 12), 0.4, 0.2, "sine", at, music);
+      if (mood && s % 4 === 0) tone(hz(c[0] - 24), hz(c[0] - 24), 0.32, 0.55, mood > 1 ? "sawtooth" : "triangle", at, music);
+      if (mood && (s === 0 || s === 8 || (mood > 1 && s === 10))) tone(130, 40, 0.18, 0.9, "sine", at, music);
+      nextAt += mood > 1 ? 0.118 : 0.135; step++;
+    }
+  }, 80);
+}
