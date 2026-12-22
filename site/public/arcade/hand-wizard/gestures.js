@@ -8,14 +8,19 @@ export function fingersUp(lm) {
   return [[8, 6], [12, 10], [16, 14], [20, 18]].map(([tip, pip]) => d3(lm[tip], lm[0]) > d3(lm[pip], lm[0]) * 1.14);
 }
 
-/** 'open' (fire) | 'fist' (shield) | 'peace' (ice) | 'point' (draw a circle) | 'none' */
+/** Is the thumb stuck out? Measured in real photos: tucked while pointing = 0.24-0.35 from the middle knuckle, out = 0.73 or more. */
+export function thumbOut(lm) { const s = d3(lm[0], lm[9]); return d3(lm[4], lm[10]) > s * 0.55 && d3(lm[4], lm[17]) > s * 0.85; }
+
+/** 'open' (fire) | 'fist' (shield) | 'peace' (ice) | 'point' (draw a circle) | 'gun' (blaster) | 'horns' (web) | 'pinky' (lightning) | 'none' */
 export function classify(lm) {
   if (!lm || lm.length < 21) return "none";
   const [i, m, r, p] = fingersUp(lm), n = i + m + r + p;
   if (n === 4 || (n === 3 && i && m && r)) return "open";
   if (n === 0) return "fist";
   if (i && m && !r && !p) return "peace";
-  if (i && !m && !r) return "point";
+  if (i && p && !m && !r) return "horns";
+  if (i && !m && !r) return thumbOut(lm) ? "gun" : "point";
+  if (p && !i && !m && !r) return "pinky";
   return "none";
 }
 
@@ -40,6 +45,18 @@ export class Smooth {
     this.x += a(this.minCut + this.beta * Math.abs(this.dx)) * (v - this.x);
     this.t = t;
     return this.x;
+  }
+}
+
+/** Spots a fast sideways swipe of the whole hand. push() returns 1 (to the right), -1 (to the left) or 0. */
+export class SwipeSpotter {
+  constructor() { this.pts = []; }
+  reset() { this.pts = []; }
+  push(x, y, t) {
+    this.pts.push({ x, y, t });
+    while (t - this.pts[0].t > 360) this.pts.shift();
+    for (const p of this.pts) { const dx = x - p.x; if (Math.abs(dx) > 0.42 && Math.abs(y - p.y) < Math.abs(dx) * 0.6) { this.reset(); return Math.sign(dx); } }
+    return 0;
   }
 }
 

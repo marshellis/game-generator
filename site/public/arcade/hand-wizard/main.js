@@ -3,13 +3,15 @@ import * as T from "./vendor/three.mjs";
 import { World, glow } from "./world.js";
 import { Monster } from "./monsters.js";
 import { CameraHands, PointerHands } from "./hands.js";
-import { CircleSpotter } from "./gestures.js";
-import { waveList, hpScale, freshStats, pickUpgrades, LEVELS, FINAL_WAVE } from "./waves.js";
+import { CircleSpotter, SwipeSpotter } from "./gestures.js";
+import { drawRune, drawCircle, drawGlove, runeIcon, handIcon, TINT } from "./symbols.js";
+import { waveList, hpScale, freshStats, pickUpgrades, LEVELS, FINAL_WAVE, SPELLS, spellsEarned } from "./waves.js";
 import * as snd from "./sound.js";
 
 const $ = (id) => document.getElementById(id), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const store = { get: (k, d) => { try { return localStorage.getItem("hand-wizard:" + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("hand-wizard:" + k, v); } catch {} } };
-const COLOR = { open: "#ff9a3c", fist: "#5cc8ff", peace: "#c4f4ff", point: "#d98bff", none: "#b9a9ff" };
+const COLOR = { open: "#ff9a3c", fist: "#5cc8ff", peace: "#c4f4ff", point: "#d98bff", horns: "#c9d3ff", gun: "#ff5a3c", pinky: "#ffe14a", none: "#b9a9ff" };
+const CASTS = { open: "fire", fist: "shield", peace: "ice", point: "meteor", horns: "web", gun: "gun", pinky: "bolt" };
 const mg = window.Marshellis ? window.Marshellis.init({ game: "hand-wizard", chip: "#mg-chip", account: "#mg-account", board: "#mg-board" }) : null;
 
 let world;
@@ -19,16 +21,17 @@ let W = 0, H = 0, DPR = 1;
 function resize() { W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 1.5); magic.width = W * DPR; magic.height = H * DPR; world.resize(); }
 addEventListener("resize", resize); resize();
 
-const g = { screen: "menu", level: store.get("level", "normal"), monsters: [], bolts: [], shots: [], rocks: [], texts: [], rings: [], stats: freshStats(), taken: {}, hp: 100, shield: 100, broken: 0, star: 0, ice: 0, score: 0, combo: 0, comboT: 0, wave: 0, queue: [], gap: 0, kills: 0, practice: null, shieldAt: -9, shielding: false, time: 0, ended: false, waveDone: 0, starSaid: false };
+const g = { screen: "menu", level: store.get("level", "normal"), monsters: [], bolts: [], shots: [], rocks: [], texts: [], rings: [], stats: freshStats(), taken: {}, hp: 100, shield: 100, broken: 0, star: 0, ice: 0, score: 0, combo: 0, comboT: 0, wave: 0, queue: [], gap: 0, kills: 0, practice: null, shieldAt: -9, shielding: false, time: 0, ended: false, waveDone: 0, starSaid: false, cd: {}, last: {}, fx: [], zaps: [], tracers: [], total: +store.get("beaten", 0) || 0, known: 0, beam: null, near: { fists: 0, palms: 0 } };
+g.known = Math.min(spellsEarned(g.total), +store.get("known", 0) || 0);
 if (!LEVELS[g.level]) g.level = "normal";
 let input = null, camera = null, pointer = null;
 const spotters = new Map(), casts = new Map();
 
 // ---------- screens ----------
-const SCREENS = ["menu", "loading", "oops", "upgrade", "pause", "over"];
+const SCREENS = ["menu", "loading", "oops", "upgrade", "unlock", "pause", "over"];
 function show(name) {
   g.screen = name; for (const s of SCREENS) $(s).hidden = s !== name;
-  const inGame = name === "play" || name === "upgrade" || name === "pause";
+  const inGame = name === "play" || name === "upgrade" || name === "unlock" || name === "pause";
   $("hud").hidden = !inGame; $("pauseBtn").hidden = name !== "play"; $("tip").hidden = !(name === "play" && g.practice); pip.hidden = !(input?.kind === "camera" && name !== "menu" && name !== "oops" && name !== "loading");
   dwell.at = performance.now() + 700; dwell.el = null; snd.quiet(name === "pause"); if (name !== "play") snd.setMood(0);
 }
@@ -39,6 +42,30 @@ function pulse(cls, ms) { const v = $("vignette"); v.classList.add(cls); clearTi
 for (const [id, l] of Object.entries(LEVELS)) { const b = document.createElement("button"); b.textContent = l.label; b.className = id === g.level ? "on" : ""; b.onclick = () => { g.level = id; store.set("level", id); [...$("levels").children].forEach((c) => c.classList.toggle("on", c === b)); }; $("levels").append(b); }
 const showBest = () => { const b = +store.get("best", 0); $("best").textContent = b ? `Your best: ${b.toLocaleString()} points, wave ${store.get("bestWave", 1)}` : ""; };
 showBest();
+for (const d of document.querySelectorAll("[data-hand]")) d.prepend(handIcon(d.dataset.hand, innerHeight < 620 || innerWidth < 500 ? 74 : 104));
+
+// ---------- the spellbook: four spells to start, four more to earn (kept on this device) ----------
+const has = (id) => SPELLS.findIndex((q) => q.id === id) < g.known;
+function book() {
+  $("bookRow").replaceChildren(...SPELLS.map((q, i) => { const d = document.createElement("div"), got = i < g.known; d.className = got ? "got" : ""; d.style.setProperty("--lo", TINT[q.id][1]); d.title = got ? `${q.name}: ${q.cam}` : `Beat ${q.need} monsters`; d.append(runeIcon(got ? q.id : "lock", 38)); return d; }));
+  const next = SPELLS[g.known], left = next ? next.need - g.total : 0; $("bookText").textContent = !next ? "You know every spell!" : left > 0 ? `Beat ${left} more monster${left === 1 ? "" : "s"} to unlock a secret spell` : "A new spell is waiting for you!";
+}
+const BAR = [["fire", "Fire"], ["shield", "Shield"], ["ice", "Ice"], ["meteor", "Meteor"]];
+function spellBar() {
+  const list = [...BAR, ...SPELLS.slice(0, g.known).map((q) => [q.id, q.short])], many = list.length > 5, next = SPELLS[g.known]; if (next) list.push(["lock", ""]);
+  $("spells").className = many ? "many" : ""; $("spells").replaceChildren(...list.map(([id, name]) => {
+    const b = document.createElement("button"); b.className = "spell" + (id === "lock" ? " locked" : ""); b.dataset.s = id; b.style.setProperty("--hi", TINT[id][0]); b.style.setProperty("--lo", TINT[id][1]); const label = document.createElement("b"); label.textContent = name; b.append(document.createElement("i"), runeIcon(id, 46), label);
+    if (id !== "lock") { const h = handIcon(id, 25, false); h.className = "mini"; b.append(h); }
+    b.addEventListener("pointerdown", (e) => { if (input !== pointer || g.screen !== "play") return; e.preventDefault(); if (id === "shield") pointer.shield = true; else if (id === "fire") pointer.fire = true; else mouseCast(id); });
+    for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, () => { if (!pointer) return; if (id === "shield") pointer.shield = false; if (id === "fire") pointer.fire = false; }); return b; }));
+}
+/** Shows the next earned spell, then carries on. */
+function unlockThen(next) {
+  if (g.known >= spellsEarned(g.total)) { next(); return; }
+  const q = SPELLS[g.known++]; store.set("known", g.known); spellBar(); book(); $("unArt").replaceChildren(handIcon(q.id, Math.min(230, innerHeight * 0.32, innerWidth * 0.42)), runeIcon(q.id, Math.min(230, innerHeight * 0.32, innerWidth * 0.42), true)); $("unName").textContent = q.name; $("unHow").textContent = input.kind === "camera" ? q.cam : `Press its button${matchMedia("(pointer: fine)").matches ? ` or the ${q.key} key` : ""}!`; $("unText").textContent = q.text;
+  $("unArt").style.animation = "none"; void $("unArt").offsetWidth; $("unArt").style.animation = ""; snd.play.unlock(); show("unlock"); $("unGo").onclick = () => { if (g.screen === "unlock") { $("unGo").classList.remove("hot"); unlockThen(next); } };
+}
+book(); spellBar();
 
 async function useCamera() {
   snd.wake(); show("loading"); const say = (t) => { $("loadText").textContent = t; }; say("Getting ready…");
@@ -51,28 +78,26 @@ async function useCamera() {
   }
 }
 function useMouse() { snd.wake(); camera?.stop(); pointer ??= new PointerHands(); pointer.stop(); input = pointer; begin(); }
-function goMenu() { camera?.stop(); input = null; clearField(); g.practice = null; world.skyTo = 0; showBest(); show("menu"); }
+function goMenu() { camera?.stop(); input = null; clearField(); g.practice = null; world.skyTo = 0; showBest(); book(); show("menu"); }
 $("goCam").onclick = $("retry").onclick = useCamera; $("goMouse").onclick = $("oopsMouse").onclick = useMouse; $("quit").onclick = $("home").onclick = goMenu;
 $("mute").textContent = snd.isMuted() ? "🔇" : "🔊"; $("mute").onclick = () => { snd.wake(); $("mute").textContent = snd.toggleMute() ? "🔇" : "🔊"; };
 $("pauseBtn").onclick = () => pause("Paused", ""); $("resume").onclick = () => { if (g.screen !== "pause") return; if (input) input.lastSeen = Math.max(input.lastSeen, performance.now()); show("play"); snd.setMood(g.practice ? 0 : 1); };
 $("again").onclick = async () => { if (g.screen !== "over" || !input) return; if (mg && !(await mg.gate())) return; startGame(); }; $("endless").onclick = () => { if (g.screen !== "over" || !g.won) return; g.won = false; g.ended = false; g.hp = g.stats.maxHp; offer(); };
 function pause(title, text) { if (g.screen !== "play") return; $("pauseTitle").textContent = title; $("pauseText").textContent = text; show("pause"); }
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause("Paused", "Welcome back!"); });
-addEventListener("keydown", (e) => { if (e.key === "Escape" || e.key === "p") { if (g.screen === "play") pause("Paused", ""); else if (g.screen === "pause") $("resume").click(); } if (input === pointer && g.screen === "play" && !e.repeat) { if (e.key === "e" || e.key === "2") mouseIce(); if (e.key === " " || e.key === "3") { e.preventDefault(); mouseMeteor(); } } });
+addEventListener("keydown", (e) => { if (e.key === "Escape" || e.key === "p") { if (g.screen === "play") pause("Paused", ""); else if (g.screen === "pause") $("resume").click(); } if (input === pointer && g.screen === "play" && !e.repeat) { if (e.key === "e" || e.key === "2") mouseCast("ice"); if (e.key === " " || e.key === "3") { e.preventDefault(); mouseCast("meteor"); } const q = SPELLS.find((k) => k.key === e.key); if (q) mouseCast(q.id); } });
 addEventListener("pagehide", () => camera?.stop());
-const mouseIce = () => { if (pointer) { pointer.show("peace", 350, performance.now()); castIce(pointer.hand); } };
-const mouseMeteor = () => { if (pointer) { pointer.show("point", 500, performance.now()); castMeteor(pointer.hand.x, pointer.hand.y); } };
-for (const b of document.querySelectorAll(".spell")) {
-  const s = b.dataset.s;
-  b.addEventListener("pointerdown", (e) => { if (input !== pointer || g.screen !== "play") return; e.preventDefault(); if (s === "fist") pointer.shield = true; if (s === "open") pointer.fire = true; if (s === "peace") mouseIce(); if (s === "point") mouseMeteor(); });
-  for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, () => { if (!pointer) return; if (s === "fist") pointer.shield = false; if (s === "open") pointer.fire = false; });
+const POSES = { ice: "peace", meteor: "point", bolt: "pinky", web: "horns", gun: "gun", wind: "open", quake: "fist", beam: "open" };
+function mouseCast(id) {
+  if (!pointer || input !== pointer) return; const h = pointer.hand; if (POSES[id] && id !== "beam") pointer.show(POSES[id], 350, performance.now());
+  if (id === "ice") castIce(h); if (id === "meteor") castMeteor(h.x, h.y); if (id === "bolt") castBolt(h); if (id === "web") castWeb(h); if (id === "gun") castGun(h); if (id === "wind") castWind(h.x < 0.5 ? 1 : -1, h); if (id === "quake") castQuake(); if (id === "beam") castBeam();
 }
 
 // ---------- starting, waves, ending ----------
-function clearField() { for (const m of g.monsters) m.dispose(world.scene); for (const b of [...g.bolts, ...g.shots, ...g.rocks]) world.scene.remove(b.o); g.monsters = []; g.bolts = []; g.shots = []; g.rocks = []; g.texts = []; g.rings = []; }
+function clearField() { for (const m of g.monsters) m.dispose(world.scene); for (const b of [...g.bolts, ...g.shots, ...g.rocks, ...g.fx]) world.scene.remove(b.o); g.monsters = []; g.bolts = []; g.shots = []; g.rocks = []; g.fx = []; g.zaps = []; g.tracers = []; g.beam = null; g.texts = []; g.rings = []; }
 function begin() { snd.startMusic(); mg?.startPlaying?.(); if (store.get("taught", "") !== input.kind) startPractice(); else startGame(); }
-function reset() { clearField(); Object.assign(g, { stats: freshStats(), taken: {}, hp: 100, shield: 100, broken: 0, star: 0, ice: 0, score: 0, combo: 0, comboT: 0, wave: 0, queue: [], kills: 0, practice: null, ended: false, won: false, waveDone: 0, starSaid: false }); world.skyTo = 0; }
-function startGame() { reset(); show("play"); nextWave(); }
+function reset() { clearField(); Object.assign(g, { stats: freshStats(), taken: {}, hp: 100, shield: 100, broken: 0, star: 0, ice: 0, score: 0, combo: 0, comboT: 0, wave: 0, queue: [], kills: 0, practice: null, ended: false, won: false, waveDone: 0, starSaid: false, cd: {}, last: {} }); world.skyTo = 0; }
+function startGame() { reset(); unlockThen(() => { show("play"); nextWave(); }); }
 function nextWave() {
   g.wave++; g.queue = waveList(g.wave); g.gap = 1.8; g.waveDone = 0; world.skyTo = Math.floor((g.wave - 1) / 5) % 2; const boss = g.wave % 5 === 0;
   $("wave").textContent = "Wave " + g.wave; banner(boss ? "BOSS!" : "Wave " + g.wave); boss ? snd.play.roar() : snd.play.wave(); snd.setMood(boss ? 2 : 1);
@@ -80,33 +105,33 @@ function nextWave() {
 function offer() {
   const list = pickUpgrades(g.taken); if (!list.length) { show("play"); nextWave(); return; }
   $("upTitle").textContent = `Wave ${g.wave} beaten!`; $("upHow").textContent = input.kind === "camera" ? "Hold your hand over a card to take that power." : "Pick a power."; $("cards").replaceChildren(...list.map((u) => {
-    const b = document.createElement("button"); b.className = "card"; b.dataset.dwell = ""; b.innerHTML = `<span>${u.icon}</span><b>${u.name}</b><em>${u.text}</em>`;
+    const b = document.createElement("button"); b.className = "card"; b.dataset.dwell = ""; b.innerHTML = `<b>${u.name}</b><em>${u.text}</em>`; b.prepend(runeIcon(u.icon, Math.min(120, innerWidth * 0.2, innerHeight * 0.2), true));
     b.onclick = () => { if (g.screen !== "upgrade") return; g.taken[u.id] = (g.taken[u.id] || 0) + 1; u.take(g.stats, g); g.hp = Math.min(g.stats.maxHp, g.hp + 15); snd.play.pick(); show("play"); nextWave(); }; return b; }));
   show("upgrade");
 }
 function finish(won) {
   if (g.ended) return; g.ended = true; g.won = won; const best = +store.get("best", 0), isBest = g.score > best; if (isBest) { store.set("best", g.score); store.set("bestWave", g.wave); }
-  $("overTitle").textContent = won ? "You saved the forest!" : "The monsters got through"; $("overScore").textContent = g.score.toLocaleString(); $("overText").textContent = `${g.kills} monsters beaten, wave ${g.wave}, ${LEVELS[g.level].label}.` + (isBest ? " New best!" : ""); $("endless").hidden = !won; $("again").hidden = false;
+  $("overTitle").textContent = won ? "You saved the forest!" : "The monsters got through"; $("overScore").textContent = g.score.toLocaleString(); $("overText").textContent = `${g.kills} monsters beaten, wave ${g.wave}, ${LEVELS[g.level].label}.` + (isBest ? " New best!" : "") + (g.known < spellsEarned(g.total) ? " You earned a new spell! It's waiting in your next game." : ""); $("endless").hidden = !won; $("again").hidden = false;
   won ? snd.play.win() : snd.play.lose(); show("over"); mg?.submitScore?.(g.score)?.then?.(() => mg.refreshBoard?.()).catch?.(() => {}); mg?.refreshBoard?.()?.catch?.(() => {});
   window.MGRounds && MGRounds.end();
 }
 
 // ---------- practice ----------
 const LESSONS = [
-  { g: "✋", cam: "Hold up an open hand to shoot fire. Aim at the slimes!", mouse: "Hold the mouse button (or your finger) to shoot fire. Aim at the slimes!", set() { for (const x of [-4, 0, 4]) dummy(x); }, done: () => !g.monsters.length },
-  { g: "✊", cam: "Make a fist to block the purple magic!", mouse: "Hold the Shield button, Shift, or right-click to block the purple magic!", set() { g.blocked = 0; g.gap = 1.2; }, tick(dt) { if ((g.gap -= dt) <= 0) { g.gap = 2.6; shoot(new T.Vector3(rnd(-4, 4), 4, -22), 0, 9); } }, done: () => g.blocked >= 2 },
-  { g: "✌️", cam: "Make a peace sign to freeze them!", mouse: "Press the Ice button (or E) to freeze them!", set() { for (const x of [-3, 3]) dummy(x, 60); g.ice = 0; }, tick() { if (g.monsters.some((m) => m.frozen > 0)) g.iced = true; }, done: () => g.iced },
-  { g: "☝️", cam: "Point one finger and draw a big circle in the air!", mouse: "Press the Meteor button (or Space) to drop a meteor!", set() { while (g.monsters.length < 3) dummy(rnd(-5, 5), 60); g.star = 100; g.met = false; }, tick() { if (!g.met) g.star = 100; }, done: () => g.met && !g.rocks.length },
+  { g: "fire", cam: "Hold up an open hand to shoot fire. Aim at the slimes!", mouse: "Hold the mouse button (or your finger) to shoot fire. Aim at the slimes!", set() { for (const x of [-4, 0, 4]) dummy(x); }, done: () => !g.monsters.length },
+  { g: "shield", cam: "Make a fist to block the purple magic!", mouse: "Hold the Shield button, Shift, or right-click to block the purple magic!", set() { g.blocked = 0; g.gap = 1.2; }, tick(dt) { if ((g.gap -= dt) <= 0) { g.gap = 2.6; shoot(new T.Vector3(rnd(-4, 4), 4, -22), 0, 9); } }, done: () => g.blocked >= 2 },
+  { g: "ice", cam: "Make a peace sign to freeze them!", mouse: "Press the Ice button (or E) to freeze them!", set() { for (const x of [-3, 3]) dummy(x, 60); g.ice = 0; }, tick() { if (g.monsters.some((m) => m.frozen > 0)) g.iced = true; }, done: () => g.iced },
+  { g: "meteor", cam: "Point one finger and draw a big circle in the air!", mouse: "Press the Meteor button (or Space) to drop a meteor!", set() { while (g.monsters.length < 3) dummy(rnd(-5, 5), 60); g.star = 100; g.met = false; }, tick() { if (!g.met) g.star = 100; }, done: () => g.met && !g.rocks.length },
 ];
 function dummy(x, hp = 20) { const m = new Monster("blob", 1, x, -15); m.hp = m.maxHp = hp; m.dummy = true; addMonster(m); }
 function startPractice() { reset(); g.practice = { i: -1, wait: 0 }; g.iced = false; $("wave").textContent = "Practice"; show("play"); lesson(); }
-function lesson() { const p = g.practice; p.i++; if (p.i >= LESSONS.length) { store.set("taught", input.kind); $("tip").hidden = true; startGame(); return; } const l = LESSONS[p.i]; $("tipBig").textContent = l.g; $("tipText").textContent = l[input.kind === "camera" ? "cam" : "mouse"]; $("tip").hidden = false; p.wait = 0; l.set(); }
+function lesson() { const p = g.practice; p.i++; if (p.i >= LESSONS.length) { store.set("taught", input.kind); $("tip").hidden = true; startGame(); return; } const l = LESSONS[p.i]; $("tipBig").replaceChildren(handIcon(l.g, Math.min(150, innerHeight * 0.22))); $("tipText").textContent = l[input.kind === "camera" ? "cam" : "mouse"]; $("tip").hidden = false; p.wait = 0; l.set(); }
 $("skip").onclick = () => { if (!g.practice || !input) return; store.set("taught", input.kind); startGame(); };
-function tickPractice(dt) { const p = g.practice, l = LESSONS[p.i]; g.hp = 100; if (p.wait > 0) { if ((p.wait -= dt) <= 0) lesson(); return; } l.tick?.(dt); if (l.done()) { p.wait = 1.3; $("tipBig").textContent = "⭐"; $("tipText").textContent = ["You're a wizard!", "Great block!", "Brrr! Nice!", "KABOOM! You're ready."][p.i]; snd.play.pick(); } }
+function tickPractice(dt) { const p = g.practice, l = LESSONS[p.i]; g.hp = 100; if (p.wait > 0) { if ((p.wait -= dt) <= 0) lesson(); return; } l.tick?.(dt); if (l.done()) { p.wait = 1.3; $("tipBig").replaceChildren(runeIcon("burst", Math.min(150, innerHeight * 0.22), true)); $("tipText").textContent = ["You're a wizard!", "Great block!", "Brrr! Nice!", "KABOOM! You're ready."][p.i]; snd.play.pick(); } }
 
 // ---------- monsters ----------
 function addMonster(m) { g.monsters.push(m); world.scene.add(m.root, m.shadow); return m; }
-function spawn(type, x) { const L = LEVELS[g.level], boss = type === "king" || type === "dragon"; return addMonster(new Monster(type, L.hp * hpScale(g.wave) * (boss && g.wave > 10 ? 1.3 : boss ? 0.8 : 1), x ?? (boss ? 0 : rnd(-4.6, 4.6)))); }
+function spawn(type, x) { const L = { ...LEVELS[g.level] }; L.hp *= 1 + g.known * 0.055; const boss = type === "king" || type === "dragon"; return addMonster(new Monster(type, L.hp * hpScale(g.wave) * (boss && g.wave > 10 ? 1.3 : boss ? 0.8 : 1), x ?? (boss ? 0 : rnd(-4.6, 4.6)))); }
 const v1 = new T.Vector3(), v2 = new T.Vector3();
 function shoot(from, dmg, speed = 13, color = 0xff4df0, spread = 0) { const o = new T.Group(); o.add(glow(color, 2.6, 0.9), glow(0xffffff, 1, 1)); o.position.copy(from); world.scene.add(o); const dir = world.home.clone().add(new T.Vector3(spread, rnd(-0.4, 0.2), 0)).sub(from).normalize(); g.shots.push({ o, dir, speed, dmg, color, back: false }); snd.play.shot(); }
 function hurtPlayer(dmg) {
@@ -125,13 +150,14 @@ function hit(m, dmg, color = "#ffd27a") {
 }
 function kill(m) {
   m.dying = 0.35; m.charge = 0; m.center(v1); world.particles.burst(v1, m.boss ? [0xffe27a, 0xff5ad0, 0xffffff] : m.frozen > 0 ? [0xbff2ff, 0x5cc8ff] : [0xffc05a, 0xff6a3a, 0xc58bff], m.boss ? 220 : 30, m.boss ? 15 : 7, m.boss ? 1 : 0.6, m.boss ? 1.5 : 0.8); snd.play.die(); if (m.dummy) return;
-  g.kills++; g.combo++; g.comboT = 3.6; const pts = Math.round(m.d.score * (1 + Math.min(g.combo - 1, 20) * 0.1) * LEVELS[g.level].score); g.score += pts; if (g.stats.heal) g.hp = Math.min(g.stats.maxHp, g.hp + g.stats.heal);
+  g.kills++; g.total++; store.set("beaten", g.total); g.combo++; g.comboT = 3.6; const pts = Math.round(m.d.score * (1 + Math.min(g.combo - 1, 20) * 0.1) * LEVELS[g.level].score); g.score += pts; if (g.stats.heal) g.hp = Math.min(g.stats.maxHp, g.hp + g.stats.heal);
   if (m.boss) { snd.play.boom(); world.shake = 1.2; g.queue = []; for (const o of g.monsters) if (o !== m && !o.dying) { o.hp = 0; o.dying = 0.35; } for (const s of g.shots) world.scene.remove(s.o); g.shots = []; }
 }
 function think(m, dt) {
   if (m.dying > 0) { m.dying -= dt; if (m.dying <= 0) m.dead = true; return; } if (m.frozen > 0) { m.frozen -= dt; if (Math.random() < dt * 5) { m.center(v1); world.particles.add(v1.x + rnd(-1, 1), v1.y + rnd(-1, 1), v1.z + 1, 0, 0.6, 0, 0xc4f4ff, 0.4, 0.6); } return; } if (m.dummy) return;
   const p = m.pos, sp = m.d.speed * (1 + Math.min(g.wave, 20) * 0.018); m.swing = Math.max(0, m.swing - dt * 2.6);
   if (m.knock > 0) { p.z -= m.knock * dt; m.knock = Math.max(0, m.knock - dt * 22); return; }
+  if (m.slow > 0) { m.slow -= dt; dt *= m.boss ? 0.65 : 0.28; }
   if (m.d.stop != null) { // shooters and bosses: come to a spot, then attack from there
     if (p.z < m.d.stop) p.z += sp * dt; else {
       if (m.boss) p.x = Math.sin(m.age * 0.45) * 5; m.cool -= dt; const wind = m.boss ? 0.95 : 0.75; m.charge = clamp(1 - m.cool / wind, 0, 1);
@@ -167,11 +193,69 @@ function castMeteor(x, y) {
 }
 function land(r) { const p = r.at.clone().setY(0.8); world.particles.burst(p, [0xffe27a, 0xff7a20, 0xff3a10], 190, 17, 1.2, 1.3, 9); world.particles.ring(p, 0xffb04a, 60, 19, 1.3, 0.7); world.flash(0, p.clone().setY(4), 0xff8a30, 900); world.shake = 1.25; snd.play.boom(); for (const m of g.monsters) { const d = Math.hypot(m.pos.x - r.at.x, m.pos.z - r.at.z); if (d < 13) hit(m, 170 * hpScale(Math.max(1, g.wave)) * (d < 6 ? 1 : 0.65), "#ff9a5a"); } }
 
+// ---------- earned spells ----------
+function use(id) { if (!has(id) || g.ended || g.practice || (g.cd[id] || 0) > 0) return false; g.cd[id] = SPELLS.find((q) => q.id === id).cool; g.last[id] = g.time; return true; }
+const power = () => hpScale(Math.max(1, g.wave)), alive = () => g.monsters.filter((m) => !m.dying && !m.dead);
+const fx = (o, life, tick) => { world.scene.add(o); g.fx.push({ o, life, max: life, tick }); };
+function castBolt(h) { // jumps from monster to monster
+  const first = aimAt(h.x, h.y, 0.6); if (!first || !use("bolt")) return; const hitList = [first]; while (hitList.length < 5) { const at = hitList[hitList.length - 1].center(new T.Vector3()); let best = null, bd = 13; for (const m of alive()) { const d = hitList.includes(m) ? 99 : m.center(v1).distanceTo(at); if (d < bd) { bd = d; best = m; } } if (!best) break; hitList.push(best); }
+  const pts = [from(h.x, h.y, 2.6), ...hitList.map((m) => m.center(new T.Vector3()))]; g.zaps.push({ pts, life: 0.5 }); hitList.forEach((m, i) => { const p = pts[i + 1]; world.particles.burst(p, [0xffffff, 0xffe14a, 0x8fd0ff], 26, 9, 0.5, 0.5, 2); hit(m, 42 * power() * 0.9 ** i, "#ffe14a"); });
+  world.flash(0, pts[1], 0xfff0a0, 420); world.shake = Math.min(1, world.shake + 0.4); snd.play.bolt();
+}
+const TWIST = Array.from({ length: 9 }, (_, i) => new T.TorusGeometry(0.5 + i * 0.3, 0.17 + i * 0.022, 6, 18, 5));
+function castWind(dir, h) { // a twister that crosses the path
+  if (!use("wind")) return; const t = aimAt(h.x, h.y, 0.5) || alive().sort((a, b) => b.pos.z - a.pos.z)[0], z = clamp(t ? t.pos.z : -10, -26, -3), o = new T.Group(), mat = new T.MeshBasicMaterial({ color: 0x8dffd2, transparent: true, opacity: 0.34, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+  for (let i = 0; i < 9; i++) { const c = new T.Mesh(TWIST[i], mat); c.rotation.x = 1.57 + Math.sin(i * 2) * 0.16; c.position.y = 0.3 + i * 0.75; o.add(c); } const g1 = glow(0x2fe0a0, 11, 0.4); g1.position.y = 3.5; o.add(g1); o.position.set(-dir * 11, 0, z); snd.play.wind();
+  fx(o, 2.3, (dt, f) => { const p = o.position; p.x += dir * dt * 9.6; o.children.forEach((c, i) => { if (c.isMesh) { c.rotation.z += dt * (15 - i); c.position.x = Math.sin(g.time * 7 + i * 0.6) * 0.09 * i; } }); mat.opacity = 0.34 * Math.min(1, f.life * 3);
+    for (let i = 0; i < 5; i++) { const a = rnd(0, 6.283), y = rnd(0, 6.5), q = 0.6 + y * 0.42; world.particles.add(p.x + Math.cos(a) * q, y, p.z + Math.sin(a) * q, -Math.sin(a) * 9, 2.5, Math.cos(a) * 9, i % 2 ? 0x8dffd2 : 0xe8fff6, 0.5, 0.4); }
+    f.bite = (f.bite || 0) - dt; if (f.bite <= 0) { f.bite = 0.22; for (const m of alive()) if (Math.hypot(m.pos.x - p.x, m.pos.z - p.z) < 5.4) { hit(m, 15 * power(), "#8dffd2"); if (!m.boss && m.d.stop == null) m.knock = Math.max(m.knock, 11); } for (const s of g.shots) if (!s.back && Math.hypot(s.o.position.x - p.x, s.o.position.z - p.z) < 4) s.gone = true; } });
+}
+function castWeb(h) {
+  if (!use("web")) return; const target = aimAt(h.x, h.y, 0.24), o = new T.Group(); o.add(glow(0xdfe6ff, 1.5, 0.9), glow(0xffffff, 0.7, 1)); o.position.copy(from(h.x, h.y, 2.4)); const start = o.position.clone(), dir = world.ray(h.x, h.y); snd.play.web();
+  fx(o, 1.1, (dt, f) => { const p = o.position; if (target && !target.dead && !target.dying) dir.lerp(target.center(v1).sub(p).normalize(), Math.min(1, dt * 16)).normalize(); p.addScaledVector(dir, 46 * dt); f.line = [start, p];
+    if (p.y < 0.1 || alive().some((m) => p.distanceTo(m.center(v1)) < m.d.r + 0.8)) { f.life = 0; let n = 0; for (const m of alive()) if (p.distanceTo(m.center(v1)) < m.d.r + 3.6) { m.slow = m.boss ? 3 : 6; hit(m, 5 * power(), "#dfe6ff"); n++; } world.particles.burst(p, [0xffffff, 0xa9b8ff], 26, 7, 0.4, 0.5, 5); if (n) snd.play.hit(); } });
+}
+/** Is the crosshair really on a monster? No aim help here. Returns the nearest one it touches and how close to the middle (0 = dead centre). */
+function onTarget(x, y) {
+  let best = null; for (const m of alive()) { if (m.born < 0.3) continue; const s = world.toScreen(m.center(v1)); if (!s.front) continue; const e = world.toScreen(v2.copy(v1).setY(v1.y + m.d.r)), off = Math.hypot(s.x - x * W, s.y - y * H) / Math.max(H * 0.022, Math.abs(s.y - e.y)); if (off < 1 && (!best || m.pos.z > best.m.pos.z)) best = { m, off }; } return best;
+}
+function castGun(h) {
+  if (!use("gun")) return; const t = onTarget(h.x, h.y), end = t ? t.m.center(new T.Vector3()) : from(h.x, h.y, 55), a = from(h.x, h.y + 0.03, 2.2); g.tracers.push({ a, b: end, life: 0.22 }); snd.play.gun(); world.shake = Math.min(1.1, world.shake + 0.5); world.flash(1, a, 0xffc070, 120); world.particles.burst(a, [0xfff0c0, 0xff8a30], 14, 5, 0.35, 0.25, 0); h.kick = 1;
+  if (!t) { g.texts.push({ x: h.x * W, y: h.y * H - H * 0.06, t: "Miss!", c: "#c9c2e6", life: 0.7, s: 0.9 }); return; } const bull = t.off < 0.34; world.particles.burst(end, [0xffffff, 0xffc04a, 0xff4326], bull ? 70 : 36, 12, 0.7, 0.6); if (!t.m.boss && t.m.d.stop == null) t.m.knock = Math.max(t.m.knock, 12); hit(t.m, 120 * power() * (bull ? 2 : 1), "#ff6a4a"); if (bull) { snd.play.bullseye(); g.texts.push({ x: h.x * W, y: h.y * H - H * 0.1, t: "BULLSEYE!", c: "#ffe27a", life: 1.1, s: 1.8 }); }
+}
+const SPIKE = new T.ConeGeometry(0.8, 3.4, 5);
+function castQuake() {
+  if (!use("quake")) return; const o = new T.Group(), mat = new T.MeshStandardMaterial({ color: 0x9a7a68, emissive: 0xff6a20, emissiveIntensity: 0.3, flatShading: true }); for (let i = 0; i < 40; i++) { const m = new T.Mesh(SPIKE, mat), row = Math.floor(i / 5); m.position.set((i % 5 - 2) * 2.7 + rnd(-0.7, 0.7), -3, 1 - row * 3.8 + rnd(-0.8, 0.8)); m.rotation.set(rnd(-0.25, 0.25), rnd(0, 6), rnd(-0.25, 0.25)); m.scale.setScalar(rnd(0.7, 1.35)); m.userData.at = row * 0.075; o.add(m); }
+  snd.play.boom(); world.shake = 1.25; world.particles.ring(v1.set(0, 0.6, 2), 0xffb060, 50, 18, 1, 0.7); const done = new Set();
+  fx(o, 1.7, (dt, f) => { const t = f.max - f.life; for (const m of o.children) { const k = clamp((t - m.userData.at) * 9, 0, 1) * clamp(f.life * 3.5, 0, 1); m.position.y = -3 + k * 4.1; } const front = 3 - t * 50; if (t < 0.65) for (let i = 0; i < 4; i++) world.particles.add(rnd(-6, 6), 0.4, front + rnd(-2, 2), rnd(-2, 2), rnd(5, 10), 0, i % 2 ? 0xffb060 : 0xff6a20, 0.8, 0.7, 14);
+    for (const m of alive()) if (!done.has(m) && m.pos.z > front && m.pos.z > -31) { done.add(m); hit(m, 52 * power(), "#ffc890"); if (!m.boss) m.knock = 24; } });
+  for (const s of g.shots) if (!s.back) s.gone = true;
+}
+const TUBE = new T.CylinderGeometry(1, 1, 1, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.5);
+function castBeam() { if (g.beam || !use("beam")) return; snd.play.charge(); g.beam = { t: 0, x: 0.5, y: 0.5 }; if (input === pointer) { g.beam.x = pointer.hand.x; g.beam.y = pointer.hand.y; } }
+function tickBeam(dt) {
+  const b = g.beam; if (!b) return; b.t += dt; const palms = input.hands.filter((h) => h.gesture === "open" || input === pointer); if (palms.length) { const n = palms.length, x = palms.reduce((s, h) => s + h.x, 0) / n, y = palms.reduce((s, h) => s + h.y, 0) / n; b.x += (x - b.x) * Math.min(1, dt * 14); b.y += (y - b.y) * Math.min(1, dt * 14); }
+  const a = world.cam.position.clone().add(v2.set((b.x - 0.5) * 2, -2, -3)), aim = aimAt(b.x, b.y), dir = (aim ? aim.center(new T.Vector3()) : from(b.x, b.y, 34)).sub(a).normalize(); // starts below your eyes, so you can see where it goes
+  if (b.t < 0.6) { for (let i = 0; i < 4; i++) { v1.set(rnd(-1, 1), rnd(-1, 1), rnd(-0.6, 0.6)).normalize().multiplyScalar(1.7); world.particles.add(a.x + v1.x, a.y + v1.y, a.z + v1.z, -v1.x * 3.4, -v1.y * 3.4, -v1.z * 3.4, i % 2 ? 0xff3a6a : 0xffe08a, 0.3, 0.28); } return; }
+  if (!b.o) { b.o = new T.Group(); for (const [w, c, k] of [[0.95, 0xff2a5a, 0.35], [0.6, 0xff8a3a, 0.55], [0.28, 0xffffff, 0.95]]) { const m = new T.Mesh(TUBE, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: k, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); m.userData.w = w; b.o.add(m); } fx(b.o, 1.8, () => {}); snd.play.beam(); }
+  const left = 2.4 - b.t; if (left <= 0) { g.beam = null; return; } b.o.position.copy(a); b.o.lookAt(v2.copy(a).sub(dir)); for (const m of b.o.children) { const w = m.userData.w * (1 + Math.sin(g.time * 50) * 0.13) * Math.min(1, left * 4); m.scale.set(w, w, 60); } world.shake = Math.max(world.shake, 0.42); world.flash(0, v2.copy(a).addScaledVector(dir, 12), 0xff5a4a, 240);
+  for (let i = 0; i < 5; i++) { const k = rnd(2, 45); world.particles.add(a.x + dir.x * k, a.y + dir.y * k, a.z + dir.z * k, rnd(-4, 4), rnd(-4, 4), rnd(-4, 4), i % 2 ? 0xffc04a : 0xff3a6a, 0.8, 0.4); }
+  b.bite = (b.bite || 0) - dt; if (b.bite <= 0) { b.bite = 0.12; for (const m of alive()) { m.center(v1).sub(a); const k = v1.dot(dir); if (k > 0 && v1.addScaledVector(dir, -k).length() < m.d.r + 1.3) { hit(m, 24 * power(), "#ff9ab0"); if (!m.boss) m.knock = Math.max(m.knock, 7); } } for (const s of g.shots) if (!s.back && v1.copy(s.o.position).sub(a).addScaledVector(dir, -v1.dot(dir)).length() < 2) s.gone = true; }
+}
+/** Two fists side by side = earthquake, two open hands close together = beam. */
+function twoHands(dt) {
+  const [a, b] = input.hands, close = b && Math.hypot(a.px - b.px, a.py - b.py); const both = (q) => b && a.gesture === q && b.gesture === q;
+  g.near.fists = both("fist") && close < 0.6 ? g.near.fists + dt : 0; g.near.palms = both("open") && close < 0.5 ? g.near.palms + dt : 0;
+  if (g.near.fists > 0.3) castQuake(); if (g.near.palms > 0.35) castBeam();
+}
+
 function castSpells(now, dt) {
+  for (const k in g.cd) if (g.cd[k] > 0 && (g.cd[k] -= dt) <= 0 && SPELLS.find((q) => q.id === k).cool > 3) snd.play.shieldUp(); if (input.kind === "camera") twoHands(dt); tickBeam(dt);
   let shield = false; const live = new Set();
   input.hands.forEach((h, i) => { live.add(h.id);
-    if (h.gesture === "fist") shield = true; else if (h.gesture === "open") castFire(h, i); else if (h.gesture === "peace" && input.kind === "camera") castIce(h);
-    if (input.kind === "camera") { let s = spotters.get(h.id); if (!s) spotters.set(h.id, s = { c: new CircleSpotter(), trail: [], on: 0 }); if (h.gesture === "point") s.on = now; if (now - s.on < 260) { s.trail.push({ x: h.tip.x, y: h.tip.y, t: now }); const c = s.c.push(h.tip.x * W / H, h.tip.y, now); if (c) { s.trail = []; g.rings.push({ x: c.x * H, y: c.y * H, r: c.r * H, life: 0.7 }); castMeteor(c.x * H / W, c.y); } } else s.c.reset(); s.trail = s.trail.filter((q) => now - q.t < 900); }
+    if (h.gesture === "fist") shield = true; else if (h.gesture === "open") { if (!g.beam) castFire(h, i); } else if (input.kind === "camera") { if (h.gesture === "peace") castIce(h); if (h.gesture === "pinky") castBolt(h); if (h.gesture === "horns") castWeb(h); }
+    if (h.gesture === "gun" && input.kind === "camera") { h.aimed = (h.aimed || 0) + dt; if (h.aimed > 0.45) castGun(h); } else h.aimed = 0;
+    if (input.kind === "camera") { let s = spotters.get(h.id); if (!s) spotters.set(h.id, s = { c: new CircleSpotter(), w: new SwipeSpotter(), trail: [], on: 0 }); if (h.gesture === "open" && !g.beam) { const d = h.seen === now ? s.w.push(h.px, h.py, now) : 0; if (d) castWind(d, h); } else s.w.reset(); if (h.gesture === "point" || (h.gesture === "gun" && now - s.on < 260 && s.trail.length > 8)) s.on = now; if (now - s.on < 260) { s.trail.push({ x: h.tip.x, y: h.tip.y, t: now }); const c = s.c.push(h.tip.x * W / H, h.tip.y, now); if (c && (h.gesture !== "gun" || g.star >= 100)) { s.trail = []; g.rings.push({ x: c.x * H, y: c.y * H, r: c.r * H, life: 0.7 }); castMeteor(c.x * H / W, c.y); } } else s.c.reset(); s.trail = s.trail.filter((q) => now - q.t < 900); }
   });
   for (const k of spotters.keys()) if (!live.has(k)) spotters.delete(k);
   g.broken = Math.max(0, g.broken - dt); const was = g.shielding; g.shielding = shield && g.broken <= 0 && g.shield > 0; if (g.shielding && !was) { g.shieldAt = g.time; snd.play.shieldUp(); }
@@ -183,7 +267,7 @@ function tick(dt, now) {
   g.time += dt; g.ice = Math.max(0, g.ice - dt); if ((g.comboT -= dt) <= 0) g.combo = 0;
   castSpells(now, dt);
   if (g.practice) tickPractice(dt);
-  else { if (g.queue.length) { if ((g.gap -= dt) <= 0 && g.monsters.length < 13) { spawn(g.queue.shift().type); g.gap = g.queue[0]?.gap ?? 0; } } else if (!g.monsters.length && !g.ended) { g.waveDone += dt; if (g.waveDone > 1.1) { if (g.wave === FINAL_WAVE) finish(true); else offer(); } } }
+  else { if (g.queue.length) { if ((g.gap -= dt) <= 0 && g.monsters.length < 13) { spawn(g.queue.shift().type); g.gap = g.queue[0]?.gap ?? 0; } } else if (!g.monsters.length && !g.ended) { g.waveDone += dt; if (g.waveDone > 1.1) { if (g.wave === FINAL_WAVE) finish(true); else unlockThen(offer); } } }
   if (g.screen !== "play") return;
   for (const m of g.monsters) think(m, dt);
   for (const b of g.bolts) { const p = b.o.position; b.life -= dt; if (b.target && !b.target.dead && !b.target.dying) { b.target.center(v1); b.dir.lerp(v1.sub(p).normalize(), Math.min(1, dt * 12)).normalize(); } p.addScaledVector(b.dir, 40 * dt); world.particles.add(p.x, p.y, p.z, rnd(-0.6, 0.6), rnd(-0.2, 1), rnd(0, 2), Math.random() < 0.5 ? 0xff8a30 : 0xffd060, 0.62, 0.32);
@@ -193,27 +277,38 @@ function tick(dt, now) {
     p.addScaledVector(s.dir, s.speed * dt); s.o.scale.setScalar(1 + Math.sin(g.time * 22) * 0.14); if (Math.random() < 0.7) world.particles.add(p.x, p.y, p.z, rnd(-0.5, 0.5), rnd(-0.5, 0.5), 0, s.color, 0.6, 0.35);
     if (!s.back && p.z > 5.4) { const r = incoming(s.dmg, p.x); if (r === "reflect") { s.back = true; s.color = 0x7fe4ff; s.speed = 30; s.life = 3; s.o.children[0].material.color.set(0x5cc8ff); } else s.gone = true; if (g.screen !== "play") return; } }
   for (const r of g.rocks) { r.t += dt / 0.95; r.o.position.lerpVectors(r.start, r.at, Math.min(1, r.t * r.t)); r.o.rotation.x += dt * 5; const p = r.o.position; for (let i = 0; i < 4; i++) world.particles.add(p.x + rnd(-1, 1), p.y + rnd(-1, 1), p.z, rnd(-1, 1), 3, 0, 0xff7a20, 1.7, 0.6); if (r.t >= 1) { r.gone = true; land(r); } }
-  const sweep = (l, f) => l.filter((x) => { if (!f(x)) { world.scene.remove(x.o); return false; } return true; }); g.bolts = sweep(g.bolts, (b) => b.life > 0); g.shots = sweep(g.shots, (s) => !s.gone); g.rocks = sweep(g.rocks, (r) => !r.gone);
+  const sweep = (l, f) => l.filter((x) => { if (!f(x)) { world.scene.remove(x.o); return false; } return true; }); g.bolts = sweep(g.bolts, (b) => b.life > 0); g.shots = sweep(g.shots, (s) => !s.gone); g.rocks = sweep(g.rocks, (r) => !r.gone); for (const f of g.fx) { f.life -= dt; f.tick(dt, f); } g.fx = sweep(g.fx, (f) => f.life > 0 || f.o.traverse((c) => c.material?.dispose()));
   g.monsters = g.monsters.filter((m) => { if (m.dead) m.dispose(world.scene); return !m.dead; });
-  if (g.star >= 100 && !g.starSaid && !g.practice) { g.starSaid = true; snd.play.ready(); banner(input.kind === "camera" ? "Meteor ready! Draw a circle ☝️" : "Meteor ready!"); }
+  if (g.star >= 100 && !g.starSaid && !g.practice) { g.starSaid = true; snd.play.ready(); banner(input.kind === "camera" ? "Meteor ready! Draw a circle!" : "Meteor ready!"); }
 }
 const setBar = (el, k) => { el.style.transform = `scaleX(${clamp(k, 0, 1)})`; };
 function hud() {
   setBar($("hp"), g.hp / g.stats.maxHp); $("hpText").textContent = Math.ceil(g.hp); setBar($("sh"), g.shield / 100); $("sh").parentNode.classList.toggle("broken", g.broken > 0); $("score").textContent = g.score.toLocaleString(); $("combo").textContent = g.combo > 1 ? `${g.combo} in a row!` : "";
   const boss = g.monsters.find((m) => m.boss); $("bossBox").hidden = !boss; if (boss) { $("bossName").textContent = boss.d.boss; setBar($("bossHp"), boss.hp / boss.maxHp); }
-  const fill = { open: 1, fist: g.broken > 0 ? 0 : g.shield / 100, peace: 1 - g.ice / g.stats.iceCool, point: g.star / 100 }, on = new Set(input?.hands.map((h) => h.gesture)); for (const b of document.querySelectorAll(".spell")) { const s = b.dataset.s; b.firstElementChild.style.transform = `scaleY(${clamp(fill[s], 0, 1)})`; b.classList.toggle("on", on.has(s)); b.classList.toggle("ready", s === "point" && g.star >= 100); }
+  const fill = { fire: 1, shield: g.broken > 0 ? 0 : g.shield / 100, ice: 1 - g.ice / g.stats.iceCool, meteor: g.star / 100, lock: 1 }, next = SPELLS[g.known], on = new Set(input?.hands.map((h) => CASTS[h.gesture])); for (const q of SPELLS) { fill[q.id] = 1 - (g.cd[q.id] || 0) / q.cool; if (g.time - (g.last[q.id] ?? -9) < 0.6) on.add(q.id); }
+  if (next) { const from0 = g.known ? SPELLS[g.known - 1].need : 0; fill.lock = (g.total - from0) / (next.need - from0); }
+  for (const b of document.querySelectorAll(".spell")) { const s = b.dataset.s, k = clamp(fill[s], 0, 1); b.firstElementChild.style.transform = `scaleY(${k})`; if (s === "lock") { b.lastElementChild.textContent = next && g.total < next.need ? `${next.need - g.total} to go` : "Earned!"; continue; } b.classList.toggle("on", on.has(s)); b.classList.toggle("wait", k < 1 && s !== "shield"); b.classList.toggle("ready", k >= 1 && s !== "fire" && s !== "shield"); }
 }
 
 // ---------- drawing the magic hands on top ----------
 const FING = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
 function line(pts, w, c) { pen.strokeStyle = c; pen.lineWidth = w; pen.beginPath(); pts.forEach((p, i) => (i ? pen.lineTo(p.x, p.y) : pen.moveTo(p.x, p.y))); pen.stroke(); }
 function drawHand(h, now) {
-  const size = Math.hypot(h.pts[9].x - h.pts[0].x, h.pts[9].y - h.pts[0].y) || 1, k = (H * (g.screen === "play" ? 0.078 : 0.095)) / size, cx = h.x * W, cy = h.y * H, c = COLOR[h.gesture], P = h.pts.map((p) => ({ x: cx + (p.x - h.px) * k, y: cy + (p.y - h.py) * k })), w = H * (g.screen === "play" ? 0.0225 : 0.027);
+  const playing = g.screen === "play", size = Math.hypot(h.pts[9].x - h.pts[0].x, h.pts[9].y - h.pts[0].y) || 1, k = (H * (playing ? 0.078 : 0.095)) / size, cx = h.x * W, cy = h.y * H, c = COLOR[h.gesture], spell = CASTS[h.gesture];
   const r = H * (0.17 + Math.sin(now / 160) * 0.008), gr = pen.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, c + "aa"); gr.addColorStop(0.5, c + "33"); gr.addColorStop(1, c + "00"); pen.fillStyle = gr; pen.fillRect(cx - r, cy - r, r * 2, r * 2);
-  pen.lineCap = pen.lineJoin = "round"; const palm = [0, 1, 5, 9, 13, 17].map((i) => P[i]), ux = P[0].x - P[9].x, uy = P[0].y - P[9].y, ul = Math.hypot(ux, uy) || 1, a = { x: P[0].x + (ux / ul) * w * 0.4, y: P[0].y + (uy / ul) * w * 0.4 }, b = { x: P[0].x + (ux / ul) * w * 1.9, y: P[0].y + (uy / ul) * w * 1.9 };
-  const poly = (grow, col) => { pen.fillStyle = pen.strokeStyle = col; pen.lineWidth = grow; pen.beginPath(); palm.forEach((p, i) => (i ? pen.lineTo(p.x, p.y) : pen.moveTo(p.x, p.y))); pen.closePath(); pen.fill(); pen.stroke(); };
-  line([a, b], w * 2.5, "#1a0f3c"); for (const f of FING) line(f.map((i) => P[i]), w * 1.32, "#1a0f3c"); poly(w * 1.5, "#1a0f3c"); line([a, b], w * 2.1, "#ffc84a"); poly(w * 1.1, "#7a5ce0"); for (const f of FING) { const q = f.map((i) => P[i]); line(q, w * 0.95, "#8f72f2"); line(q.map((p) => ({ x: p.x - w * 0.14, y: p.y - w * 0.16 })), w * 0.26, "rgba(255,255,255,.42)"); pen.fillStyle = c; pen.beginPath(); pen.arc(q[3].x, q[3].y, w * 0.38, 0, 7); pen.fill(); }
-  const mx = palm.reduce((s, p) => s + p.x, 0) / 6, my = palm.reduce((s, p) => s + p.y, 0) / 6; pen.fillStyle = "#ffe27a"; pen.beginPath(); for (let i = 0; i < 10; i++) { const A = now / 900 + i * Math.PI / 5, q = i % 2 ? w * 0.36 : w * 0.85; pen.lineTo(mx + Math.cos(A) * q, my + Math.sin(A) * q); } pen.closePath(); pen.fill();
+  if (h.was !== h.gesture) { h.was = h.gesture; h.wasAt = now; } const grow = Math.min(1, (now - h.wasAt) / 180); // a magic circle opens behind the hand for whatever spell it is casting
+  if (playing && spell && spell !== "shield" && (!SPELLS.some((q) => q.id === spell) || has(spell)) && spell !== "gun") { const R = H * 0.125 * (0.5 + 0.5 * grow); drawCircle(pen, spell, cx, cy, R, now * (spell === "fire" ? 2 : 1), 0.8 * grow); if (spell !== "fire") drawRune(pen, spell, cx, cy - R * 1.42, H * 0.062, false); }
+  const gun = playing && spell === "gun" && has("gun"); if (gun) drawSight(h, cx, cy); h.kick = Math.max(0, (h.kick || 0) - 0.07); const low = gun ? H * (0.13 + h.kick * 0.03) : 0; // the glove sits below the crosshair, so you can see what you are aiming at
+  drawGlove(pen, h.pts.map((p) => ({ x: cx + (p.x - h.px) * k, y: cy + low + (p.y - h.py) * k })), H * (playing ? 0.0225 : 0.027), c, now);
+}
+function drawSight(h, x, y) {
+  const t = onTarget(h.x, h.y), wait = clamp((g.cd.gun || 0) / 1.4, 0, 1), c = t ? (t.off < 0.34 ? "#ffe27a" : "#ff4326") : "#ffffff", r = H * (0.03 + wait * 0.045); pen.lineCap = "round"; for (const [w, col] of [[7, "rgba(8,5,30,.6)"], [3, c]]) { pen.strokeStyle = col; pen.lineWidth = w; pen.beginPath(); pen.arc(x, y, r, 0, 7); for (let i = 0; i < 4; i++) { const a = i * 1.5708; pen.moveTo(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6); pen.lineTo(x + Math.cos(a) * r * 1.6, y + Math.sin(a) * r * 1.6); } pen.stroke(); } pen.fillStyle = c; pen.beginPath(); pen.arc(x, y, H * 0.005, 0, 7); pen.fill();
+}
+function drawZaps(dt) {
+  g.tracers = g.tracers.filter((z) => (z.life -= dt) > 0); pen.lineCap = "round"; for (const z of g.tracers) { const q = [z.a, z.b].map((p) => world.toScreen(p)), a = z.life / 0.22; line(q, H * 0.02 * a, `rgba(255,110,40,${a * 0.6})`); line(q, H * 0.007, `rgba(255,250,220,${a})`); }
+  for (const f of g.fx) if (f.line) { const [a, b] = f.line.map((p) => world.toScreen(p)), n = 14, dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1; for (const s of [0, 1, -1]) line(Array.from({ length: n + 1 }, (_, i) => { const o = s * Math.sin((i / n) * 12.57) * H * 0.008; return { x: a.x + (dx * i) / n - (dy / L) * o, y: a.y + (dy * i) / n + (dx / L) * o }; }), s ? 1.6 : 3.5, "rgba(235,240,255,.9)"); }
+  g.zaps = g.zaps.filter((z) => (z.life -= dt) > 0); pen.lineCap = pen.lineJoin = "round"; for (const z of g.zaps) { const a = Math.min(1, z.life * 4), q = z.pts.map((p) => world.toScreen(p)); for (let twig = 0; twig < 3; twig++) for (let i = 1; i < q.length; i++) { const n = 9, L = []; for (let k = 0; k <= n; k++) { const j = k % n ? H * (twig ? 0.05 : 0.022) : 0; L.push({ x: q[i - 1].x + (q[i].x - q[i - 1].x) * k / n + rnd(-j, j), y: q[i - 1].y + (q[i].y - q[i - 1].y) * k / n + rnd(-j, j) }); } if (!twig) { line(L, H * 0.022, `rgba(255,210,50,${a * 0.45})`); line(L, H * 0.008, `rgba(255,255,240,${a})`); } else line(L, H * 0.003, `rgba(170,220,255,${a * 0.8})`); } }
+  if (g.beam) { const x = g.beam.x * W, y = g.beam.y * H, k = Math.min(1, g.beam.t / 0.6); drawCircle(pen, "beam", x, y, H * (0.09 + 0.09 * k), g.time * 4000, 0.8);  }
 }
 function drawShield(now) {
   const h = input.hands.find((q) => q.gesture === "fist"); if (!h) return; const x = h.x * W, y = h.y * H, r = H * 0.34 * Math.min(1, 0.6 + (g.time - g.shieldAt) * 4), k = 0.35 + 0.65 * g.shield / 100; pen.save(); pen.globalCompositeOperation = "lighter"; const gr = pen.createRadialGradient(x, y, r * 0.3, x, y, r); gr.addColorStop(0, "rgba(60,160,255,.05)"); gr.addColorStop(0.86, `rgba(80,190,255,${0.32 * k})`); gr.addColorStop(1, "rgba(160,230,255,0)"); pen.fillStyle = gr; pen.beginPath(); pen.arc(x, y, r, 0, 7); pen.fill();
@@ -225,15 +320,16 @@ function drawMagic(now, dt) {
   if (g.shielding && g.screen === "play") drawShield(now);
   for (const s of spotters.values()) if (s.trail.length > 1 && g.screen === "play") { pen.lineCap = "round"; for (let i = 1; i < s.trail.length; i++) { const p = s.trail[i - 1], q = s.trail[i], a = 1 - (now - q.t) / 900; for (const [w, c] of [[0.03, `rgba(200,110,255,${a * 0.4})`], [0.011, `rgba(255,240,255,${a})`]]) line([{ x: p.x * W, y: p.y * H }, { x: q.x * W, y: q.y * H }], H * w * (0.4 + a * 0.6), c); } }
   g.rings = g.rings.filter((r) => (r.life -= dt) > 0); for (const r of g.rings) { pen.strokeStyle = `rgba(255,220,130,${r.life / 0.7})`; pen.lineWidth = H * 0.014; pen.beginPath(); pen.arc(r.x, r.y, r.r * (1.7 - r.life), 0, 7); pen.stroke(); }
+  if (g.screen === "play") drawZaps(dt);
   if (input.kind === "camera" || g.screen === "play") for (const h of input.hands) {
-    if (g.screen === "play" && h.gesture !== "fist") { const m = aimAt(h.x, h.y); if (m) { const s = world.toScreen(m.center(v1)), e = world.toScreen(v2.copy(v1).setY(v1.y + m.d.r)), r = Math.abs(s.y - e.y) * 1.25 + 6; pen.strokeStyle = COLOR[h.gesture]; pen.lineWidth = 4; for (let q = 0; q < 4; q++) { pen.beginPath(); pen.arc(s.x, s.y, r, now / 500 + q * 1.571, now / 500 + q * 1.571 + 0.8); pen.stroke(); } } } // the monster your hand is aiming at
+    if (g.screen === "play" && h.gesture !== "fist" && h.gesture !== "gun") { const m = aimAt(h.x, h.y); if (m) { const s = world.toScreen(m.center(v1)), e = world.toScreen(v2.copy(v1).setY(v1.y + m.d.r)), r = Math.abs(s.y - e.y) * 1.25 + 6; pen.strokeStyle = COLOR[h.gesture]; pen.lineWidth = 4; for (let q = 0; q < 4; q++) { pen.beginPath(); pen.arc(s.x, s.y, r, now / 500 + q * 1.571, now / 500 + q * 1.571 + 0.8); pen.stroke(); } } } // the monster your hand is aiming at
     pen.globalAlpha = 1; drawHand(h, now);
   }
   g.texts = g.texts.filter((t) => (t.life -= dt) > 0); pen.textAlign = "center"; for (const t of g.texts) { t.y -= dt * 55; pen.globalAlpha = Math.min(1, t.life * 2.5); pen.font = `900 ${H * 0.032 * t.s}px "Trebuchet MS", sans-serif`; pen.lineWidth = H * 0.008; pen.strokeStyle = "#160c30"; pen.strokeText(t.t, t.x, t.y); pen.fillStyle = t.c; pen.fillText(t.t, t.x, t.y); } pen.globalAlpha = 1;
   if (dwell.el && dwell.t > 0 && dwell.h) { pen.strokeStyle = "rgba(8,5,30,.7)"; pen.lineWidth = 15; pen.beginPath(); pen.arc(dwell.h.x * W, dwell.h.y * H, H * 0.115, 0, 7); pen.stroke(); pen.strokeStyle = "#ffe27a"; pen.lineWidth = 9; pen.beginPath(); pen.arc(dwell.h.x * W, dwell.h.y * H, H * 0.115, -1.57, -1.57 + 6.283 * dwell.t); pen.stroke(); }
 }
 function handMenus(now, dt) { // hold a hand over a card or button to press it
-  if (input?.kind !== "camera" || !["upgrade", "pause", "over"].includes(g.screen) || now < dwell.at) { if (dwell.el) dwell.el.classList.remove("hot"); dwell.el = null; dwell.t = 0; return; }
+  if (input?.kind !== "camera" || !["upgrade", "unlock", "pause", "over"].includes(g.screen) || now < dwell.at) { if (dwell.el) dwell.el.classList.remove("hot"); dwell.el = null; dwell.t = 0; return; }
   let el = null, hand = null; for (const h of input.hands) for (const b of $(g.screen).querySelectorAll("[data-dwell]")) { if (b.hidden) continue; const r = b.getBoundingClientRect(), x = h.x * W, y = h.y * H, pad = 14; if (x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad && (!el || b === dwell.el)) { el = b; hand = h; } }
   if (el !== dwell.el) { dwell.el?.classList.remove("hot"); el?.classList.add("hot"); dwell.t = 0; dwell.el = el; } dwell.h = hand; if (el && (dwell.t += dt / 1.15) >= 1) { dwell.t = 0; dwell.at = now + 900; el.click(); }
 }
@@ -247,9 +343,9 @@ function loop(now) {
   if (g.screen === "play" && !document.hidden) { slow = slow * 0.985 + (real > 0.03 ? 0.015 : 0); if (slow > 0.6 && world.quality > 0.5) { world.quality = Math.max(0.5, world.quality - 0.17); slow = 0; world.resize(); } }
   if (input) { try { input.update(now); } catch (e) { if (!g.warned) { g.warned = true; console.warn("hand tracking:", e); } } }
   if (g.screen === "play") { if (input.kind === "camera" && !g.practice && now - input.lastSeen > 3000) pause("Where did your hands go?", "Hold them up where the camera can see them, then hold one over the button."); else tick(dt, now); }
-  if (g.screen === "play" || g.screen === "upgrade" || g.screen === "pause") hud();
+  if (g.screen === "play" || g.screen === "upgrade" || g.screen === "unlock" || g.screen === "pause") hud();
   if (g.screen !== "pause") for (const m of g.monsters) m.look(dt);
   handMenus(now, real); world.frame(g.screen === "pause" ? 0 : dt); drawMagic(now, dt); drawPip(now);
 }
 show("menu"); requestAnimationFrame(loop);
-window.HandWizard = { g, tick, spawn, finish, offer, nextWave, world, get input() { return input; } }; // for tests and tinkering in the console
+window.HandWizard = { g, tick, SPELLS, castWeb, castGun, onTarget, castBolt, castWind, castQuake, castBeam, spellBar, unlockThen, spawn, finish, offer, nextWave, world, get input() { return input; } }; // for tests and tinkering in the console

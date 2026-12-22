@@ -68,12 +68,13 @@ export class CameraHands {
 // Drawn hand shapes for mouse/touch (same 21 points the camera gives, palm at 0,0, y down).
 const finger = (bx, by, a, l) => [0, 0.45, 0.75, 1].map((k) => ({ x: bx + Math.sin(a) * l * k, y: by - Math.cos(a) * l * k }));
 const curled = (bx, by) => [{ x: bx, y: by }, { x: bx, y: by - 0.32 }, { x: bx, y: by - 0.05 }, { x: bx, y: by + 0.2 }];
-function shape(up) {
+function shape(up, thumbUp = false) {
   const base = [[-0.36, -0.42, -0.2, 0.95], [-0.11, -0.5, -0.05, 1.08], [0.14, -0.45, 0.09, 0.98], [0.37, -0.32, 0.26, 0.76]];
-  const thumb = up.every(Boolean) ? finger(-0.42, 0.25, -0.95, 0.85) : [{ x: -0.42, y: 0.25 }, { x: -0.5, y: 0 }, { x: -0.28, y: -0.1 }, { x: -0.02, y: -0.08 }];
+  const thumb = thumbUp || up.every(Boolean) ? finger(-0.42, 0.25, -0.95, 0.85) : [{ x: -0.42, y: 0.25 }, { x: -0.5, y: 0 }, { x: -0.28, y: -0.1 }, { x: -0.02, y: -0.08 }];
   return [{ x: 0, y: 0.72 }, ...thumb, ...base.flatMap(([x, y, a, l], i) => (up[i] ? finger(x, y, a, l) : curled(x, y)))];
 }
-const SHAPES = { open: shape([1, 1, 1, 1]), fist: shape([0, 0, 0, 0]), peace: shape([1, 1, 0, 0]), point: shape([1, 0, 0, 0]), none: shape([1, 1, 1, 1]) };
+const sideways = (pts) => pts.map((p) => ({ x: -p.y, y: p.x })); // a finger gun points across, thumb up
+export const SHAPES = { horns: shape([1, 0, 0, 1], true), pinky: shape([0, 0, 0, 1]), gun: sideways(shape([1, 0, 0, 0], true)), open: shape([1, 1, 1, 1]), fist: shape([0, 0, 0, 0]), peace: shape([1, 1, 0, 0]), point: shape([1, 0, 0, 0]), none: shape([1, 1, 1, 1]) };
 
 export class PointerHands {
   constructor() {
