@@ -4,6 +4,7 @@ export const TYPES = {
   bat: { hp: 14, speed: 5.4, dmg: 7, r: 0.9, cy: 0, score: 70 },
   mage: { hp: 38, speed: 3.0, dmg: 12, r: 1.0, cy: 1.6, score: 120, stop: -13 },
   golem: { hp: 150, speed: 1.8, dmg: 24, r: 1.9, cy: 2.1, score: 260 },
+  wizard: { hp: 400, speed: 0, dmg: 0, r: 1.7, cy: 2.3, score: 0 }, // another player, in a duel
   king: { hp: 760, speed: 4, dmg: 13, r: 3.2, cy: 4.4, score: 2000, stop: -17, boss: "The Shadow King" },
   dragon: { hp: 1500, speed: 5, dmg: 14, r: 3.6, cy: 5.2, score: 5000, stop: -18, boss: "Emberwing the Dragon" },
 };

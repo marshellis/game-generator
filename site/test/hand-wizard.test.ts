@@ -65,13 +65,19 @@ describe("waves and powers", () => {
   });
 });
 
+describe("playing online", () => {
+  const net = fs.readFileSync(path.resolve(__dirname, "../public/arcade/hand-wizard/online.js"), "utf8");
+  it("sends hand shapes and positions, never the camera", () => { expect(net).not.toMatch(/video|getUserMedia|toDataURL|toBlob|ImageData|captureStream|RTCPeer/i); });
+  it("shows other people's names as text, never as HTML", () => { expect(net).not.toMatch(/innerHTML/); });
+});
+
 describe("camera privacy", () => {
   it("only Hand Wizard's frame may ask for the camera, and nobody gets the microphone", () => {
     expect([...CAMERA_GAMES]).toEqual(["hand-wizard"]);
     for (const g of loadArcadeGames(path.resolve(__dirname, "../public/arcade"))) { expect(/camera/.test(frameAllow(g.slug))).toBe(g.slug === "hand-wizard"); expect(frameAllow(g.slug)).not.toMatch(/microphone/); }
   });
   it("the page may only talk to its own site, and asks for no sound", () => {
-    expect(read("index.html")).toContain(`content="connect-src 'self' blob: data:"`);
+    expect(read("index.html")).toContain(`content="connect-src 'self' blob: data: wss://hand-wizard-server.fly.dev"`);
     expect(read("hands.js")).toContain("audio: false"); expect(read("hands.js")).not.toMatch(/MediaRecorder|toDataURL|toBlob/);
   });
   it("the hand-tracking library's usage logger stays switched off", () => {
