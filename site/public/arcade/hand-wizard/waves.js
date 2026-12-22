@@ -30,17 +30,28 @@ export function waveList(w) {
 }
 export const hpScale = (w) => 1 + 0.08 * (w - 1);
 
+/** Spells you earn. `need` = monsters beaten in ALL your games on this device, so you keep them forever. */
+export const SPELLS = [
+  { id: "web", name: "Web Shooter", short: "Web", need: 10, cool: 1.1, key: "4", cam: "Stick out your thumb, pointer and pinky, like a web-slinging hero!", text: "Sticky webs slow monsters way down." },
+  { id: "gun", name: "Finger Blaster", short: "Blaster", need: 25, cool: 1.4, key: "5", cam: "Make a finger gun: pointer out, thumb up!", text: "Massive damage, but it won't help you aim. Hit the middle for a BULLSEYE!" },
+  { id: "bolt", name: "Chain Lightning", short: "Zap", need: 45, cool: 7, key: "6", cam: "Make a fist and stick up just your pinky!", text: "Zaps five monsters in a row." },
+  { id: "wind", name: "Tornado", short: "Tornado", need: 70, cool: 10, key: "7", cam: "Swipe an open hand sideways, really fast!", text: "A twister rips across the path." },
+  { id: "quake", name: "Earthquake", short: "Quake", need: 105, cool: 13, key: "8", cam: "Hold two fists side by side!", text: "Spikes burst up and throw everyone back." },
+  { id: "beam", name: "Dragon Beam", short: "Beam", need: 150, cool: 18, key: "9", cam: "Hold two open hands close together!", text: "One giant beam. Move your hands to aim it." },
+];
+export const spellsEarned = (kills) => SPELLS.filter((s) => kills >= s.need).length;
+
 export const freshStats = () => ({ fire: 12, rate: 0.42, twin: 0, splash: 0, maxHp: 100, shieldCost: 1, iceTime: 3, iceCool: 9, starRate: 1, heal: 0 });
 export const UPGRADES = [
-  { id: "hot", icon: "🔥", name: "Hotter Fire", text: "Fireballs hit 30% harder", max: 6, take: (s) => { s.fire *= 1.3; } },
-  { id: "quick", icon: "⚡", name: "Quick Cast", text: "Shoot 20% faster", max: 4, take: (s) => { s.rate *= 0.82; } },
-  { id: "twin", icon: "✨", name: "Extra Flame", text: "One more fireball each shot", max: 2, take: (s) => { s.twin++; s.fire *= 0.82; } },
-  { id: "boom", icon: "💥", name: "Boom Fire", text: "Fireballs explode and hurt monsters nearby", max: 3, take: (s) => { s.splash += 0.35; } },
-  { id: "heart", icon: "❤️", name: "Big Heart", text: "+30 health, and heal up", max: 5, take: (s, g) => { s.maxHp += 30; g.hp = Math.min(s.maxHp, g.hp + 60); } },
-  { id: "shield", icon: "🛡️", name: "Iron Shield", text: "Your shield lasts much longer", max: 3, take: (s) => { s.shieldCost *= 0.65; } },
-  { id: "ice", icon: "❄️", name: "Deep Freeze", text: "Ice lasts longer and is ready sooner", max: 3, take: (s) => { s.iceTime += 1; s.iceCool *= 0.78; } },
-  { id: "star", icon: "☄️", name: "Star Power", text: "Meteors charge 40% faster", max: 3, take: (s) => { s.starRate *= 1.4; } },
-  { id: "leaf", icon: "🌿", name: "Life Magic", text: "Every monster you beat heals you a bit", max: 3, take: (s) => { s.heal += 2; } },
+  { id: "hot", icon: "fire", name: "Hotter Fire", text: "Fireballs hit 30% harder", max: 6, take: (s) => { s.fire *= 1.3; } },
+  { id: "quick", icon: "quick", name: "Quick Cast", text: "Shoot 20% faster", max: 4, take: (s) => { s.rate *= 0.82; } },
+  { id: "twin", icon: "twin", name: "Extra Flame", text: "One more fireball each shot", max: 2, take: (s) => { s.twin++; s.fire *= 0.82; } },
+  { id: "boom", icon: "burst", name: "Boom Fire", text: "Fireballs explode and hurt monsters nearby", max: 3, take: (s) => { s.splash += 0.35; } },
+  { id: "heart", icon: "heart", name: "Big Heart", text: "+30 health, and heal up", max: 5, take: (s, g) => { s.maxHp += 30; g.hp = Math.min(s.maxHp, g.hp + 60); } },
+  { id: "shield", icon: "shield", name: "Iron Shield", text: "Your shield lasts much longer", max: 3, take: (s) => { s.shieldCost *= 0.65; } },
+  { id: "ice", icon: "ice", name: "Deep Freeze", text: "Ice lasts longer and is ready sooner", max: 3, take: (s) => { s.iceTime += 1; s.iceCool *= 0.78; } },
+  { id: "star", icon: "meteor", name: "Star Power", text: "Meteors charge 40% faster", max: 3, take: (s) => { s.starRate *= 1.4; } },
+  { id: "leaf", icon: "leaf", name: "Life Magic", text: "Every monster you beat heals you a bit", max: 3, take: (s) => { s.heal += 2; } },
 ];
 export function pickUpgrades(taken, rnd = Math.random) {
   const left = UPGRADES.filter((u) => (taken[u.id] || 0) < u.max), out = [];

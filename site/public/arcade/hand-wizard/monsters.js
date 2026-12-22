@@ -1,6 +1,7 @@
 // The monsters: built from simple shapes, each with its own way of moving. No model files.
 import * as T from "./vendor/three.mjs";
 import { glow } from "./world.js";
+import { drawRune } from "./symbols.js";
 import { TYPES } from "./waves.js";
 
 const G = { ball: new T.SphereGeometry(1, 20, 14), low: new T.IcosahedronGeometry(1, 1), rock: new T.DodecahedronGeometry(1, 0), box: new T.BoxGeometry(1, 1, 1), cone: new T.ConeGeometry(1, 1, 8), spike: new T.ConeGeometry(1, 1, 5), cyl: new T.CylinderGeometry(1, 1, 1, 10), torus: new T.TorusGeometry(1, 0.16, 8, 24) };
@@ -63,20 +64,24 @@ const BUILD = {
   },
 };
 
+let WEB = null; // the sticky web drawn over a webbed monster
+function webTex() { if (WEB) return WEB; const c = document.createElement("canvas"); c.width = c.height = 256; drawRune(c.getContext("2d"), "web", 128, 128, 280, false); WEB = new T.CanvasTexture(c); WEB.colorSpace = T.SRGBColorSpace; return WEB; }
 const WHITE = new T.Color(0xffffff), ICE = new T.Color(0x3aa8ff);
 export class Monster {
   constructor(type, hpMul, x = 0, z = -47) {
-    const d = TYPES[type]; Object.assign(this, { type, d, hp: d.hp * hpMul, maxHp: d.hp * hpMul, frozen: 0, hurt: 0, age: Math.random() * 6, dead: false, dying: 0, cool: 1.6 + Math.random() * 1.2, attack: 0, charge: 0, swing: 0, born: 0, phase: 0, boss: !!d.boss });
-    const k = new Kit(); this.anim = BUILD[type](k); this.k = k; this.root = k.root; this.root.position.set(x, type === "bat" ? 3 + Math.random() * 2 : 0, z); this.lane = x; this.knock = 0; this.root.scale.setScalar(0.01);
+    const d = TYPES[type]; Object.assign(this, { type, d, hp: d.hp * hpMul, maxHp: d.hp * hpMul, frozen: 0, slow: 0, hurt: 0, age: Math.random() * 6, dead: false, dying: 0, cool: 1.6 + Math.random() * 1.2, attack: 0, charge: 0, swing: 0, born: 0, phase: 0, boss: !!d.boss });
+    const k = new Kit(); this.anim = BUILD[type](k); this.k = k; this.root = k.root; this.root.position.set(x, type === "bat" ? 3 + Math.random() * 2 : 0, z); this.lane = x; this.web = null; this.knock = 0; this.root.scale.setScalar(0.01);
     const sh = new T.Mesh(new T.CircleGeometry(d.r * 1.05, 18), new T.MeshBasicMaterial({ color: 0x05030f, transparent: true, opacity: 0.38, depthWrite: false })); sh.rotation.x = -Math.PI / 2; this.shadow = sh;
   }
   get pos() { return this.root.position; }
   center(out = new T.Vector3()) { return out.copy(this.pos).setY(this.pos.y + this.d.cy); }
   look(dt) {
-    if (this.frozen <= 0) this.age += dt; this.born = Math.min(1, this.born + dt * 2.2); this.hurt = Math.max(0, this.hurt - dt * 6);
+    if (this.frozen <= 0) this.age += dt * (this.slow > 0 ? 0.4 : 1);
+    if (this.slow > 0 && !this.web) { this.web = new T.Sprite(new T.SpriteMaterial({ map: webTex(), transparent: true, depthWrite: false, depthTest: false })); this.web.scale.setScalar(this.d.r * 2.5); this.web.position.set(0, this.d.cy, 0); (this.type === "blob" ? this.root.children[0] : this.root).add(this.web); }
+    if (this.web) { this.web.visible = this.slow > 0 && this.dying <= 0; this.web.material.opacity = Math.min(1, this.slow); } this.born = Math.min(1, this.born + dt * 2.2); this.hurt = Math.max(0, this.hurt - dt * 6);
     this.anim(this.age, this); let s = this.born * (this.boss ? 1.35 : 1); if (this.dying > 0) s *= Math.max(0.01, this.dying / 0.35); this.root.scale.setScalar(Math.max(0.01, s));
     for (const m of this.k.mats) { const u = m.userData; if (this.frozen > 0) { m.emissive.copy(ICE); m.emissiveIntensity = 0.75; } else { m.emissive.copy(u.e).lerp(WHITE, this.hurt); m.emissiveIntensity = u.i + this.hurt * 0.8; } }
     this.shadow.position.set(this.pos.x, 0.07, this.pos.z); this.shadow.scale.setScalar(Math.max(0.01, s));
   }
-  dispose(scene) { scene.remove(this.root, this.shadow); this.k.mats.forEach((m) => m.dispose()); this.shadow.geometry.dispose(); this.shadow.material.dispose(); }
+  dispose(scene) { this.web?.material.dispose(); scene.remove(this.root, this.shadow); this.k.mats.forEach((m) => m.dispose()); this.shadow.geometry.dispose(); this.shadow.material.dispose(); }
 }

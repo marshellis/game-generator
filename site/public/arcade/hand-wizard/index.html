@@ -23,12 +23,7 @@
         <div class="mid"><div id="wave">Wave 1</div><div id="bossBox" hidden><span id="bossName"></span><div class="bar boss"><i id="bossHp"></i></div></div></div>
         <div class="right"><div id="score">0</div><div id="combo"></div></div>
       </div>
-      <div id="spells">
-        <button class="spell" data-s="open"><i></i><span>✋</span><b>Fire</b></button>
-        <button class="spell" data-s="fist"><i></i><span>✊</span><b>Shield</b></button>
-        <button class="spell" data-s="peace"><i></i><span>✌️</span><b>Ice</b></button>
-        <button class="spell" data-s="point"><i></i><span>☝️</span><b>Meteor</b></button>
-      </div>
+      <div id="spells"></div>
     </div>
     <div id="tip" hidden><div id="tipBig"></div><div id="tipText"></div><button id="skip" class="small">Skip practice</button></div>
     <div id="banner"></div>
@@ -38,11 +33,12 @@
         <h1><span>Hand</span> Wizard</h1>
         <p class="sub">Your real hands cast the spells.</p>
         <div class="how">
-          <div><span>✋</span><b>Open hand</b>shoot fire</div>
-          <div><span>✊</span><b>Fist</b>magic shield</div>
-          <div><span>✌️</span><b>Peace sign</b>freeze</div>
-          <div><span>☝️</span><b>Draw a circle</b>meteor!</div>
+          <div data-hand="fire"><b>Open hand</b>shoot fire</div>
+          <div data-hand="shield"><b>Fist</b>magic shield</div>
+          <div data-hand="ice"><b>Peace sign</b>freeze</div>
+          <div data-hand="meteor"><b>Draw a circle</b>meteor!</div>
         </div>
+        <div id="book"><div id="bookRow"></div><p id="bookText" class="note"></p></div>
         <div id="levels" role="group" aria-label="Difficulty"></div>
         <button id="goCam" class="big">Play with my hands</button>
         <button id="goMouse" class="plain">Play with mouse or touch</button>
@@ -54,6 +50,7 @@
     <section id="loading" class="screen" hidden><div class="orb"></div><p id="loadText"></p></section>
     <section id="oops" class="screen" hidden><div class="scroll"><h2 id="oopsTitle"></h2><p id="oopsText"></p><button id="retry" class="big">Try the camera again</button><button id="oopsMouse" class="plain">Play with mouse or touch</button></div></section>
     <section id="upgrade" class="screen" hidden><div class="scroll"><h2 id="upTitle">Pick a power</h2><p class="sub" id="upHow"></p><div id="cards"></div></div></section>
+    <section id="unlock" class="screen" hidden><div class="scroll"><p class="sub">New spell unlocked</p><div id="unArt"></div><h2 id="unName"></h2><p id="unHow"></p><p id="unText" class="sub"></p><button id="unGo" class="big" data-dwell>Got it!</button></div></section>
     <section id="pause" class="screen" hidden><div class="scroll"><h2 id="pauseTitle">Paused</h2><p id="pauseText"></p><button id="resume" class="big" data-dwell>Keep playing</button><button id="quit" class="plain">Back to menu</button></div></section>
     <section id="over" class="screen" hidden><div class="scroll"><h2 id="overTitle"></h2><div id="overScore"></div><p id="overText" class="sub"></p><div class="row"><button id="endless" class="big" data-dwell>Endless mode</button><button id="again" class="big" data-dwell>Play again</button></div><button id="home" class="plain">Back to menu</button><div id="mg-board"></div></div></section>
 

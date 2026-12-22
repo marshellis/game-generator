@@ -3,24 +3,24 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 // @ts-expect-error plain JS module served to the browser
-import { classify, CircleSpotter, Steady } from "../public/arcade/hand-wizard/gestures.js";
+import { classify, CircleSpotter, SwipeSpotter, Steady } from "../public/arcade/hand-wizard/gestures.js";
 // @ts-expect-error plain JS module served to the browser
-import { waveList, pickUpgrades, UPGRADES, TYPES } from "../public/arcade/hand-wizard/waves.js";
+import { waveList, pickUpgrades, UPGRADES, TYPES, SPELLS, spellsEarned } from "../public/arcade/hand-wizard/waves.js";
 import { CAMERA_GAMES, frameAllow, loadArcadeGames } from "../src/lib/arcade";
 
 const DIR = path.resolve(__dirname, "../public/arcade/hand-wizard");
 const read = (f: string) => fs.readFileSync(path.join(DIR, f), "utf8");
 
 /** A simple hand: wrist at the origin, each finger straight (up) or curled, turned by `turn` radians. */
-function hand(up: number[], turn = 0) {
-  const pts = [{ x: 0, y: 0 }, { x: -3, y: 2 }, { x: -4, y: 4 }, { x: -4, y: 5 }, { x: -4, y: 6 }];
+function hand(up: number[], turn = 0, thumb = false) {
+  const pts = [{ x: 0, y: 0 }, { x: -3, y: 2 }, { x: -4, y: 4 }, ...(thumb ? [{ x: -6.5, y: 5.5 }, { x: -9, y: 7 }] : [{ x: -3, y: 6 }, { x: -1.5, y: 7.5 }])];
   up.forEach((u, i) => { const x = -2 + i * 1.4; for (const y of u ? [8, 11, 13, 15] : [8, 10, 8, 6]) pts.push({ x, y }); });
   return pts.map((p) => ({ x: p.x * Math.cos(turn) - p.y * Math.sin(turn), y: p.x * Math.sin(turn) + p.y * Math.cos(turn), z: 0 }));
 }
 
 describe("hand shapes", () => {
-  const cases: [string, number[]][] = [["open", [1, 1, 1, 1]], ["fist", [0, 0, 0, 0]], ["peace", [1, 1, 0, 0]], ["point", [1, 0, 0, 0]]];
-  for (const [name, up] of cases) it(`${name} is recognised at any angle`, () => { for (let a = 0; a < 6.3; a += 0.5) expect(classify(hand(up, a))).toBe(name); });
+  const cases: [string, number[], boolean?][] = [["open", [1, 1, 1, 1]], ["fist", [0, 0, 0, 0]], ["peace", [1, 1, 0, 0]], ["point", [1, 0, 0, 0]], ["horns", [1, 0, 0, 1]], ["horns", [1, 0, 0, 1], true], ["gun", [1, 0, 0, 0], true], ["pinky", [0, 0, 0, 1]], ["pinky", [0, 0, 0, 1], true], ["fist", [0, 0, 0, 0], true]];
+  for (const [name, up, thumb] of cases) it(`${name} (thumb ${thumb ? "out" : "in"}) is recognised at any angle`, () => { for (let a = 0; a < 6.3; a += 0.5) expect(classify(hand(up, a, thumb))).toBe(name); });
   it("missing hands are 'none'", () => { expect(classify(null)).toBe("none"); expect(classify([])).toBe("none"); });
   it("one bad camera frame does not drop the shield", () => {
     const s = new Steady(80); s.push("fist", 0); expect(s.push("fist", 100)).toBe("fist"); expect(s.push("open", 133)).toBe("fist"); expect(s.push("fist", 166)).toBe("fist");
@@ -39,6 +39,19 @@ describe("drawing a circle", () => {
     expect(draw((k) => [k, 0.5])).toBe(0);
     expect(draw((k) => [0.3 + 0.3 * Math.abs(((k * 4) % 2) - 1), 0.5 + k * 0.05])).toBe(0);
     expect(draw((k) => [0.5 + 0.01 * Math.sin(k * 90), 0.5 + 0.01 * Math.cos(k * 70)])).toBe(0);
+  });
+});
+
+describe("swiping for a tornado", () => {
+  const swipe = (dx: number, dy: number, ms: number) => { const s = new SwipeSpotter(); let out = 0; for (let i = 0; i <= 10; i++) out ||= s.push(0.3 + (dx * i) / 10, 0.5 + (dy * i) / 10, (ms * i) / 10); return out; };
+  it("sees fast swipes and which way they went", () => { expect(swipe(0.6, 0.1, 250)).toBe(1); expect(swipe(-0.6, 0, 250)).toBe(-1); });
+  it("ignores slow aiming, short flicks and up-down moves", () => { expect(swipe(0.6, 0, 1200)).toBe(0); expect(swipe(0.2, 0, 150)).toBe(0); expect(swipe(0.45, 0.7, 250)).toBe(0); });
+});
+
+describe("spells you unlock", () => {
+  it("come one at a time as you beat monsters, the first within three waves", () => {
+    expect(spellsEarned(0)).toBe(0); SPELLS.forEach((s: { need: number }, i: number) => { expect(spellsEarned(s.need - 1)).toBe(i); expect(spellsEarned(s.need)).toBe(i + 1); });
+    expect(waveList(1).length + waveList(2).length + waveList(3).length).toBeGreaterThanOrEqual(SPELLS[0].need);
   });
 });
 
