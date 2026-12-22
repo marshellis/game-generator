@@ -146,7 +146,7 @@ export class World {
 
 export class Particles {
   constructor(scene, n = 1400, smoke = false) {
-    this.smoke = smoke;
+    this.smoke = smoke; this.floor = 0.05; // where falling bits bounce
     this.n = n; this.i = 0; this.pos = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.col = new Float32Array(n * 3); this.inf = new Float32Array(n * 2); this.life = new Float32Array(n); this.max = new Float32Array(n).fill(1); this.size = new Float32Array(n); this.grav = new Float32Array(n);
     const g = this.g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(this.pos, 3)); g.setAttribute("color", new T.BufferAttribute(this.col, 3)); g.setAttribute("inf", new T.BufferAttribute(this.inf, 2));
     this.mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, uniforms: { m: { value: glowTex }, h: { value: 700 } },
@@ -164,7 +164,7 @@ export class Particles {
   ring(p, color, n, speed, size = 0.7, life = 0.7) { for (let k = 0; k < n; k++) { const a = (k / n) * 6.283; this.add(p.x, p.y, p.z, Math.cos(a) * speed, rnd(0, 1.2), Math.sin(a) * speed, color, size, life, 0); } }
   update(dt) {
     this.mat.uniforms.h.value = innerHeight * 0.9 * (window.devicePixelRatio > 1 ? 1.4 : 1);
-    for (let i = 0; i < this.n; i++) { if (this.life[i] <= 0) { this.inf[i * 2 + 1] = 0; continue; } const j = i * 3; this.life[i] -= dt; const k = Math.max(0, this.life[i] / this.max[i]); this.vel[j + 1] -= this.grav[i] * dt; for (let a = 0; a < 3; a++) this.pos[j + a] += this.vel[j + a] * dt; if (this.pos[j + 1] < 0.05 && this.grav[i] > 0) { this.pos[j + 1] = 0.05; this.vel[j + 1] *= -0.4; } this.inf[i * 2] = this.size[i] * (this.smoke ? 2 - 1.3 * k : 0.35 + 0.65 * k); this.inf[i * 2 + 1] = this.smoke ? Math.sin(k * 3.14) * 0.5 : k; }
+    for (let i = 0; i < this.n; i++) { if (this.life[i] <= 0) { this.inf[i * 2 + 1] = 0; continue; } const j = i * 3; this.life[i] -= dt; const k = Math.max(0, this.life[i] / this.max[i]); this.vel[j + 1] -= this.grav[i] * dt; for (let a = 0; a < 3; a++) this.pos[j + a] += this.vel[j + a] * dt; if (this.pos[j + 1] < this.floor && this.grav[i] > 0) { this.pos[j + 1] = this.floor; this.vel[j + 1] *= -0.4; } this.inf[i * 2] = this.size[i] * (this.smoke ? 2 - 1.3 * k : 0.35 + 0.65 * k); this.inf[i * 2 + 1] = this.smoke ? Math.sin(k * 3.14) * 0.5 : k; }
     this.g.attributes.position.needsUpdate = this.g.attributes.color.needsUpdate = this.g.attributes.inf.needsUpdate = true;
   }
 }
