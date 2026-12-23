@@ -17,14 +17,15 @@ const START = 3, MIN_PEAK = 3.4, REST = 450;
  */
 export class Swing {
   constructor(mine = {}) { this.mine = { ...FIRST, ...mine }; this.side = 1; this.carry = { x: 0.55, y: 0.1 }; this.clear(); }
-  clear() { this.last = this.calm = null; this.v = { x: 0, y: 0, z: 0 }; this.run = null; this.restUntil = 0; this.speed = 0; this.quick = false; this.quickAt = -9999; this.threwAt = -9999; }
+  clear() { this.last = this.calm = null; this.trail = []; this.v = { x: 0, y: 0, z: 0 }; this.run = null; this.restUntil = 0; this.speed = 0; this.quick = false; this.quickAt = -9999; this.threwAt = -9999; }
   /** Pulled back, ready to throw? */
   loaded(top) { const h = top.x * this.side, c = this.carry; return top.y > c.y + 0.25 || h > c.x + 0.4 || top.y < c.y - 0.65; }
   /** top = the top hand. Gives { power, x, y, style, soft, peak, raw } the moment a throw lets go, else null. */
   push(top, t) {
     const was = this.last; this.last = { p: top, t }; this.quick = false; if (!was || t - was.t > 260) { this.run = null; this.speed = 0; return null; }
     const dt = Math.max(1, t - was.t) / 1000, d = sub(top, was.p), v = { x: d.x / dt, y: d.y / dt, z: (d.z / dt) * 0.5 }, speed = len(v), before = this.v; this.v = v; this.speed = speed;
-    if (speed > 5 && t - this.quickAt > 500) { this.quick = true; this.quickAt = t; }
+    this.trail = this.trail.filter((q) => t - q.t < 215); const far = Math.max(0, ...this.trail.map((q) => Math.hypot(top.x - q.x, top.y - q.y))); this.trail.push({ x: top.x, y: top.y, t }); // a snap: very fast, or a good way in a fifth of a second (the tracker's shiver is fast but goes nowhere)
+    if ((speed > 5 || far > 0.55) && t - this.quickAt > 500) { this.quick = true; this.quickAt = t; }
     if (speed < 1.5) { const h = top.x * this.side, c = this.carry, k = 1 - Math.exp(-dt / 2.5); if (Math.abs(h - c.x) < 0.3 && Math.abs(top.y - c.y) < 0.28 && t - this.threwAt > 900) { c.x = clamp(c.x + (h - c.x) * k, 0.1, 0.9); c.y = clamp(c.y + (top.y - c.y) * k, -0.4, 0.45); } } // where you like to carry it
     const turned = v.x * before.x + v.y * before.y + v.z * before.z < 0; let out = null;
     if (speed < 2) this.calm = { p: top, t }; // a throw starts where your hand last hung still

@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 import fs from "node:fs";
 const [what = "practice", out = ".", base = "http://127.0.0.1:8791", secs = "75"] = process.argv.slice(2), stop = Date.now() + secs * 1000; fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const p = await b.newPage({ viewport: { width: 640, height: 360 } }), errors = []; let bad = 0, n = 0;
+const p = await b.newPage({ viewport: { width: +(process.env.WIDE || 640), height: (+(process.env.WIDE || 640) * 9) / 16 } }), errors = []; let bad = 0, n = 0;
 const check = (ok, text) => { console.log(`${ok ? "PASS" : "FAIL"}  ${text}`); if (!ok) bad++; };
 p.on("pageerror", (e) => errors.push(e.message.slice(0, 200))); p.on("console", (m) => { if (/exception|NullReference/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
 await p.goto(`${base}/arcade/hand-wizard/stick/index.html`); await p.waitForFunction(() => window.Game?.unity, null, { timeout: 90000 }); console.log("game loaded");
@@ -32,7 +32,7 @@ await p.evaluate(async (what) => {
     hold: (x, y) => to({ ms: 500, top: [x, y, 0.5], bot: [x * 0.4, y - 1, 0.6] }, { ms: 700, top: [x, y, 0.5], bot: [x * 0.4, y - 1, 0.6] }) };
   await R.still(1400); if (what === "mouse") { G.show("mouse"); G.tell("Turn", "0"); } else { G.play(); await frame(); }
 }, what);
-const R = (name, ...a) => p.evaluate(([f, a]) => window.R[f](...a), [name, a]), st = () => p.evaluate(() => window.R.state()), pops = () => p.evaluate(() => window.pops), until = async (f, ms) => { const end = Math.min(stop, Date.now() + ms); while (Date.now() < end) { if (f(await st())) return true; await R("still", 200); } return false; };
+const R = (name, ...a) => p.evaluate(([f, a]) => window.R[f](...a), [name, a]), st = () => p.evaluate(() => window.R.state()), pops = () => p.evaluate(() => window.pops), until = async (f, ms) => { const end = Date.now() + ms; for (;;) { if (f(await st())) return true; if (Date.now() > end) return false; await R("still", 200); } };
 if (what === "practice") {
   check(await until((s) => s.where === "practice" && s.ball, 25000), "practice starts with the ball"); await shot("start");
   await R("run"); await shot("running"); check((await p.textContent("#paceText")) !== "Feet still", `the speed lights read: ${await p.textContent("#paceText")}`);
@@ -43,7 +43,8 @@ if (what === "practice") {
 } else if (what === "goalie") { check(await until((s) => s.match, 25000), "a match starts"); await until((s) => s.where === "match", 20000); await R("hold", 0.9, 0.7); await shot("high-right"); await R("hold", -0.6, -0.5); await shot("low-left"); }
 else if (what === "match") {
   check(await until((s) => s.where === "faceoff", 25000), "a match starts with a faceoff"); await shot("faceoff"); let had = false, passed = false, called = 0;
-  while (Date.now() < stop - 6000) { const s = await st(); if (s.where === "faceoff") { await p.evaluate(() => new Promise((ok) => { const end = Date.now() + 20000, look = () => (window.R.state().snap || window.R.state().where !== "faceoff" || Date.now() > end ? ok() : (window.R.still(66), setTimeout(look, 30))); look(); })); if ((await st()).snap) await R("snap"); } else if (s.ball) { if (!had) { had = true; await shot("have-it"); const d = s.dodges; await R("roll"); await R("still", 200); check((await st()).dodges > d, "dodged in the match"); await shot("dodge"); } else { await R("pass"); passed = true; await shot("pass"); } } else if (called++ % 3 === 2) await R("up"); else await R("run", 4); }
+  while (Date.now() < stop - 6000) { const s = await st(); if (s.where === "faceoff") { await p.evaluate(() => new Promise((ok) => { const end = Date.now() + 20000, look = () => { const q = window.R.state(); if (q.snap) return ok(window.R.snap()); if (q.where !== "faceoff" || Date.now() > end) return ok(); window.R.still(66); setTimeout(look, 15); }; look(); })); } else if (s.ball) { if (!had) { had = true; await shot("have-it"); const d = s.dodges; await R("roll"); await R("still", 200); check((await st()).dodges > d, "dodged in the match"); await shot("dodge"); } else { await R("pass"); passed = true; await shot("pass"); } } else if (!had) { await p.evaluate(() => window.Game.tell("Play", window.Game.s.want)); await until((q) => q.where === "faceoff", 8000); } // lost it: take the faceoff again
+    else if (called++ % 3 === 2) await R("up"); else await R("run", 4); }
   console.log(`had the ball: ${had}, passed: ${passed}`); await shot("end"); check(/match|faceoff|over/.test((await st()).where), "the match is still going");
 } else { await p.waitForTimeout(6000); await shot("menu"); check(true, "the mouse version opens"); }
 console.log("said:", (await pops()).join(" / ")); check(!errors.length, `no errors ${errors.slice(0, 3).join(" | ")}`); await b.close(); process.exit(bad ? 1 : 0);
