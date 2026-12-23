@@ -1,0 +1,124 @@
+// Reading a real lacrosse stick from a camera: two hands on a shaft, seen by the body tracker. No camera and no game in here,
+// only numbers in and numbers out, so all of it is tested. Lengths are in shoulder-widths ("sw"), measured from the middle of the chest:
+// x = right on the (mirrored) screen, y = up, z = toward the camera, which is toward the goal.
+// The tracker is sharp for x and y and poor for z (it puts a hand that is behind your ear out in front of you), so throws are told from
+// x and y alone, and the tilt of the stick toward or away from the camera comes from how short the gap between your hands looks.
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const len = (a) => Math.hypot(a.x, a.y, a.z), sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), mix = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
+const middle = (list) => { const s = [...list].sort((a, b) => a - b); return s[s.length >> 1]; };
+export const OVERHAND = 0, SIDEARM = 1, UNDERHAND = 2;
+/** What a normal swing is before you have shown it yours: how fast (sw a second), and where the top hand is when the ball goes. */
+export const FIRST = { hard: 13, x: 0, y: -0.35 };
+const START = 3, MIN_PEAK = 3.4, REST = 450;
+
+/**
+ * Finds throws in the path of the top hand. Seen from the front, winding up takes that hand up, out or down, away from where you carry it.
+ * A throw brings it across your body: down and in (overhand), straight in (sidearm) or up and in (underhand).
+ */
+export class Swing {
+  constructor(mine = {}) { this.mine = { ...FIRST, ...mine }; this.side = 1; this.carry = { x: 0.55, y: 0.1 }; this.clear(); }
+  clear() { this.last = this.calm = null; this.v = { x: 0, y: 0, z: 0 }; this.run = null; this.restUntil = 0; this.speed = 0; this.quick = false; this.quickAt = -9999; this.threwAt = -9999; }
+  /** Pulled back, ready to throw? */
+  loaded(top) { const h = top.x * this.side, c = this.carry; return top.y > c.y + 0.25 || h > c.x + 0.4 || top.y < c.y - 0.65; }
+  /** top = the top hand. Gives { power, x, y, style, soft, peak, raw } the moment a throw lets go, else null. */
+  push(top, t) {
+    const was = this.last; this.last = { p: top, t }; this.quick = false; if (!was || t - was.t > 260) { this.run = null; this.speed = 0; return null; }
+    const dt = Math.max(1, t - was.t) / 1000, d = sub(top, was.p), v = { x: d.x / dt, y: d.y / dt, z: (d.z / dt) * 0.5 }, speed = len(v), before = this.v; this.v = v; this.speed = speed;
+    if (speed > 5 && t - this.quickAt > 500) { this.quick = true; this.quickAt = t; }
+    if (speed < 1.5) { const h = top.x * this.side, c = this.carry, k = 1 - Math.exp(-dt / 2.5); if (Math.abs(h - c.x) < 0.3 && Math.abs(top.y - c.y) < 0.28 && t - this.threwAt > 900) { c.x = clamp(c.x + (h - c.x) * k, 0.1, 0.9); c.y = clamp(c.y + (top.y - c.y) * k, -0.4, 0.45); } } // where you like to carry it
+    const turned = v.x * before.x + v.y * before.y + v.z * before.z < 0; let out = null;
+    if (speed < 2) this.calm = { p: top, t }; // a throw starts where your hand last hung still
+    if (this.run && (turned || speed < START || speed < this.run.peak * 0.6)) { out = this.judge(turned ? was : this.last, t); if (out || turned || speed < START) this.run = null; }
+    if (!out && !this.run && speed >= START) this.run = { from: this.calm && t - this.calm.t < 260 ? this.calm.p : was.p, peak: speed };
+    else if (this.run) this.run.peak = Math.max(this.run.peak, speed);
+    if (!out && this.run && Math.hypot(top.x - this.run.from.x, top.y - this.run.from.y) > 2.4) { out = this.judge(this.last, t); this.run = null; } // a huge swing: the ball is long gone
+    return out;
+  }
+  judge(end, t) {
+    const r = this.run, a = r.from, b = end.p, c = this.carry, m = this.mine; if (t < this.restUntil || r.peak < MIN_PEAK) return null;
+    if (b.x * this.side > c.x - 0.2 && b.y > c.y - 0.25) return null; // it only came back to where you carry it: a fake, not a throw
+    const into = (a.x - b.x) * this.side, drop = a.y - b.y, h = b.x * this.side, under = drop < -0.4 && a.y < c.y - 0.6 && into > 0.35;
+    const over = a.y > c.y + 0.12 && into > -0.15 && (drop > 0.4 || (drop > 0 && drop + into > 0.65)), across = into > 0.65 && h < c.x - 0.1, push = b.z - a.z > 0.35 && into > 0.15 && drop > -0.1; if (!under && !over && !across && !push) return null;
+    this.restUntil = t + REST; this.threwAt = t; const style = under ? UNDERHAND : across && a.y < c.y + 0.12 && into > Math.abs(drop) * 1.6 && a.x * this.side > c.x + 0.25 ? SIDEARM : OVERHAND, power = clamp((r.peak - MIN_PEAK) / (m.hard - MIN_PEAK), 0, 1);
+    // where you finish is where it goes, compared with your own normal swing: 0.5 sw to the side is a post, 0.45 sw up is the crossbar
+    const mx = style === OVERHAND ? m.x : m.x * 0.5, my = style === UNDERHAND ? m.y + 0.35 : style === SIDEARM ? m.y + 0.1 : m.y;
+    return { power, x: (b.x - mx) / 0.5, y: 0.5 + (b.y - my) / 0.9, style, soft: power < 0.22, peak: r.peak, raw: { x: b.x, y: b.y } };
+  }
+  /** Your own three practice shots at the middle: learn how hard and where you finish. */
+  learn(shots) {
+    if (!shots.length) return this.mine; const over = shots.filter((s) => s.style === OVERHAND), use = over.length ? over : shots;
+    this.mine = { hard: clamp(Math.max(...shots.map((s) => s.peak)) * 1.12, 8, 40), x: clamp(middle(use.map((s) => s.raw.x)), -1.4, 1.4), y: clamp(middle(use.map((s) => s.raw.y)), -1.3, 0.6) }; return this.mine;
+  }
+}
+
+/** Everything the game needs to know about you and your stick. */
+export class Stick {
+  constructor(mine) { this.swing = new Swing(mine); this.reset(); }
+  reset() {
+    this.t = 0; this.seen = false; this.base = null; this.still = []; this.size = 0; this.rightTop = null; this.votes = 0; this.metAt = -9999; this.top = this.bottom = null; this.axis = { x: 0.3, y: 0.9, z: 0.1 }; this.gap = 0.9; this.grip = 0;
+    this.dx = this.dz = this.duck = this.run = this.roll = this.twist = 0; this.eyes = { x: 0, y: 0 }; this.winding = false; this.upFor = 0; this.bob = []; this.sideAt = 0; this.path = []; this.handsSeen = false; this.handsAt = -9999; this.sway = 0; this.swing.clear();
+  }
+  /**
+   * P = 33 mirrored picture points { x, y (down), v } in picture heights; W = the same points in metres { x, y (up), z (toward the camera) }, or null.
+   * Returns what happened in this picture: { shot, snap, dodge, up }.
+   */
+  push(P, W, t) {
+    const now = {}, gapT = clamp(t - this.t, 1, 600); this.t = t; const L = P?.[11], R = P?.[12]; this.seen = !!P && L.v > 0.5 && R.v > 0.5;
+    if (!this.seen) { this.still = []; this.upFor = 0; this.run *= 0.8; this.swing.clear(); if (t - this.handsAt > 400) this.handsSeen = false; return now; }
+    // how big a shoulder-width is in the picture. Turned side-on your shoulders look narrow, so undo the turn with the 3D points
+    const mx = (L.x + R.x) / 2, my = (L.y + R.y) / 2, flat = Math.hypot(L.x - R.x, L.y - R.y), w3 = W ? Math.hypot(W[11].x - W[12].x, W[11].y - W[12].y, W[11].z - W[12].z) : 0, seenPart = W ? clamp(Math.hypot(W[11].x - W[12].x, W[11].y - W[12].y) / Math.max(0.05, w3), 0.45, 1) : 1;
+    const hips = P[23].v > 0.6 && P[24].v > 0.6 ? Math.hypot(mx - (P[23].x + P[24].x) / 2, my - (P[23].y + P[24].y) / 2) * 0.62 : 0, big = Math.max(flat / seenPart, hips, 0.03);
+    this.size = this.size ? this.size + (big - this.size) * (1 - Math.exp(-gapT / 450)) : big; const s = this.base ? clamp(this.size, this.base.size * 0.55, this.base.size * 1.9) : this.size;
+    if (!this.base) {
+      this.still.push({ x: mx, y: my, size: big, t }); this.still = this.still.filter((q) => t - q.t < 6000 && (t - q.t < 1000 || this.still.length < 6)); const xs = this.still.map((q) => q.x), ys = this.still.map((q) => q.y);
+      if (this.still.length >= 4 && t - this.still[0].t > 700 && Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < big * 0.3) { const z = middle(this.still.map((q) => q.size)); this.base = { x: mx, y: my, size: z }; this.size = z; }
+    }
+    this.body(mx, my, s, W, P, t, gapT, now); this.hands(P, W, mx, my, s, t, gapT, now); return now;
+  }
+  body(mx, my, s, W, P, t, dt, now) {
+    const b = this.base; if (!b) return; const k = 1 - Math.exp(-dt / 70), was = this.dx, dx = (mx - b.x) / b.size, dz = 1.1 / b.size - 1.1 / s; // farther away looks smaller: how many sw closer you are now
+    this.dx += (dx - this.dx) * k; this.dz += (clamp(dz, -4, 4) - this.dz) * (1 - Math.exp(-dt / 160)); const low = (my - b.y) / b.size; this.duck += (clamp((low - 0.3) / 1.1, 0, 1) - this.duck) * k;
+    if (W) { const a = Math.atan2(W[12].z - W[11].z, W[12].x - W[11].x) * 57.3; this.twist += (clamp(-a, -70, 70) - this.twist) * k; }
+    // where your head is turned (the goalie reads it): the nose against the middle of the ears
+    const E = P[7], F = P[8], n = P[0]; if (E && F && E.v > 0.4 && F.v > 0.4) { const wide = Math.max(s * 0.3, Math.abs(E.x - F.x)); this.eyes = { x: this.eyes.x + (clamp(((n.x - (E.x + F.x) / 2) / wide) * 2.4, -1, 1) - this.eyes.x) * k, y: this.eyes.y + (clamp(((E.y + F.y) / 2 - n.y) / (s * 0.28) + 0.35, -1, 1) - this.eyes.y) * k }; }
+    // running on the spot: your shoulders bounce, at least three ups and downs in a second and a half
+    this.bob.push({ y: my / s, t }); this.bob = this.bob.filter((q) => t - q.t < 1500); let turns = 0, dir = 0, far = 0, edge = this.bob[0].y; for (const q of this.bob) { const move = q.y - edge; if (Math.abs(move) > 0.065 && Math.sign(move) !== dir) { if (dir) turns++; dir = Math.sign(move); edge = q.y; far += Math.min(0.4, Math.abs(move)); } else if (dir && Math.sign(move) === dir) edge = q.y; }
+    const want = turns >= 3 ? clamp(0.35 + turns * 0.075 + far * 0.15, 0, 1) : 0; this.run += (want - this.run) * (1 - Math.exp(-dt / (want > this.run ? 180 : 260)));
+    // a quick step to the side is a dodge
+    const v = ((this.dx - was) / dt) * 1000; this.path.push({ x: dx, t }); this.path = this.path.filter((q) => t - q.t < 320); const jump = dx - this.path[0].x; if (Math.abs(jump) > 0.75 && Math.abs(v) > 1.6 && t - this.sideAt > 1000) { this.sideAt = t; now.dodge = Math.sign(jump); }
+    const slow = dt / 9000; if (Math.abs(this.dx) < 0.3) b.x += (mx - b.x) * slow; if (Math.abs(low) < 0.25) b.y += (my - b.y) * slow; // people drift
+  }
+  hands(P, W, mx, my, s, t, dt, now) {
+    const w = W ? Math.max(0.16, Math.hypot(W[11].x - W[12].x, W[11].y - W[12].y, W[11].z - W[12].z)) : 1, zm = W ? (W[11].z + W[12].z) / 2 : 0;
+    // the hand is between the wrist and the knuckle of the first finger. x and y come from the picture (sharp), z from the 3D guess (rough)
+    const hand = (a, f) => ({ x: ((P[a].x + P[f].x) / 2 - mx) / s, y: (my - (P[a].y + P[f].y) / 2) / s, z: W ? clamp(((W[a].z + W[f].z) / 2 - zm) / w, -2.2, 2.2) : 0.6, v: P[a].v });
+    const left = hand(15, 19), right = hand(16, 20), up = left.v > 0.4 && right.v > 0.4 && P[15].y < P[0].y && P[16].y < P[0].y; this.upFor = up ? this.upFor + dt : 0; now.up = this.upFor > 900;
+    if (left.v < 0.25 && right.v < 0.25) { if (t - this.handsAt > 400) { this.handsSeen = false; this.swing.clear(); } return; }
+    const apart = Math.hypot(left.x - right.x, left.y - right.y); if (apart < 0.4) this.metAt = t;
+    // Which hand is on top: the higher one while you hold the stick quietly. It only changes when your hands meet to swap, and end up with the new one by your shoulder, so a low underhand wind-up is not a swap
+    const calm = this.swing.speed < 2.2, higher = right.y > left.y; if (calm && Math.abs(right.y - left.y) > 0.25 && left.v > 0.4 && right.v > 0.4) { if (higher !== this.rightTop && (this.rightTop === null || (t - this.metAt < 1500 && Math.max(left.y, right.y) > -0.5))) { this.votes += dt; if (this.votes > (this.rightTop === null ? 250 : 320)) { this.rightTop = higher; this.votes = 0; this.top = this.bottom = null; this.swing.clear(); this.swing.side = higher ? 1 : -1; } } else this.votes = 0; }
+    const rt = this.rightTop ?? higher, T = rt ? right : left, B = rt ? left : right; this.handsSeen = true; this.handsAt = t;
+    // still hands are smoothed, fast hands are followed at once. A hand hidden for a moment keeps its place on the stick
+    const follow = (old, q, other, otherNew) => { if (q.v < 0.25) return old && other ? { x: old.x + otherNew.x - other.x, y: old.y + otherNew.y - other.y, z: old.z + otherNew.z - other.z } : q; if (!old) return q; const far = Math.hypot(q.x - old.x, q.y - old.y), k = 1 - Math.exp(-dt / (8 + 75 * Math.exp(-far * 12))), kz = 1 - Math.exp(-dt / (22 + 90 * Math.exp(-far * 8))); return { x: old.x + (q.x - old.x) * k, y: old.y + (q.y - old.y) * k, z: old.z + (q.z - old.z) * kz }; };
+    const top0 = this.top, bot0 = this.bottom, top = follow(top0, T, bot0, B), bottom = follow(bot0, B, top0, T); this.top = top; this.bottom = bottom;
+    // Your hands stay about the same distance apart on the shaft. When they look closer together, the stick is tilted toward the camera
+    // (just after a throw) or away from it (wound up). "grip" is that distance: it grows quickly and forgets slowly
+    const lx = top.x - bottom.x, ly = top.y - bottom.y, flat = Math.hypot(lx, ly); this.grip = this.grip ? this.grip + (flat - this.grip) * (1 - Math.exp(-dt / (flat > this.grip ? 120 : 6000))) : flat; const grip = Math.max(0.45, this.grip), shot = this.swing.push(top, t), threw = t - this.swing.threwAt < 750;
+    const short = clamp((flat / grip) * 1.08, 0, 1), loaded = !threw && this.swing.loaded(top), tilt = Math.sqrt(1 - short * short) * (threw ? 1 : loaded ? -1 : 0.4), z = threw ? Math.max(0.35, tilt) : loaded ? Math.min(-0.3, tilt) : tilt;
+    if (flat > 0.12) { const w2 = Math.sqrt(Math.max(0.05, 1 - z * z)), d = { x: (lx / flat) * w2, y: (ly / flat) * w2, z }, a = mix(this.axis, d, clamp((flat - 0.1) / 0.35, 0.2, 1) * (1 - Math.exp(-dt / 26))), n = Math.max(0.01, len(a)); this.axis = { x: a.x / n, y: a.y / n, z: a.z / n }; } // hands close together say little about the angle
+    this.gap += (clamp(grip, 0.4, 1.6) - this.gap) * (1 - Math.exp(-dt / 200));
+    const drift = top.x - this.sway; this.sway += drift * (1 - Math.exp(-dt / 500)); this.roll += (clamp(-drift * 110, -40, 40) - this.roll) * (1 - Math.exp(-dt / 60)); // cradling: the top hand rocks and the pocket turns with it
+    if (shot) now.shot = shot; if (this.swing.quick) now.snap = true;
+    this.winding = loaded && !shot && this.swing.speed < 7;
+  }
+  /** What the Unity game is told, in its own metres (see Assets/Scripts/StickCam.cs in the top-shelf repo). */
+  message() {
+    const M = 0.38, b = this.bottom || { x: 0.1, y: -0.9, z: 0.6 }, a = this.axis, f = (v) => (Math.round(v * 1000) / 1000).toString();
+    // the chest is 27 cm under your eyes. The hands are held half a metre out in front, or you would look past them
+    const hand = [b.x * M * 0.9, -0.27 + b.y * M * 0.85, 0.5];
+    return [...hand.map(f), f(a.x), f(a.y), f(a.z), f(clamp(this.gap * M, 0.16, 0.55)), f(this.roll), f(this.twist), this.rightTop === false ? 1 : 0, f(this.dx), f(this.dz), f(this.duck), f(this.run), f(this.eyes.x), f(this.eyes.y), this.winding ? 1 : 0].join("|");
+  }
+}
+/** A throw, as the Unity game wants it. */
+export const throwMessage = (s) => [s.power.toFixed(3), clamp(s.x, -2.5, 2.5).toFixed(3), clamp(s.y, -1.5, 2.5).toFixed(3), s.style, s.soft ? 1 : 0].join("|");
+export const spot = (s) => (s.y > 1.05 ? "Over the top!" : Math.abs(s.x) > 1.1 ? (s.x < 0 ? "Wide left!" : "Wide right!") : `${s.y > 0.66 ? "High" : s.y < 0.34 ? "Low" : "Middle"} ${s.x < -0.33 ? "left" : s.x > 0.33 ? "right" : "centre"}`);

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Camera pictures never leave the device: this rule lets the page talk only to its own site and to Top Shelf's room server (online matches: positions and names, never pictures). -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: wss://top-shelf-server.fly.dev" />
+    <script src="/arcade/_sdk/marshellis.js"></script>
+    <script src="/arcade/_sdk/rounds.js" data-game="hand-wizard"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Top Shelf: Real Stick</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../run/run.css" />
+    <link rel="stylesheet" href="../kit/kit.css" />
+    <link rel="stylesheet" href="./stick.css" />
+  </head>
+  <body class="stick">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="cue" hidden><b id="cueText"></b></div><div id="pops"></div>
+    <canvas id="pip" width="240" height="180" hidden></canvas>
+    <button id="leave" class="small" hidden>Menu</button>
+    <section id="menu" class="screen"><div class="scroll">
+      <h1><span>Top Shelf</span> Real Stick</h1>
+      <p class="sub">Grab your real lacrosse stick. The one in the game does what yours does.</p>
+      <div class="how"></div>
+      <button id="practice" class="big">Shooting practice</button>
+      <div id="load"><i></i><b>Getting the field ready…</b></div>
+      <div class="row"><button data-play="match:0:mid" class="plain">1 v 1 match</button><button data-play="match:1:mid" class="plain">3 v 3 match</button><button data-play="match:1:goalie" class="plain">Be the goalie</button><button data-play="menu" class="plain">Online and stick locker</button></div>
+      <div class="row"><button id="mouse" class="plain">No camera: use the mouse</button><button id="relearn" class="plain" hidden>Teach it my swing again</button><button id="allGames" class="plain">All games</button></div>
+      <p class="note safe"><b>No real ball!</b> Stand three big steps from the screen, with nobody and nothing you could hit in reach of your stick.</p>
+      <p class="note">Your camera picture stays on this device. It is never saved or sent. <span id="best"></span></p>
+      <div id="mg-chip"></div><div id="mg-account"></div><div id="mg-board"></div>
+    </div></section>
+    <section id="loading" class="screen" hidden><div class="scroll"><div class="orb"></div><p id="loadText" class="sub"></p><button class="plain back">Back to menu</button></div></section>
+    <section id="learn" class="screen" hidden><div class="scroll"><h2 id="learnTitle"></h2><p id="learnText" class="sub"></p><button class="plain back">Back to menu</button></div></section>
+    <section id="oops" class="screen" hidden><div class="scroll"><h2 id="oopsTitle"></h2><p id="oopsText" class="sub"></p><button id="retry" class="big">Try again</button><button class="plain back">Back to menu</button></div></section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
