@@ -1,6 +1,6 @@
 // A robot that plays Top Shelf: Real Stick, to see passing, dodging and moving work in the real Unity game.
 //   python3 -m http.server 8791 --bind 127.0.0.1 -d site/public        (on a runner without browser libraries: bin/bailey-unity install in the bailey repo)
-//   node e2e/stick-robot.mjs <practice | match | goalie | mouse> <folder for pictures> [http://127.0.0.1:8791] [seconds]
+//   node e2e/stick-robot.mjs <practice | throws (only the pass and the shot) | match | goalie | mouse> <folder for pictures> [http://127.0.0.1:8791] [seconds]
 // It makes up body points (no camera) and hands them to the page's own reader, so everything after the body tracker is real.
 // The game is drawn in software here (about a frame a second), so the robot waits for the game's frames, not the clock. Exit 1 = something failed.
 import { chromium } from "playwright-core";
@@ -13,7 +13,7 @@ p.on("pageerror", (e) => errors.push(e.message.slice(0, 200))); p.on("console", 
 await p.goto(`${base}/arcade/hand-wizard/stick/index.html`); await p.waitForFunction(() => window.Game?.unity, null, { timeout: 90000 }); console.log("game loaded");
 const shot = (name) => p.screenshot({ path: `${out}/${what}-${String(++n).padStart(2, "0")}-${name}.png` });
 await p.evaluate(async (what) => {
-  const { Stick } = await import("./stick.js"), G = window.Game, M = 0.36, stick = new Stick({ hard: 17, x: -0.1, y: -0.45 }), CARRY = { top: [0.55, 0.1, 0.5], bot: [0.05, -0.95, 0.6] }; let t = 1000, now = { ...CARRY, x: 0, y: 0, turn: 0 };
+  const { Stick } = await import("./stick.js"), G = window.Game, M = 0.36, stick = new Stick({ hard: 17, x: -0.1, y: -0.45, low: 6.5, pass: 4 }), CARRY = { top: [0.55, 0.1, 0.5], bot: [0.05, -0.95, 0.6] }; let t = 1000, now = { ...CARRY, x: 0, y: 0, turn: 0 };
   const frame = () => new Promise((r) => requestAnimationFrame(r)), pops = (window.pops = []); new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((d) => pops.push(d.textContent)))).observe(document.getElementById("pops"), { childList: true });
   const show = (q) => {
     const sz = 0.14, cx = 0.66 + q.x * sz, cy = 0.45 - q.y * sz, P = Array.from({ length: 33 }, () => ({ x: cx, y: cy, v: 0.1 })), W = P.map(() => ({ x: 0, y: 0, z: 0 })), put = (i, [x, y, z]) => { P[i] = { x: cx + x * sz, y: cy - y * sz, v: 0.95 }; W[i] = { x: x * M, y: y * M, z: z * M }; };
@@ -28,15 +28,17 @@ await p.evaluate(async (what) => {
     pass: () => to({ ms: 400, top: [0.65, 0.35, 0.05], bot: [0.2, -0.6, 0.5] }, { ms: 260, top: [0.2, -0.12, 1.15], bot: [0, -0.7, 0.6] }, { ms: 500, ...CARRY }),
     run: async (steps = 6, each = 300, y = 0.16) => { for (let i = 0; i < steps; i++) await to({ ms: each / 2, ...CARRY, y }, { ms: each / 2, ...CARRY, y: 0 }); },
     roll: async () => { await to({ ms: 700, ...CARRY, turn: Math.PI * 2 }, { ms: 200, ...CARRY, turn: Math.PI * 2 }); now.turn = 0; }, up: () => to({ ms: 400, top: [0.4, 1.2, 0.3], bot: [0.3, 0.2, 0.4] }, { ms: 700, top: [0.4, 1.2, 0.3], bot: [0.3, 0.2, 0.4] }),
+    split: () => to({ ms: 200, top: [0.2, -0.4, 0.55], bot: [0.1, -0.5, 0.55] }, { ms: 200, top: [0.05, -0.95, 0.6], bot: [-0.55, 0.1, 0.5] }, { ms: 900, top: [0.05, -0.95, 0.6], bot: [-0.55, 0.1, 0.5] }), splitBack: () => to({ ms: 250, top: [0.1, -0.5, 0.55], bot: [0.2, -0.35, 0.55] }, { ms: 250, ...CARRY }, { ms: 1000, ...CARRY }),
     snap: () => to({ ms: 100, top: [-0.1, 0.1, 0.9], bot: [0, -0.9, 0.6] }, { ms: 300, ...CARRY }),
     hold: (x, y) => to({ ms: 500, top: [x, y, 0.5], bot: [x * 0.4, y - 1, 0.6] }, { ms: 700, top: [x, y, 0.5], bot: [x * 0.4, y - 1, 0.6] }) };
   await R.still(1400); if (what === "mouse") { G.show("mouse"); G.tell("Turn", "0"); } else { G.play(); await frame(); }
 }, what);
 const R = (name, ...a) => p.evaluate(([f, a]) => window.R[f](...a), [name, a]), st = () => p.evaluate(() => window.R.state()), pops = () => p.evaluate(() => window.pops), until = async (f, ms) => { const end = Date.now() + ms; for (;;) { if (f(await st())) return true; if (Date.now() > end) return false; await R("still", 200); } };
-if (what === "practice") {
+if (what === "practice" || what === "throws") {
   check(await until((s) => s.where === "practice" && s.ball, 25000), "practice starts with the ball"); await shot("start");
-  await R("run"); await shot("running"); check((await p.textContent("#paceText")) !== "Feet still", `the speed lights read: ${await p.textContent("#paceText")}`);
+  if (what === "practice") { await R("run"); await shot("running"); check((await p.textContent("#paceText")) !== "Feet still", `the speed lights read: ${await p.textContent("#paceText")}`);
   const d0 = (await st()).dodges; await R("roll"); await shot("roll"); await R("still", 300); check((await st()).dodges > d0, "a spin is a roll dodge the game took");
+  await R("still", 1200); const d1 = await st(); await R("split"); const d2 = await st(); check(d2.dodges > d1.dodges && d2.shots === 0 && !(await pops()).includes("Pass!"), "switching hands is a dodge, and the ball was not thrown"); await R("splitBack"); }
   await until((s) => s.ball, 8000); await R("pass"); await shot("pass"); check((await pops()).includes("Pass!"), "an easy throw is a pass"); check(!(await st()).ball && (await st()).shots === 0, "the ball left, and it was not counted as a shot");
   check(await until((s) => s.ball, 25000), "the teammate threw it back"); await shot("give-and-go");
   await R("shoot", 0.3, 0.3); await shot("shot"); check(await until((s) => s.shots === 1, 8000), "a hard swing is a shot"); check((await pops()).some((t) => /mph/.test(t)), `it says where and how fast: ${(await pops()).at(-1)}`); await until((s) => s.last !== "-", 12000); await shot("result");
