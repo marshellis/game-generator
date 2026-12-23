@@ -1,5 +1,5 @@
 // A robot that plays Top Shelf: Real Stick, to see passing, dodging and moving work in the real Unity game.
-//   bin/bailey-unity serve <this repo>/site/public --port 8791        (in the bailey repo; it also has the browser's libraries)
+//   python3 -m http.server 8791 --bind 127.0.0.1 -d site/public        (on a runner without browser libraries: bin/bailey-unity install in the bailey repo)
 //   node e2e/stick-robot.mjs <practice | match | goalie | mouse> <folder for pictures> [http://127.0.0.1:8791] [seconds]
 // It makes up body points (no camera) and hands them to the page's own reader, so everything after the body tracker is real.
 // The game is drawn in software here (about a frame a second), so the robot waits for the game's frames, not the clock. Exit 1 = something failed.
