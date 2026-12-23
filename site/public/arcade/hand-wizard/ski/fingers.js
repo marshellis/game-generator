@@ -26,7 +26,7 @@ export function readSkis(w, p = w) {
 
 export const FEEL = { gentle: 38, normal: 27, quick: 19 }, DEAD = 2; // degrees of lean for the sharpest turn, and the wobble we ignore
 export class Fingers {
-  constructor() { this.feel = "normal"; this.reset(); }
+  constructor() { this.feel = "normal"; this.flying = false; this.reset(); }
   reset() { Object.assign(this, { rest: null, still: [], steer: 0, crouch: false, plough: false, jumps: 0, power: 0, pushes: 0, pushPower: 0, pole: 0, lean: 0, spread: 0, bend: 0, ski: null, stick: null, seen: false, shape: false, lowAt: 0, lowN: 0, wideAt: 0, swap: 0, soft: new Smooth(3.2, 0.2), held: 0, twist: null, home: null, peak: 0, bentAt: 0, needOpen: false, jumpAt: -1e9, ups: [], last: 0, tips: [], armed: true, low: 0 }); }
 
   /** hands = [{ w: points for angles, p: points in the picture }], both mirrored. t in ms. */
@@ -59,7 +59,7 @@ export class Fingers {
     const R = this.rest; const dt = Math.min(0.2, (t - (this.last || t)) / 1000); this.last = t;
     let now = r.lean - R.lean; const curl = (R.ext - r.ext) / 0.2, over = Math.sqrt(Math.max(0, Math.max(0, r.fold - R.fold) ** 2 - now * now)); // leaning only your fingers also changes the angle to the palm: that part is not a bend
     // bending twists the fingers a little: carry on straight through a bend, then steer from there
-    if (this.crouch) { this.twist ??= now - this.held; now -= this.twist; } else { this.twist = null; if (curl > 0.3) now = this.held; else this.held = now; }
+    if (this.crouch) { this.twist ??= now - this.held; now -= this.flying ? clamp(this.twist, -5, 5) : this.twist; } /* in the air, bending and leaning together is a trick, so only a small twist is ignored */ else { this.twist = null; if (curl > 0.3) now = this.held; else this.held = now; }
     this.lean = this.soft.push(now, t); const soon = this.lean + clamp(this.soft.dx * 0.035, -7, 7), l = clamp((Math.abs(soon) - DEAD) / (FEEL[this.feel] - DEAD), 0, 1); // aim a blink ahead, to make up for the camera's delay
     this.steer = Math.sign(soon) * l ** 1.2; // small leans are gentle, big leans are sharp
     if (Math.abs(this.lean) < 6 && !this.crouch) R.lean += this.lean * (1 - Math.exp(-dt / 6)); // hands droop as they tire: straight ahead slowly follows
