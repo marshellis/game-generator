@@ -46,7 +46,7 @@ async function go(want, learnAgain) {
     if (mg && !(await mg.gate())) { show("menu"); return; }
     s.camera ??= new CameraStick(); s.camera.on = picture; await s.camera.start(wait); if (s.screen !== "loading") { s.camera.stop(); return; }
     wait("Getting the field ready…"); await loaded; if (s.screen !== "loading") { s.camera.stop(); return; }
-    s.learning = learnAgain || !saved(); s.shots = []; s.camera.stick.reset(); if (s.learning) s.camera.stick.swing.mine = new Stick().swing.mine; show("learn");
+    s.learning = learnAgain || !(saved()?.pass && saved().low); /* taught before passes were part of it: once more */ s.shots = []; s.easy = []; s.camera.stick.reset(); if (s.learning) s.camera.stick.swing.mine = new Stick().swing.mine; show("learn");
   } catch (e) {
     console.warn("camera:", e); s.camera?.stop(); if (s.screen !== "loading") return; const no = e.name === "NotAllowedError", none = e.name === "NotFoundError" || e.name === "OverconstrainedError", inUse = e.name === "NotReadableError";
     $("oopsTitle").textContent = no ? "The camera is blocked" : none ? "No camera found" : inUse ? "The camera is busy" : "Something didn't load"; $("oopsText").textContent = no ? "Click the camera or lock icon next to the web address, choose Allow, then try again. A grown-up may need to allow it on a tablet." : none ? "Plug in a camera or try a laptop. You can still play with the mouse from the menu." : inUse ? "Another app is using it. Close video calls and other camera apps, then try again." : "Check your internet and try again."; show("oops");
@@ -62,9 +62,17 @@ function learn(now, t) {
   if (k.size > 0.27) return void ((s.okFor = 0), say("Take a big step back", "Your stick needs room, and I need to see both hands."));
   if (!k.handsSeen || k.rightTop === null) return void ((s.okFor = 0), say("Hold your stick up", "Both hands on it, like you're cradling."));
   s.okFor += dt; if (!s.learning) { say("Got you!", k.rightTop ? "Right hand on top. Here we go!" : "Left hand on top. Here we go!"); if (s.okFor > 1300) play(); return; }
-  if (s.shots.length >= 3) { if (t - s.doneAt > 1100) play(); return; }
-  if (s.okFor > 900 && now.shot) { s.shots.push(now.shot); if (s.shots.length === 3) { store.set("swing", JSON.stringify(k.swing.learn(s.shots))); s.doneAt = t; say("Got your swing!", "Now finish high, low, left or right, and that's where it goes."); return; } }
+  if (s.easy.length >= 2) { if (t - s.doneAt > 1100) play(); return; }
+  if (s.shots.length >= 3) return learnPass(now, t, k);
+  if (s.okFor > 900 && now.shot) { s.shots.push(now.shot); if (s.shots.length === 3) { store.set("swing", JSON.stringify(k.swing.learn(s.shots))); s.doneAt = t; say("Got your swing!", "Now an easy one…"); return; } }
   say(s.shots.length ? `${3 - s.shots.length} more!` : "Shoot at the middle, three times", s.shots.length ? "Nice. Same again: your normal hard shot at the middle." : "Pretend there's a ball. Wind up and take your normal hard shot, straight at the screen.");
+}
+/** Then two easy throws, so it can tell your pass from your shot. */
+function learnPass(now, t, k) {
+  if (t - s.doneAt < 1100) return; const w = k.swing; if (s.okFor > 900 && now.shot) {
+    s.hardOne = now.shot.wide > w.mine.low * 0.85; if (!s.hardOne) { s.easy.push(now.shot); if (s.easy.length === 2) { store.set("swing", JSON.stringify(w.learnPass(s.easy))); s.doneAt = t; say("Got your pass!", "Easy throw: pass. Hard swing: shot."); return; } }
+  }
+  say(s.hardOne ? "That was a shot! Easier." : s.easy.length ? "One more easy one!" : "Now two easy throws", "Toss it softly, like a pass to a friend close by.");
 }
 function picture(now, t) {
   const k = s.camera.stick; if (s.screen === "learn") return learn(now, t); if (s.screen !== "play") return;
