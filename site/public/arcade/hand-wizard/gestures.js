@@ -11,10 +11,11 @@ export function fingersUp(lm) {
 /** Is the thumb stuck out? Measured in real photos: tucked while pointing = 0.24-0.35 from the middle knuckle, out = 0.73 or more. */
 export function thumbOut(lm) { const s = d3(lm[0], lm[9]); return d3(lm[4], lm[10]) > s * 0.55 && d3(lm[4], lm[17]) > s * 0.85; }
 
-/** 'open' (fire) | 'fist' (shield) | 'peace' (ice) | 'point' (draw a circle) | 'gun' (blaster) | 'horns' (web) | 'pinky' (lightning) | 'none' */
+/** 'open' (fire) | 'fist' (shield) | 'peace' (ice) | 'point' (draw a circle) | 'gun' (blaster) | 'horns' (web) | 'pinky' (lightning) | 'ok' (black hole) | 'none' */
 export function classify(lm) {
   if (!lm || lm.length < 21) return "none";
   const [i, m, r, p] = fingersUp(lm), n = i + m + r + p;
+  if (m && r && p && (!i || d3(lm[4], lm[8]) < d3(lm[0], lm[9]) * 0.3)) return "ok"; // finger and thumb make a ring, the other three stand up
   if (n === 4 || (n === 3 && i && m && r)) return "open";
   if (n === 0) return "fist";
   if (i && m && !r && !p) return "peace";
@@ -57,6 +58,28 @@ export class SwipeSpotter {
     while (t - this.pts[0].t > 360) this.pts.shift();
     for (const p of this.pts) { const dx = x - p.x; if (Math.abs(dx) > 0.42 && Math.abs(y - p.y) < Math.abs(dx) * 0.6) { this.reset(); return Math.sign(dx); } }
     return 0;
+  }
+}
+
+/** Spots a fast flick of the whole hand up or down. push() returns -1 (up), 1 (down) or 0. y grows downwards. */
+export class FlickSpotter {
+  constructor() { this.pts = []; }
+  reset() { this.pts = []; }
+  push(x, y, t) { this.pts.push({ x, y, t }); while (t - this.pts[0].t > 320) this.pts.shift(); for (const p of this.pts) { const dy = y - p.y; if (Math.abs(dy) > 0.34 && Math.abs(x - p.x) < Math.abs(dy) * 0.5) { this.reset(); return Math.sign(dy); } } return 0; }
+}
+/** Spots a fist pushed fast at the camera: it gets bigger, but does not go far sideways. size = the width of the knuckles in the picture (a fist coming at you hides its length, never its width). */
+export class PushSpotter {
+  constructor() { this.pts = []; }
+  reset() { this.pts = []; }
+  push(x, y, size, t) { this.pts.push({ x, y, size, t }); while (t - this.pts[0].t > 380) this.pts.shift(); if (t - this.pts[0].t < 60) return false; for (const p of this.pts) if (size > p.size * 1.38 && Math.hypot(x - p.x, y - p.y) < size * 2.2) { this.reset(); return true; } return false; }
+}
+/** Spots a straight, fast slash with a pointing finger. push() returns { a, x, y } (its angle and middle) or null. A circle bends, so it is never a slash. */
+export class SlashSpotter {
+  constructor() { this.pts = []; }
+  reset() { this.pts = []; }
+  push(x, y, t) {
+    this.pts.push({ x, y, t }); while (t - this.pts[0].t > 260) this.pts.shift(); const P = this.pts; if (P.length < 3) return null; let path = 0;
+    for (let i = P.length - 1; i > 0; i--) { path += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); const p = P[i - 1], far = Math.hypot(x - p.x, y - p.y); if (P.length - i >= 2 && far > 0.5 && path < far * 1.05) { const mid = { a: Math.atan2(y - p.y, x - p.x), x: (x + p.x) / 2, y: (y + p.y) / 2 }; this.reset(); return mid; } } return null;
   }
 }
 

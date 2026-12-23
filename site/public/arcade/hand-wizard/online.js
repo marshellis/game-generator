@@ -4,9 +4,9 @@
 //   duel: last wizard standing. You see the others as wizards down the path; what you hit them with flies at THEIR screen, so they can block it.
 // The server (marshellis/hand-wizard-server) only passes messages. Only hand shapes and positions are sent, never pictures.
 import { Monster } from "./monsters.js";
-import { waveList } from "./waves.js";
+import { waveList, SPELLS } from "./waves.js";
 
-const URL_ = "wss://hand-wizard-server.fly.dev", STEP = 1 / 12, SHAPE = ["none", "open", "fist", "peace", "point", "horns", "gun", "pinky"], r2 = (v) => Math.round(v * 100) / 100;
+const URL_ = "wss://hand-wizard-server.fly.dev", STEP = 1 / 12, SHAPE = ["none", "open", "fist", "peace", "point", "horns", "gun", "pinky", "ok"], r2 = (v) => Math.round(v * 100) / 100;
 const num = (v, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo);
 export const HUES = ["#ffb04a", "#5cc8ff", "#ff7ab8", "#7dff9a"], DUEL_HP = 400, DUEL_POWER = 0.45, DUEL_MAX_PER_SEC = 80;
 const WHY = { nocode: "No room has that code. Check the letters!", started: "That game already started. Wait for the next one!", full: "That room is full (4 wizards).", busy: "The server is full. Try again soon.", down: "Couldn't reach the online server. Check your internet and try again.", time: "That's all the play time for today.", lost: "The connection was lost." };
@@ -40,7 +40,7 @@ export function createOnline(A) { // A = the parts of the game this needs (see m
 
   // ---------- a match ----------
   function go() {
-    o.known = g.known; if (o.mode === "duel") { g.known = 6; A.spellBar(); } A.reset(); o.on = true; o.picking = o.ready = false; o.acc = 0; o.nid = 0; o.left = 0; o.taken = []; o.heard = performance.now(); o.mates.clear(); g.down = false; g.stuck = 0; g.webbed = 0;
+    o.known = g.known; if (o.mode === "duel") { g.known = SPELLS.length; A.spellBar(); } A.reset(); o.on = true; o.picking = o.ready = false; o.acc = 0; o.nid = 0; o.left = 0; o.taken = []; o.heard = performance.now(); o.mates.clear(); g.down = false; g.stuck = 0; g.webbed = 0;
     others().forEach((p) => o.mates.set(p.id, { id: p.id, name: String(p.name).slice(0, 20), hp: 100, max: 100, hands: [], down: false, ready: false, fire: 0 })); A.mg?.startPlaying?.(); A.show("play");
     if (o.mode === "coop") { if (host()) { say({ k: "cfg", level: g.level }); A.nextWave(); } return; }
     g.wave = 1; g.stats.maxHp = g.hp = DUEL_HP; A.duelStart(); const list = others(), lanes = { 1: [0], 2: [-5, 5], 3: [-7.5, 0, 7.5] }[list.length] || [0];

@@ -7,6 +7,9 @@ const snow = ring(6, (a) => { const c = Math.cos(a), s = Math.sin(a), at = (r, w
 const star = (n, R, r) => "M" + ring(n * 2, (a, i) => P(50 + Math.cos(a - 1.571) * (i % 2 ? r : R), 50 + Math.sin(a - 1.571) * (i % 2 ? r : R))).join("L") + "Z";
 const small = (x) => `M${x} 20C${x + 4} 36 ${x + 18} 42 ${x + 16} 60C${x + 15} 72 ${x + 8} 80 ${x} 80C${x - 9} 80 ${x - 16} 72 ${x - 16} 60C${x - 16} 46 ${x - 2} 40 ${x} 20Z`;
 
+function small3() { const one = (x, y, R) => "M" + ring(10, (a, i) => P(x + Math.cos(a - 1.571) * (i % 2 ? R * 0.42 : R), y + Math.sin(a - 1.571) * (i % 2 ? R * 0.42 : R))).join("L") + "Z"; return one(62, 34, 26) + one(28, 62, 19) + one(68, 78, 14) + "M8 88L20 72L24 76ZM36 66L46 50L50 55Z"; }
+function snowy() { const f = (x, y, r) => ring(3, (a) => `M${P(x - Math.cos(a) * r, y - Math.sin(a) * r)}L${P(x + Math.cos(a) * r, y + Math.sin(a) * r)}`).join(""); return ring(6, (a) => `M50 42L${P(50 + Math.cos(a) * 32, 42 + Math.sin(a) * 32)}`).join("") + f(18, 78, 11) + f(80, 82, 13) + f(86, 18, 8); }
+
 /** f = filled shape (holes allowed), s = lines. Drawn on a 100 x 100 square. */
 const GLYPH = {
   fire: { f: "M52 10C58 28 76 38 74 61C72 78 62 88 50 88C37 88 26 78 26 62C26 50 34 44 37 32C43 38 45 43 45 49C52 38 54 25 52 10ZM50 80C58 80 62 73 61 66C60 58 53 56 51 47C45 56 38 61 38 69C38 76 43 80 50 80Z" },
@@ -19,6 +22,16 @@ const GLYPH = {
   wind: { s: "M16 24C30 8 70 8 84 22C78 36 34 38 26 30M27 44C40 34 66 34 74 44C68 54 42 55 36 49M37 63C45 55 60 56 64 63C60 71 48 71 45 67M47 80C52 76 57 78 57 82C55 88 50 90 46 93", w: 6.5 },
   quake: { f: "M8 84L28 38L41 60L55 10L72 56L80 42L93 84ZM45 84L52 68L44 58L54 38L60 58L54 67L62 84Z" },
   beam: { f: "M50 36a14 14 0 1 0 .1 0ZM18 8C4 38 10 74 40 94C27 70 24 42 18 8ZM82 8C96 38 90 74 60 94C73 70 76 42 82 8ZM50 6L57 27H43Z" },
+  blade: { f: "M14 82C44 84 78 62 88 14C92 60 62 98 14 82ZM10 60C34 58 58 42 66 12C74 46 46 76 10 60Z" },
+  punch: { f: "M22 40C22 30 34 28 37 34C38 25 51 24 53 32C56 25 68 26 69 35C74 30 84 33 83 43V62C83 78 70 90 53 90C34 90 22 78 22 60ZM30 58C30 52 36 50 42 51H60V59H46C46 66 38 68 34 66ZM36 20L30 6L44 16ZM52 18L54 2L61 17ZM68 21L80 9L77 25Z" },
+  geyser: { f: "M40 92C46 70 44 56 34 40C46 46 48 40 50 10C52 40 54 46 66 40C56 56 54 70 60 92ZM22 50a7 7 0 1 0 .1 0ZM78 50a7 7 0 1 0 .1 0ZM27 24a5 5 0 1 0 .1 0ZM73 24a5 5 0 1 0 .1 0ZM12 92C18 80 28 80 32 92ZM68 92C72 80 82 80 88 92Z" },
+  stars: { f: small3() },
+  swords: { f: "M46 8L54 8V62H64V69H54V84H46V69H36V62H46ZM18 26L25 26V66H33V72H25V86H18V72H10V66H18ZM75 26L82 26V66H90V72H82V86H75V72H67V66H75Z" },
+  hole: { f: "M50 28a22 22 0 1 0 .1 0ZM50 36a14 14 0 1 1 -.1 0ZM6 58C24 20 70 12 94 40C74 26 40 26 6 58ZM94 42C76 80 30 88 6 60C26 74 60 74 94 42Z" },
+  rock: { s: "M50 90V60M34 62V26M66 62V26M34 62C36 78 64 78 66 62M20 20C10 34 10 52 20 66M80 20C90 34 90 52 80 66", w: 8 },
+  laser: { f: "M8 26L70 40L70 45L8 34ZM8 74L70 60L70 55L8 66ZM78 50m-14 0a14 14 0 1 0 28 0a14 14 0 1 0 -28 0ZM78 50m-6 0a6 6 0 1 1 12 0a6 6 0 1 1 -12 0ZM82 28L88 14L90 30ZM82 72L88 86L90 70Z" },
+  blizzard: { s: snowy(), w: 5 },
+  storm: { f: "M24 48a15 15 0 0 1 4 -29a21 21 0 0 1 40 -2a16 16 0 0 1 9 31ZM38 54L26 76H36L30 94L50 68H40L46 54ZM64 54L56 70H64L60 84L76 64H67L71 54Z" },
   heart: { f: "M50 88L18 54C5 37 20 14 38 20C45 23 48 28 50 34C52 28 55 23 62 20C80 14 95 37 82 54ZM50 72L70 50C76 41 69 30 62 33C55 36 54 44 50 50C46 44 45 36 38 33C31 30 24 41 30 50Z" },
   leaf: { f: "M16 90C12 44 40 14 88 12C88 62 60 88 28 78L56 44L22 74Z" },
   burst: { f: star(9, 42, 21) + "M50 40a10 10 0 1 0 .1 0Z" },
@@ -26,7 +39,7 @@ const GLYPH = {
   twin: { f: small(34) + small(67) },
   lock: { f: "M28 46V34a22 22 0 0 1 44 0V46H80V88H20V46ZM40 46H60V34a10 10 0 0 0 -20 0ZM50 56a7 7 0 0 0 -4 13V78H54V69a7 7 0 0 0 -4 -13Z" },
 };
-export const TINT = { fire: ["#fff1a8", "#ff6a1f"], shield: ["#e2f8ff", "#2f9dff"], ice: ["#ffffff", "#5fd4ff"], meteor: ["#ffe0a8", "#d44dff"], bolt: ["#ffffff", "#ffd21f"], web: ["#ffffff", "#a9b8ff"], gun: ["#fff0c0", "#ff4326"], wind: ["#eafff4", "#2fe0a0"], quake: ["#ffe3b8", "#d9803a"], beam: ["#fff6c8", "#ff3a6a"], heart: ["#ffd0da", "#ff3a5c"], leaf: ["#eaffc8", "#48cf5a"], burst: ["#fff0a8", "#ff7a2a"], quick: ["#fffbd0", "#ffb62e"], twin: ["#fff1a8", "#ff5a2f"], lock: ["#aaa2cc", "#6c6494"] };
+export const TINT = { blade: ["#f4f0ff", "#7f7bff"], punch: ["#ffe9a0", "#ff4a1a"], geyser: ["#fff0a0", "#ff5a10"], stars: ["#fffbe0", "#ffc02a"], swords: ["#ffffff", "#4fd8c8"], hole: ["#f0c8ff", "#8a30ff"], rock: ["#ffd0f4", "#ff3ab8"], laser: ["#e8ffe0", "#3aff5a"], blizzard: ["#ffffff", "#8ac8ff"], storm: ["#fdf6c0", "#6a8cff"], fire: ["#fff1a8", "#ff6a1f"], shield: ["#e2f8ff", "#2f9dff"], ice: ["#ffffff", "#5fd4ff"], meteor: ["#ffe0a8", "#d44dff"], bolt: ["#ffffff", "#ffd21f"], web: ["#ffffff", "#a9b8ff"], gun: ["#fff0c0", "#ff4326"], wind: ["#eafff4", "#2fe0a0"], quake: ["#ffe3b8", "#d9803a"], beam: ["#fff6c8", "#ff3a6a"], heart: ["#ffd0da", "#ff3a5c"], leaf: ["#eaffc8", "#48cf5a"], burst: ["#fff0a8", "#ff7a2a"], quick: ["#fffbd0", "#ffb62e"], twin: ["#fff1a8", "#ff5a2f"], lock: ["#aaa2cc", "#6c6494"] };
 
 const paths = {};
 const path = (k, d) => (paths[k] ??= new Path2D(d));
@@ -39,7 +52,7 @@ export function drawRune(pen, id, x, y, size, glow = true) {
   pen.restore();
 }
 /** A turning magic circle: rings, rune marks and a many-pointed star. Each spell gets its own star. */
-const POINTS = { fire: 3, shield: 6, ice: 6, meteor: 5, bolt: 4, web: 8, gun: 3, wind: 7, quake: 4, beam: 8 };
+const POINTS = { blade: 3, punch: 5, geyser: 7, stars: 5, swords: 4, hole: 9, rock: 6, laser: 4, blizzard: 6, storm: 8, fire: 3, shield: 6, ice: 6, meteor: 5, bolt: 4, web: 8, gun: 3, wind: 7, quake: 4, beam: 8 };
 export function drawCircle(pen, id, x, y, r, now, alpha = 1) {
   const [hi, lo] = TINT[id], n = POINTS[id] || 5, t = now / 1000, skip = n > 4 ? (n % 2 && n > 6 ? 3 : 2) : 1;
   pen.save(); pen.translate(x, y); pen.globalAlpha = alpha; pen.globalCompositeOperation = "lighter"; pen.strokeStyle = lo; pen.lineJoin = "round";
@@ -63,10 +76,12 @@ const canvas = (w, h) => { const c = document.createElement("canvas"), k = 2; c.
 /** A rune as a picture for buttons and cards. */
 export function runeIcon(id, size, circle = false) { const [c, p] = canvas(size, size); if (circle) drawCircle(p, id, size / 2, size / 2, size * 0.47, 700, 0.75); drawRune(p, id, size / 2, size / 2, size * (circle ? 0.5 : 0.86)); c.setAttribute("aria-hidden", "true"); return c; }
 /** The hand shape that casts a spell, in front of its magic circle. */
-const POSE = { fire: ["open"], shield: ["fist"], ice: ["peace"], meteor: ["point"], bolt: ["pinky"], web: ["horns"], gun: ["gun"], wind: ["open"], quake: ["fist", "fist"], beam: ["open", "open"] };
+export const POSE = { blade: ["point"], punch: ["fist"], geyser: ["open"], stars: ["point", "point"], swords: ["open"], hole: ["ok"], rock: ["horns", "horns"], laser: ["gun", "gun"], blizzard: ["peace", "peace"], storm: ["pinky", "pinky"], fire: ["open"], shield: ["fist"], ice: ["peace"], meteor: ["point"], bolt: ["pinky"], web: ["horns"], gun: ["gun"], wind: ["open"], quake: ["fist", "fist"], beam: ["open", "open"] };
 export function handIcon(id, size, circle = true) {
   const [c, p] = canvas(size, size), poses = POSE[id], two = poses.length > 1, k = size * (two ? 0.17 : 0.235), col = TINT[id][1]; if (circle) drawCircle(p, id, size / 2, size / 2, size * 0.47, 900, 0.8);
   if (id === "wind" || id === "meteor") { p.strokeStyle = TINT[id][0]; p.lineWidth = size * 0.026; p.lineCap = "round"; if (id === "wind") for (const [y, a, b] of [[0.3, 0.06, 0.26], [0.46, 0.02, 0.2], [0.62, 0.06, 0.24]]) { p.beginPath(); p.moveTo(size * a, size * y); p.lineTo(size * b, size * y); p.stroke(); } else { p.beginPath(); p.arc(size * 0.48, size * 0.3, size * 0.2, 0.5, 5.6); p.stroke(); } }
-  poses.forEach((s, i) => { const ox = size * (two ? (i ? 0.68 : 0.32) : id === "wind" ? 0.58 : 0.5), oy = size * 0.55; drawGlove(p, SHAPES[s].map((q) => ({ x: ox + (two && !i ? -q.x : q.x) * k, y: oy + q.y * k })), k * 0.27, col, 0); });
+  const go = { geyser: [[0.14, 0.72], [0.14, 0.22]], swords: [[0.14, 0.24], [0.14, 0.74]], blade: [[0.12, 0.34], [0.9, 0.12]] }[id]; if (go) { const [[ax, ay], [bx, by]] = go, a = Math.atan2(by - ay, bx - ax); p.strokeStyle = TINT[id][0]; p.lineWidth = size * 0.04; p.lineCap = p.lineJoin = "round"; p.beginPath(); p.moveTo(size * ax, size * ay); p.lineTo(size * bx, size * by); for (const s of [-1, 1]) { p.moveTo(size * bx, size * by); p.lineTo(size * (bx - Math.cos(a + s * 0.6) * 0.13), size * (by - Math.sin(a + s * 0.6) * 0.13)); } p.stroke(); }
+  if (id === "punch") { p.strokeStyle = TINT[id][0]; p.lineWidth = size * 0.03; p.lineCap = "round"; for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.39; p.beginPath(); p.moveTo(size * (0.5 + Math.cos(a) * 0.36), size * (0.52 + Math.sin(a) * 0.36)); p.lineTo(size * (0.5 + Math.cos(a) * 0.47), size * (0.52 + Math.sin(a) * 0.47)); p.stroke(); } }
+  poses.forEach((s, i) => { const gun = s === "gun" && two, ox = size * (two ? (i ? 0.68 : 0.32) : id === "wind" ? 0.58 : 0.5), oy = size * 0.55; drawGlove(p, SHAPES[s].map((q) => ({ x: ox + (two && (gun ? i : !i) ? -q.x : q.x) * k * (gun ? 0.8 : 1), y: oy + q.y * k })), k * 0.27, col, 0); });
   c.setAttribute("aria-hidden", "true"); return c;
 }

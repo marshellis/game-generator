@@ -7,14 +7,15 @@ const hand = (x) => ({ x, y: -1, ext: 0.7, vx: 0, vy: 0, seen: false, t: 0 });
 /** The rules, with no camera in them. Points are mirrored (x to the right of the screen, y down, in picture heights). */
 export class Arms {
   constructor() { this.reset(); }
-  reset() { this.base = null; this.still = []; this.hands = [hand(-0.8), hand(0.8)]; this.handsUp = 0; this.seen = false; this.t = 0; this.dx = this.dy = 0; }
+  reset() { this.base = null; this.still = []; this.hands = [hand(-0.8), hand(0.8)]; this.handsUp = 0; this.seen = false; this.t = 0; this.dx = this.dy = this.hx = this.hy = this.tilt = 0; }
   /** p = { nose, ls, rs, lh, rh, l, r }: l and r are the hands on the left and right of the screen. v = how sure the tracker is. null = nobody there. */
   push(p, t) {
     const dt = clamp(t - this.t, 1, 600); this.t = t; this.seen = !!p && p.ls.v > 0.5 && p.rs.v > 0.5; if (!this.seen) { this.still = []; this.handsUp = 0; for (const h of this.hands) if (t - h.t > 300) { h.seen = false; h.vx = h.vy = 0; } return; }
     const mx = (p.ls.x + p.rs.x) / 2, my = (p.ls.y + p.rs.y) / 2, wide = Math.hypot(p.ls.x - p.rs.x, p.ls.y - p.rs.y), hips = p.lh && p.lh.v > 0.6 && p.rh.v > 0.6 ? Math.hypot(mx - (p.lh.x + p.rh.x) / 2, my - (p.lh.y + p.rh.y) / 2) * 0.62 : 0, size = Math.max(wide, hips, 0.04);
     const up = p.l.v > 0.4 && p.r.v > 0.4 && p.l.y < p.nose.y && p.r.y < p.nose.y; this.handsUp = up ? this.handsUp + dt : 0;
-    if (!this.base) { this.still.push({ x: mx, y: my, size, t }); this.still = this.still.filter((q) => t - q.t < 6000 && (t - q.t < 1000 || this.still.length < 6)); const xs = this.still.map((q) => q.x), ys = this.still.map((q) => q.y), move = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); if (this.still.length >= 4 && t - this.still[0].t > 700 && move < size * 0.25) { const s = this.still.map((q) => q.size).sort((a, b) => a - b); this.base = { x: mx, y: my, size: s[s.length >> 1] }; } else return; }
+    if (!this.base) { this.still.push({ x: mx, y: my, size, t }); this.still = this.still.filter((q) => t - q.t < 6000 && (t - q.t < 1000 || this.still.length < 6)); const xs = this.still.map((q) => q.x), ys = this.still.map((q) => q.y), move = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); if (this.still.length >= 4 && t - this.still[0].t > 700 && move < size * 0.25) { const s = this.still.map((q) => q.size).sort((a, b) => a - b); this.base = { x: mx, y: my, size: s[s.length >> 1], nx: p.nose.x - mx, ny: p.nose.y - my }; } else return; }
     const b = this.base; this.dx = (mx - b.x) / b.size; this.dy = (b.y - my) / b.size;
+    this.hx = (p.nose.x - b.x - b.nx) / b.size; this.hy = (b.y + b.ny - p.nose.y) / b.size; this.tilt = Math.atan2(p.rs.y - p.ls.y, p.rs.x - p.ls.x); // the head moves further than the chest when you slip a punch
     [p.l, p.r].forEach((q, i) => {
       const h = this.hands[i]; if (q.ext != null && q.v >= 0.3) h.ext = q.ext; if (q.v < 0.3) { if (t - h.t > 300) { h.seen = false; h.vx = h.vy = 0; } return; } const x = (q.x - b.x) / b.size, y = (b.y - q.y) / b.size, gap = Math.max(1, t - h.t);
       if (!h.seen) { Object.assign(h, { x, y, vx: 0, vy: 0, seen: true, t }); return; } // still hands are smoothed, fast hands are followed at once

@@ -74,7 +74,8 @@ function shape(up, thumbUp = false) {
   return [{ x: 0, y: 0.72 }, ...thumb, ...base.flatMap(([x, y, a, l], i) => (up[i] ? finger(x, y, a, l) : curled(x, y)))];
 }
 const sideways = (pts) => pts.map((p) => ({ x: -p.y, y: p.x })); // a finger gun points across, thumb up
-export const SHAPES = { horns: shape([1, 0, 0, 1], true), pinky: shape([0, 0, 0, 1]), gun: sideways(shape([1, 0, 0, 0], true)), open: shape([1, 1, 1, 1]), fist: shape([0, 0, 0, 0]), peace: shape([1, 1, 0, 0]), point: shape([1, 0, 0, 0]), none: shape([1, 1, 1, 1]) };
+const okay = () => { const s = shape([0, 1, 1, 1]); s[2] = { x: -0.62, y: 0 }; s[3] = { x: -0.72, y: -0.4 }; s[4] = { x: -0.6, y: -0.72 }; s[6] = { x: -0.42, y: -0.86 }; s[7] = { x: -0.55, y: -0.92 }; s[8] = { x: -0.62, y: -0.74 }; return s; };
+export const SHAPES = { ok: okay(), horns: shape([1, 0, 0, 1], true), pinky: shape([0, 0, 0, 1]), gun: sideways(shape([1, 0, 0, 0], true)), open: shape([1, 1, 1, 1]), fist: shape([0, 0, 0, 0]), peace: shape([1, 1, 0, 0]), point: shape([1, 0, 0, 0]), none: shape([1, 1, 1, 1]) };
 
 export class PointerHands {
   constructor() {
