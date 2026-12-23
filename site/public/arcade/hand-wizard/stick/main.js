@@ -33,7 +33,7 @@ loadGame().then(ready.ok, (e) => { console.warn("load:", e); progress(0, "The ga
 
 // ---- screens ----
 const s = { screen: "menu", want: "practice", camera: null, shots: [], state: { where: "menu" }, since: 0, okFor: 0, last: 0 }, SCREENS = ["menu", "loading", "learn", "oops"], pip = $("pip"), pen = pip.getContext("2d");
-function show(name) { s.screen = name; s.since = performance.now(); s.okFor = 0; for (const k of SCREENS) $(k).hidden = k !== name; const cam = s.camera?.stream && (name === "learn" || name === "play"); pip.hidden = !cam; pip.classList.toggle("large", name === "learn"); $("leave").hidden = name !== "play" && name !== "mouse"; cue(); if (name !== "play") $("pops").replaceChildren(); }
+function show(name) { s.screen = name; s.since = performance.now(); s.okFor = 0; for (const k of SCREENS) $(k).hidden = k !== name; const cam = s.camera?.stream && (name === "learn" || name === "play"); pip.hidden = !cam; $("pace").hidden = !cam || name !== "play"; pip.classList.toggle("large", name === "learn"); $("leave").hidden = name !== "play" && name !== "mouse"; cue(); if (name !== "play") $("pops").replaceChildren(); }
 function cue(text = "") { $("cue").hidden = !text; if ($("cueText").textContent !== text) $("cueText").textContent = text; }
 function pop(text, color = "#fff") { const d = document.createElement("div"); d.textContent = text; d.style.cssText = `left:50%;top:74%;color:${color}`; $("pops").replaceChildren(d); setTimeout(() => d.remove(), 1000); }
 const say = (a, b) => { if ($("learnTitle").textContent !== a) $("learnTitle").textContent = a; if ($("learnText").textContent !== b) $("learnText").textContent = b; };
@@ -69,15 +69,21 @@ function learn(now, t) {
 function picture(now, t) {
   const k = s.camera.stick; if (s.screen === "learn") return learn(now, t); if (s.screen !== "play") return;
   if (!k.seen) { if (t - s.camera.lastSeen > 700) { cue("Step back into the picture"); tell("Lost"); } return; } cue();
-  tell("Stick", k.message()); if (now.dodge && s.state.ball) { tell("Dodge", `${now.dodge.kind}|${now.dodge.side}`); pop({ roll: "Roll dodge!", split: "Split dodge!", face: "Face dodge!", step: "Dodge!" }[now.dodge.kind], "#7dffb0"); }
-  if (now.call && s.state.match && !s.state.ball && t - (s.calledAt ?? -9999) > 1200) { s.calledAt = t; tell("Call"); } if (now.snap && s.state.where === "faceoff") tell("Snap");
-  if (now.shot) { const had = s.state.ball; tell("Throw", throwMessage(now.shot)); if (s.state.where === "practice" && had) now.shot.soft ? pop("Pass!", "#8fd0ff") : pop(spot(now.shot), "#ffe27a"); }
-  if (now.up && s.state.where === "over") again();
+  tell("Stick", k.message()); if (now.dodge && s.state.ball) { s.dodge = now.dodge.kind; tell("Dodge", `${now.dodge.kind}|${now.dodge.side}`); }
+  if (now.call && s.state.match && !s.state.ball && t - (s.calledAt ?? -9999) > 1200) { s.calledAt = t; tell("Call"); pop("Over here!", "#8fd0ff"); } if (now.snap && s.state.where === "faceoff") tell("Snap");
+  if (now.shot) { const had = s.state.ball; tell("Throw", throwMessage(now.shot)); if (s.state.where === "practice" && had) now.shot.soft ? pop("Pass!", "#8fd0ff") : pop(spot(now.shot), "#ffe27a"); if (!now.shot.soft) s.spot = spot(now.shot); }
+  pace(k.run); if (now.up && s.state.where === "over") again();
 }
+/** Which speed your feet are doing, lit up over the camera window, so you can feel where walking turns into jogging and running. */
+function pace(run) { const n = run > 0.8 ? 3 : run > 0.45 ? 2 : run > 0.12 ? 1 : 0; if (n !== s.pace) { s.pace = n; $("pace").dataset.n = n; $("paceText").textContent = ["Feet still", "Walking", "Jogging", "Running!"][n]; } }
 let asking = false; async function again() { if (asking || performance.now() - s.overAt < 1200) return; asking = true; const ok = !mg || (await mg.gate()); if (ok && s.screen === "play" && s.state.where === "over") tell("Again"); setTimeout(() => { asking = false; }, 900); }
 /** The game says what is going on: see Game.StickState in the top-shelf repo. */
 window.topShelfState = (text) => {
-  const [where, ball, shots, goals, score, mph, last, match] = text.split("|"), was = s.state; s.state = { where, ball: ball === "1", shots: +shots, goals: +goals, score: +score, mph: +mph, last, match: match === "1" };
+  const [where, ball, shots, goals, score, mph, last, match, dodges = 0] = text.split("|"), was = s.state; s.state = { where, ball: ball === "1", shots: +shots, goals: +goals, score: +score, mph: +mph, last, match: match === "1", dodges: +dodges };
+  if (s.screen === "play") { // said only once the game has really done it
+    if (+dodges > (was.dodges ?? 0) && s.dodge) pop({ roll: "Roll dodge!", split: "Split dodge!", face: "Face dodge!", step: "Dodge!" }[s.dodge], "#7dffb0"); s.dodge = null;
+    if (where === "practice" && +shots > was.shots && s.spot) pop(`${s.spot}  ${mph} mph`, "#ffe27a"); s.spot = null;
+  }
   if (where === "over" && was.where !== "over") { s.overAt = performance.now(); if (!s.state.match && s.screen === "play") { if (+score > +store.get("best", 0)) store.set("best", score); Promise.resolve(mg?.submitScore?.(+score, BOARD)).then(() => mg?.refreshBoard?.(BOARD)).catch(() => {}); } }
 };
 window.topShelfRoundEnd = () => { window.MGRounds && MGRounds.end(); };
