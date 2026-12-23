@@ -1,0 +1,51 @@
+// A robot wizard for Hand Wizard: it makes every hand move with made-up hand points (no camera) and checks the right spell comes out and hurts someone.
+//   python3 -m http.server 8791 --bind 127.0.0.1 -d site/public
+//   node e2e/wizard-robot.mjs <folder for pictures> [http://127.0.0.1:8791] [spells, like blade,hole, or screens, or friends]          CHROME=<path to chrome> if playwright has none
+// Everything after the hand tracker is the real game. Exit 1 = something failed.
+import { chromium } from "playwright-core";
+import fs from "node:fs";
+const [out = ".", base = "http://127.0.0.1:8791", only = ""] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const wide = +(process.env.WIDE || 800), p = await b.newPage({ viewport: { width: wide, height: +(process.env.TALL || Math.round((wide * 9) / 16)) } }), errors = []; let bad = 0;
+const check = (ok, text) => { console.log(`${ok ? "PASS" : "FAIL"}  ${text}`); if (!ok) bad++; };
+p.on("pageerror", (e) => errors.push(e.message.slice(0, 200))); p.on("console", (m) => { if (/error|warn/.test(m.type()) && !/Failed to load|404|WebGL|GPU|GL Driver/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+await p.addInitScript(() => { window.WebSocket = class { constructor() { window.net = this; this.readyState = 1; this.sent = []; setTimeout(() => this.onmessage?.({ data: '{"t":"hi","id":1}' }), 1); } send(m) { this.sent.push(m); } close() {} }; window.frames_ = []; window.requestAnimationFrame = (f) => window.frames_.push(f); localStorage.setItem("hand-wizard:taught", "camera"); if (!localStorage.getItem("hand-wizard:beaten")) localStorage.setItem("hand-wizard:beaten", "400"); });
+await p.goto(`${base}/arcade/hand-wizard/index.html#wizard`); await p.waitForFunction(() => window.HandWizard, null, { timeout: 60000 });
+await p.evaluate(async () => {
+  const { CameraHands, SHAPES } = await import("./hands.js"), H = window.HandWizard, AR = 4 / 3; let now = performance.now(), n = 0; const R = (window.R = { fast: true, hands: [], say: [] });
+  CameraHands.prototype.start = async function () { const v = Object.assign(document.createElement("canvas"), { width: 640, height: 480, readyState: 4, videoWidth: 640, videoHeight: 480 }); Object.defineProperty(v, "currentTime", { get: () => n }); this.video = v; this.model = {}; this.lastSeen = now; }; CameraHands.prototype.stop = function () { this.hands = []; };
+  CameraHands.prototype.look = () => ({ landmarks: R.hands.map((h) => SHAPES[h.g].map((q) => ({ x: 1 - (h.x + q.x * h.s * (h.wide || 1)) / AR, y: h.y + q.y * h.s, z: 0 }))), worldLandmarks: R.hands.map((h) => SHAPES[h.g].map((q) => ({ x: q.x, y: q.y, z: 0 }))) });
+  const real = H.world.r.render.bind(H.world.r); H.world.r.render = (...a) => { if (!R.fast) real(...a); };
+  R.step = (ms = 33) => { now += ms; n++; const f = window.frames_.splice(0); for (const q of f) q(now); }; R.wait = (ms) => { for (let i = 0; i < ms / 33; i++) R.step(); }; R.draw = () => { R.fast = false; R.step(1); R.fast = true; };
+  R.show = (hands, ms) => { R.hands = hands; R.wait(ms); }; R.move = (ms, f) => { const m = Math.max(2, Math.round(ms / 33)); for (let i = 0; i <= m; i++) { R.hands = f(i / m); R.step(); } };
+  const h = (g, x = 0.66, y = 0.56, s = 0.09) => ({ g, x, y, s }), two = (g, gap = 0.5) => () => R.show([h(g, 0.66 - gap / 2), h(g, 0.66 + gap / 2)], 520);
+  R.MOVES = { web: () => R.show([h("horns")], 250), gun: () => R.show([h("gun")], 800), bolt: () => R.show([h("pinky")], 250), wind: () => { R.show([h("open", 0.3)], 250); R.move(200, (k) => [h("open", 0.3 + k * 0.65)]); }, quake: two("fist", 0.3), beam: two("open", 0.3), ice: () => R.show([h("peace")], 250), meteor: () => { H.g.star = 100; R.show([h("point", 0.8)], 200); R.move(1300, (k) => [h("point", 0.66 + Math.cos(k * 7) * 0.14, 0.62 + Math.sin(k * 7) * 0.14)]); },
+    blade: () => { R.show([h("point", 0.4, 0.7)], 250); R.move(170, (k) => [h("point", 0.4 + k * 0.55, 0.7 - k * 0.25)]); }, punch: () => { R.show([h("fist", 0.66, 0.56, 0.08)], 400); R.move(200, (k) => [{ ...h("fist", 0.66, 0.56, 0.08 + k * 0.03), wide: 1 + k * 0.35 }]); }, geyser: () => { R.show([h("open", 0.66, 0.8)], 250); R.move(200, (k) => [h("open", 0.66, 0.8 - k * 0.5)]); }, swords: () => { R.show([h("open", 0.66, 0.3)], 250); R.move(200, (k) => [h("open", 0.66, 0.3 + k * 0.5)]); },
+    stars: two("point"), hole: () => R.show([h("ok")], 250), rock: two("horns"), laser: () => { two("gun")(); R.show([h("gun", 0.57), h("gun", 0.75)], 200); }, blizzard: two("peace"), storm: two("pinky") };
+  R.field = () => { H.world.fx.clear(); H.g.queue = []; H.g.waveDone = -999; for (const m of H.g.monsters) m.dispose(H.world.scene); for (const f of [...H.g.fx, ...H.g.bolts, ...H.g.shots]) H.world.scene.remove(f.o); Object.assign(H.g, { monsters: [], fx: [], bolts: [], shots: [], rocks: [], zaps: [], beam: null, cd: {}, last: {}, ice: 0, star: 0, hp: 100, shield: 100, broken: 0 }); R.hands = []; R.wait(600); H.g.last = {}; H.g.cd = {}; H.g.near.rest = 0; for (const [t, x, z] of [["golem", 0, -12], ["blob", -3, -10], ["blob", 3, -14], ["mage", -3.5, -17], ["golem", 3.5, -20]]) { const m = H.spawn(t, x); m.pos.z = z; m.hp = m.maxHp = 3000; m.born = 1; m.d = { ...m.d, speed: 0.01, stop: null }; } };
+  R.cast = (id) => { R.field(); R.shot = null; R.MOVES[id](); const g = H.g; return { used: id === "ice" ? g.ice > 0 : id === "meteor" ? g.rocks.length > 0 : g.last[id] != null, others: Object.keys(g.last).filter((k) => k !== id) }; };
+  R.hurt = () => H.g.monsters.reduce((s, m) => s + 3000 - m.hp, 0);
+});
+const run = (f, a) => p.evaluate(f, a), shot = async (name) => { await run(() => R.draw()); await p.screenshot({ path: `${out}/${name}.png` }); };
+const all = !only || only === "screens"; if (all) { await run(() => { R.step(); }); await shot("00-menu"); }
+await run(async () => { document.getElementById("goCam").click(); for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 5)); R.step(); } });
+check((await run(() => HandWizard.g.screen)) === "unlock", "a player with lots of wins sees all their new spells at once"); if (all) await shot("01-unlock"); await run(() => { document.getElementById("unGo").click(); R.wait(400); }); const known = await run(() => HandWizard.g.known), total = await run(() => HandWizard.SPELLS.length); check(known === total && (await run(() => HandWizard.g.screen)) === "play", `knows ${known} of ${total} spells and plays`);
+const LOOK = { blade: 230, punch: 450, geyser: 750, stars: 500, swords: 800, hole: 900, rock: 800, laser: 700, blizzard: 1200, storm: 1300, ice: 250, meteor: 1000, bolt: 60, gun: 30, wind: 900, quake: 350, beam: 1300, web: 200 };
+for (const id of only ? only.split(",").filter((k) => LOOK[k]) : Object.keys(LOOK)) {
+  const r = await run((id) => R.cast(id), id); await run(([ms, two]) => { if (!two) R.hands = R.hands.map((h) => ({ ...h, g: h.g === "open" ? "none" : h.g })); R.wait(ms); }, [LOOK[id], ["laser", "beam"].includes(id)]); await shot(`spell-${id}`); await run(() => R.wait(3600)); const hurt = Math.round(await run(() => R.hurt()));
+  check(r.used && hurt > 0, `${id}: the hand move casts it and it hurts (${hurt})${r.others.length ? `, also cast ${r.others}` : ""}`); if (["blade", "punch", "geyser", "swords", "stars", "hole", "rock", "laser", "blizzard", "storm"].includes(id) && r.others.length) check(false, `${id} set off nothing else`);
+}
+if (all) {
+  // ordinary play must not set off big spells by accident
+  const quiet = await run(() => { const h = (g, x, y, s = 0.09) => ({ g, x, y, s }); R.field(); R.move(6000, (k) => [h("open", 0.66 + Math.sin(k * 14) * 0.32, 0.55 + Math.cos(k * 9) * 0.12), h("fist", 0.35 + Math.sin(k * 8) * 0.03, 0.6, 0.09 + Math.sin(k * 11) * 0.012)]); return Object.keys(HandWizard.g.last); }); check(!quiet.length, `aiming fire and holding a shield for 6 seconds sets off nothing else ${quiet}`);
+  await run(() => { R.field(); R.hands = []; document.getElementById("pauseBtn").click(); R.step(); }); await shot("90-pause");
+  // the same spells with a mouse and keys
+  await run(async () => { document.getElementById("quit").click(); document.getElementById("goMouse").click(); R.step(); document.getElementById("skip").click(); R.wait(300); }); const keys = await run(() => { const done = {}; for (const q of HandWizard.SPELLS) { R.field(); window.dispatchEvent(new KeyboardEvent("keydown", { key: q.key })); R.wait(2600); if (!(R.hurt() > 0)) done[q.id] = "missed"; } return done; }); check(!Object.keys(keys).length, `every spell also works with its key ${JSON.stringify(keys)}`); await shot("91-mouse");
+}
+if (!only || only === "friends") {
+  // a pretend friend in a team game casts every spell: it shows here but never hurts here (their own game reports the damage)
+  const r = await run(async () => { const o = HandWizard.online, who = [{ id: 1, name: "Me" }, { id: 2, name: "Friend" }], say = (m) => window.net.onmessage({ data: JSON.stringify(m) }); o.join({ mode: "coop", make: true }); await new Promise((r) => setTimeout(r, 60)); say({ t: "room", mode: "coop", code: "ABCD", host: 1, who }); say({ t: "go" }); R.step(); const out = { on: o.on, hurt: [], drew: [] }; for (const q of HandWizard.SPELLS) { R.field(); say({ t: "m", f: 2, d: { k: "c", s: q.id, x: 0.5, y: 0.45, dir: 1 } }); if (HandWizard.g.fx.length || HandWizard.g.zaps.length || HandWizard.g.tracers.length) out.drew.push(q.id); R.wait(1500); if (R.hurt() > 0) out.hurt.push(q.id); }
+    say({ t: "m", f: 2, d: { k: "c", s: "constructor", x: 0.5, y: 0.5, dir: 1 } }); say({ t: "m", f: 2, d: { k: "c", s: "ray", x: 0.5, y: 0.5, dir: 1 } }); R.wait(100); R.field(); window.net.sent.length = 0; R.cast("hole"); out.sent = window.net.sent.some((m) => m.includes('"s":"hole"')); R.wait(400); return out; });
+  check(r.on && r.drew.length === total, `a friend's spells all show up (${r.drew.length} of ${total})`); check(!r.hurt.length, `and hurt nothing on this screen ${r.hurt}`); check(r.sent, "my new spells are sent to friends"); await shot("95-friends");
+}
+check(!errors.length, `no errors ${[...new Set(errors)].slice(0, 3).join(" | ")}`); await b.close(); process.exit(bad ? 1 : 0);

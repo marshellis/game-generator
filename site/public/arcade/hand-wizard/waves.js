@@ -31,16 +31,28 @@ export function waveList(w) {
 }
 export const hpScale = (w) => 1 + 0.08 * (w - 1);
 
-/** Spells you earn. `need` = monsters beaten in ALL your games on this device, so you keep them forever. */
+/** Spells you earn. `need` = monsters beaten in ALL your games on this device, so you keep them forever. Only ever add to the end: the order is how a device remembers what it has. */
 export const SPELLS = [
-  { id: "web", name: "Web Shooter", short: "Web", need: 10, cool: 1.1, key: "4", cam: "Stick out your thumb, pointer and pinky, like a web-slinging hero!", text: "Sticky webs slow monsters way down." },
-  { id: "gun", name: "Finger Blaster", short: "Blaster", need: 25, cool: 1.4, key: "5", cam: "Make a finger gun: pointer out, thumb up!", text: "Massive damage, but it won't help you aim. Hit the middle for a BULLSEYE!" },
-  { id: "bolt", name: "Chain Lightning", short: "Zap", need: 45, cool: 7, key: "6", cam: "Make a fist and stick up just your pinky!", text: "Zaps five monsters in a row." },
-  { id: "wind", name: "Tornado", short: "Tornado", need: 70, cool: 10, key: "7", cam: "Swipe an open hand sideways, really fast!", text: "A twister rips across the path." },
-  { id: "quake", name: "Earthquake", short: "Quake", need: 105, cool: 13, key: "8", cam: "Hold two fists side by side!", text: "Spikes burst up and throw everyone back." },
-  { id: "beam", name: "Dragon Beam", short: "Beam", need: 150, cool: 18, key: "9", cam: "Hold two open hands close together!", text: "One giant beam. Move your hands to aim it." },
+  { id: "web", name: "Web Shooter", short: "Web", need: 8, cool: 1.1, key: "4", cam: "Stick out your thumb, pointer and pinky, like a web-slinging hero!", text: "Sticky webs slow monsters way down." },
+  { id: "gun", name: "Finger Blaster", short: "Blaster", need: 18, cool: 1.4, key: "5", cam: "Make a finger gun: pointer out, thumb up!", text: "Massive damage, but it won't help you aim. Hit the middle for a BULLSEYE!" },
+  { id: "bolt", name: "Chain Lightning", short: "Zap", need: 30, cool: 7, key: "6", cam: "Make a fist and stick up just your pinky!", text: "Zaps five monsters in a row." },
+  { id: "wind", name: "Tornado", short: "Tornado", need: 42, cool: 10, key: "7", cam: "Swipe an open hand sideways, really fast!", text: "A twister rips across the path." },
+  { id: "quake", name: "Earthquake", short: "Quake", need: 56, cool: 13, key: "8", cam: "Hold two fists side by side!", text: "Spikes burst up and throw everyone back." },
+  { id: "beam", name: "Dragon Beam", short: "Beam", need: 70, cool: 18, key: "9", cam: "Hold two open hands close together!", text: "One giant beam. Move your hands to aim it." },
+  { id: "blade", name: "Moon Blade", short: "Blade", need: 84, cool: 2, key: "r", cam: "Point one finger and slash it in a straight line, fast!", text: "A flying blade that cuts through everyone in its way." },
+  { id: "punch", name: "Dragon Fist", short: "Fist", need: 98, cool: 4, key: "t", cam: "Make a fist and punch at the camera!", text: "A giant burning fist smashes down the path." },
+  { id: "geyser", name: "Lava Geyser", short: "Lava", need: 112, cool: 8, key: "f", cam: "Flick an open hand UP, really fast!", text: "Lava bursts out of the ground under them." },
+  { id: "stars", name: "Star Swarm", short: "Stars", need: 128, cool: 7, key: "g", cam: "Point with both hands!", text: "Twelve shooting stars hunt monsters down." },
+  { id: "swords", name: "Sword Rain", short: "Swords", need: 144, cool: 11, key: "v", cam: "Flick an open hand DOWN, really fast!", text: "Glowing swords fall out of the sky." },
+  { id: "hole", name: "Black Hole", short: "Hole", need: 162, cool: 14, key: "b", cam: "Make an OK sign: thumb and pointer in a ring!", text: "Sucks everyone in, then explodes." },
+  { id: "rock", name: "Rock Star", short: "Rock", need: 180, cool: 10, key: "z", cam: "Rock out! Make horns with both hands!", text: "Sound waves so loud they knock monsters over." },
+  { id: "laser", name: "Laser Storm", short: "Laser", need: 200, cool: 12, key: "x", cam: "Make two finger guns!", text: "Lasers fire from both hands. Aim them!" },
+  { id: "blizzard", name: "Blizzard", short: "Blizzard", need: 222, cool: 20, key: "c", cam: "Make two peace signs!", text: "A snowstorm freezes the whole path." },
+  { id: "storm", name: "Thunder Storm", short: "Storm", need: 245, cool: 20, key: "h", cam: "Stick up both your pinkies!", text: "Black clouds roll in and lightning hits everyone." },
 ];
 export const spellsEarned = (kills) => SPELLS.filter((s) => kills >= s.need).length;
+/** More spells make you stronger, so monsters get a little tougher too. */
+export const toughness = (known) => 1 + Math.min(known, 6) * 0.055 + Math.max(0, known - 6) * 0.025;
 
 export const freshStats = () => ({ fire: 12, rate: 0.42, twin: 0, splash: 0, maxHp: 100, shieldCost: 1, iceTime: 3, iceCool: 9, starRate: 1, heal: 0 });
 export const UPGRADES = [

@@ -3,9 +3,13 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 // @ts-expect-error plain JS module served to the browser
-import { classify, CircleSpotter, SwipeSpotter, Steady } from "../public/arcade/hand-wizard/gestures.js";
+import { classify, CircleSpotter, SwipeSpotter, FlickSpotter, PushSpotter, SlashSpotter, Steady } from "../public/arcade/hand-wizard/gestures.js";
 // @ts-expect-error plain JS module served to the browser
-import { waveList, pickUpgrades, UPGRADES, TYPES, SPELLS, spellsEarned } from "../public/arcade/hand-wizard/waves.js";
+import { waveList, pickUpgrades, UPGRADES, TYPES, SPELLS, spellsEarned, toughness } from "../public/arcade/hand-wizard/waves.js";
+// @ts-expect-error plain JS module served to the browser
+import { SHAPES } from "../public/arcade/hand-wizard/hands.js";
+// @ts-expect-error plain JS module served to the browser
+import { TINT, POSE } from "../public/arcade/hand-wizard/symbols.js";
 import { CAMERA_GAMES, frameAllow, loadArcadeGames } from "../src/lib/arcade";
 
 const DIR = path.resolve(__dirname, "../public/arcade/hand-wizard");
@@ -19,7 +23,7 @@ function hand(up: number[], turn = 0, thumb = false) {
 }
 
 describe("hand shapes", () => {
-  const cases: [string, number[], boolean?][] = [["open", [1, 1, 1, 1]], ["fist", [0, 0, 0, 0]], ["peace", [1, 1, 0, 0]], ["point", [1, 0, 0, 0]], ["horns", [1, 0, 0, 1]], ["horns", [1, 0, 0, 1], true], ["gun", [1, 0, 0, 0], true], ["pinky", [0, 0, 0, 1]], ["pinky", [0, 0, 0, 1], true], ["fist", [0, 0, 0, 0], true]];
+  const cases: [string, number[], boolean?][] = [["open", [1, 1, 1, 1]], ["fist", [0, 0, 0, 0]], ["peace", [1, 1, 0, 0]], ["point", [1, 0, 0, 0]], ["horns", [1, 0, 0, 1]], ["horns", [1, 0, 0, 1], true], ["gun", [1, 0, 0, 0], true], ["pinky", [0, 0, 0, 1]], ["pinky", [0, 0, 0, 1], true], ["fist", [0, 0, 0, 0], true], ["ok", [0, 1, 1, 1]], ["ok", [0, 1, 1, 1], true]];
   for (const [name, up, thumb] of cases) it(`${name} (thumb ${thumb ? "out" : "in"}) is recognised at any angle`, () => { for (let a = 0; a < 6.3; a += 0.5) expect(classify(hand(up, a, thumb))).toBe(name); });
   it("missing hands are 'none'", () => { expect(classify(null)).toBe("none"); expect(classify([])).toBe("none"); });
   it("one bad camera frame does not drop the shield", () => {
@@ -48,7 +52,19 @@ describe("swiping for a tornado", () => {
   it("ignores slow aiming, short flicks and up-down moves", () => { expect(swipe(0.6, 0, 1200)).toBe(0); expect(swipe(0.2, 0, 150)).toBe(0); expect(swipe(0.45, 0.7, 250)).toBe(0); });
 });
 
+describe("the fast hand moves", () => {
+  const feed = (S: any, f: (k: number) => number[], ms: number, step = 33) => { const s = new S(); let out: any = null; const n = Math.max(2, Math.round(ms / step)); for (let i = 0; i <= n; i++) out ||= s.push(...f(i / n), (i / n) * ms); return out; };
+  it("a flick up is -1 and down is 1, on slow cameras too; slow aiming and sideways swipes are neither", () => { for (const step of [33, 66]) { expect(feed(FlickSpotter, (k) => [0.5, 0.8 - k * 0.5], 220, step)).toBe(-1); expect(feed(FlickSpotter, (k) => [0.5, 0.3 + k * 0.5], 220, step)).toBe(1); } expect(feed(FlickSpotter, (k) => [0.5, 0.8 - k * 0.5], 1200)).toBeFalsy(); expect(feed(FlickSpotter, (k) => [0.2 + k * 0.7, 0.5 + k * 0.2], 220)).toBeFalsy(); });
+  it("a punch at the camera counts; holding a shield, walking closer and waving do not", () => { expect(feed(PushSpotter, (k) => [0.5, 0.5, 0.1 + k * 0.05], 200)).toBe(true); expect(feed(PushSpotter, (k) => [0.5, 0.5, 0.1 + Math.sin(k * 40) * 0.01], 3000)).toBeFalsy(); expect(feed(PushSpotter, (k) => [0.5, 0.5, 0.1 + k * 0.08], 2500)).toBeFalsy(); expect(feed(PushSpotter, (k) => [0.2 + k * 0.6, 0.5, 0.1], 250)).toBeFalsy(); });
+  it("a slash is straight and fast, and drawing a meteor circle of any size is never a slash", () => { const s = feed(SlashSpotter, (k) => [0.3 + k * 0.7, 0.7 - k * 0.3], 180); expect(s.a).toBeCloseTo(-0.405, 1); expect(feed(SlashSpotter, (k) => [0.3 + k * 0.7, 0.5], 1200)).toBeNull(); for (const r of [0.08, 0.15, 0.25, 0.35]) for (const ms of [500, 900, 1500]) expect(feed(SlashSpotter, (k) => [0.8 + r * Math.cos(k * 6.4), 0.5 + r * Math.sin(k * 6.4)], ms), `radius ${r}, ${ms} ms`).toBeNull(); });
+});
+
 describe("spells you unlock", () => {
+  it("each has its own key, colour, hand picture and how-to, and every hand picture is read as the shape it shows", () => {
+    expect(SPELLS.length).toBeGreaterThanOrEqual(16); expect(new Set(SPELLS.map((s: any) => s.key)).size).toBe(SPELLS.length); for (const s of SPELLS) { expect(TINT[s.id], s.id).toBeTruthy(); expect(POSE[s.id], s.id).toBeTruthy(); expect(s.cam.length).toBeGreaterThan(10); expect("epP23 ").not.toContain(s.key); }
+    for (const [name, pts] of Object.entries<any>(SHAPES)) if (name !== "none") expect(classify(pts.map((p: any) => ({ ...p, z: 0 }))), name).toBe(name);
+  });
+  it("monsters get tougher with every spell, but not by much", () => { for (let k = 1; k <= SPELLS.length; k++) expect(toughness(k)).toBeGreaterThan(toughness(k - 1)); expect(toughness(6)).toBeCloseTo(1.33); expect(toughness(SPELLS.length)).toBeLessThan(1.6); });
   it("come one at a time as you beat monsters, the first within three waves", () => {
     expect(spellsEarned(0)).toBe(0); SPELLS.forEach((s: { need: number }, i: number) => { expect(spellsEarned(s.need - 1)).toBe(i); expect(spellsEarned(s.need)).toBe(i + 1); });
     expect(waveList(1).length + waveList(2).length + waveList(3).length).toBeGreaterThanOrEqual(SPELLS[0].need);
