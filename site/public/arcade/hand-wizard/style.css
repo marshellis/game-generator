@@ -87,3 +87,5 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #artSki { object-position: bottom; } .gcard.rac { border-color: #6ac0ff; background: linear-gradient(#1f64c8, #0e2a6a); } .gcard.ski { border-color: #cfe8ff; background: linear-gradient(#4a8fd8, #17305f); } @media (min-width: 900px) { .gcard { width: min(270px, 28vw); } }
 @media (max-width: 640px) { #games h1 { padding-top: 44px; } }
 #pickGame { max-width: 960px; } .gcard.bla { border-color: #ff7a8a; background: linear-gradient(#a82848, #4a1028); } .gcard.win { border-color: #8ae8ff; background: linear-gradient(#2a80d8, #123a88); } .gcard.goa { border-color: #7dffa8; background: linear-gradient(#1c9a50, #0a4424); } @media (min-width: 900px) and (max-height: 860px) { #pickGame { gap: 14px; } .gcard { width: min(230px, 24vw); padding: 10px; gap: 3px; } .gcard b { font-size: 1.25rem; } .gcard em { font-size: .9rem; } }
+.gcard.tow { border-color: #ffc030; background: linear-gradient(#7a2a5a, #1e1040); } @media (min-width: 1000px) { #pickGame { max-width: 1080px; } .gcard { width: 235px; } }
+@media (min-width: 900px) { .gcard { width: min(235px, 21.5vw); } }
