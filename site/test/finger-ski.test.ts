@@ -5,7 +5,7 @@ import path from "node:path";
 // @ts-expect-error plain JS module served to the browser
 import { Fingers, readSkis } from "../public/arcade/hand-wizard/ski/fingers.js";
 // @ts-expect-error plain JS module served to the browser
-import { RUNS, HALF, EDGE, middle, build, newSkier, ski, meet, launch, SPIN } from "../public/arcade/hand-wizard/ski/mountain.js";
+import { RUNS, HALF, EDGE, middle, build, newSkier, ski, meet, launch, SPIN, sum, board, fall, wall, LIP, ground } from "../public/arcade/hand-wizard/ski/mountain.js";
 
 const DIR = path.resolve(__dirname, "../public/arcade/hand-wizard/ski"), read = (f: string) => fs.readFileSync(path.join(DIR, f), "utf8");
 type P = { x: number; y: number; z: number };
@@ -64,9 +64,10 @@ function robot(run: any, { push = false, asleep = false } = {}) {
     if (run.chase) { wave += Math.max(run.chase, (p.s - wave - 75) * 0.5) / 60; if (wave > p.s) { caught = true; break; } } }
   return { t, gates, missed, hits, caught, s: p.s, air };
 }
+const RACES = RUNS.filter((r: any) => !r.free);
 describe("the mountains", () => {
-  it("a good skier finishes every run, makes most gates and beats the clock", () => { for (const run of RUNS) { const r = robot(run, { push: true }); expect(r.s).toBeGreaterThanOrEqual(run.len); expect(r.caught).toBe(false); expect(r.gates / (r.gates + r.missed)).toBeGreaterThan(0.75); expect(r.t).toBeLessThan(run.par); expect(r.air).toBeGreaterThan(1); } });
-  it("nobody gets stuck: with no steering at all you still reach the bottom, or the avalanche gets you", () => { for (const run of RUNS) { const r = robot(run, { asleep: true }); expect(r.s >= run.len || r.caught).toBe(true); } });
+  it("a good skier finishes every race, makes most gates and beats the clock", () => { for (const run of RACES) { const r = robot(run, { push: true }); expect(r.s).toBeGreaterThanOrEqual(run.len); expect(r.caught).toBe(false); expect(r.gates / (r.gates + r.missed)).toBeGreaterThan(0.75); expect(r.t).toBeLessThan(run.par); expect(r.air).toBeGreaterThan(1); } });
+  it("nobody gets stuck: with no steering at all you still reach the bottom, or the avalanche gets you", () => { for (const run of RACES) { const r = robot(run, { asleep: true }); expect(r.s >= run.len || r.caught).toBe(true); } });
   it("runs are the same every time, stay inside the forest and always leave room to pass", () => { for (const run of RUNS) { const a = build(run); expect(a).toEqual(build(run)); for (const o of a) expect(Math.abs(o.u)).toBeLessThan(HALF); for (const o of a.filter((q: any) => ["tree", "rock", "log"].includes(q.kind))) { const row = a.filter((q: any) => ["tree", "rock", "log"].includes(q.kind) && Math.abs(q.s - o.s) < 5); let best = 0, at = -HALF; for (const b of row.map((q: any) => [q.u - q.w - 0.45, q.u + q.w + 0.45]).sort((m: any, n: any) => m[0] - n[0])) { best = Math.max(best, b[0] - at); at = Math.max(at, b[1]); } expect(Math.max(best, HALF - at)).toBeGreaterThan(4); } } });
 });
 describe("skiing", () => {
@@ -75,6 +76,26 @@ describe("skiing", () => {
   it("jumps go up and come down, and leaning in the air spins you", () => { const p = newSkier(); go(p, {}, 5); expect(ski(p, { jump: 1 }, run, 1 / 60)).toContain("jump"); const did = go(p, { steer: 1 }, 2); expect(did).toContain("spun"); expect(did.filter((d) => d === "land").length).toBe(1); expect(p.h).toBe(0); expect(p.landed.messy).toBe(false); expect(p.landed.spins).toBeGreaterThanOrEqual(1); expect(SPIN).toBeLessThan(1); });
   it("the forest stops you", () => { const p = newSkier(); go(p, { steer: 1 }, 20); expect(Math.abs(p.x - middle(run, p.s))).toBeLessThanOrEqual(EDGE + 0.5); });
   it("jumping clears logs and rocks but not trees", () => { const o = (kind: string) => ({ kind, s: 10, x: 0, w: 1 }), p = { ...newSkier(), s: 10.1, h: 1.4, air: true }; expect(meet(o("log"), 9.9, p)).toBe("over"); expect(meet(o("rock"), 9.9, p)).toBe("over"); expect(meet(o("tree"), 9.9, p)).toBe("hit"); expect(meet(o("log"), 9.9, { ...p, h: 0 })).toBe("hit"); });
+});
+describe("tricks", () => {
+  const park = RUNS.find((r: any) => r.id === "park"), pipe = RUNS.find((r: any) => r.id === "pipe");
+  /** Fly once: f(time in the air) says what the fingers do. */
+  const fly = (up: number, f: (t: number) => any) => { const p: any = { ...newSkier(), s: 100, v: 18 }; launch(p, up); let t = 0; while (p.air && t < 5) { ski(p, f(t), park, 1 / 60); t += 1 / 60; } return p.landed; };
+  const hold = (a: any, from = 0.1, to = 0.6) => (t: number) => (t > from && t < to ? a : {});
+  it("each finger move is its own trick", () => {
+    expect(fly(9, hold({ crouch: true })).name).toBe("Backflip"); expect(fly(9, hold({ steer: 1 })).name).toBe("360 spin"); expect(fly(9, hold({ crouch: true, steer: -1 })).name).toBe("Cork 360"); expect(fly(9, hold({ plough: true })).name).toBe("Spread eagle");
+    expect(fly(9, (t) => (t > 0.1 && t < 0.12 ? { push: 0.8 } : {})).name).toBe("Grab"); expect(fly(9, (t) => ({ push: t > 0.1 && t < 0.13 ? 0.8 : 0, crouch: t > 0.25 && t < 0.6 })).name).toBe("Front flip");
+  });
+  it("leaning just before or after the bend still gives a cork", () => { for (const [a, b] of [[0.1, 0.22], [0.22, 0.1]]) expect(fly(10, (t) => ({ steer: t > a && t < 0.7 ? 1 : 0, crouch: t > b && t < 0.7 })).name).toBe("Cork 360"); });
+  it("a big kicker has time for a double, and more tricks are worth more", () => { const two = fly(13, hold({ crouch: true }, 0.1, 1.2)); expect(two.name).toBe("Double Backflip"); expect(two.messy).toBe(false); expect(two.points).toBeGreaterThan(fly(13, hold({ crouch: true })).points * 2); expect(sum({ done: ["cork"], grabs: 1, eagle: 0 }).points).toBeGreaterThan(1000); });
+  it("riding into the jump crouched is not a flip until you open up", () => { const p: any = { ...newSkier(), s: 100, v: 18 }; launch(p, 9, { crouch: true }); while (p.air) ski(p, { crouch: true }, park, 1 / 60); expect(p.landed.name).toBe(""); });
+  it("starting a flip too late is a bail, and a plain jump never is", () => { const late = fly(9, (t) => ({ crouch: t > 0.76 })); expect(late.bail).toBe(true); expect(fly(9, () => ({})).messy).toBe(false); });
+  it("rails: hands still is fine on a short one, a hard lean slips off, a snap jumps off", () => { const go = (long: number, a: any) => { const p: any = { ...newSkier(), s: 100, v: 15 }; board(p, { kind: "rail", s: 100, x: 0, long }); let n = 0; while (p.rail && n++ < 600) ski(p, a, park, 1 / 60); return p; }; expect(go(18, {}).slid.slip).toBe(false); expect(go(30, { steer: 1 }).slid.slip).toBe(true); expect(go(18, { jump: 1 }).slid.jump).toBe(true); expect(go(18, {}).air).toBe(true); });
+  it("the pipe: lean at a wall, fly off the lip, land heading back, all the way down", () => {
+    const p: any = newSkier(); let side = 1, t = 0, flips = 0, lips = 0; while (p.s < pipe.len && t < 200) { t += 1 / 60; const e = ski(p, { steer: p.air ? 0 : side, crouch: p.air && p.airT > 0.1 && p.airT < 0.5 }, pipe, 1 / 60); if (e.includes("lip")) { lips++; expect(Math.sign(p.x - middle(pipe, p.s))).toBe(side); } if (e.includes("land")) { if (p.landed.name === "Backflip") flips++; expect(p.landed.messy).toBe(false); side = -side; } expect(Math.abs(p.x - middle(pipe, p.s))).toBeLessThanOrEqual(LIP + 0.01); }
+    expect(p.s).toBeGreaterThanOrEqual(pipe.len); expect(lips).toBeGreaterThan(8); expect(flips).toBeGreaterThan(lips * 0.7); expect(t).toBeLessThan(110); expect(wall(pipe, 300, 10.6)).toBeGreaterThan(3.5); expect(ground(pipe, 300, 0)).toBeLessThan(ground(pipe, 300, 10));
+  });
+  it("doing nothing still gets you to the bottom of the park and the pipe, and falling resets everything", () => { for (const run of [park, pipe]) { const p: any = newSkier(), T = build(run); let t = 0, air = 0, rails = 0; while (p.s < run.len && t < 200) { t += 1 / 60; const s0 = p.s; ski(p, {}, run, 1 / 60); for (const o of T) { if (!meet(o, s0, p)) continue; o.done = true; if (o.kind === "ramp") { launch(p, 9); air++; } if (o.kind === "rail") { board(p, o); rails++; } } } expect(p.s).toBeGreaterThanOrEqual(run.len); expect(t).toBeLessThan(110); if (run === park) { expect(air).toBeGreaterThan(3); } } const q: any = newSkier(); launch(q, 9); q.done = ["back"]; fall(q); expect([q.air, q.done.length, q.h]).toEqual([false, 0, 0]); });
 });
 describe("camera privacy", () => {
   it("the page can only talk to its own site, and nothing records the camera", () => { expect(read("index.html")).toContain(`content="connect-src 'self' blob: data:"`); for (const f of ["main.js", "fingers.js", "mountain.js", "scene.js"]) expect(read(f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|RTCPeer|WebSocket|sendBeacon/); });
