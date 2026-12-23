@@ -1,6 +1,7 @@
 // A robot wizard for Hand Wizard: it makes every hand move with made-up hand points (no camera) and checks the right spell comes out and hurts someone.
 //   python3 -m http.server 8791 --bind 127.0.0.1 -d site/public
 //   node e2e/wizard-robot.mjs <folder for pictures> [http://127.0.0.1:8791] [spells, like blade,hole, or screens, or friends]          CHROME=<path to chrome> if playwright has none
+// The live game: use https://play.marshellis.com (games.marshellis.com sends you to the page around it). Opened there directly, its calls to the site's /api are blocked; the real page passes them on, so those are ignored here.
 // Everything after the hand tracker is the real game. Exit 1 = something failed.
 import { chromium } from "playwright-core";
 import fs from "node:fs";
@@ -8,7 +9,7 @@ const [out = ".", base = "http://127.0.0.1:8791", only = ""] = process.argv.slic
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const wide = +(process.env.WIDE || 800), p = await b.newPage({ viewport: { width: wide, height: +(process.env.TALL || Math.round((wide * 9) / 16)) } }), errors = []; let bad = 0;
 const check = (ok, text) => { console.log(`${ok ? "PASS" : "FAIL"}  ${text}`); if (!ok) bad++; };
-p.on("pageerror", (e) => errors.push(e.message.slice(0, 200))); p.on("console", (m) => { if (/error|warn/.test(m.type()) && !/Failed to load|404|WebGL|GPU|GL Driver/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+p.on("pageerror", (e) => errors.push(e.message.slice(0, 200))); p.on("console", (m) => { if (/error|warn/.test(m.type()) && !/Failed to load|404|WebGL|GPU|GL Driver|marshellis\.com\/api\//i.test(m.text())) errors.push(m.text().slice(0, 300)); });
 await p.addInitScript(() => { window.WebSocket = class { constructor() { window.net = this; this.readyState = 1; this.sent = []; setTimeout(() => this.onmessage?.({ data: '{"t":"hi","id":1}' }), 1); } send(m) { this.sent.push(m); } close() {} }; window.frames_ = []; window.requestAnimationFrame = (f) => window.frames_.push(f); localStorage.setItem("hand-wizard:taught", "camera"); if (!localStorage.getItem("hand-wizard:beaten")) localStorage.setItem("hand-wizard:beaten", "400"); });
 await p.goto(`${base}/arcade/hand-wizard/index.html#wizard`); await p.waitForFunction(() => window.HandWizard, null, { timeout: 60000 });
 await p.evaluate(async () => {
@@ -43,9 +44,10 @@ if (all) {
   await run(async () => { document.getElementById("quit").click(); document.getElementById("goMouse").click(); R.step(); document.getElementById("skip").click(); R.wait(300); }); const keys = await run(() => { const done = {}; for (const q of HandWizard.SPELLS) { R.field(); window.dispatchEvent(new KeyboardEvent("keydown", { key: q.key })); R.wait(2600); if (!(R.hurt() > 0)) done[q.id] = "missed"; } return done; }); check(!Object.keys(keys).length, `every spell also works with its key ${JSON.stringify(keys)}`); await shot("91-mouse");
 }
 if (!only || only === "friends") {
+  // (cast with the key: after the mouse check above, hands are off on purpose)
   // a pretend friend in a team game casts every spell: it shows here but never hurts here (their own game reports the damage)
   const r = await run(async () => { const o = HandWizard.online, who = [{ id: 1, name: "Me" }, { id: 2, name: "Friend" }], say = (m) => window.net.onmessage({ data: JSON.stringify(m) }); o.join({ mode: "coop", make: true }); await new Promise((r) => setTimeout(r, 60)); say({ t: "room", mode: "coop", code: "ABCD", host: 1, who }); say({ t: "go" }); R.step(); const out = { on: o.on, hurt: [], drew: [] }; for (const q of HandWizard.SPELLS) { R.field(); say({ t: "m", f: 2, d: { k: "c", s: q.id, x: 0.5, y: 0.45, dir: 1 } }); if (HandWizard.g.fx.length || HandWizard.g.zaps.length || HandWizard.g.tracers.length) out.drew.push(q.id); R.wait(1500); if (R.hurt() > 0) out.hurt.push(q.id); }
-    say({ t: "m", f: 2, d: { k: "c", s: "constructor", x: 0.5, y: 0.5, dir: 1 } }); say({ t: "m", f: 2, d: { k: "c", s: "ray", x: 0.5, y: 0.5, dir: 1 } }); R.wait(100); R.field(); window.net.sent.length = 0; R.cast("hole"); out.sent = window.net.sent.some((m) => m.includes('"s":"hole"')); R.wait(400); return out; });
+    say({ t: "m", f: 2, d: { k: "c", s: "constructor", x: 0.5, y: 0.5, dir: 1 } }); say({ t: "m", f: 2, d: { k: "c", s: "ray", x: 0.5, y: 0.5, dir: 1 } }); R.wait(100); R.field(); window.net.sent.length = 0; window.dispatchEvent(new KeyboardEvent("keydown", { key: HandWizard.SPELLS.find((q) => q.id === "hole").key })); R.wait(300); out.sent = window.net.sent.some((m) => m.includes('"s":"hole"')); R.wait(400); return out; });
   check(r.on && r.drew.length === total, `a friend's spells all show up (${r.drew.length} of ${total})`); check(!r.hurt.length, `and hurt nothing on this screen ${r.hurt}`); check(r.sent, "my new spells are sent to friends"); await shot("95-friends");
 }
 check(!errors.length, `no errors ${[...new Set(errors)].slice(0, 3).join(" | ")}`); await b.close(); process.exit(bad ? 1 : 0);
