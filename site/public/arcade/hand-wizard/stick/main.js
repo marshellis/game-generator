@@ -79,8 +79,9 @@ function pace(run) { const n = run > 0.8 ? 3 : run > 0.45 ? 2 : run > 0.12 ? 1 :
 let asking = false; async function again() { if (asking || performance.now() - s.overAt < 1200) return; asking = true; const ok = !mg || (await mg.gate()); if (ok && s.screen === "play" && s.state.where === "over") tell("Again"); setTimeout(() => { asking = false; }, 900); }
 /** The game says what is going on: see Game.StickState in the top-shelf repo. */
 window.topShelfState = (text) => {
-  const [where, ball, shots, goals, score, mph, last, match, dodges = 0] = text.split("|"), was = s.state; s.state = { where, ball: ball === "1", shots: +shots, goals: +goals, score: +score, mph: +mph, last, match: match === "1", dodges: +dodges };
+  const [where, ball, shots, goals, score, mph, last, match, dodges = 0, snap] = text.split("|"), was = s.state; s.state = { where, ball: ball === "1", shots: +shots, goals: +goals, score: +score, mph: +mph, last, match: match === "1", dodges: +dodges, snap: snap === "1" };
   if (s.screen === "play") { // said only once the game has really done it
+    if (snap === "1" && !was.snap) pop("NOW! Snap it!", "#7dffb0");
     if (+dodges > (was.dodges ?? 0) && s.dodge) pop({ roll: "Roll dodge!", split: "Split dodge!", face: "Face dodge!", step: "Dodge!" }[s.dodge], "#7dffb0"); s.dodge = null;
     if (where === "practice" && +shots > was.shots && s.spot) pop(`${s.spot}  ${mph} mph`, "#ffe27a"); s.spot = null;
   }
