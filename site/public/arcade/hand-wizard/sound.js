@@ -82,3 +82,10 @@ export function engine(speed) {
   if (!motor) { const g = ctx.createGain(), f = ctx.createBiquadFilter(); g.gain.value = 0; f.type = "lowpass"; f.connect(g); g.connect(out); motor = { g, f, o: [["sawtooth", 1], ["square", 0.5]].map(([type, k]) => { const o = ctx.createOscillator(); o.type = type; o.k = k; o.connect(f); o.start(); return o; }) }; }
   const t = ctx.currentTime, hz = 48 + speed * 120; motor.o.forEach((o) => o.frequency.setTargetAtTime(hz * o.k, t, 0.06)); motor.f.frequency.setTargetAtTime(240 + speed * 700, t, 0.08); motor.g.gain.setTargetAtTime(0.035 + speed * 0.03, t, 0.1);
 }
+// Skis on snow: call often with how fast (0 to 1.3) and how hard you are turning, or null to switch it off.
+let snow = null;
+export function glide(speed, carve = 0) {
+  if (!ctx) return; if (speed == null) { if (snow) { snow.g.gain.setTargetAtTime(0, ctx.currentTime, 0.1); const m = snow; snow = null; setTimeout(() => m.s.stop(), 600); } return; }
+  if (!snow) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = "bandpass"; f.Q.value = 0.6; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(); snow = { s, f, g }; }
+  const t = ctx.currentTime; snow.f.frequency.setTargetAtTime(500 + speed * 900 + carve * 1500, t, 0.07); snow.g.gain.setTargetAtTime(speed * (0.05 + carve * 0.13), t, 0.07);
+}

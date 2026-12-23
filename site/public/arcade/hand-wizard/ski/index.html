@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Camera pictures never leave the device: this rule lets the page talk only to its own site. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
+    <script src="/arcade/_sdk/marshellis.js"></script>
+    <script src="/arcade/_sdk/rounds.js" data-game="hand-wizard"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Finger Ski</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="./ski.css" />
+  </head>
+  <body>
+    <canvas id="world"></canvas><div id="vignette"></div><div id="speed"></div><div id="white"></div>
+    <div id="top" hidden><div><div id="score">0</div><div id="combo"></div></div><div id="mid"><div id="track"><i id="snowBar"></i><b id="me"></b></div><div id="clock"></div></div><div id="right"><div id="kmh"></div><div id="stars">0</div></div></div>
+    <div id="cue" hidden><canvas id="cueArt" width="300" height="300"></canvas><b id="cueText"></b></div><div id="pop"></div><div id="banner"></div><canvas id="pip" width="240" height="180" hidden></canvas>
+    <button id="skip" class="small" hidden>Skip practice</button>
+    <div class="tools"><button id="pauseBtn" class="small" aria-label="Pause" hidden>II</button><button id="mute" class="small" aria-label="Sound">🔊</button></div>
+    <section id="menu" class="screen"><div class="scroll"><h1><span>Finger</span> Ski</h1><p class="sub">Two fingers are your skis. Your other hand is the pole.</p>
+      <div class="how"><div data-art="lean"><b>Lean</b>turn</div><div data-art="jump"><b>Bend and snap</b>crouch and jump</div><div data-art="plough"><b>Spread</b>brake</div><div data-art="push"><b>Flick down</b>push with the pole</div></div>
+      <div id="runs" role="group" aria-label="Mountain"></div><div id="jackets"></div><p id="jacketText" class="note"></p>
+      <button id="goCam" class="big">Ski with my fingers</button><div class="row"><button id="goKeys" class="plain">Play with keys or touch</button><button id="allGames" class="plain">All games</button></div>
+      <p class="note">Your camera picture stays on this device. It is never saved or sent.</p><div id="mg-chip"></div><div id="mg-account"></div></div></section>
+    <section id="loading" class="screen" hidden><div class="scroll"><div class="orb"></div><p id="loadText" class="sub"></p></div></section>
+    <section id="oops" class="screen" hidden><div class="scroll"><h2 id="oopsTitle"></h2><p id="oopsText"></p><button id="retry" class="big">Try again</button><button id="oopsKeys" class="plain">Play with keys or touch</button><button id="oopsMenu" class="plain">Back to menu</button></div></section>
+    <section id="ready" class="screen" hidden><div class="scroll"><h2 id="readyTitle"></h2><p id="readyText" class="sub"></p><button id="readyMenu" class="plain">Back to menu</button></div></section>
+    <section id="pause" class="screen" hidden><div class="scroll"><h2 id="pauseTitle">Paused</h2><p id="pauseText" class="sub"></p><button id="resume" class="big">Keep skiing</button><button id="again2" class="plain">Start this run again</button><button id="quit" class="plain">Back to menu</button></div></section>
+    <section id="over" class="screen" hidden><div class="scroll"><h2 id="overTitle"></h2><div id="overScore">0</div><p id="overText" class="sub"></p><div id="overList"></div><div class="row"><button id="again" class="big">Ski again</button><button id="next" class="big blue">Next mountain</button></div><p id="overHint" class="note"></p><button id="toMenu" class="plain">Back to menu</button><div id="mg-board"></div></div></section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
