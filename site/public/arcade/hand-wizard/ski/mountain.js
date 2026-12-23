@@ -40,7 +40,7 @@ export function ski(p, go, run, dt) {
   const did = []; p.time += dt; p.safe = Math.max(0, p.safe - dt); p.boost = Math.max(0, p.boost - dt * 0.55); if (p.crash > 0) { p.crash = Math.max(0, p.crash - dt); go = { steer: 0 }; }
   const u = p.x - middle(run, p.s), deep = !p.air && Math.abs(u) > HALF + 0.6; p.edge = deep ? 1 : 0;
   // turning: slower skis turn tighter, and a snowplough holds on best of all
-  const want = (go.steer || 0) * TURN * (go.crouch ? 0.72 : 1), quick = p.air ? 1.2 : go.plough ? 8 : 6.2 - Math.min(2, p.v / 14); p.turn += (want - p.turn) * (1 - Math.exp(-dt * quick));
+  const want = (go.steer || 0) * TURN * (go.crouch ? 0.72 : 1), quick = p.air ? 1.2 : go.plough ? 11 : 9.5 - Math.min(2.5, p.v / 12); p.turn += (want - p.turn) * (1 - Math.exp(-dt * quick));
   if (go.push && !p.air && !p.crash) { p.boost = Math.min(1, p.boost + 0.34 * go.push + 0.08); p.v += 2.4 * go.push * clamp(1.5 - p.v / (run.top * 1.4), 0.15, 1); did.push("push"); }
   if (!p.air) { let top = run.top * (go.crouch ? 1.22 : 1) * (1 + p.boost * 0.24) * (1 - 0.34 * (1 - Math.cos(p.turn)) * 2); if (go.plough) top = Math.min(top, run.top * 0.38); if (deep) top = Math.min(top, run.top * 0.45); if (p.crash) top = 2.5; p.v += (top - p.v) * (1 - Math.exp(-dt * (p.v > top ? (go.plough || p.crash || deep ? 2.1 : 0.8) : 0.62))); }
   const ds = p.v * Math.cos(p.turn) * dt; p.side = p.v * Math.sin(p.turn); p.x += p.side * dt + slant(run, p.s) * run.help * ds; p.s += ds;

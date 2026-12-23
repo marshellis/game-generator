@@ -1,6 +1,6 @@
 // Finger Ski: the game itself. fingers.js reads your hands, mountain.js moves the skis, scene.js draws it.
 import { Scene, JACKETS } from "./scene.js";
-import { CameraFingers, KeySkis } from "./fingers.js";
+import { CameraFingers, KeySkis, FEEL } from "./fingers.js";
 import { RUNS, PRACTICE, HALF, middle, ground, build, newSkier, ski, launch, meet } from "./mountain.js";
 import * as snd from "../sound.js";
 
@@ -39,10 +39,13 @@ function menu() {
   $("jackets").replaceChildren(...JACKETS.map((o, i) => { const b = document.createElement("button"), got = g.bank >= o.need; for (const k of "abc") b.style.setProperty("--" + k, hex(o[k])); b.className = (got ? "" : "no ") + (i === g.jacket ? "on" : ""); b.setAttribute("aria-label", o.name + " jacket" + (got ? "" : ", locked")); b.onclick = () => { if (!got) { $("jacketText").textContent = `${o.name} jacket: collect ${o.need - g.bank} more stars`; return; } g.jacket = i; store.set("jacket", i); scene.skier.wear(o); menu(); }; return b; })); const nx = JACKETS.find((o) => o.need > g.bank); $("jacketText").textContent = `${JACKETS[g.jacket].name} jacket.` + (nx ? ` ${nx.need - g.bank} more stars for ${nx.name}.` : " You have them all!");
 }
 
+/** How strongly a lean turns you. In the menu and on the pause screen, so you can try each one. */
+function feel(v) { if (v) store.set("feel", v); const now = FEEL[store.get("feel")] ? store.get("feel") : "normal"; if (camera) camera.moves.feel = now; for (const d of document.querySelectorAll(".feel")) { const s = document.createElement("span"); s.textContent = "Turning"; d.replaceChildren(s, ...Object.keys(FEEL).map((k) => { const b = document.createElement("button"); b.textContent = k[0].toUpperCase() + k.slice(1); b.className = k === now ? "on" : ""; b.setAttribute("aria-pressed", k === now); b.onclick = () => feel(k); return b; })); } }
+
 // ---------- starting ----------
 async function useCamera() {
   snd.wake(); show("loading"); const say = (t) => { $("loadText").textContent = t; }; say("Getting ready…");
-  try { camera ??= new CameraFingers(); await camera.start(say); if (g.screen !== "loading") return camera.stop(); input = camera; getReady(); }
+  try { camera ??= new CameraFingers(); feel(); await camera.start(say); if (g.screen !== "loading") return camera.stop(); input = camera; getReady(); }
   catch (e) {
     console.warn("camera:", e); const no = e.name === "NotAllowedError", none = e.name === "NotFoundError" || e.name === "OverconstrainedError", busy = e.name === "NotReadableError"; $("oopsTitle").textContent = no ? "The camera is blocked" : none ? "No camera found" : busy ? "The camera is busy" : "The finger tracker didn't load";
     $("oopsText").textContent = no ? "Click the camera or lock icon next to the web address, choose Allow, then try again. A grown-up may need to allow it on a tablet." : none ? "Plug in a camera or try a laptop, tablet or phone. You can still play with keys or touch." : busy ? "Another app is using it. Close video calls and other camera apps, then try again." : "Check your internet and try again, or play with keys or touch."; show("oops");
@@ -53,7 +56,7 @@ async function playKeys() { snd.wake(); if (!(await gate())) return; camera?.sto
 function getReady() { camera.moves.reset(); g.practice = null; fresh(g.run); show("ready"); }
 function begin() { snd.startMusic(); mg?.startPlaying?.(); store.get("taught-" + input.kind, "") ? startRun() : startPractice(); }
 function goMenu() { camera?.stop(); input = null; g.practice = null; fresh(g.run); menu(); show("menu"); }
-function fresh(run) { const m = input?.moves; Object.assign(g, { now: run, p: newSkier(), things: build(run), points: 0, combo: 0, gates: 0, missed: 0, stars: 0, spins: 0, crashes: 0, over: 0, wave: run.chase ? -48 : null, jumps: m?.jumps ?? 0, pushes: m?.pushes ?? 0, count: 0, told: {}, poleT: 0, caught: false }); g.p.s = 2; g.p.x = middle(run, 2); scene.load(run, g.things); $("white").style.opacity = 0; $("vignette").classList.remove("danger"); shown = ""; }
+function fresh(run) { g.again = false; const m = input?.moves; Object.assign(g, { now: run, p: newSkier(), things: build(run), points: 0, combo: 0, gates: 0, missed: 0, stars: 0, spins: 0, crashes: 0, over: 0, wave: run.chase ? -48 : null, jumps: m?.jumps ?? 0, pushes: m?.pushes ?? 0, count: 0, told: {}, poleT: 0, caught: false }); g.p.s = 2; g.p.x = middle(run, 2); scene.load(run, g.things); $("white").style.opacity = 0; $("vignette").classList.remove("danger"); shown = ""; }
 function startRun() { g.practice = null; fresh(g.run); g.count = g.run.chase ? 4.2 : 3.2; show("play"); if (g.run.chase) { banner("Here it comes!"); snd.play.roar(); } }
 const STEPS = [["left", "Lean your ski fingers LEFT", "Hold ← (or drag left)", (m) => m.steer < -0.55], ["right", "Now lean RIGHT", "Hold → (or drag right)", (m) => m.steer > 0.55], ["crouch", "BEND your ski fingers to crouch", "Hold ↓ to crouch (or drag down)", (m) => m.crouch], ["jump", "Snap them STRAIGHT to jump!", "Let go to jump!", (m, q) => m.jumps > q.j], ["plough", "SPREAD your skis to brake", "Hold B or Shift to brake", (m) => m.plough], ["push", "Other hand: point and FLICK DOWN to push", "Press Space to push (or tap)", (m, q) => m.pushes > q.n]];
 function startPractice() { fresh(PRACTICE); g.practice = { i: 0, wait: 1, t: 0 }; show("play"); banner("Try the moves!"); }
@@ -62,8 +65,9 @@ function practice(dt) {
   const [kind, text, key, ok] = STEPS[q.i]; if (!q.armed) { q.armed = true; q.t = 0; q.n = m.pushes; q.j = kind === "jump" && q.crouched ? q.j : m.jumps; } if (kind === "crouch") q.j = m.jumps; cue(kind, input === keys ? key : text);
   if (ok(m, q)) { q.crouched = kind === "crouch"; q.i++; q.armed = false; q.wait = kind === "crouch" ? 0.05 : 1; if (kind !== "crouch") cue("", q.i >= STEPS.length ? "You're ready!" : "Nice!"); snd.play.pick(); } else if (q.t > 14 && (kind === "plough" || kind === "push")) { q.i++; q.armed = false; q.wait = 0.8; cue("", "You can try that one later"); } // a phone on touch has no brake, and one-handed skiers have no pole
 }
-function pause(title = "Paused", text = "") { if (g.screen !== "play" || g.over) return; $("pauseTitle").textContent = title; $("pauseText").textContent = text; g.lost = title !== "Paused"; g.back = 0; show("pause"); }
-function resume() { if (g.screen !== "pause") return; g.count = g.practice ? 0 : Math.max(g.count, 2.2); if (input === camera) camera.lastSeen = performance.now(); g.jumps = input.moves.jumps; g.pushes = input.moves.pushes; show("play"); }
+function pause(title = "Paused", text = "") { if (g.screen !== "play" || g.over) return; $("pauseTitle").textContent = title; $("pauseText").textContent = text; g.lost = title !== "Paused"; g.back = 0; $("reskis").hidden = input !== camera; show("pause"); }
+function reskis() { camera.moves.reset(); g.jumps = g.pushes = 0; g.again = true; show("ready"); } // learn the hold again, then carry on with the same run
+function resume() { if (g.screen !== "pause" && !(g.again && g.screen === "ready")) return; g.again = false; g.count = g.practice ? 0 : Math.max(g.count, 2.2); if (input === camera) camera.lastSeen = performance.now(); g.jumps = input.moves.jumps; g.pushes = input.moves.pushes; show("play"); }
 
 // ---------- skiing ----------
 const gain = (n, why) => { g.points += n; if (why) pop(`${why} +${n}`); };
@@ -114,7 +118,7 @@ function drawPip(now) {
 }
 /** No mouse needed once the camera is on. */
 function handsFree(now) {
-  const m = camera.moves; if (g.screen === "ready") { const say = (a, b) => { $("readyTitle").textContent = a; $("readyText").textContent = b; }; if (!m.rest) { if (!m.seen) say("Show me your skis", "Hold up two fingers, side by side. Up or hanging down, both work."); else if (m.wide) say("Squeeze them together", "Skis go side by side."); else say("Hold still…", "Hold them straight, how it feels comfy."); g.got = 0; } else { say("Got your skis!", "Your other hand is the pole. Here we go!"); g.got ||= now; if (now - g.got > 1300 && !g.starting) { g.starting = true; gate().then((ok) => { g.starting = false; g.got = 0; if (ok && g.screen === "ready") begin(); }); } } }
+  const m = camera.moves; if (g.screen === "ready") { const say = (a, b) => { $("readyTitle").textContent = a; $("readyText").textContent = b; }; if (!m.rest) { if (!m.seen) say("Show me your skis", "Hold up two fingers, side by side. Up or hanging down, both work."); else if (m.wide) say("Squeeze them together", "Skis go side by side."); else say("Hold still…", "Hold them straight, how it feels comfy."); g.got = 0; } else { say("Got your skis!", "Your other hand is the pole. Here we go!"); g.got ||= now; if (now - g.got > 1300 && !g.starting) { if (g.again) { g.got = 0; resume(); } else { g.starting = true; gate().then((ok) => { g.starting = false; g.got = 0; if (ok && g.screen === "ready") begin(); }); } } } }
   if (g.screen === "over") { if (now - g.since < 2500) g.jumps = m.jumps; else if (m.jumps !== g.jumps) { g.jumps = m.jumps; again(); } }
   if (g.screen === "pause" && g.lost) { if (m.seen && m.shape) { g.back ||= now; if (now - g.back > 500) { g.back = 0; resume(); } } else g.back = 0; } if (g.screen === "play" && !g.over && !(g.count > 0) && now - camera.lastSeen > 1200) pause("Where did your skis go?", "Show me your two ski fingers and the run carries on.");
 }
@@ -126,7 +130,7 @@ function loop(now) {
   if (g.screen === "play") hud(); draw(Math.min(0.05, real), now); drawPip(now);
 }
 async function again() { if (!["over", "pause"].includes(g.screen) || g.starting) return; g.starting = true; const ok = await gate(); g.starting = false; if (ok && ["over", "pause"].includes(g.screen)) { mg?.startPlaying?.(); g.practice ? startPractice() : startRun(); } }
-$("goCam").onclick = $("retry").onclick = useCamera; $("goKeys").onclick = $("oopsKeys").onclick = playKeys; $("oopsMenu").onclick = $("readyMenu").onclick = $("quit").onclick = $("toMenu").onclick = goMenu; $("resume").onclick = resume; $("again").onclick = $("again2").onclick = again; $("pauseBtn").onclick = () => pause(); $("allGames").onclick = () => { camera?.stop(); location.href = "../index.html"; }; $("next").onclick = () => { g.run = RUNS[RUNS.indexOf(g.run) + 1]; store.set("run", g.run.id); again(); }; $("skip").onclick = () => { store.set("taught-" + input.kind, 1); g.practice = null; startRun(); };
+$("goCam").onclick = $("retry").onclick = useCamera; $("goKeys").onclick = $("oopsKeys").onclick = playKeys; $("oopsMenu").onclick = $("readyMenu").onclick = $("quit").onclick = $("toMenu").onclick = goMenu; $("resume").onclick = resume; $("reskis").onclick = reskis; $("again").onclick = $("again2").onclick = again; $("pauseBtn").onclick = () => pause(); $("allGames").onclick = () => { camera?.stop(); location.href = "../index.html"; }; $("next").onclick = () => { g.run = RUNS[RUNS.indexOf(g.run) + 1]; store.set("run", g.run.id); again(); }; $("skip").onclick = () => { store.set("taught-" + input.kind, 1); g.practice = null; startRun(); };
 $("mute").onclick = () => { snd.wake(); $("mute").textContent = snd.toggleMute() ? "🔇" : "🔊"; }; $("mute").textContent = snd.isMuted() ? "🔇" : "🔊"; addEventListener("keydown", (e) => { if (e.code === "Escape" || e.code === "KeyP") g.screen === "pause" ? resume() : pause(); if (e.code === "Enter" && !e.target.closest?.("button,input")) { if (g.screen === "over") again(); else if (g.screen === "pause") resume(); } }); document.addEventListener("visibilitychange", () => { if (document.hidden) pause("Paused"); });
 window.FingerSki = { g, scene, keys, tick, show, startRun, handArt, get camera() { return camera; }, get input() { return input; }, RUNS }; // for tests and tinkering in the console
-fresh(g.run); menu(); show("menu"); requestAnimationFrame(loop);
+feel(); fresh(g.run); menu(); show("menu"); requestAnimationFrame(loop);

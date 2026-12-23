@@ -34,6 +34,18 @@ describe("reading fingers", () => {
   it("does not start while fingers are wide apart or still moving", () => { const m = new Fingers(); for (let i = 0; i < 40; i++) m.push([hand({ spread: 40 })], i * 33); expect(m.rest).toBeNull(); expect(m.wide).toBe(true); const q = new Fingers(); for (let i = 0; i < 40; i++) q.push([hand({ lean: 25 * Math.sin(i / 3) })], i * 33); expect(q.rest).toBeNull(); });
 });
 
+describe("feel", () => {
+  const tip = (h: any, k: number) => ({ w: h.w, p: h.p.map((q: P) => ({ ...q, y: 0.5 + (q.y - 0.5) * k })) });
+  it("tipping your hand toward the camera is not a brake", () => { const m = new Fingers(); let t = 0; for (let i = 0; i < 40; i++) m.push([hand()], (t += 33)); for (let i = 0; i < 40; i++) m.push([tip(hand(), 1 - i / 80)], (t += 33)); expect([m.plough, m.jumps, m.crouch]).toEqual([false, 0, false]); });
+  it("a comfortable 20 degree lean turns well, and quick turns more than gentle", () => { const at = (f: string) => { const { m, run } = player(); m.feel = f; run(250, () => [{ lean: 20 }]); return m.steer; }; expect(at("normal")).toBeGreaterThan(0.55); expect(at("quick")).toBeGreaterThan(at("normal")); expect(at("gentle")).toBeLessThan(at("normal")); });
+  it("steering answers within a tenth of a second", () => { const { m, run } = player(); run(100, () => [{ lean: 27 }]); expect(m.steer).toBeGreaterThan(0.6); });
+  it("the jump fires while the fingers are still opening, only once", () => { const { m, run } = player(); run(300, () => [{ bend: 1 }]); expect(m.crouch).toBe(true); let first = 0; run(200, (u) => { if (m.jumps && !first) first = u; return [{ bend: 1 - u }]; }); run(500, () => [{}]); expect(m.jumps).toBe(1); expect(first).toBeGreaterThan(0); expect(first).toBeLessThan(0.95); });
+  it("fingers that twist while bending do not swerve you, and you can still steer in a crouch", () => { const { m, run } = player(); let worst = 0; run(150, (u) => { worst = Math.max(worst, Math.abs(m.steer)); return [{ bend: u, lean: 14 * u }]; }); run(500, () => { worst = Math.max(worst, Math.abs(m.steer)); return [{ bend: 1, lean: 14 }]; }); expect(m.crouch).toBe(true); expect(worst).toBeLessThan(0.3); run(300, () => [{ bend: 1, lean: 40 }]); expect(m.steer).toBeGreaterThan(0.5); });
+  it("a very big finger lean is a turn, never a crouch", () => { const { m, run } = player(); run(800, () => [{ lean: 55 }]); expect([m.crouch, m.jumps]).toEqual([false, 0]); expect(m.steer).toBe(1); });
+  it("a hand that slowly droops does not start turning you", () => { const { m, run } = player(); run(20000, (u) => [{ lean: 14 * u }]); expect(Math.abs(m.steer)).toBeLessThan(0.3); });
+  it("sliding the hand sideways turns, throwing it up hops once", () => { const { m, run } = player(); run(250, (u) => [{ at: [0.4 + 0.25 * u, 0.5] }]); expect(m.steer).toBeGreaterThan(0.25); expect(m.jumps).toBe(0); const q = player(); q.run(200, (u) => [{ at: [0.4, 0.5 - 0.22 * u] }]); q.run(500, (u) => [{ at: [0.4, 0.28 + 0.22 * u] }]); expect(q.m.jumps).toBe(1); });
+});
+
 describe("the pole", () => {
   const flick = (run: any, n: number) => { for (let i = 0; i < n; i++) { run(130, (u: number) => [{}, { ...STICK, tipUp: 0.9 * (1 - u) }]); run(260, (u: number) => [{}, { ...STICK, tipUp: 0.9 * u }]); } };
   it("every flick down is exactly one push, whichever order the camera lists the hands", () => { for (const turn of [false, true]) { const { m, run } = player(); const r = (ms: number, f: any) => run(ms, (u: number) => { const h = f(u); return turn ? h.reverse() : h; }); r(400, () => [{}, { ...STICK, tipUp: 0.9 }]); flick(r, 5); expect(m.pushes).toBe(5); expect(m.jumps).toBe(0); } });

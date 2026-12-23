@@ -5,7 +5,7 @@ export class Tracker {
   constructor(kind, file, about, options) { Object.assign(this, { kind: "camera", modelKind: kind, file, about, options, lastSeen: 0, lastFrame: -1, lastRun: 0 }); }
   async start(say) {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no camera support"), { name: "NotFoundError" });
-    this.stop(); say("Asking to use your camera… press Allow!"); this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+    this.stop(); say("Asking to use your camera… press Allow!"); this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: this.fps || 30 } } });
     try { const v = this.video = document.createElement("video"); v.muted = true; v.playsInline = true; v.srcObject = this.stream; await v.play(); say(`Teaching your camera about ${this.about}…`); if (!this.model) await this.load(); } catch (e) { this.stop(); throw e; }
     this.lastSeen = performance.now(); this.ready?.();
   }
@@ -18,6 +18,6 @@ export class Tracker {
   }
   look(t) { this.clock = Math.max((this.clock || 0) + 1, t); return this.model.detectForVideo(this.video, this.clock); } // the model insists that time only moves forward
   /** The tracker's answer for a new camera picture, or null when there is no new picture yet. */
-  next(t) { const v = this.video; if (!v || !this.model || v.readyState < 2 || v.currentTime === this.lastFrame || t - this.lastRun < 28) return null; this.lastFrame = v.currentTime; this.lastRun = t; this.ar = v.videoWidth / v.videoHeight; return this.look(t); }
+  next(t) { const v = this.video; if (!v || !this.model || v.readyState < 2 || v.currentTime === this.lastFrame || t - this.lastRun < (this.fps > 30 && this.cost < 9 ? 12 : 28)) return null; this.lastFrame = v.currentTime; this.lastRun = t; this.ar = v.videoWidth / v.videoHeight; const was = performance.now(), r = this.look(t); this.cost = (this.cost ?? 20) * 0.9 + (performance.now() - was) * 0.1; return r; } // a game may ask for 60 pictures a second (fps); slow computers stay near 30
   stop() { this.stream?.getTracks().forEach((k) => k.stop()); this.stream = null; this.pts = null; if (this.video) this.video.srcObject = null; }
 }
