@@ -33,7 +33,7 @@ loadGame().then(ready.ok, (e) => { console.warn("load:", e); progress(0, "The ga
 
 // ---- screens ----
 const s = { screen: "menu", want: "practice", camera: null, shots: [], state: { where: "menu" }, since: 0, okFor: 0, last: 0 }, SCREENS = ["menu", "loading", "learn", "oops"], pip = $("pip"), pen = pip.getContext("2d");
-function show(name) { s.screen = name; s.since = performance.now(); s.okFor = 0; for (const k of SCREENS) $(k).hidden = k !== name; const cam = s.camera?.stream && (name === "learn" || name === "play"); pip.hidden = !cam; pip.classList.toggle("large", name === "learn"); $("leave").hidden = name !== "play" && name !== "mouse"; cue(); if (name !== "play") $("pops").replaceChildren(); }
+function show(name) { s.screen = name; s.since = performance.now(); s.okFor = 0; for (const k of SCREENS) $(k).hidden = k !== name; const cam = s.camera?.stream && (name === "learn" || name === "play"); pip.hidden = !cam; $("pace").hidden = !cam || name !== "play"; pip.classList.toggle("large", name === "learn"); $("leave").hidden = name !== "play" && name !== "mouse"; cue(); if (name !== "play") $("pops").replaceChildren(); }
 function cue(text = "") { $("cue").hidden = !text; if ($("cueText").textContent !== text) $("cueText").textContent = text; }
 function pop(text, color = "#fff") { const d = document.createElement("div"); d.textContent = text; d.style.cssText = `left:50%;top:74%;color:${color}`; $("pops").replaceChildren(d); setTimeout(() => d.remove(), 1000); }
 const say = (a, b) => { if ($("learnTitle").textContent !== a) $("learnTitle").textContent = a; if ($("learnText").textContent !== b) $("learnText").textContent = b; };
@@ -69,14 +69,22 @@ function learn(now, t) {
 function picture(now, t) {
   const k = s.camera.stick; if (s.screen === "learn") return learn(now, t); if (s.screen !== "play") return;
   if (!k.seen) { if (t - s.camera.lastSeen > 700) { cue("Step back into the picture"); tell("Lost"); } return; } cue();
-  tell("Stick", k.message()); if (now.dodge) tell("Dodge", now.dodge); if (now.snap && s.state.where === "faceoff") tell("Snap");
-  if (now.shot) { const had = s.state.ball; tell("Throw", throwMessage(now.shot)); if (s.state.where === "practice" && had) pop(spot(now.shot), "#ffe27a"); }
-  if (now.up && s.state.where === "over") again();
+  tell("Stick", k.message()); if (now.dodge && s.state.ball) { s.dodge = now.dodge.kind; tell("Dodge", `${now.dodge.kind}|${now.dodge.side}`); }
+  if (now.call && s.state.match && !s.state.ball && t - (s.calledAt ?? -9999) > 1200) { s.calledAt = t; tell("Call"); pop("Over here!", "#8fd0ff"); } if (now.snap && s.state.where === "faceoff") tell("Snap");
+  if (now.shot) { const had = s.state.ball; tell("Throw", throwMessage(now.shot)); if (s.state.where === "practice" && had) now.shot.soft ? pop("Pass!", "#8fd0ff") : pop(spot(now.shot), "#ffe27a"); if (!now.shot.soft) s.spot = spot(now.shot); }
+  pace(k.run); if (now.up && s.state.where === "over") again();
 }
+/** Which speed your feet are doing, lit up over the camera window, so you can feel where walking turns into jogging and running. */
+function pace(run) { const n = run > 0.8 ? 3 : run > 0.45 ? 2 : run > 0.12 ? 1 : 0; if (n !== s.pace) { s.pace = n; $("pace").dataset.n = n; $("paceText").textContent = ["Feet still", "Walking", "Jogging", "Running!"][n]; } }
 let asking = false; async function again() { if (asking || performance.now() - s.overAt < 1200) return; asking = true; const ok = !mg || (await mg.gate()); if (ok && s.screen === "play" && s.state.where === "over") tell("Again"); setTimeout(() => { asking = false; }, 900); }
 /** The game says what is going on: see Game.StickState in the top-shelf repo. */
 window.topShelfState = (text) => {
-  const [where, ball, shots, goals, score, mph, last, match] = text.split("|"), was = s.state; s.state = { where, ball: ball === "1", shots: +shots, goals: +goals, score: +score, mph: +mph, last, match: match === "1" };
+  const [where, ball, shots, goals, score, mph, last, match, dodges = 0, snap] = text.split("|"), was = s.state; s.state = { where, ball: ball === "1", shots: +shots, goals: +goals, score: +score, mph: +mph, last, match: match === "1", dodges: +dodges, snap: snap === "1" };
+  if (s.screen === "play") { // said only once the game has really done it
+    if (snap === "1" && !was.snap) pop("NOW! Snap it!", "#7dffb0");
+    if (+dodges > (was.dodges ?? 0) && s.dodge) pop({ roll: "Roll dodge!", split: "Split dodge!", face: "Face dodge!", step: "Dodge!" }[s.dodge], "#7dffb0"); s.dodge = null;
+    if (where === "practice" && +shots > was.shots && s.spot) pop(`${s.spot}  ${mph} mph`, "#ffe27a"); s.spot = null;
+  }
   if (where === "over" && was.where !== "over") { s.overAt = performance.now(); if (!s.state.match && s.screen === "play") { if (+score > +store.get("best", 0)) store.set("best", score); Promise.resolve(mg?.submitScore?.(+score, BOARD)).then(() => mg?.refreshBoard?.(BOARD)).catch(() => {}); } }
 };
 window.topShelfRoundEnd = () => { window.MGRounds && MGRounds.end(); };
@@ -100,7 +108,7 @@ function drawing(cv, { l, r, tip, head = [0, -34], arrow }) {
   const low = r[1] > l[1] ? r : l, d = Math.hypot(tip[0] - low[0], tip[1] - low[1]), ux = (tip[0] - low[0]) / d, uy = (tip[1] - low[1]) / d; c.strokeStyle = "#ff8a2a"; c.lineWidth = 3.5; L([low[0] - ux * 5, low[1] - uy * 5], tip); c.save(); c.translate(tip[0] + ux * 6, tip[1] + uy * 6); c.rotate(Math.atan2(uy, ux)); c.lineWidth = 3; c.fillStyle = "rgba(255,255,255,.3)"; c.beginPath(); c.moveTo(-6, -2); c.lineTo(6, -7); c.lineTo(9, 0); c.lineTo(6, 7); c.lineTo(-6, 2); c.closePath(); c.fill(); c.stroke(); c.restore();
   if (arrow) { const [x, y, a] = arrow; c.strokeStyle = "#ffe27a"; c.lineWidth = 4; c.translate(x, y); c.rotate(a); L([-8, 0], [8, 0]); L([2, -6], [8, 0], [2, 6]); }
 }
-for (const [look, b, text] of [[{ l: [-4, 4], r: [14, -14], tip: [24, -36] }, "Cradle", "Your stick moves, so does the one in the game."], [{ l: [0, -8], r: [18, -24], tip: [33, -37], arrow: [-26, -30, Math.PI] }, "Shoot", "Wind up and really swing. Faster is harder."], [{ l: [2, 6], r: [-12, -2], tip: [-38, -14], arrow: [-34, 14, Math.PI * 0.75] }, "Aim", "Finish where you want the ball to go."], [{ l: [-4, 4], r: [14, -14], tip: [24, -36], arrow: [-32, 26, Math.PI] }, "Move", "Step to move. In a match, run on the spot."]]) { const d = document.createElement("div"), c = document.createElement("canvas"), n = document.createElement("b"); drawing(c, look); c.style.width = innerHeight < 760 ? "78px" : "96px"; n.textContent = b; d.append(c, n, text); document.querySelector(".how").append(d); }
+for (const [look, b, text] of [[{ l: [-4, 4], r: [14, -14], tip: [24, -36] }, "Cradle", "Your stick moves, so does the one in the game."], [{ l: [0, -8], r: [18, -24], tip: [33, -37], arrow: [-26, -30, Math.PI] }, "Shoot", "Wind up and really swing. Faster is harder."], [{ l: [2, 6], r: [-12, -2], tip: [-38, -14], arrow: [-34, 14, Math.PI * 0.75] }, "Aim", "Finish where you want the ball to go."], [{ l: [-4, 4], r: [14, -14], tip: [24, -36], arrow: [-32, 26, Math.PI] }, "Move", "Run on the spot to go forward. Jog or walk to go slower. Step to the side to go sideways."], [{ l: [-2, 2], r: [12, -10], tip: [27, -28], arrow: [32, 10, 0] }, "Pass", "An easy throw goes to the teammate with the PASS tag. Stick up high to call for it."], [{ l: [4, 0], r: [-10, -18], tip: [-20, -33], arrow: [30, 24, 0] }, "Dodge", "Spin round, switch hands, pull it across your face, or step quickly to the side."]]) { const d = document.createElement("div"), c = document.createElement("canvas"), n = document.createElement("b"); drawing(c, look); c.style.width = innerHeight < 760 ? "78px" : "96px"; n.textContent = b; d.append(c, n, text); document.querySelector(".how").append(d); }
 
 $("practice").onclick = () => go("practice"); for (const b of document.querySelectorAll("[data-play]")) b.onclick = () => go(b.dataset.play); $("relearn").onclick = () => go("practice", true); $("retry").onclick = () => go(s.want); for (const b of document.querySelectorAll(".back")) b.onclick = menu; $("leave").onclick = menu;
 $("mouse").onclick = async () => { if (busy) return; busy = true; show("loading"); wait("Getting the field ready…"); try { if (mg && !(await mg.gate())) return void show("menu"); await loaded; if (s.screen !== "loading") return; tell("Turn", "0"); mg?.startPlaying?.(); show("mouse"); } catch { $("oopsTitle").textContent = "Something didn't load"; $("oopsText").textContent = "Check your internet and try again."; show("oops"); } finally { busy = false; } };
