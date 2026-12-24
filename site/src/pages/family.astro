@@ -67,7 +67,7 @@ import Base from "../layouts/Base.astro";
         '<div class="mt-3 flex flex-wrap gap-4 text-sm">' + ["math", "logic", "language", "spatial", "science"].map(function (k) { return '<label><input type="checkbox" data-subj="' + k + '"' + (s.subjects[k] !== false ? " checked" : "") + "> " + k + "</label>"; }).join("") +
         '<label><input type="checkbox" data-f="leaderboard"' + (s.leaderboard ? " checked" : "") + "> Show on leaderboards</label></div>" +
         '<div class="mt-3 flex items-center gap-2"><button data-act="save" class="' + btn + '">Save settings</button><span class="text-xs text-emerald-700" data-ok></span>' +
-        '<span class="ml-auto text-xs text-slate-500">PIN lock: <button data-act="pin" class="underline">set</button> · <button data-act="nopin" class="underline">remove</button> · <button data-act="progress" class="underline">progress</button></span></div></div>';
+        '<span class="ml-auto text-xs text-slate-500">PIN lock: <button data-act="pin" class="underline">set</button> · <button data-act="nopin" class="underline">remove</button> · <button data-act="progress" class="underline">full progress report</button></span></div><div data-learner="' + esc(p.username) + '" class="mt-4 border-t border-slate-200 pt-4"></div></div>';
     }
 
     function collect(box) {
@@ -103,6 +103,7 @@ import Base from "../layouts/Base.astro";
         hh.profiles.map(profileView).join("") +
         '<div class="' + card + '"><h3 class="font-bold mb-2">Add a child</h3><div class="grid gap-2 sm:grid-cols-4"><input id="nn" class="' + inp + '" placeholder="Nickname (not a real name)"><input id="by" class="' + inp + '" type="number" placeholder="Birth year"><input id="np" class="' + inp + '" placeholder="Profile PIN (optional)" inputmode="numeric"><button id="add" class="' + btn + '">Add</button></div><div id="aerr" class="text-sm text-red-600 mt-1"></div></div>' +
         (sub ? subView() : "");
+      document.dispatchEvent(new Event("family:drawn")); // learner-family.ts fills in each child's profile and goals
       document.getElementById("lock").onclick = async function () { await api("parent/lock", "POST"); load(); };
       document.getElementById("add").onclick = async function () {
         var r2 = await api("profiles", "POST", { nickname: val("nn"), birthYear: Number(val("by")), pin: val("np") || undefined });
@@ -137,5 +138,8 @@ import Base from "../layouts/Base.astro";
     }
     load();
   })();
+  </script>
+  <script>
+    import "../lib/learner-family";
   </script>
 </Base>

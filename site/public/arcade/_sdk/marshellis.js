@@ -71,7 +71,10 @@
     ".mg-ch button,.mg-card .mg-go{font:inherit;font-size:20px;padding:14px;border:0;border-radius:12px;background:#334155;color:#fff;cursor:pointer}" +
     ".mg-ch button.ok{background:#16a34a}.mg-ch button.bad{background:#dc2626}.mg-card .mg-go{background:#f9d71c;color:#1c2530;font-weight:700;margin-top:14px;width:100%}" +
     ".mg-sub{color:#93c5fd;font-size:14px}.mg-how{font-size:17px;line-height:1.45;margin-top:14px;text-align:left}.mg-how b{color:#8fe388}" +
-    ".mg-ch.long{grid-template-columns:1fr}.mg-ch.long button{font-size:17px;padding:12px}.mg-pickone button{padding:20px 10px}";
+    ".mg-ch.long{grid-template-columns:1fr}.mg-ch.long button{font-size:17px;padding:12px}.mg-pickone button{padding:20px 10px}.mg-goal{color:#fcd34d;font-size:14px;margin-top:4px}.mg-pickone .mg-goal{display:block;font-size:12px}" +
+    ".mg-say{font:inherit;font-size:15px;background:none;border:1px solid #475569;border-radius:9px;color:#e2e8f0;padding:4px 10px;margin-top:6px;cursor:pointer}.mg-party{font-size:64px;line-height:1.1;margin:6px 0}" +
+    "@media (prefers-reduced-motion:no-preference){.mg-party{animation:mg-pop .6s cubic-bezier(.2,.9,.3,1.6)}.mg-bit{position:absolute;top:-30px;font-size:24px;animation:mg-fall linear forwards}}" +
+    "@media (prefers-reduced-motion:reduce){.mg-bit{display:none}}@keyframes mg-pop{from{transform:scale(.2)}to{transform:scale(1)}}@keyframes mg-fall{to{transform:translateY(110vh) rotate(360deg)}}";
 
   // A board is the game slug itself or "<slug>-<name>"; "nexusx" and "nexus_" are other games' names.
   function boardAllowed(game, b) {
@@ -271,16 +274,47 @@
     }
     function fmt(sec) { var m = Math.floor(sec / 60); return m >= 1 ? m + " min" : sec + " sec"; }
 
+    // Read a question aloud, with a voice that lives on this device: a voice from the internet would send the text to its maker.
+    function localVoice() {
+      try {
+        var all = root.speechSynthesis.getVoices().filter(function (v) { return v.localService && /^en/i.test(v.lang); });
+        return all[0] || null;
+      } catch (e) { return null; }
+    }
+    function speak(text) {
+      var v = localVoice(); if (!v) return;
+      try { var u = new root.SpeechSynthesisUtterance(text.replace(/−/g, " minus ").replace(/×/g, " times ").replace(/÷/g, " divided by ")); u.voice = v; u.rate = 0.9; root.speechSynthesis.cancel(); root.speechSynthesis.speak(u); } catch (e) { /* no speech here */ }
+    }
+    function hush() { try { root.speechSynthesis.cancel(); } catch (e) { /* no speech here */ } }
+
+    /** A goal was reached: make something of it. Resolves when the child has enjoyed it. */
+    async function party(card, won) {
+      for (var i = 0; i < won.length; i++) {
+        card.innerHTML = '<div class="mg-sub">You reached your goal!</div><div class="mg-party">' + esc(won[i].emoji) + '</div><div class="mg-q">' + esc(won[i].label) + '</div><div class="mg-sub">You earned a badge. It is on your profile.</div><button class="mg-go">Hooray!</button>';
+        for (var n = 0; n < 24; n++) {
+          var bit = doc.createElement("span"); bit.className = "mg-bit"; bit.textContent = ["🎉", "⭐", "🎊", "✨"][n % 4]; bit.setAttribute("aria-hidden", "true");
+          bit.style.left = (n * 37) % 100 + "%"; bit.style.animationDuration = 2 + (n % 5) * 0.4 + "s"; bit.style.animationDelay = (n % 7) * 0.12 + "s";
+          card.parentNode.appendChild(bit);
+        }
+        await new Promise(function (res) { card.querySelector(".mg-go").onclick = res; });
+        Array.prototype.forEach.call(card.parentNode.querySelectorAll(".mg-bit"), function (b) { b.remove(); });
+      }
+    }
+
     /** One question on `card`. Resolves with the server's answer ({ correct, again?, remainingSec, ... }), or null if it could not be checked. */
-    function askOne(card, it, title) {
+    function askOne(card, it, title, aloud) {
       return new Promise(function (resolve) {
         var long = it.choices.some(function (c) { return String(c).length > 14; });
-        card.innerHTML = '<div class="mg-sub">' + title + '</div><div class="mg-q">' + esc(it.prompt) + '</div><div class="mg-ch' + (long ? " long" : "") + '"></div>';
-        var box = card.querySelector(".mg-ch");
+        card.innerHTML = '<div class="mg-sub">' + title + '</div>' + (it.goal ? '<div class="mg-goal">🎯 For your goal: ' + esc(it.goal) + "</div>" : "") + '<div class="mg-q">' + esc(it.prompt) + '</div><div class="mg-ch' + (long ? " long" : "") + '"></div>';
+        var box = card.querySelector(".mg-ch"), words = it.prompt + " " + it.choices.join(", or ");
+        if (aloud && localVoice()) {
+          var sayB = doc.createElement("button"); sayB.className = "mg-say"; sayB.textContent = "🔊 Read it to me"; sayB.onclick = function () { speak(words); };
+          card.insertBefore(sayB, box); speak(words);
+        }
         it.choices.forEach(function (c) {
           var b = doc.createElement("button"); b.textContent = c;
           b.onclick = async function () {
-            Array.prototype.forEach.call(box.children, function (x) { x.disabled = true; });
+            Array.prototype.forEach.call(box.children, function (x) { x.disabled = true; }); hush();
             var r2 = await safe(api("/api/family/learn/answer", { method: "POST", body: JSON.stringify({ id: it.id, token: it.token, choice: c }) }));
             var j = r2 && r2.ok ? await r2.json() : null;
             if (!j) return resolve(null);          // nobody could check it: say nothing about right or wrong
@@ -288,7 +322,8 @@
             if (j.correct || !j.answer) return root.setTimeout(function () { resolve(j); }, 700);
             Array.prototype.forEach.call(box.children, function (x) { if (x.textContent === String(j.answer)) x.className = "ok"; });
             card.insertAdjacentHTML("beforeend", '<div class="mg-how">The answer is <b>' + esc(j.answer) + "</b>. " + esc(j.how || "") + '</div><button class="mg-go">Got it</button>');
-            card.querySelector(".mg-go").onclick = function () { resolve(j); };   // the child decides when they have read it
+            if (aloud) speak("The answer is " + j.answer + ". " + (j.how || ""));
+            card.querySelector(".mg-go").onclick = function () { hush(); resolve(j); };   // the child decides when they have read it
           };
           box.appendChild(b);
         });
@@ -309,6 +344,7 @@
             card.innerHTML = '<div class="mg-sub">Quick brain break</div><div class="mg-q">What do you want to do?</div><div class="mg-ch mg-pickone"></div>';
             got.choose.forEach(function (s) {
               var b = doc.createElement("button"); b.textContent = s.label;
+              if (s.goal) b.insertAdjacentHTML("beforeend", '<span class="mg-goal">🎯 your goal</span>');
               b.onclick = function () { res(s.id); };
               card.querySelector(".mg-ch").appendChild(b);
             });
@@ -316,13 +352,15 @@
           got = await next("&skill=" + encodeURIComponent(skill));
           if (!got) { ov.remove(); return refused(); }
         }
-        var items = got.items.slice(), last = null, right = 0;
+        var items = got.items.slice(), last = null, right = 0, won = [];
         for (var i = 0; i < items.length; i++) {
-          var j = await askOne(card, items[i], items[i].again ? "One more like the one you missed" : "Quick brain break " + (i + 1) + " of " + items.length);
+          var j = await askOne(card, items[i], items[i].again ? "One more like the one you missed" : "Quick brain break " + (i + 1) + " of " + items.length, got.aloud);
           if (j && j.remainingSec !== undefined) last = j;
           if (j && j.correct) right++;
+          if (j && j.celebrate) won = won.concat(j.celebrate);
           if (j && j.again) items.push(Object.assign({}, j.again, { again: true }));
         }
+        await party(card, won);
         var gained = Math.max(0, (last ? last.remainingSec : 0) - (before.remainingSec || 0)), st = last || await status();   // never null: gate() reads .ok
         card.innerHTML = gained > 0
           ? '<div class="mg-sub">Nice work!</div><div class="mg-q">+' + fmt(gained) + ' of play time</div><button class="mg-go">Play</button>'
@@ -342,9 +380,10 @@
         var before = await status();
         if (before.unmanaged || before.guest || !before.ok) return no;
         var r = await safe(api("/api/family/learn/next?count=1&for=game" + subject));
-        var it = r && r.ok ? (await r.json()).items[0] : null;
+        var got = r && r.ok ? await r.json() : null, it = got && got.items[0];
         if (!it) return no;
-        var ov = overlay(""), j = await askOne(ov.firstChild, it, "Question time!");
+        var ov = overlay(""), j = await askOne(ov.firstChild, it, "Question time!", got.aloud);
+        if (j && j.celebrate) await party(ov.firstChild, j.celebrate);
         ov.remove();
         return j ? { asked: true, correct: j.correct, earnedSec: Math.max(0, j.remainingSec - before.remainingSec) } : no;
       })();
@@ -428,6 +467,13 @@
       if (method === "POST" && path === "/api/family/pass") return !!body && typeof body.room === "string" && /^[a-z0-9-]{1,40}$/.test(body.room);
       return RELAY.some(function (r) { return r[0] === method && r[1].test(path); });
     }
+    // A child's goals and choices are for our own pages, not for a game.
+    function withoutPersonal(j) {
+      if (!j || typeof j !== "object") return j;
+      delete j.celebrate; delete j.aloud;
+      (j.items || []).concat(j.choose || []).forEach(function (x) { delete x.goal; });
+      return j;
+    }
     function installProxy(frame) {
       var crashes = 0;
       root.addEventListener("message", function (ev) {
@@ -438,7 +484,7 @@
           var method = String(m.method || "GET").toUpperCase(), path = String(m.path || "");
           if (!relayAllowed(method, path, m.body)) return reply({ ok: false, status: 403, json: { error: "not-relayed" } });
           return api(path, method === "GET" ? undefined : { method: method, body: JSON.stringify(m.body || {}) }).then(function (r) {
-            return r ? r.json().then(function (j) { reply({ ok: true, status: r.status, json: j }); }) : reply({ ok: false, status: 502, json: null });
+            return r ? r.json().then(function (j) { reply({ ok: true, status: r.status, json: path.indexOf("/api/family/learn/") === 0 ? withoutPersonal(j) : j }); }) : reply({ ok: false, status: 502, json: null });
           });
         }
         if (m.type === "crash") {   // believed only as far as a count: at most 3 per page

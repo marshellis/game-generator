@@ -82,6 +82,19 @@ break (`breakRound` in the day record), however often the page is reloaded. Pinn
 
 Question lists are `family/bank/`, generators `family/questions.ts`, the skill map `family/skills.ts`.
 
+## 4c. Learning profile and goals
+
+Off for each child until their parent reads a short notice on `/family` and turns it on (`family/learner.ts` `NOTICE`; the version and time are
+kept). Bump `NOTICE_VERSION` only when *what is kept* changes: every profile then pauses until the parent has read the new text.
+- One record, `data:<child>:learner`: interests (up to 5), skills to get better at (up to 2), read aloud, shorter breaks, goals, badges.
+  All ids from closed lists; no text can be typed in. Turning it off deletes it at once; export and delete cover it.
+- Strong / growing / needs practice / not tried is worked out from mastery, never stored.
+- **Goals** (3 from the parent, 1 from the child, on every plan): learn a skill, practice N days a week, move up a level. Progress is computed after
+  each answer (`settleGoals`); nothing can tick one by hand, and moving a level by hand moves the goal with it. A goal never changes play time.
+- About half the questions serve a goal, starting with what the skill builds on, and the break says which goal it is for. Interests theme word problems.
+- `/profile` (`learner-client.ts`) is the child's view, `/family` (`learner-family.ts`) the parent's. A child is not shown a goal whose date passed.
+  The SDK never passes goals on to a game. Questions are read aloud only with a voice on the device, so no text leaves it.
+
 ## 4b. Multiplayer
 
 Realtime servers verify a signed pass offline (`docs/game-pass.md`): the pass names the player (the browser's name is ignored) and

@@ -29,9 +29,15 @@ let progressHook: (r: Req, u: string, d: FamilyDeps) => Promise<FamilyResult> = 
 export function setProgressRoute(f: typeof progressHook): void { progressHook = f; }
 const progressRoute = (r: Req, u: string, d: FamilyDeps) => progressHook(r, u, d);
 
+function matches(route: string, r: Req): boolean {
+  const [method, path] = route.split(" "), parts = path.split("/");
+  return method === r.method && parts.length === r.path.length && parts.every((p, i) => p === "*" || p === r.path[i]);
+}
+
 export async function handle(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const key = `${r.method} ${r.path.join("/")}`;
-  const exact = routes[key];
+  // A registered route may have `*` parts (a child's name, a goal's id); a fixed route wins.
+  const exact = Object.hasOwn(routes, key) ? routes[key] : routes[Object.keys(routes).find((k) => k.includes("*") && matches(k, r)) ?? ""];
   if (exact) return exact(r, d);
   // /profiles/:username[/export]
   if (r.path[0] === "profiles" && r.path.length >= 2) {
