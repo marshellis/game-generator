@@ -216,6 +216,7 @@ describe("SDK robustness", () => {
     tab.w.fetch = async (u: string, i?: any) => (String(u).includes("learn/answer") ? null : realFetch(u, i));   // the network drops every answer
     const g = mg.gate();
     await flush(80);
+    tab.doc.querySelector<HTMLButtonElement>(".mg-pickone button")!.click(); await flush(40);
     tab.doc.querySelectorAll<HTMLButtonElement>(".mg-ch button")[0]!.click();
     await flush(900);
     tab.doc.querySelector<HTMLButtonElement>(".mg-go")!.click();

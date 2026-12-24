@@ -45,6 +45,19 @@ and wherever a round / match / life ends (game over, win, death): `window.MGRoun
 `arcade-contract.test.ts` fails a game that skips it; `e2e/rounds.spec.ts` proves it reaches a real child's brain break.
 Engine exports (Godot/Unity) must call it from the engine's JS bridge (`reverse-zelda` is the one documented exception today).
 
+## Optional: ask a question as part of play
+
+A power-up, a locked door, an extra life: `const a = await mg.askQuestion({ subject: "math" })` (`math`, `logic`, `language`, `science`,
+`spatial`, or leave it out). The page draws one question over your game at the child's own level, checks it, and earns and records it like a
+brain break. Your game only hears `{ asked: true, correct, earnedSec }`, or `{ asked: false }` when nobody could be asked (a guest, no
+questions left today, less than 10 s since the last one).
+
+- Ask only when the player taps for it, and pause your game while you wait. Real breaks still come at the end of a round.
+- On `{ asked: false }` open the door anyway: many players cannot be asked.
+- A miss costs nothing. Do not take away lives, points or time for it.
+
+`_template/` has it working (the star button).
+
 ## Optional: accounts, scores, passes
 
 **Use the shared SDK - never write your own sign-in or call `/api/auth/*` yourself.** `flappy/` is the worked example.

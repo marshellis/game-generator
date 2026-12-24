@@ -66,7 +66,21 @@ the frame. Puzzle pages feed the same wallet through `learn/report` (capped per 
 A break always ends: when no question can be served (`learn/next` refuses: the plan's daily questions are used up, or no subject has any) the
 status reason is `limit`, never `learn`; the clock stops while a break or the time-up screen is showing; and one finished round asks for at most one
 break (`breakRound` in the day record), however often the page is reloaded. Pinned by `site/test/sim/breaks.sim.test.ts`.
-Question content is `family/questions.ts`; the skill map is `family/skills.ts`; mastery/selection is `family/mastery.ts`.
+
+**What a break teaches** (`docs/learning-content.md` for the content rules):
+- The child picks one of two skills (`learn/next?choose=1`), then answers. A miss shows the right answer and a one-line "here's how" until
+  they tap "Got it"; the skill comes back once in the same break, free of the plan's daily count. Nothing is taken away.
+- *How hard*: a working level per subject (`family/level.ts`, `data:<child>:level`) starts a grade below the birth year's, moves fast for five
+  answers, then settles where the child is right about 4 times in 5. The parent's offset shifts it and makes the target harder or gentler.
+- *Learned*: Bayesian knowledge tracing (`family/mastery.ts`). It assumes an unlearned skill is still answered right half the time (1 in 4 by
+  guessing, more by half-knowing). `test/learning.test.ts` simulates children to prove it.
+- *Reviews*: a mastered skill returns after about 2, 7, 21 and 60 days (at most one question in three); a miss can send it back to practice.
+- *No repeats* within a child's last 50 questions (`data:<child>:quiz`, which also holds the questions waiting for an answer, so an
+  answer only counts for the child it was served to).
+- *In-game questions*: `mg.askQuestion()` asks one as part of play. The page draws and checks it; the game never sees the question or the
+  answer, and it does not count as the round's break.
+
+Question lists are `family/bank/`, generators `family/questions.ts`, the skill map `family/skills.ts`.
 
 ## 4b. Multiplayer
 

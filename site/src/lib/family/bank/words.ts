@@ -1,0 +1,11 @@
+// Spelling words by level (1, 3, 5, 7: the lowest grade that is asked them), at least 60 under each.
+export default `
+# level 1
+cat dog sun hat frog milk tree book fish bird cake ball duck moon star rain snow boat bike lamp hand foot nose door king ring sock ship drum crab goat lion wolf bear corn plum leaf farm barn road hill pond sand wave kite jump swim walk read play sing blue pink gold five nine good kind fast slow warm cold park home desk bell coat
+# level 3
+planet garden rabbit pencil castle bridge island winter summer spring orange yellow purple silver turtle monkey dragon spider flower forest river ocean valley desert window kitchen blanket pillow basket bucket ladder hammer button ribbon pocket jacket mitten helmet cookie butter cheese carrot tomato potato banana cherry market school friend family mother doctor farmer driver teacher letter number circle square puzzle rocket engine
+# level 5
+adventure mountain triangle library yesterday beautiful kingdom gravity dinosaur elephant crocodile butterfly hurricane lightning telescope submarine vegetable breakfast chocolate birthday newspaper calendar alphabet dictionary paragraph sentence question different important favorite wonderful dangerous excellent invisible delicious discover remember imagine celebrate decorate explore continue measure position century thousand multiply fraction rectangle continent hemisphere volcano earthquake waterfall wilderness treasure festival orchestra trumpet umbrella furniture backpack
+# level 7
+knowledge environment separate government independent temperature restaurant definitely rhythm conscience schedule mathematics laboratory atmosphere photograph encyclopedia architecture civilization democracy constitution parliament refrigerator thermometer electricity technology communication pronunciation imagination organization opportunity responsibility extraordinary particularly approximately immediately unfortunately embarrass accommodate recommend exaggerate acquaintance miscellaneous questionnaire entrepreneur bureaucracy hypothesis metaphor synonym biography autobiography chronological circumference perpendicular parallel equilibrium phenomenon privilege maintenance guarantee colonel lieutenant conscious curiosity vocabulary
+`;

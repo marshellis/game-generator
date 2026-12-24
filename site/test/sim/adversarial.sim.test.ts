@@ -6,6 +6,7 @@ import { createWorld, DEFAULT_START } from "./world";
 import { Parent, Cheater, PASSWORD } from "./actors";
 import { openTab, flush } from "./dom";
 import { verifyStripeSignature } from "../../src/lib/family/billing";
+import { checkAnswer } from "../../src/lib/family/questions";
 import { PUZZLE_DAILY_CAP } from "../../src/lib/family/wallet";
 
 const forge = (user: string, secret: string, iat: number) => {
@@ -121,11 +122,14 @@ describe("play-time economy", () => {
     const k = await mum.addChild("ava", 2017, { allowance: { freePlayMin: 0, maxPlayMin: 600 } });
     const next = await k.b.get("/api/family/learn/next?count=1");
     const it = next.json.items[0];
-    const wrong = it.choices.find((c: string) => c !== it.choices[0])!;
+    const [good, wrong] = [true, false].map((ok) => it.choices.find((c: string) => checkAnswer(w.secret, it.id, it.token, c) === ok)!);
     const first = await k.b.post("/api/family/learn/answer", { id: it.id, token: it.token, choice: wrong });
     expect(first.json.correct).toBe(false);
     // Replaying the same id (now guessing another choice) is refused: one try per question.
-    expect((await k.b.post("/api/family/learn/answer", { id: it.id, token: it.token, choice: it.choices[0] })).status).toBe(409);
+    expect((await k.b.post("/api/family/learn/answer", { id: it.id, token: it.token, choice: good })).status).toBe(409);
+    // A question served to one child is not another child's to answer.
+    const sib = await mum.addChild("ben", 2017), own = (await k.b.get("/api/family/learn/next?count=1")).json.items[0];
+    expect((await sib.b.post("/api/family/learn/answer", { id: own.id, token: own.token, choice: own.choices[0] })).status).toBe(409);
     // A made-up token never validates.
     const it2 = (await k.b.get("/api/family/learn/next?count=1")).json.items[0];
     expect((await k.b.post("/api/family/learn/answer", { id: it2.id, token: "x".repeat(43), choice: it2.choices[0] })).json.correct).toBe(false);
