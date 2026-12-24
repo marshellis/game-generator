@@ -129,9 +129,9 @@ describe("evolving weapons", () => {
     expect(STRONG[9]).toBeGreaterThan(STRONG[8] * 1.5); expect(grown({})).toBe(1); expect(grown({ fire: 10 })).toBeLessThan(STRONG[9]); expect(grown({ fire: 10 })).toBeGreaterThan(1);
     expect(bossGrown({})).toBe(1); expect(bossGrown({ fire: 10, ice: 2 })).toBeGreaterThan(3); expect(bossGrown({ fire: 10 })).toBeLessThan(STRONG[9] / 1.5);
   });
-  it("the secret level 100 is far stronger than star 10, is never offered, and does not make monsters tougher", () => {
+  it("the secret level 100 has no star show of its own, is never offered, and does not make monsters tougher", () => {
     expect(STRONG[SECRET - 1]).toBeGreaterThan(STRONG[STAGES - 1] * 3); const every = Object.fromEntries(all.map((id) => [id, SECRET])); expect(canEvolve(all, every)).toEqual([]); expect(grown(every)).toBe(1); expect(bossGrown(every)).toBe(bossGrown({ fire: 10 }));
-    for (const id of all) { expect(EVO[id].names[SECRET - 1]).toMatch(/^Unknowable /); expect(EVO[id].shapes).toContain(shapeOf(id, SECRET)); }
+    for (const id of all) { expect(EVO[id].names[SECRET - 1]).toMatch(/^Unknowable /); expect(shapeOf(id, SECRET)).toBeNull(); }
     for (let n = 1; n < STAGES; n++) expect(canEvolve(["fire"], { fire: n })).toEqual(["fire"]);
   });
   it("offers the weapons you use most first, and never one that is fully grown", () => {
