@@ -10,6 +10,10 @@ import { waveList, pickUpgrades, UPGRADES, TYPES, SPELLS, spellsEarned, toughnes
 import { SHAPES } from "../public/arcade/hand-wizard/hands.js";
 // @ts-expect-error plain JS module served to the browser
 import { TINT, POSE } from "../public/arcade/hand-wizard/symbols.js";
+// @ts-expect-error plain JS module served to the browser
+import { EVO, STAGES, STRONG, WIDE, gains, canEvolve, grown } from "../public/arcade/hand-wizard/evolve.js";
+// @ts-expect-error plain JS module served to the browser
+import { SONG } from "../public/arcade/hand-wizard/bossmusic.js";
 import { CAMERA_GAMES, frameAllow, loadArcadeGames } from "../src/lib/arcade";
 
 const DIR = path.resolve(__dirname, "../public/arcade/hand-wizard");
@@ -98,5 +102,42 @@ describe("camera privacy", () => {
   });
   it("the hand-tracking library's usage logger stays switched off", () => {
     const lib = read("vendor/vision.mjs"); expect(lib).toContain("flush(t,e){this.j=[];t?.();return;"); expect(lib).not.toContain("odml.pa.googleapis.com");
+  });
+});
+
+describe("evolving weapons", () => {
+  const all = ["fire", "shield", "ice", "meteor", ...SPELLS.map((q: { id: string }) => q.id)];
+  it("every weapon has five stages, each with its own name and its own colours", () => {
+    expect(Object.keys(EVO).sort()).toEqual([...all].sort()); expect([STRONG.length, WIDE.length, STAGES]).toEqual([5, 5, 5]);
+    for (const id of all) {
+      const { names, look } = EVO[id]; expect(new Set(names).size, id).toBe(5); expect(new Set(look.map((q: string[]) => q[1])).size, id).toBe(4);
+      for (const [hi, lo] of look) { expect(hi).toMatch(/^#[0-9a-f]{6}$/); expect(lo).toMatch(/^(#[0-9a-f]{6}|rainbow)$/); }
+      for (let n = 2; n <= 5; n++) expect(gains(id, n).length, `${id} ${n}`).toBeGreaterThan(5);
+    }
+    const names = all.flatMap((id) => EVO[id].names); expect(new Set(names).size).toBe(names.length);
+  });
+  it("each stage is stronger than the last, and monsters keep up only a little", () => {
+    for (let n = 1; n < 5; n++) { expect(STRONG[n]).toBeGreaterThan(STRONG[n - 1]); expect(WIDE[n]).toBeGreaterThan(WIDE[n - 1]); }
+    expect(grown({})).toBe(1); expect(grown({ fire: 5 })).toBeLessThan(STRONG[4]); expect(grown({ fire: 5 })).toBeGreaterThan(1);
+  });
+  it("offers the weapons you use most first, and never one that is fully grown", () => {
+    expect(canEvolve(["fire", "ice", "gun"], { ice: 5 }, { gun: 3 })).toEqual(["gun", "fire"]); expect(canEvolve(["fire"], { fire: 5 })).toEqual([]);
+  });
+});
+
+describe("the final boss songs", () => {
+  it("every tune fits its bars, never overlaps itself and stays in the song's key", () => {
+    const key = new Set([2, 4, 5, 7, 9, 10, 0, 1]); // D minor, with the C sharp that pulls home
+    for (const form of Object.values(SONG.FORM) as string[][]) for (const name of form) expect(SONG.PARTS[name === "a2" ? "a" : name]).toBeTruthy();
+    for (const { chords, tune } of Object.values(SONG.PARTS) as { chords: [number, number[]][]; tune: number[][] }[]) {
+      let end = 0; for (const [bar, at, long, note] of tune) { expect(bar).toBeLessThan(chords.length); expect(bar * 16 + at).toBeGreaterThanOrEqual(end); end = bar * 16 + at + long; expect(end).toBeLessThanOrEqual(chords.length * 16); expect(key.has(note % 12), `${bar}:${at} ${note}`).toBe(true); }
+      for (const [bass, chord] of chords) for (const n of [bass, ...chord]) expect(key.has(n % 12)).toBe(true);
+    }
+  });
+});
+
+describe("the home screen", () => {
+  it("every game has a cover picture", () => {
+    const covers = [...read("index.html").matchAll(/class="gcard[^>]*><img src="\.\/(covers\/\w+\.webp)"/g)].map((m) => m[1]); expect(covers.length).toBe(9); for (const f of covers) expect(fs.statSync(path.join(DIR, f)).size).toBeGreaterThan(8000);
   });
 });
