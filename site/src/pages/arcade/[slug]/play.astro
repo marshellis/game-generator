@@ -2,6 +2,7 @@
 import Base from "../../../layouts/Base.astro";
 import GameHeader from "../../../components/GameHeader.astro";
 import { loadArcadeGames, gameUrl, frameAllow } from "../../../lib/arcade";
+import { scoreDirection } from "../../../lib/profile/scores";
 
 export function getStaticPaths() {
   return loadArcadeGames().map((game) => ({
@@ -54,11 +55,13 @@ const src = arcadeOrigin + gameUrl(game.slug);
       after the gate passes, the clock runs while it is on screen even if the game never calls the SDK,
       and the gate is re-raised over the frame when time runs out. */}
   <script is:inline src="/arcade/_sdk/marshellis.js"></script>
-  <script is:inline define:vars={{ slug: game.slug }}>
+  <script is:inline define:vars={{ slug: game.slug, higherWins: scoreDirection(game.slug) === "higher" }}>
     (function () {
       var frame = document.getElementById("game-frame");
       var started = false;
       var mg = Marshellis.init({ game: slug, host: true, frame: frame, picker: "#mg-picker",
+        // For "Challenge a friend". A race time has no unit here, so only boards where more is better.
+        onScore: function (n) { if (higherWins) document.dispatchEvent(new CustomEvent("mg:score", { detail: n })); },
         // Someone else picked up the device ("Who's playing?"): drop the running game and gate it again for THEM.
         onChange: function () { if (!started) return; frame.src = "about:blank"; mg.gate().then(function (ok) { if (ok) frame.src = frame.dataset.src; }); }, onLimit: function () { frame.src = "about:blank"; mg.gate().then(function (ok) { if (ok) frame.src = frame.dataset.src; }); } });
       // Fail open if the platform API is unreachable for 6s: a dead network cannot be metered anyway.

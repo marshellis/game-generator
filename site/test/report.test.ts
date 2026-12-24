@@ -224,6 +224,12 @@ describe("the page beacon", () => {
     expect(await store.hgetall(PENDING)).toEqual({}); // a crashed game is a count, never a problem for canopy
     expect(lines.map((l) => JSON.parse(l))).toMatchObject([{ event: "game_crash", game: "flappy" }]);
   });
+  it("counts challenge links shared and opened as two numbers: no game, no person", async () => {
+    for (const share of ["sent", "opened", "opened"]) expect(await b({ share, game: "flappy", who: "zed" })).toEqual({ status: 204 });
+    for (const bad of [{ share: "zed" }, { share: 1 }, { share: null }]) expect((await b(bad)).status).toBe(400);
+    const r = await addUp("2026-12-21", store), sharing = r.areas.find((a) => a.key === "sharing")!;
+    expect(sharing.metrics).toEqual({ requests: 0, actions: 1, people: 0, sessions: 0, errors: 0, views: 2 });
+  });
   it("is rate limited per caller", async () => {
     const got = []; for (let i = 0; i < 40; i++) got.push((await b({ area: "arcade" }, { caller: "busy" }, MON + 60_000)).status);
     expect(got.filter((s) => s === 204)).toHaveLength(30); expect((await b({ area: "arcade" }, { caller: "other" }, MON + 60_000)).status).toBe(204);

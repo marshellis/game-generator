@@ -95,6 +95,9 @@ kept). Bump `NOTICE_VERSION` only when *what is kept* changes: every profile the
 - `/profile` (`learner-client.ts`) is the child's view, `/family` (`learner-family.ts`) the parent's. A child is not shown a goal whose date passed.
   The SDK never passes goals on to a game. Questions are read aloud only with a voice on the device, so no text leaves it.
 
+- **Challenge a friend** (`ChallengeFriend.astro`, in every `GameHeader`): a link to the page plus `?c=1` and maybe `&beat=<number>`. The number is what the game passed to
+  `submitScore` on its own board, handed to the page (`onScore`) and not to the site.
+
 ## 4b. Multiplayer
 
 Realtime servers verify a signed pass offline (`docs/game-pass.md`): the pass names the player (the browser's name is ignored) and

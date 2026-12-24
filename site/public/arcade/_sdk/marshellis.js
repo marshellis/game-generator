@@ -201,9 +201,17 @@
     // ---- scores + leaderboard
     // A game may use its own slug or "<slug>-<name>" sub-boards; anything else is refused (no request is sent).
     function boardOk(b) { return boardAllowed(game, b); }
+    // The page around the game may offer it as "score to beat" (opts.onScore). Shown on this device only; nothing is sent to the site.
+    function tellScore(n) {
+      if (typeof n !== "number" || !isFinite(n)) return;
+      if (framed) return root.parent.postMessage({ mg: 1, type: "score", score: n }, "*");
+      try { var h = root.parent && root.parent !== root && root.parent.__mgHost; if (h && h.score) h.score(n); } catch (e) { /* no host */ }
+    }
+    function hostScore(n) { if (opts.onScore && typeof n === "number" && Math.floor(n) === n && n > 0 && n <= 1e9) opts.onScore(n); }
     async function submitScore(score, board) {
       var b = board == null ? game : board;
       if (!boardOk(b)) return null;
+      if (b === game) tellScore(score);        // a guest has a score to share too
       if (!me) return null;
       var r = await safe(api("/api/scores", { method: "POST", body: JSON.stringify({ game: b, score: score }) }));
       var out = r && r.ok ? await r.json() : null;
@@ -483,6 +491,7 @@
         if (m.type === "api") {
           var method = String(m.method || "GET").toUpperCase(), path = String(m.path || "");
           if (!relayAllowed(method, path, m.body)) return reply({ ok: false, status: 403, json: { error: "not-relayed" } });
+          if (method === "POST" && path === "/api/scores" && m.body.game === game) hostScore(m.body.score);   // a game that calls the API itself
           return api(path, method === "GET" ? undefined : { method: method, body: JSON.stringify(m.body || {}) }).then(function (r) {
             return r ? r.json().then(function (j) { reply({ ok: true, status: r.status, json: path.indexOf("/api/family/learn/") === 0 ? withoutPersonal(j) : j }); }) : reply({ ok: false, status: 502, json: null });
           });
@@ -492,6 +501,7 @@
           return;
         }
         if (m.type === "gate") return gate().then(function (ok) { reply({ ok: true, data: ok }); });
+        if (m.type === "score") return hostScore(m.score);
         if (m.type === "ask") return askQuestion({ subject: m.subject }).then(function (a) { reply({ ok: true, data: a }); });
         if (m.type === "roundEnded") return tickNow(true).then(function (d) { reply({ ok: true, data: d }); });
       });
@@ -519,7 +529,7 @@
         }, 15000);
       });
       if (opts.frame) installProxy(opts.frame);
-      try { root.__mgHost = { gate: gate, askQuestion: askQuestion, roundEnded: function () { return tickNow(true); } }; } catch (e) { /* not a window */ }
+      try { root.__mgHost = { gate: gate, score: hostScore, askQuestion: askQuestion, roundEnded: function () { return tickNow(true); } }; } catch (e) { /* not a window */ }
     }
     return api2;
   }

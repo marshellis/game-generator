@@ -29,6 +29,8 @@ how one is counted). The busiest person's share is deliberately not sent: with t
   week is added up the key and the counters are deleted; only totals remain. None of it is in the nightly backup.
 - **Pages are static**, so each sends one `POST /api/beacon` with its area's name. It takes only an area on the list or the name of a game that crashed, from our own
   origin, 30 a minute per caller (told apart in memory only; an address is never kept).
+- **Challenge links** (`lib/challenge.ts`) use the same beacon: `{share: "sent"}` is an action and `{share: "opened"}` a page view, under Challenge a friend. A reload is not
+  a second opening. No game, person or link is recorded.
 - **Robots are left out**: anything whose user agent says so. Ours say `MarshellisRobot`.
 - **A game that crashes** (an uncaught error in its frame) is a count under Arcade games, with the game's name in our own log. It never becomes a canopy
   problem: games are untrusted and anyone could fake one.

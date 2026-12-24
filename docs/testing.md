@@ -56,6 +56,7 @@ The REAL site (`astro dev`, in-memory storage via `E2E_MEMORY=1` - never active 
   access; a child with no time left never gets the game. Heavy 3D/wasm games get a lighter check (software GL is slow). (Found a real dungeon-crawler crash.)
 - `test/learning.test.ts` - question banks, and simulated children who prove mastery, reviews and levels; `sim/teaching.sim.test.ts` - a break end to end.
 - `sim/learner.sim.test.ts` - learning profiles: consent, closed lists, goals over weeks; `e2e/learner.spec.ts` - the same through /family and /profile.
+- `test/challenge.test.ts`, `e2e/challenge.spec.ts` - a challenge link holds nothing but a game and a number, and its reader is an ordinary guest.
 - `rounds.spec.ts` - the learning loop reaches every game: a finished round produces a round tick and a brain break drawn over the game.
 - `puzzles.spec.ts` - all six educational games solved through the real UI at g1/g4/g8: win, completion, mastery, earned time; a wrong board earns nothing.
 - `learning-flow.spec.ts` - parent onboarding in the UI, password-gated delete, the kid loop, scores via SDK and compat, game pass, a REAL 60 s hard limit.
