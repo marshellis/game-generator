@@ -33,10 +33,14 @@ export interface PickInput {
   strategy?: Strategy;
 }
 
+/** Skills we could ask this child about at all: askable, in grade, subject switched on. */
+export const askableSkills = (grade: number, subjects: Record<string, boolean>): Skill[] =>
+  SKILLS.filter((s) => s.ask && subjects[s.subject] !== false && s.grades[0] <= grade && grade <= s.grades[1]);
+
 /** Pick the next askable skill: in-grade, subject enabled, prerequisites ready, weighted to the weakest. */
 export function selectNext(x: PickInput): Skill | null {
   const st = x.strategy ?? simpleStrategy;
-  const ok = SKILLS.filter((s) => s.ask && x.subjects[s.subject] !== false && s.grades[0] <= x.grade && x.grade <= s.grades[1]);
+  const ok = askableSkills(x.grade, x.subjects);
   if (!ok.length) return null;
   const ready = (s: Skill) => s.prereqs.every((id) => {
     const pre = SKILL_BY_ID.get(id)!, state = x.mastery[id];

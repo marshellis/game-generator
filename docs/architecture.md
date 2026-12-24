@@ -63,6 +63,9 @@ Day boundaries: a child's day is the household timezone's calendar day; a guest'
 `learn/answer`) earns minutes at the parent's ratio -> the game loads -> the clock ticks while it is on screen (`play/tick`, every 15 s,
 only while the tab is visible) -> `MGRounds.end()` counts rounds ("break every N rounds") -> at the limit the host raises the gate over
 the frame. Puzzle pages feed the same wallet through `learn/report` (capped per day) and update per-skill mastery.
+A break always ends: when no question can be served (`learn/next` refuses: the plan's daily questions are used up, or no subject has any) the
+status reason is `limit`, never `learn`; the clock stops while a break or the time-up screen is showing; and one finished round asks for at most one
+break (`breakRound` in the day record), however often the page is reloaded. Pinned by `site/test/sim/breaks.sim.test.ts`.
 Question content is `family/questions.ts`; the skill map is `family/skills.ts`; mastery/selection is `family/mastery.ts`.
 
 ## 4b. Multiplayer
