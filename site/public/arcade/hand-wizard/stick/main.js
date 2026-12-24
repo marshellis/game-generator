@@ -12,13 +12,17 @@ class CameraStick extends CameraArms {
   constructor() { super(); this.stick = new Stick(saved() || {}); this.on = null; }
   ready() { this.stick.reset(); }
   update(t) {
-    const res = this.next(t); if (!res) return; const lm = res.landmarks[0], D = res.worldLandmarks?.[0]; this.pts = lm ? lm.map((p) => ({ x: (1 - p.x) * this.ar, y: p.y, v: p.visibility ?? 1 })) : null;
+    const res = this.next(t); if (!res) return; this.gap = (this.gap ?? 33) * 0.95 + Math.min(250, t - (this.at ?? t - 33)) * 0.05; this.at = t; const lm = res.landmarks[0], D = res.worldLandmarks?.[0]; this.pts = lm ? lm.map((p) => ({ x: (1 - p.x) * this.ar, y: p.y, v: p.visibility ?? 1 })) : null;
     this.on(this.stick.push(this.pts, lm && D ? D.map((p) => ({ x: -p.x, y: -p.y, z: -p.z })) : null, t), t); if (this.stick.seen) this.lastSeen = t;
   }
 }
 
 // ---- the game ----
 let unity = null, ready; const loaded = new Promise((ok, no) => { ready = { ok, no }; }); loaded.catch(() => {});
+/** A slow computer shares its time between drawing the game and watching you. The game turns its own graphics down first (Perf.cs in the top-shelf repo);
+ *  if camera pictures are still slow after that, it is drawn a bit less sharp, because your stick comes first. */
+let sharpAt = 0;
+function keepUp(t) { const M = unity?.Module, now = M?.devicePixelRatio || devicePixelRatio || 1; if (!M || t - sharpAt < 9000 || !(s.camera.gap > 47) || now > 1 || now <= 0.65) return; sharpAt = t; M.devicePixelRatio = now > 0.8 ? 0.8 : 0.65; }
 const tell = (what, v = "") => { try { unity?.SendMessage("StickCam", what, String(v)); } catch (e) { console.warn("game:", e); } };
 const progress = (f, text) => { $("load").firstElementChild.style.transform = `scaleX(${clamp(f, 0, 1)})`; if (text) $("load").lastElementChild.textContent = text; };
 async function loadGame() {
@@ -52,7 +56,7 @@ async function go(want, learnAgain) {
     $("oopsTitle").textContent = no ? "The camera is blocked" : none ? "No camera found" : inUse ? "The camera is busy" : "Something didn't load"; $("oopsText").textContent = no ? "Click the camera or lock icon next to the web address, choose Allow, then try again. A grown-up may need to allow it on a tablet." : none ? "Plug in a camera or try a laptop. You can still play with the mouse from the menu." : inUse ? "Another app is using it. Close video calls and other camera apps, then try again." : "Check your internet and try again."; show("oops");
   } finally { busy = false; }
 }
-function play() { show("play"); mg?.startPlaying?.(); tell("Turn", "1"); tell("Stick", s.camera.stick.message()); if (s.want !== "menu") tell("Play", s.want); }
+function play() { show("play"); s.handsAt = sharpAt = performance.now(); mg?.startPlaying?.(); tell("Turn", "1"); tell("Stick", s.camera.stick.message()); if (s.want !== "menu") tell("Play", s.want); }
 
 /** Getting you set up: in the picture, stick in both hands, and (the first time) three shots so it knows your swing. */
 function learn(now, t) {
@@ -76,7 +80,7 @@ function learnPass(now, t, k) {
 }
 function picture(now, t) {
   const k = s.camera.stick; if (s.screen === "learn") return learn(now, t); if (s.screen !== "play") return;
-  if (!k.seen) { if (t - s.camera.lastSeen > 700) { cue("Step back into the picture"); tell("Lost"); } return; } cue();
+  if (!k.seen) { if (t - s.camera.lastSeen > 700) { cue("Step back into the picture"); tell("Lost"); } return; } if (k.handsSeen) s.handsAt = t; cue(t - s.handsAt > 1100 ? "Show me both hands on your stick" : ""); keepUp(t);
   tell("Stick", k.message()); if (now.dodge && s.state.ball) { s.dodge = now.dodge.kind; tell("Dodge", `${now.dodge.kind}|${now.dodge.side}`); }
   if (now.call && s.state.match && !s.state.ball && t - (s.calledAt ?? -9999) > 1200) { s.calledAt = t; tell("Call"); pop("Over here!", "#8fd0ff"); } if (now.snap && s.state.where === "faceoff") tell("Snap");
   if (now.shot) { const had = s.state.ball; tell("Throw", throwMessage(now.shot)); if (s.state.where === "practice" && had) now.shot.soft ? pop("Pass!", "#8fd0ff") : pop(spot(now.shot), "#ffe27a"); if (!now.shot.soft) s.spot = spot(now.shot); }
