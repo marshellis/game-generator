@@ -8,7 +8,7 @@ export const LOOKS = { ice: ["#e0faff", "#30c8ff"], blue: ["#dcecff", "#2a6cff"]
 // star 1 is the weapon you start with; stars 2 to 10 are "name:shape:colour"
 const ROWS = {
   fire: ["Fire", "Blue Flame:flame:blue", "Dragon Claw:claw:green", "Star Fire:star:violet", "Skull Fire:skull:lime", "Ghost Fire:ghost:teal", "Sun Fire:sun:gold", "Thunder Fire:bolt:pink", "Dragon King:dragon:red", "Phoenix:phoenix:orange"],
-  shield: ["Shield", "Emerald Shield:gem:green", "Star Shield:star:gold", "Mirror Shield:snow:white", "Tower Shield:tower:orange", "Heart Shield:heart:rose", "Rune Shield:eye:violet", "Storm Shield:bolt:ice", "Angel Shield:wings:pink", "Shield of Legends:crown:red"],
+  shield: ["Shield", "Emerald Shield:gem:green", "Star Shield:star:gold", "Snowflake Shield:snow:white", "Tower Shield:tower:orange", "Heart Shield:heart:rose", "Rune Shield:eye:violet", "Storm Shield:bolt:ice", "Angel Shield:wings:pink", "Shield of Legends:crown:red"],
   ice: ["Ice", "Snowflake Ice:snow:blue", "Ice Shards:shard:teal", "Ice Swords:sword:white", "Ice Boulder:rock:violet", "Frozen Forest:tree:green", "Ice Comets:comet:pink", "Frost Bite:claw:shadow", "Penguin Army:penguin:gold", "Absolute Zero:skull:ice"],
   meteor: ["Meteor", "Frost Comet:comet:ice", "Poison Moon:moon:lime", "Falling Star:star:gold", "Ring Planet:planet:violet", "Space Rocks:rock:orange", "Rocket Rain:rocket:red", "Alien Saucer:saucer:green", "Star Bees:bee:pink", "Planet Crusher:skull:rose"],
   web: ["Web", "Venom Web:drop:lime", "Web Stars:shuriken:white", "Web Claws:claw:red", "Web Bomb:bomb:orange", "Spider Nest:spider:violet", "Diamond Web:gem:ice", "Electric Web:bolt:gold", "Spider Swarm:bee:green", "Spider King:crown:shadow"],
@@ -45,3 +45,5 @@ export function gains(id, star) {
 export const canEvolve = (ids, evo, used = {}) => ids.filter((id) => (evo[id] || 1) < STAGES).map((id, i) => ({ id, i })).sort((a, b) => (used[b.id] || 0) - (used[a.id] || 0) || a.i - b.i).map((q) => q.id);
 /** Monsters get a bit tougher as your weapons grow, so the fights stay fun. */
 export const grown = (evo) => 1 + 0.035 * Object.values(evo).reduce((s, n) => s + n - 1, 0);
+/** Bosses also size up your best weapon, so a star 9 or 10 still has a real fight on its hands. */
+export const bossGrown = (evo) => 1 + 0.04 * (Math.max(1, ...Object.values(evo)) - 1) ** 2;
