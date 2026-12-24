@@ -65,5 +65,6 @@ const MAKE = {
   mammoth: () => [ball(0.72, 0, 0.1, -0.2, 1, 1, 1.05, 1), ball(0.5, 0, 0.35, 0.42, 1, 1, 0.9, 1), ...[-1, 1].flatMap((k) => [thick(poly([[0, 0.25], [0.5, 0.42], [0.55, -0.1], [0.15, -0.3]].map(([x, y]) => [x * k, y])), 0.06).translate(k * 0.4, 0.35, 0.3), new T.TorusGeometry(0.42, 0.085, 6, 10, 2.5).rotateY(PI / 2).rotateX(1.2).translate(k * 0.3, -0.15, 0.85), rod(0.2, 0.22, 0.6, k * 0.4, -0.75, 0.15), rod(0.2, 0.22, 0.6, k * 0.4, -0.75, -0.6)]), ...[0, 1, 2, 3].map((i) => ball(0.19 - i * 0.02, 0, 0.12 - i * 0.24, 0.92 + (i === 3 ? 0.08 : 0)))],
 };
 export const NAMES = Object.keys(MAKE), GEO = {};
+for (let i = 0; i < 7; i++) GEO["twist" + i] = new T.TorusGeometry(0.35 + i * 0.2, 0.09, 5, 22, 5.2); // the rings of a small tornado
 /** The geometry for one shape, turned to face you when nothing has turned it. */
 export function shape(name) { return (GEO[name] ??= (() => { const g = bake(MAKE[name]()); g.computeBoundingSphere(); g.center(); g.computeBoundingSphere(); g.scale(...Array(3).fill(1.15 / g.boundingSphere.radius)); g.computeVertexNormals(); return g; })()); }

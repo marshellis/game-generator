@@ -15,6 +15,8 @@ import { EVO, STAGES, STRONG, WIDE, gains, canEvolve, grown, bossGrown, shapeOf,
 // @ts-expect-error plain JS module served to the browser
 import { NAMES, shape } from "../public/arcade/hand-wizard/shapes.js";
 // @ts-expect-error plain JS module served to the browser
+import { ATTACKS, pickAttack } from "../public/arcade/hand-wizard/waves.js";
+// @ts-expect-error plain JS module served to the browser
 import { SONG } from "../public/arcade/hand-wizard/bossmusic.js";
 import { CAMERA_GAMES, frameAllow, loadArcadeGames } from "../src/lib/arcade";
 
@@ -129,6 +131,19 @@ describe("evolving weapons", () => {
   });
   it("offers the weapons you use most first, and never one that is fully grown", () => {
     expect(canEvolve(["fire", "ice", "gun"], { ice: 10 }, { gun: 3 })).toEqual(["gun", "fire"]); expect(canEvolve(["fire"], { fire: 10 })).toEqual([]);
+  });
+});
+
+describe("boss attacks", () => {
+  it("each boss has six attacks of its own, all with a warning and a way to beat them", () => {
+    const names = Object.values(ATTACKS).flat().map((q: any) => q.name); expect(names.length).toBe(12); expect(new Set(names).size).toBe(12);
+    for (const q of Object.values(ATTACKS).flat() as any[]) { expect(q.wind).toBeGreaterThanOrEqual(0.6); expect(q.tip.length).toBeGreaterThan(5); }
+  });
+  it("never repeats one of the last two, saves the biggest for when it is angry, and then does that first", () => {
+    for (const type of ["king", "dragon"]) {
+      const past: string[] = [], calm = new Set(); for (let i = 0; i < 300; i++) { const q = pickAttack(type, false, past); expect(q.angry).toBeFalsy(); expect(past.slice(-2)).not.toContain(q.id); past.push(q.id); calm.add(q.id); }
+      expect(calm.size).toBe(5); expect(pickAttack(type, true, past).angry).toBe(true); const big = ATTACKS[type].find((q: any) => q.angry).id; past.push(big + "!"); expect(pickAttack(type, true, past).id).not.toBe(big);
+    }
   });
 });
 

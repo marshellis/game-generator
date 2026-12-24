@@ -71,3 +71,29 @@ export function pickUpgrades(taken, rnd = Math.random) {
   while (out.length < 3 && left.length) out.push(left.splice(Math.floor(rnd() * left.length), 1)[0]);
   return out;
 }
+
+/** What each boss can do (the scripts are in bosses.js). angry = only when the boss is low on health. wind = seconds of warning. */
+export const ATTACKS = {
+  king: [
+    { id: "orbs", name: "Shadow Orbs", tip: "Block them with your shield!", wind: 0.95 },
+    { id: "ghosts", name: "Ghost Swarm", tip: "They come from both sides!", wind: 1 },
+    { id: "swords", name: "Sword Toss", tip: "One at a time. Raise your shield for each!", wind: 1.1 },
+    { id: "slam", name: "Shadow Slam", tip: "Shield up when the wave hits you!", wind: 1.2 },
+    { id: "step", name: "Shadow Step", tip: "He teleports! Keep up with him!", wind: 0.9 },
+    { id: "moon", name: "Dark Moon", tip: "Hit him hard to break it!", wind: 0.6, angry: true },
+  ],
+  dragon: [
+    { id: "fireballs", name: "Fireballs", tip: "Block them with your shield!", wind: 0.95 },
+    { id: "breath", name: "Fire Breath", tip: "Hold your shield up!", wind: 1.2 },
+    { id: "twisters", name: "Twin Tornadoes", tip: "They cross over before they hit!", wind: 1 },
+    { id: "rain", name: "Meteor Rain", tip: "Look up!", wind: 1.1 },
+    { id: "dive", name: "Dragon Dive", tip: "Raise your shield just before the bite!", wind: 1 },
+    { id: "mega", name: "Mega Fireball", tip: "Hit it hard to blow it up!", wind: 0.6, angry: true },
+  ],
+};
+/** Never one of the last two. When a boss first gets angry, its biggest attack comes next. */
+export function pickAttack(type, angry, last = [], rand = Math.random) {
+  const all = ATTACKS[type].filter((a) => angry || !a.angry), big = all.find((a) => a.angry); if (big && !last.includes(big.id + "!")) return big;
+  const recent = last.slice(-2).map((q) => q.replace("!", "")), pool = all.filter((a) => !recent.includes(a.id)); return pool[Math.floor(rand() * pool.length)];
+}
+export const BREAK = { king: 0.1, dragon: 0.06 }; // the part of its health a boss must lose to drop its biggest attack

@@ -3,7 +3,8 @@ import * as T from "./vendor/three.mjs";
 import { World, glow, dye, dyed } from "./world.js";
 import { EVO, STAGES, STRONG, WIDE, gains, canEvolve, grown, bossGrown, shapeOf } from "./evolve.js";
 import { body, makeStars } from "./stars.js";
-import { shape } from "./shapes.js";
+import { shape, NAMES } from "./shapes.js";
+import { makeBosses, thrown } from "./bosses.js";
 import { Monster } from "./monsters.js";
 import { CameraHands, PointerHands } from "./hands.js";
 import { CircleSpotter, SwipeSpotter, FlickSpotter, PushSpotter, SlashSpotter } from "./gestures.js";
@@ -196,7 +197,8 @@ function tickPractice(dt) { const p = g.practice, l = LESSONS[p.i]; g.hp = 100; 
 // ---------- monsters ----------
 function addMonster(m) { g.monsters.push(m); world.scene.add(m.root, m.shadow); return m; }
 function spawn(type, x) { const L = { ...LEVELS[g.level] }; L.hp *= toughness(g.known) * grown(g.evo) * (1 + 0.7 * (online.size() - 1)); const boss = type === "king" || type === "dragon"; return addMonster(new Monster(type, L.hp * hpScale(g.wave) * (boss ? bossGrown(g.evo) * (g.wave > 10 ? 1.3 : 0.8) : 1), x ?? (boss ? 0 : rnd(-4.6, 4.6)))); }
-function shoot(from, dmg, speed = 13, color = 0xff4df0, owner = null) { online.shot?.(from, dmg, speed, color); const o = new T.Group(); o.add(glow(color, 2.6, 0.9), glow(0xffffff, 1, 0.7), orb(color, 0.5)); o.position.copy(from); world.scene.add(o); fxs.trail(o, color, 0.34, 0.3); fxs.pop(from, color, 3.4); const dir = world.home.clone().add(new T.Vector3(0, rnd(-0.4, 0.2), 0)).sub(from).normalize(); g.shots.push({ o, dir, speed, dmg, color, owner, back: false }); snd.play.shot(); }
+/** Something flies at you. how (all optional): b = its shape, z = size, s = spins, x / y = how far it swings out sideways / up, w = crosses over, low = slides along the ground, q = quiet. */
+function shoot(from, dmg, speed = 13, color = 0xff4df0, owner = null, how = null) { online.shot?.(from, dmg, speed, color, how); const o = new T.Group(); o.add(glow(color, 2.6, 0.9), glow(0xffffff, 1, 0.7), orb(color, 0.5)); o.position.copy(from); world.scene.add(o); fxs.trail(o, color, 0.34, 0.3); fxs.pop(from, color, 3.4); const dir = world.home.clone().add(new T.Vector3(0, rnd(-0.4, 0.2), 0)).sub(from).normalize(); const s = { o, dir, speed, dmg, color, owner, back: false }; if (how) { if (NAMES.includes(how.b) || how.b === "twister") { s.body = thrown(how.b, color, how.z || 1); s.twist = how.b === "twister"; s.spin = how.s; o.add(s.body); o.children[2].visible = how.b === "flame"; } if (how.x || how.y || how.low) Object.assign(s, { t: 0, a: from.clone(), b: world.home.clone().setY(how.low ? 0.6 : world.home.y - 0.2), x: how.x || 0, y: how.y || 0, w: how.w }); s.b && (s.far = s.a.distanceTo(s.b)); } g.shots.push(s); if (!how?.q) snd.play.shot(); }
 function hurtPlayer(dmg) {
   if (g.practice) { banner("Block it with a fist!"); return; } if (g.ended || g.down) return;
   g.hp = Math.max(0, g.hp - dmg * (online.duel() ? 1 : lv().dmg)); g.combo = 0; world.shake = Math.min(1.1, world.shake + 0.55); world.kick = 1; pulse("hurt", 130); snd.play.hurt(); if (g.hp <= 0) online.on ? online.fell() : finish(false);
@@ -230,15 +232,10 @@ function think(m, dt) {
   const p = m.pos, sp = m.d.speed * (1 + Math.min(g.wave, 20) * 0.018); m.swing = Math.max(0, m.swing - dt * 2.6);
   if (m.knock > 0) { p.z -= m.knock * dt; m.knock = Math.max(0, m.knock - dt * 22); return; }
   if (m.slow > 0) { m.slow -= dt; dt *= m.boss ? 0.65 : 0.28; }
-  if (m.d.stop != null) { // shooters and bosses: come to a spot, then attack from there
-    if (p.z < m.d.stop) p.z += sp * dt; else {
-      if (m.boss) p.x = Math.sin(m.age * 0.45) * 5; m.cool -= dt; const wind = m.boss ? 0.95 : 0.75; m.charge = clamp(1 - m.cool / wind, 0, 1);
-      if (m.cool <= 0) { m.charge = 0; m.phase++; const angry = m.hp < m.maxHp * 0.45; m.center(v1).z += 1.5; v1.y += m.boss ? 1.4 : 1;
-        if (!m.boss) { shoot(v1, m.d.dmg); m.cool = rnd(2.8, 4); }
-        else { const c = m.type === "king" ? 0xc05aff : 0xff7a20, n = m.type === "king" ? (angry ? 4 : 3) : angry ? 6 : 4, a = v1.clone(); m.volley = { left: n, t: 0, a, c }; m.cool = angry ? 3.1 : 4.1; if (m.phase % 3 === 0) { spawn("bat"); if (angry) spawn(m.type === "king" ? "blob" : "bat"); } }
-      }
-      if (m.volley) { m.volley.t -= dt; if (m.volley.t <= 0) { shoot(m.volley.a.clone().add(v2.set(rnd(-2, 2), rnd(-0.6, 0.9), 0)), m.d.dmg, m.type === "king" ? 14 : 17, m.volley.c); m.volley.t = m.type === "king" ? 0.3 : 0.2; if (--m.volley.left <= 0) m.volley = null; } }
-    } return;
+  if (m.d.stop != null) { // shooters and bosses: come to a spot, then attack from there (bosses: see bosses.js)
+    if (p.z < m.d.stop - 0.01 && !m.atk) p.z += sp * dt; else if (m.boss) bosses.tick(m, dt);
+    else { m.cool -= dt; m.charge = clamp(1 - m.cool / 0.75, 0, 1); if (m.cool <= 0) { m.charge = 0; m.phase++; m.center(v1).z += 1.5; v1.y += 1; shoot(v1, m.d.dmg); m.cool = rnd(2.8, 4); } }
+    return;
   }
   if (p.z < 3.2) { p.z += sp * dt; if (m.type === "bat") { p.x = m.lane + Math.sin(m.age * 1.9) * 2.6; p.y = 3.1 + Math.sin(m.age * 3.1) * 1.1; } else p.x += (m.lane * 0.62 - p.x) * dt * 0.12; m.attack = 0.35; }
   else if ((m.attack -= dt) <= 0) { m.swing = 1; online.melee?.(m); const r = g.down ? "block" : incoming(m.d.dmg, p.x); m.knock = r === "hit" ? 9 : m.type === "golem" ? 13 : 20; m.attack = 0.8; if (r === "reflect") hit(m, 30, "#9ff0ff"); }
@@ -273,6 +270,8 @@ function flourish(id, h) { const p = from(h.x, h.y, 3), [hi, lo] = TINT[id]; fxs
 const power = () => hpScale(Math.max(1, g.wave)), alive = () => g.monsters.filter((m) => !m.dying && !m.dead);
 const fx = (o, life, tick) => { world.scene.add(o); const c = ctx; g.fx.push({ o, life, max: life, tick: c ? (dt, f) => { const was = ctx; enter(c); try { tick(dt, f); } finally { enter(was); } } : tick, ghost: ghosting }); };
 const more = makeSpells({ world, g, fxs, use, power, alive, hit, affect, aimAt, from, fx, hands: () => input?.hands || [], ghost: () => ghosting, remote: () => online.remote(), wearing, wornGeo, badge, again: () => !!ctx?.echo }), NEW = new Set(SPELLS.slice(6).map((q) => q.id)); // see spells.js
+const bosses = makeBosses({ g, world, fxs, fx, hit: (m, dmg, c) => hit(m, dmg, c, true), shoot, spawn, incoming: (dmg, x) => (g.down ? "block" : incoming(dmg, x)), banner, melee: (m, dmg) => online.melee?.(m, dmg), tell: (m, id) => online.boss?.(m, id),
+  say: (t) => g.texts.push({ x: W / 2, y: H * 0.3, t, c: "#ffe9b0", life: 2, s: 1.15 }) });
 const stars = makeStars({ world, g, fxs, fx, hit, affect, alive, power, ray: more.ray, ghost: () => ghosting, id: () => ctx.id, star: () => ctx?.s || 1, heal: (n) => { g.hp = Math.min(g.stats.maxHp, g.hp + n); g.shield = 100; g.broken = 0; },
   big: (m, dmg) => hit(m, m.boss ? Math.min(dmg, (m.maxHp * 0.3) / (STRONG[ctx.s - 1] * ctx.k)) : dmg) }); // the star 10 finisher: a boss loses at most a third of its health to one
 function castBolt(h) { // jumps from monster to monster
@@ -365,7 +364,7 @@ function tick(dt, now, idle = false) {
     if (p.y < 0.1) { b.life = 0; world.particles.burst(p, [0xff8a30], 7, 3, 0.4, 0.3); fxs.wave(p, 0xff8a30, 1.6, 0.35); } }
   ghosting = false; enter(null);
   for (const s of g.shots) { const p = s.o.position; if (s.back) { const t = s.owner && !s.owner.dying && !s.owner.dead ? s.owner : (s.owner = g.monsters.find((m) => !m.dying && !m.dead)); if (t) s.dir.copy(t.center(v1)).sub(p).normalize(); s.life -= dt; if (t && p.distanceTo(v1.copy(t.center(v1))) < t.d.r + 1) { hit(t, 45 * hpScale(Math.max(1, g.wave)), "#9ff0ff"); fxs.hit(p, 0x7fe4ff, 3); s.gone = true; } if (s.life <= 0) s.gone = true; }
-    p.addScaledVector(s.dir, s.speed * dt); s.o.lookAt(v2.copy(p).add(s.dir)); s.o.scale.setScalar(1 + Math.sin(g.time * 22) * 0.14); if (Math.random() < 0.7) world.particles.add(p.x, p.y, p.z, rnd(-0.5, 0.5), rnd(-0.5, 0.5), 0, s.color, 0.6, 0.35);
+    if (s.t != null && !s.back) { s.t += (s.speed * dt) / s.far; const k = Math.min(1, s.t); v2.copy(p); p.lerpVectors(s.a, s.b, k); p.x += s.x * Math.sin(k * 3.1416 * (s.w ? 2 : 1)) * (s.w ? 1 - k * 0.6 : 1); p.y += s.y * Math.sin(k * 3.1416); s.dir.copy(p).sub(v2).normalize(); if (k >= 1) p.z = Math.max(p.z, 5.5); } else p.addScaledVector(s.dir, s.speed * dt); if (s.body) { if (s.spin) s.body.rotation.x += dt * 9; else s.body.rotation.y = s.twist ? 0 : Math.sin(g.time * 7) * 0.3; if (s.twist) s.body.children.forEach((c, i) => { c.rotation.z += dt * (14 - i); }); } s.o.lookAt(v2.copy(p).add(s.t != null && s.b.y < 1 ? v1.set(0, 0, 1) : s.dir)); s.o.scale.setScalar(1 + Math.sin(g.time * 22) * 0.14); if (Math.random() < 0.7) world.particles.add(p.x, p.y, p.z, rnd(-0.5, 0.5), rnd(-0.5, 0.5), 0, s.color, 0.6, 0.35);
     if (!s.back && p.z > 5.4) { const r = g.down ? "block" : incoming(s.dmg, p.x); if (r === "reflect") { s.back = true; s.color = 0x7fe4ff; s.speed = 30; s.life = 3; s.o.children[0].material.color.set(0x5cc8ff); s.o.children[2].material = flame(0x5cc8ff); fxs.wave(p, 0x9ff0ff, 4, 0.45, false); fxs.dome(p, 0x5cc8ff, 3, 0.35); } else s.gone = true; if (g.ended) return; } }
   for (const r of g.rocks) { enter(r.c); r.t += dt / 0.95; r.o.position.lerpVectors(r.start, r.at, Math.min(1, r.t * r.t)); r.o.children[0].rotation.x += dt * 7; r.o.children[2].lookAt(v2.copy(r.at)); const p = r.o.position; if (Math.random() < dt * 30) fxs.puff(p, 1, 3.4, 0x4a3340, 0.6, 1.1); world.shake = Math.max(world.shake, r.t * 0.35); for (let i = 0; i < 4; i++) world.particles.add(p.x + rnd(-1, 1), p.y + rnd(-1, 1), p.z, rnd(-1, 1), 3, 0, 0xff7a20, 1.7, 0.6); if (r.t >= 1) { r.gone = true; ghosting = r.ghost; land(r); ghosting = false; } enter(null); }
   const sweep = (l, f) => l.filter((x) => { if (!f(x)) { world.scene.remove(x.o); return false; } return true; }); g.bolts = sweep(g.bolts, (b) => b.life > 0); g.shots = sweep(g.shots, (s) => !s.gone); g.rocks = sweep(g.rocks, (r) => !r.gone); for (const f of g.fx) { f.life -= dt; ghosting = f.ghost; f.tick(dt, f); ghosting = false; } g.fx = sweep(g.fx, (f) => f.life > 0 || f.o.traverse((c) => c.material?.dispose()));
@@ -478,7 +477,7 @@ function roomChanged(force) {
   const q = online.room; if (!q || online.on || (g.screen === "over" && !force)) return; $("roomMode").textContent = q.mode === "duel" ? "Wizard duel: last one standing wins" : "Team up: endless waves"; $("roomCode").textContent = q.code; $("roomTip").textContent = q.open ? "Anyone looking for a game can join. Friends can use this code too." : "Tell your friends this code.";
   $("roomWho").replaceChildren(...q.who.map((p, i) => { const d = document.createElement("div"); d.style.setProperty("--hue", HUES[i % 4]); d.textContent = p.name + (p.id === online.id ? " (you)" : ""); return d; })); const lead = q.host === online.id, n = q.who.length; $("roomStart").hidden = !lead || n < 2; $("roomWait").textContent = n < 2 ? "Waiting for another wizard…" : lead ? "" : `Waiting for ${q.who[0].name} to start…`; if (g.screen !== "room") show("room");
 }
-online = createOnline({ g, mg, show, banner, reset, nextWave, offer, unlockThen, spellBar, addMonster, shoot, hit, kill, incoming, ghostCast, ghostFire, forcePick, finishOnline, problem, roomChanged: () => roomChanged(), lose: () => snd.play.lose(), iced: () => { pulse("ice", 400); snd.play.ice(); }, vec: (x, y, z) => new T.Vector3(x, y, z), stage, hands: () => input?.hands || [], duelStart: () => { $("wave").textContent = ""; banner("DUEL!"); snd.play.wave(); snd.setMood(2); } });
+online = createOnline({ g, mg, show, banner, reset, nextWave, offer, unlockThen, spellBar, addMonster, shoot, hit, kill, incoming, ghostCast, ghostFire, bossHeard: (m, id) => bosses.heard(m, id), forcePick, finishOnline, problem, roomChanged: () => roomChanged(), lose: () => snd.play.lose(), iced: () => { pulse("ice", 400); snd.play.ice(); }, vec: (x, y, z) => new T.Vector3(x, y, z), stage, hands: () => input?.hands || [], duelStart: () => { $("wave").textContent = ""; banner("DUEL!"); snd.play.wave(); snd.setMood(2); } });
 const pick = { modes: "coop", ctrl: store.get("ctrl", "camera") === "pointer" ? "pointer" : "camera" };
 const MODE_TEXT = { coop: "Fight endless waves together. If you fall, you come back next wave.", duel: "Fight each other! Everyone gets every spell. Last wizard standing wins." };
 for (const k of ["modes", "ctrl"]) { const paint = () => { for (const b of $(k).children) b.classList.toggle("on", b.dataset.v === pick[k]); $("modeText").textContent = MODE_TEXT[pick.modes]; }; for (const b of $(k).children) b.onclick = () => { pick[k] = b.dataset.v; if (k === "ctrl") store.set("ctrl", b.dataset.v); paint(); }; paint(); }
@@ -496,4 +495,4 @@ for (const card of $("pickGame").children) {
 }
 $("gameWizard").onclick = () => { snd.wake(); goMenu(); }; $("allGames").onclick = () => show("games");
 show(location.hash === "#wizard" ? "menu" : "games"); requestAnimationFrame(loop);
-window.HandWizard = { g, online, fxs, castIce, castMeteor, castFire, shoot, kill, hurtPlayer, goMenu, testHit: (n) => { for (const m of g.monsters) hit(m, n); }, testHurt: (n) => hurtPlayer(n), tick, SPELLS, castWeb, castGun, onTarget, castBolt, castWind, castQuake, castBeam, more, spellBar, unlockThen, spawn, finish, offer, nextWave, snd, setStage: (id, n) => { g.evo[id] = n; paint(id, n); }, world, get input() { return input; } }; // for tests and tinkering in the console
+window.HandWizard = { g, online, bosses, fxs, castIce, castMeteor, castFire, shoot, kill, hurtPlayer, goMenu, testHit: (n) => { for (const m of g.monsters) hit(m, n); }, testHurt: (n) => hurtPlayer(n), tick, SPELLS, castWeb, castGun, onTarget, castBolt, castWind, castQuake, castBeam, more, spellBar, unlockThen, spawn, finish, offer, nextWave, snd, setStage: (id, n) => { g.evo[id] = n; paint(id, n); }, world, get input() { return input; } }; // for tests and tinkering in the console
