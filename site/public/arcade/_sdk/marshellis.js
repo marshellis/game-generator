@@ -74,6 +74,18 @@
     return typeof game === "string" && typeof b === "string" && /^[a-z0-9-]{1,40}$/.test(b) && (b === game || b.indexOf(game + "-") === 0 && b.length > game.length + 1);
   }
 
+  // A game that throws on the isolated origin tells its host page "it crashed", once per load and nothing more: the page counts
+  // crashes per game. Never what the error said.
+  function reportCrash() {
+    var told = false;
+    root.addEventListener("error", function (ev) {
+      if (told || !ev || !ev.error || /ResizeObserver/.test(String(ev.message))) return;
+      told = true;
+      try { root.parent.postMessage({ mg: 1, type: "crash" }, "*"); } catch (e) { /* nobody to tell */ }
+    });
+  }
+  try { if (root.document && root.parent && root.parent !== root) reportCrash(); } catch (e) { /* not a window */ }
+
   function init(opts) {
     var doc = root.document, game = opts.game, me = null, chosen = AVATARS[0];
     var $ = function (sel) { return sel ? doc.querySelector(sel) : null; };
@@ -366,6 +378,7 @@
       return RELAY.some(function (r) { return r[0] === method && r[1].test(path); });
     }
     function installProxy(frame) {
+      var crashes = 0;
       root.addEventListener("message", function (ev) {
         var m = ev.data;
         if (!frame.contentWindow || ev.source !== frame.contentWindow || !m || m.mg !== 1) return;
@@ -376,6 +389,10 @@
           return api(path, method === "GET" ? undefined : { method: method, body: JSON.stringify(m.body || {}) }).then(function (r) {
             return r ? r.json().then(function (j) { reply({ ok: true, status: r.status, json: j }); }) : reply({ ok: false, status: 502, json: null });
           });
+        }
+        if (m.type === "crash") {   // believed only as far as a count: at most 3 per page
+          if (++crashes <= 3 && !root.navigator.webdriver) safe(api("/api/beacon", { method: "POST", body: JSON.stringify({ crash: game }) }));
+          return;
         }
         if (m.type === "gate") return gate().then(function (ok) { reply({ ok: true, data: ok }); });
         if (m.type === "roundEnded") return tickNow(true).then(function (d) { reply({ ok: true, data: d }); });

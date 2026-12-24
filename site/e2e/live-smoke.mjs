@@ -12,8 +12,10 @@ const check = (ok, what, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  
 // BROWSER=webkit exercises the Safari engine (iPhone/iPad/Mac), firefox the Gecko one. Default chromium.
 const engine = { chromium, firefox, webkit }[process.env.BROWSER ?? "chromium"];
 const browser = await engine.launch();
+// Says it is ours, so the site leaves it out of its usage counts (docs/logging.md).
+const UA = "Mozilla/5.0 MarshellisRobot/1 (live smoke)";
 for (const slug of SLUGS) {
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext({ userAgent: UA });
   const page = await ctx.newPage();
   const problems = []; let errorsBeforeProbe;
   page.on("console", (m) => { if (m.type() === "error" && /refused|csp|blocked|cors/i.test(m.text())) problems.push(m.text().slice(0, 140)); });
@@ -60,7 +62,7 @@ for (const slug of SLUGS) {
   await ctx.close();
 }
 // the arcade index and the family page still work on the main origin
-const ctx = await browser.newContext(); const page = await ctx.newPage();
+const ctx = await browser.newContext({ userAgent: UA }); const page = await ctx.newPage();
 const idx = await page.goto(`${BASE}/arcade`); check(idx.status() === 200, "arcade index 200");
 const fam = await page.goto(`${BASE}/family`); check(fam.status() === 200, "family page 200");
 // a raw game file never runs on the main origin (it would have the site's cookies): it is sent to the wrapper.
