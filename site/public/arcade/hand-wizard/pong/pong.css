@@ -1,0 +1,7 @@
+.pong { --bg: #0c1a3a; --dim1: rgba(6, 12, 40, .25); --dim2: rgba(6, 8, 34, .8); --deep: #d8402a; --glow: #ffb040; }
+#tally { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 900; white-space: nowrap; text-shadow: 0 2px 6px #000; }
+#tally span { font-size: .95rem; min-width: 5.5em; } #tally span:first-child { text-align: right; } #tally b { min-width: 1.5em; padding: 2px 8px; border-radius: 10px; background: rgba(8, 10, 40, .78); border: 2px solid rgba(255, 255, 255, .35); font-size: 1.7rem; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; } #tally b.serve { border-color: #ffd040; box-shadow: 0 0 12px #ffb040; }
+.pong #cue { top: max(20%, 112px); }
+.pong #centre { display: grid; justify-items: center; gap: 6px; }
+.pong #pip:not(.large) { left: 14px; right: auto; bottom: 12px; width: 164px; height: 123px; } @media (max-height: 480px), (max-width: 640px) { .pong #pip:not(.large) { width: 104px; height: 78px; } }
+@media (max-width: 640px) { .pong #top { flex-wrap: wrap; } #tally span { font-size: .75rem; min-width: 0; max-width: 6em; overflow: hidden; text-overflow: ellipsis; } #tally b { font-size: 1.25rem; } }
