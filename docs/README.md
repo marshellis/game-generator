@@ -12,9 +12,11 @@ Start here. Each doc owns one topic; this page says which.
 | Why things are the way they are (dated decisions) | [decisions.md](decisions.md) |
 | Turn the family platform features on (Stripe, passes, store) | [setup-checklist.md](setup-checklist.md) |
 | Verify a player in a multiplayer server (game pass, renew, time-up) | [game-pass.md](game-pass.md), [room-kit/](room-kit/README.md) |
+| Add or check brain-break questions | [learning-content.md](learning-content.md) |
 | Run, read or extend the tests and simulations | [testing.md](testing.md), [../site/e2e/multiplayer/README.md](../site/e2e/multiplayer/README.md) |
 | Back up / restore the database | [backup-restore.md](backup-restore.md) |
 | Understand the isolated game origin (`play.`) | [arcade-origin.md](arcade-origin.md) |
+| Logs, request ids, usage counts, what is reported to canopy, and what may never be logged | [logging.md](logging.md) |
 | Calibrate puzzle difficulty by grade | [grade-appropriateness.md](grade-appropriateness.md) |
 | Legal drafts (NOT live - need a lawyer) | [legal/](legal/README.md) |
 | History: design specs and plans | [superpowers/](superpowers/specs/) (point-in-time; the code and the docs above win if they disagree) |

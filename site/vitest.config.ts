@@ -1,2 +1,3 @@
 import { defineConfig } from "vitest/config";
-export default defineConfig({ test: { include: ["test/**/*.test.ts"] } });
+import { define } from "./vite.shared.mjs";
+export default defineConfig({ define, test: { include: ["test/**/*.test.ts"] } });

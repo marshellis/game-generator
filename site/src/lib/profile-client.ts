@@ -6,6 +6,7 @@ import { groupByGame, type GameGroup } from "./profile/completions";
 import { deriveBadges, earnedBadgeIds, currentStreak, type Badge } from "./profile/badges";
 import { AVATARS, AVATAR_COLORS, DEFAULT_AVATAR, DEFAULT_COLOR, sanitizeAvatar, sanitizeColor } from "./profile/avatars";
 import type { Completion } from "./profile/types";
+import { renderLearner } from "./learner-client";
 
 type Me = { username: string; avatar?: string; avatarColor?: string } | null;
 type Meta = { game?: string; puzzleId?: string; grade?: string };
@@ -84,12 +85,14 @@ async function postCompletion(meta: Meta): Promise<void> {
     });
     // Also feed the learning framework: a finished puzzle counts toward its skill and earns play time.
     // Unmanaged (standalone) accounts get a harmless no-op answer.
-    await fetch("/api/family/learn/report", {
+    const r = await fetch("/api/family/learn/report", {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ game: meta.game, puzzleId: meta.puzzleId }),
     });
+    const j = r.ok ? ((await r.json()) as { celebrate?: { emoji: string; label: string }[] }) : {};
+    j.celebrate?.forEach((c, i) => setTimeout(() => toastBadge(c, "Goal reached!"), 700 + i * 600));
   } catch {
     // ignore — recording is best-effort
   }
@@ -361,7 +364,7 @@ async function maybeCelebrateBadges(meta: Meta): Promise<void> {
   setTimeout(() => fresh.forEach((id, i) => { const b = byId.get(id); if (b) setTimeout(() => toastBadge(b), i * 600); }), 700);
 }
 
-function toastBadge(b: Badge): void {
+function toastBadge(b: Pick<Badge, "emoji" | "label">, title = "New badge!"): void {
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const t = document.createElement("div");
   t.style.cssText =
@@ -370,7 +373,7 @@ function toastBadge(b: Badge): void {
     `box-shadow:0 16px 40px rgba(15,23,42,.28);font-family:${FONT};border:2px solid #facc15;max-width:90vw;`;
   t.innerHTML =
     `<span style="font-size:30px;line-height:1;">${b.emoji}</span>` +
-    `<span style="text-align:left;"><span style="display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#ca8a04;">New badge!</span>` +
+    `<span style="text-align:left;"><span style="display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#ca8a04;">${title}</span>` +
     `<span style="display:block;font-size:16px;font-weight:800;color:#0f172a;">${b.label}</span></span>`;
   if (!reduce) t.animate(
     [{ transform: "translateX(-50%) translateY(-16px)", opacity: 0 }, { transform: "translateX(-50%) translateY(0)", opacity: 1 }],
@@ -528,6 +531,7 @@ async function init(): Promise<void> {
   void markSolvedCards();
   void renderHomeCount();
   void renderProfile(currentMe);
+  if (currentMe) void renderLearner(document.getElementById("learner-root"));
 }
 
 if (document.readyState === "loading") {

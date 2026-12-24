@@ -2,7 +2,9 @@
 // so a clever kid editing the page cannot mint minutes.
 import type { ProfileSettings } from "./types";
 
-export interface Day { spentSec: number; earnedSec: number; asked: number; questions: number; correct: number; rounds: number; lastTick: number; puzzles?: number }
+export interface Day { spentSec: number; earnedSec: number; asked: number; questions: number; correct: number; rounds: number; lastTick: number; puzzles?: number;
+  /** `rounds` when the last brain break was taken, so one finished round asks for at most one break. */
+  breakRound?: number }
 export const emptyDay = (): Day => ({ spentSec: 0, earnedSec: 0, asked: 0, questions: 0, correct: 0, rounds: 0, lastTick: 0 });
 
 /** Seconds of play one question is worth when answered correctly: ~20s of learning at the parent's ratio. */
@@ -32,7 +34,8 @@ export interface PlayStatus {
   dailyLearningTarget: number;
 }
 
-export function status(s: ProfileSettings, day: Day): PlayStatus {
+/** `canLearn`: the server has a question to serve. Without one a break could never be finished, so none is asked for. */
+export function status(s: ProfileSettings, day: Day, canLearn = true): PlayStatus {
   const cap = s.allowance.maxPlayMin * 60;
   const learningOff = s.mix.playPerLearn === 0;
   // With learning switched off the whole allowance is free; otherwise free time + earned time, up to the cap.
@@ -40,9 +43,9 @@ export function status(s: ProfileSettings, day: Day): PlayStatus {
   const remainingSec = Math.max(0, budget - day.spentSec);
   const atCap = budget >= cap;
   const out = remainingSec <= 0;
-  const reason = !out ? undefined : atCap || s.enforcement === "hard" || learningOff ? "limit" : "learn";
+  const reason = !out ? undefined : atCap || s.enforcement === "hard" || learningOff || !canLearn ? "limit" : "learn";
   const everyN = s.mix.breakEveryRounds;
-  const roundBreak = !learningOff && everyN > 0 && day.rounds > 0 && day.rounds % everyN === 0;
+  const roundBreak = !learningOff && canLearn && everyN > 0 && day.rounds > 0 && day.rounds % everyN === 0 && day.breakRound !== day.rounds;
   return {
     ok: !out, remainingSec, reason,
     breakNow: reason === "learn" || (!out && roundBreak && day.questions < s.mix.dailyLearningTarget),

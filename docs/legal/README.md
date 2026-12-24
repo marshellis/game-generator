@@ -23,6 +23,7 @@ before we collect payment, open to people outside the family, or publish these o
 3. Keep collecting the minimum (this is already the plan); it is the cheapest compliance.
 
 ## Compliance checklist (engineering owns these)
+- [ ] The learning profile notice (`NOTICE` in `site/src/lib/family/learner.ts`) reviewed with the policy; then drop "draft" from its version and from /family
 - [ ] Parent consent before any child profile is created (card check or signed consent step)
 - [ ] Notice to parents of what is collected, why, and who sees it (the privacy policy)
 - [ ] Parent can view, export and delete a child's data; deletion is real (not hidden)

@@ -4,7 +4,7 @@ import * as A from "../src/lib/family/accounts";
 import "../src/lib/family/register";
 import { handle } from "../src/lib/family/router";
 import type { Req } from "../src/lib/family/router";
-import { selectNext, record, simpleStrategy } from "../src/lib/family/mastery";
+import { selectNext, record, tracing } from "../src/lib/family/mastery";
 import { makeItem, mulberry32, checkAnswer, askable } from "../src/lib/family/questions";
 import { SKILLS } from "../src/lib/family/skills";
 import * as W from "../src/lib/family/wallet";
@@ -50,10 +50,10 @@ describe("questions", () => {
 
 describe("mastery + selection", () => {
   it("rises with correct answers and falls with wrong ones; mastery needs repetition", () => {
-    let m = {}; for (let i = 0; i < 4; i++) m = record(m, "math.add", true, 1);
-    expect(simpleStrategy.isMastered((m as any)["math.add"])).toBe(false);
+    let m = {}; for (let i = 0; i < 5; i++) m = record(m, "math.add", true, 1);
+    expect(tracing.isMastered((m as any)["math.add"])).toBe(false);
     m = record(m, "math.add", true, 1); m = record(m, "math.add", true, 1); m = record(m, "math.add", true, 1);
-    expect(simpleStrategy.isMastered((m as any)["math.add"])).toBe(true);
+    expect(tracing.isMastered((m as any)["math.add"])).toBe(true);
     expect(record(m, "math.add", false, 1)["math.add"].p).toBeLessThan((m as any)["math.add"].p);
   });
   it("respects grade band, disabled subjects and prerequisites", () => {
