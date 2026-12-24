@@ -18,12 +18,17 @@ areas:
     name: Brain breaks
     description: Short sets of learning questions between rounds that earn play time.
     routes: [/api/family/learn/*]
-    code: [site/src/lib/family/questions.ts, site/src/lib/family/mastery.ts, site/src/lib/family/skills.ts]
+    code: [site/src/lib/family/bank/**, site/src/lib/family/level.ts, site/src/lib/family/questions.ts, site/src/lib/family/mastery.ts, site/src/lib/family/skills.ts]
   - key: learning-progress
     name: Learning progress
     description: See what a player has practised and how well it is going.
     routes: [/api/family/me/progress, /api/family/profiles/*/progress]
     code: [site/src/lib/family/play.ts, site/src/pages/profile.astro]
+  - key: learning-goals
+    name: Learning goals and profile
+    description: Parents and children set learning goals, pick interests, and see what is strong and what is next.
+    routes: [/api/family/me/learner, /api/family/me/goals, /api/family/me/goals/*, /api/family/profiles/*/learner, /api/family/profiles/*/goals, /api/family/profiles/*/goals/*]
+    code: [site/src/lib/family/learner.ts, site/src/lib/family/learner-routes.ts, site/src/lib/learner-client.ts, site/src/lib/learner-family.ts]
   - key: family-controls
     name: Family page
     description: Parents set up children, time limits and the learning mix.

@@ -3,6 +3,17 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-24: Learning profiles and goals (Jonathan and Ada, with Bailey)
+
+- **Off until the parent says yes, per child.** The draft policy promises fresh consent for new information about children. The yes is to a
+  numbered text; a new text pauses the profile until it is read.
+- **Closed lists only.** No box a child's name or story could be typed into, so nothing needs moderating or hiding.
+- **Goals come from answers.** Nobody can tick one. A missed day is not mentioned and never costs play time; a passed date is shown to the parent only.
+- **Only the parent can shorten breaks**: it decides how much a child learns. Everything else on the profile the child may change too.
+- **On every plan.** Goals, strengths and this week against last are free. The paid plan still holds what it held: more profiles, unlimited questions,
+  the full report, publishing. Whether that is now enough to pay for is Jonathan's to decide.
+- **Reading aloud uses on-device voices only.** Some browser voices send the text to their maker.
+
 ## 2026-12-24: Brain breaks that teach (Jonathan and Ada, with Bailey)
 
 - **A miss teaches.** The right answer and one line of "here's how" stay up until the child taps; the skill comes back once in that break.

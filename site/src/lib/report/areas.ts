@@ -27,16 +27,17 @@ export const ROUTES: readonly string[] = [
   "/api/completions", "/api/e2e/guest-spend", "/api/health", "/api/leaderboard", "/api/me", "/api/me/completions", "/api/me/trophies", "/api/scores", "/api/turn",
   "/api/family/billing/cancel", "/api/family/billing/checkout", "/api/family/billing/resume", "/api/family/billing/subscription",
   "/api/family/billing/webhook/revenuecat", "/api/family/billing/webhook/stripe", "/api/family/household", "/api/family/learn/answer", "/api/family/learn/next",
-  "/api/family/learn/report", "/api/family/me/progress", "/api/family/parent/lock", "/api/family/parent/login", "/api/family/parent/signup", "/api/family/pass",
+  "/api/family/learn/report", "/api/family/me/goals", "/api/family/me/goals/*", "/api/family/me/learner", "/api/family/me/progress", "/api/family/parent/lock", "/api/family/parent/login", "/api/family/parent/signup", "/api/family/pass",
   "/api/family/picker", "/api/family/play/status", "/api/family/play/tick", "/api/family/profiles", "/api/family/profiles/claim", "/api/family/profiles/*",
-  "/api/family/profiles/*/export", "/api/family/profiles/*/progress", "/api/family/store/games", "/api/family/store/mine", "/api/family/store/queue",
+  "/api/family/profiles/*/export", "/api/family/profiles/*/goals", "/api/family/profiles/*/goals/*", "/api/family/profiles/*/learner", "/api/family/profiles/*/progress", "/api/family/store/games", "/api/family/store/mine", "/api/family/store/queue",
   "/api/family/store/review", "/api/family/store/submit", "/api/family/switch",
 ];
 const known = new Set(ROUTES);
+const patterns = ROUTES.filter((r) => r.includes("*")).map((route) => ({ route, parts: route.split("/") }));
 /** The route pattern of a path. A path that is none of ours is "/api/other": it may hold anything a person typed. */
 export function routePattern(pathname: string): string {
   const p = pathname.replace(/\/+$/, "");
   if (known.has(p) && !p.includes("*")) return p;
-  const m = /^\/api\/family\/profiles\/[^/]+(\/export|\/progress)?$/.exec(p);
-  return m ? `/api/family/profiles/*${m[1] ?? ""}` : "/api/other";
+  const parts = p.split("/");
+  return patterns.find((r) => r.parts.length === parts.length && r.parts.every((x, i) => x === "*" ? parts[i] !== "" : x === parts[i]))?.route ?? "/api/other";
 }

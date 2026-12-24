@@ -59,9 +59,9 @@ const mulHow = (a: number, b: number) => {
   return `${a} × ${b} is ${b} more than ${a - 1} × ${b}: ${(a - 1) * b} + ${b} = ${a * b}.`;
 };
 
-const GEN: Record<string, (r: Rand, g: number) => Raw> = {
-  "math.word": (r, g) => {
-    const n = pick(r, NAMES), t = pick(r, THINGS), hi = g <= 2 ? 10 : g <= 4 ? 40 : 120;
+const GEN: Record<string, (r: Rand, g: number, things: string[]) => Raw> = {
+  "math.word": (r, g, things) => {
+    const n = pick(r, NAMES), t = pick(r, things), hi = g <= 2 ? 10 : g <= 4 ? 40 : 120;
     const kind = int(r, 0, g >= 3 ? 3 : 1);
     if (kind === 0) { const a = int(r, 3, hi), b = int(r, 2, hi); return { prompt: `${n} has ${a} ${t} and gets ${b} more. How many ${t} now?`, answer: String(a + b), distractors: numChoices(r, a + b, 3), how: `“Gets more” means add: ${a} + ${b} = ${a + b}.` }; }
     if (kind === 1) { const a = int(r, 6, hi), b = int(r, 1, a - 1); return { prompt: `${n} has ${a} ${t} and gives away ${b}. How many are left?`, answer: String(a - b), distractors: numChoices(r, a - b, 3), how: `“Gives away” means take away: ${a} − ${b} = ${a - b}.` }; }
@@ -156,9 +156,9 @@ const sign = (secret: string, id: string, answer: string) => createHmac("sha256"
 /** A question to serve, and what stays on the server until it is answered. `key` tells a repeat from a new question. */
 export interface Built { item: Item; answer: string; how: string; key: string }
 
-export function buildItem(skill: string, grade: number, rand: Rand, secret: string, seen: { has(key: string): boolean } = new Set<string>()): Built | null {
+export function buildItem(skill: string, grade: number, rand: Rand, secret: string, seen: { has(key: string): boolean } = new Set<string>(), things: string[] = []): Built | null {
   for (let i = 0; i < 400; i++) {
-    const raw = GEN[skill](rand, grade), key = questionKey(skill, raw.key ?? raw.prompt);
+    const raw = GEN[skill](rand, grade, things.length ? things : THINGS), key = questionKey(skill, raw.key ?? raw.prompt);
     if (seen.has(key)) continue;
     const id = `${skill}~${randomBytes(6).toString("hex")}`;
     const choices = shuffle(rand, [raw.answer, ...raw.distractors.slice(0, 3)]);
