@@ -3,7 +3,7 @@
 import * as T from "./vendor/three.mjs";
 import { glow, dye, dyed } from "./world.js";
 import { back } from "./effects.js";
-import { MOVES, shapeOf } from "./evolve.js";
+import { MOVES, SECRET, STAGES, shapeOf } from "./evolve.js";
 import { shape } from "./shapes.js";
 import * as snd from "./sound.js";
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), TAU = 6.2832;
@@ -42,7 +42,7 @@ export function makeStars(A) {
   M.final = (s) => {
     const o = new T.Group(), big = body(s, 1, 0.5), moons = Array.from({ length: 8 }, () => { const q = body(s, 0.8, 0.25); o.add(q); return q; }), c = V(0, 10, -17), T1 = 2.5; big.position.copy(c); o.add(big); world.gust = 2; snd.play.charge(); fxs.circle(V(0, 0, -15), A.id(), 13, 3); fxs.wave(c, 0xffb050, 14, 0.9, false);
     if (!A.ghost()) { A.heal(25); for (const q of g.shots) if (!q.back) q.gone = true; } for (const m of alive()) affect(m, { frozen: m.boss ? 1.2 : 3 });
-    const order = ["ring", "erupt", "rain", "chain", "swarm", "cross"];
+    const order = ["ring", "erupt", "rain", "chain", "swarm", "cross"]; if (A.star() >= SECRET) order.push("drop", "smash");
     fx(o, 3.7, (dt, f) => { const t = f.max - f.life; for (; (f.n ??= 0) < order.length && t > 0.15 + f.n * 0.33; f.n++) M[order[f.n]](s);
       const slam = clamp((t - T1) / 0.28, 0, 1), size = 5.2 * back(Math.min(1, t * 1.4)); big.position.set(0, c.y + Math.sin(t * 5) * 0.3 - slam * slam * 7, c.z); big.rotation.y = t < T1 ? Math.sin(t * 2.2) * 0.5 : 0; big.scale.setScalar(size * (1 + (t < T1 ? t * 0.06 : 0.15)) * Math.min(1, f.life * 2.5)); moons.forEach((q, i) => { const a = (i / 8) * TAU + t * (2 + t * 1.5), r = 8.5 * Math.min(1, t * 2) * (t < T1 ? 1 : 1 + (t - T1) * 3); q.position.set(Math.cos(a) * r, big.position.y + Math.sin(a) * r * 0.35, c.z + Math.sin(a) * r * 0.5); q.rotation.y = a * 2; q.scale.setScalar(0.95 * Math.min(1, t * 3, f.life * 2.5)); }); world.shake = Math.max(world.shake, 0.15 + t * 0.06);
       for (let i = 0; i < 5 && t < T1; i++) { const a = rnd(0, TAU), r = rnd(6, 12); P.add(Math.cos(a) * r, c.y + Math.sin(a) * r * 0.7, c.z + rnd(-3, 3), -Math.cos(a) * r * 1.8, -Math.sin(a) * r * 1.2, 0, HOT[i % 3], 0.8, 0.5); }
@@ -50,5 +50,5 @@ export function makeStars(A) {
       if (slam >= 1 && !f.done) { f.done = true; const p = V(0, 2.5, c.z); boom(p, 16, 170); fxs.wave(p, 0xffe0b0, 24, 0.9); fxs.wave(p, 0xff7a20, 17, 0.8, false); fxs.scorch(p, 9); for (const k of [-6, 6]) boom(V(k, 1.5, c.z + 4), 7, 40); world.bend(p, 0.8, 0.08, 0.9); world.flash(0, V(0, 5, c.z), 0xff9a40, 800); world.shake = 1.25; world.kick = 1.5; snd.play.boom(); for (const m of alive()) { A.big(m, 170 * power()); if (!m.boss) affect(m, { knock: 18 }); } } });
   };
   /** Runs the star's own attack. busy = a star 10 show is already on, so do a smaller one. */
-  return (id, star, busy = false) => { const s = shapeOf(id, star), move = MOVES[star - 1]; if (!s || !move) return; M[move === "final" && busy ? "swarm" : move](s); };
+  return (id, star, busy = false) => { const s = shapeOf(id, star), move = MOVES[Math.min(star, STAGES) - 1]; if (!s || !move) return; M[move === "final" && busy ? "swarm" : move](s); };
 }
