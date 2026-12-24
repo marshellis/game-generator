@@ -36,7 +36,7 @@ test("a parent brings in an account their child already has", async ({ page, con
   if (process.env.SHOTS) await box.screenshot({ path: `${process.env.SHOTS}/claim-error.png` });
   await next("7391");
   await box.getByRole("button", { name: "Yes, bring in" }).click();
-  await expect(page.getByRole("status")).toContainText(`${name} is in your family now`);
+  await expect(page.getByRole("status").filter({ hasText: name })).toContainText(`${name} is in your family now`);
   await expect(page.locator(`#p-${name}`)).toContainText("born 2016");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/claim-done.png`, fullPage: true });
 
