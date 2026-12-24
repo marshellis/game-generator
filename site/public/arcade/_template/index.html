@@ -69,6 +69,7 @@
     <div id="arena"><div id="dot" hidden></div></div>
     <p class="msg" id="msg">Press start and click the dot!</p>
     <button id="start">Start</button>
+    <button id="power" hidden>⭐ Answer for 5 more seconds</button>
 
     <script>
       const arena = document.getElementById("arena");
@@ -85,7 +86,7 @@
       let best = Number(localStorage.getItem(BEST_KEY) || 0);
       bestEl.textContent = best;
 
-      let score = 0, time = 15, timer = null;
+      let score = 0, time = 15, timer = null, paused = false;
 
       function moveDot() {
         const pad = 30;
@@ -94,13 +95,28 @@
       }
 
       dot.addEventListener("pointerdown", () => {
-        if (timer === null) return;
+        if (timer === null || paused) return;
         score++;
         scoreEl.textContent = score;
         moveDot();
       });
 
+      // A question as part of play: the player taps the star when THEY want to, so it never interrupts a round.
+      // The platform draws the question, checks it and earns play time for it. We only hear how it went.
+      // { asked: false } means nobody could be asked (a guest, no questions left today): give the power-up anyway.
+      const powerBtn = document.getElementById("power");
+      const mg = Marshellis.init({ game: "template" });
+      powerBtn.addEventListener("click", async () => {
+        powerBtn.hidden = true;      // one per round
+        paused = true;
+        const a = await mg.askQuestion({ subject: "math" });   // or leave the subject out
+        paused = false;
+        if (!a.asked || a.correct) { time += 5; timeEl.textContent = time; msgEl.textContent = "+5 seconds!"; }
+        else msgEl.textContent = "Keep going!";                // a miss costs nothing
+      });
+
       function end() {
+        powerBtn.hidden = true;
         window.MGRounds && MGRounds.end();   // the round is over: count it for the parent's learning rules (brain break every N rounds)
         clearInterval(timer);
         timer = null;
@@ -123,8 +139,10 @@
         msgEl.textContent = "Go!";
         dot.hidden = false;
         startBtn.disabled = true;
+        powerBtn.hidden = false;
         moveDot();
         timer = setInterval(() => {
+          if (paused) return;        // the game waits while a question is up
           time--;
           timeEl.textContent = time;
           if (time <= 0) end();

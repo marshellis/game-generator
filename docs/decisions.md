@@ -3,6 +3,19 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-24: Brain breaks that teach (Jonathan and Ada, with Bailey)
+
+- **A miss teaches.** The right answer and one line of "here's how" stay up until the child taps; the skill comes back once in that break.
+  The second go does not use up one of the plan's daily questions, because it is part of the same question.
+- **"Mastered" has to survive a child who half knows it**, not just one who guesses. In simulation a child who is right half the time is almost
+  never called mastered within 40 answers (it was 68%), and one who is right 90% of the time gets there in about 10.
+- **Old mastery records are a head start, not a verdict**: they count, but two or three right answers must confirm them.
+- **A working level per subject** instead of birth year alone. The parent's offset still shifts it.
+- **Scrambled words show consonants and vowels as two groups**, so shuffled letters cannot spell something rude.
+- **Questions are checked blind**: a second reader answers them without the key and any disagreement is dropped (3 were).
+- **Games may ask a question as part of play** (`mg.askQuestion`). The page draws it, so a game cannot see answers or mint play time. No game was
+  wired up: that is for each game's maker.
+
 ## 2026-11-25: Unity (Jonathan, with Bailey)
 
 - **Unity 6 (6000.3.29f1).** The kids already had Unity 6 in Hub; 6.3 is the current LTS.

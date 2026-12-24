@@ -42,16 +42,19 @@ export async function becomeKid(ctx: BrowserContext, f: Family) {
 export function trackQuestions(page: Page) {
   const items: { id: string; token: string; prompt: string; choices: string[] }[] = [];
   page.on("response", async (res) => {
-    if (res.url().includes("/api/family/learn/next") && res.ok()) {
-      try { items.push(...(await res.json()).items); } catch { /* ignore */ }
+    if (/\/api\/family\/learn\/(next|answer)/.test(res.url()) && res.ok()) {
+      try { const j = await res.json(); items.push(...(j.items ?? []), ...(j.again ? [j.again] : [])); } catch { /* ignore */ }
     }
   });
   return items;
 }
 
-/** In an open learning-break overlay, answer the question on screen. `right` = pick the correct choice. */
+/** In an open learning-break overlay, answer the question on screen (picking a skill first when asked to). `right` = pick the correct
+ *  choice; a wrong one shows the right answer and waits for "Got it". */
 export async function answerBreak(page: Page, items: ReturnType<typeof trackQuestions>, right: boolean) {
-  const overlay = page.locator(".mg-ov");
+  const overlay = page.locator(".mg-ov"), pick = overlay.locator(".mg-pickone button");
+  await expect(overlay.locator(".mg-ch button").first()).toBeVisible();
+  if (await pick.count()) { await pick.first().click(); await expect(pick).toHaveCount(0); }
   await expect(overlay.locator(".mg-q")).toBeVisible();
   const prompt = (await overlay.locator(".mg-q").innerText()).trim();
   const it = items.find((i) => i.prompt === prompt);
@@ -59,6 +62,7 @@ export async function answerBreak(page: Page, items: ReturnType<typeof trackQues
   const correct = it!.choices.find((c) => checkAnswer(SESSION_SECRET, it!.id, it!.token, c))!;
   const wrong = it!.choices.find((c) => c !== correct)!;
   await overlay.locator(".mg-ch button", { hasText: new RegExp(`^${(right ? correct : wrong).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }).click();
+  if (!right) { await expect(overlay.locator(".mg-how")).toContainText(correct); await overlay.locator(".mg-go").click(); }
 }
 
 export async function status(ctx: BrowserContext) {

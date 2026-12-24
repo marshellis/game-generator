@@ -4,10 +4,11 @@ import { dataKey, householdKey, profileKey, GUEST_COOKIE, parentFrom } from "./a
 import type { Household, ProfileRecord } from "./types";
 import { verifySession } from "../profile/session";
 import { featuresFor } from "./plans";
-import { gradeFor } from "./settings";
+import { gradeFor, SUBJECTS } from "./settings";
 import { SKILL_BY_ID, SKILL_FOR_GAME, SKILLS } from "./skills";
-import { askableSkills, record, selectNext, simpleStrategy, type Mastery } from "./mastery";
-import { askable, checkAnswer, makeItem, mulberry32 } from "./questions";
+import { askableSkills, dueReview, record, selectNext, tracing, type Mastery } from "./mastery";
+import { buildItem, checkAnswer, mulberry32, type Built, type Rand } from "./questions";
+import { askGrade, moveLevel, startLevel, type Levels } from "./level";
 import * as W from "./wallet";
 import { register, setProgressRoute, type Req } from "./router";
 import { signToken, verifyToken } from "./token";
@@ -16,7 +17,18 @@ import { randomBytes } from "node:crypto";
 const err = (status: number, error: string): FamilyResult => ({ status, json: { error } });
 const masteryKey = (u: string) => dataKey(u, "mastery");
 const dayStore = (u: string, k: string) => dataKey(u, `day:${k}`);
+const levelKey = (u: string) => dataKey(u, "level");
+const quizKey = (u: string) => dataKey(u, "quiz");
 const DAY_TTL = 60 * 24 * 3600;
+
+/** Questions this child was served: what was asked lately (so nothing repeats), and the ones still waiting for an answer. */
+interface Open { a: string; how: string; at: number;
+  /** Asked by a game as part of play, not as the round's break. */
+  game?: true;
+  /** The second go at a skill just missed: it neither moves the level nor uses up one of the day's questions. */
+  again?: true }
+interface Quiz { recent: string[]; open: Record<string, Open> }
+const NO_REPEAT = 50, OPEN_SEC = 3600, OPEN_MAX = 20;
 
 interface Ctx { username: string; profile: ProfileRecord; hh: Household; day: string }
 
@@ -79,12 +91,26 @@ const loadDay = async (c: Ctx, d: FamilyDeps) => (await d.kv.get<W.Day>(dayStore
 const saveDay = (c: Ctx, day: W.Day, d: FamilyDeps) => d.kv.set(dayStore(c.username, c.day), day, { ttlSec: DAY_TTL });
 const loadMastery = async (u: string, d: FamilyDeps) => (await d.kv.get<Mastery>(masteryKey(u))) ?? {};
 
-const gradeOf = (c: Ctx, d: FamilyDeps) => gradeFor(c.profile.birthYear, c.profile.settings.gradeOffset, new Date(d.now).getUTCFullYear());
+/** The grade to ask each subject at: the child's working level there (or where a new one starts), plus the parent's offset. */
+function levelsOf(c: Ctx, levels: Levels, d: FamilyDeps) {
+  const start = startLevel(gradeFor(c.profile.birthYear, 0, new Date(d.now).getUTCFullYear()));
+  const at = (subject: string) => levels[subject] ?? start;
+  return { at, grade: (subject: string) => askGrade(at(subject), c.profile.settings.gradeOffset) };
+}
+const loadLevels = async (u: string, d: FamilyDeps) => (await d.kv.get<Levels>(levelKey(u))) ?? {};
+const loadQuiz = async (u: string, d: FamilyDeps) => (await d.kv.get<Quiz>(quizKey(u))) ?? { recent: [], open: {} };
+
+/** Remember a question as asked and waiting. Old unanswered ones drop off. */
+function serve(q: Quiz, b: Built, now: number, extra: Pick<Open, "game" | "again"> = {}): Quiz {
+  const open = Object.entries(q.open).filter(([, o]) => now - o.at < OPEN_SEC * 1000).slice(-(OPEN_MAX - 1));
+  return { recent: [...q.recent, b.key].slice(-NO_REPEAT), open: { ...Object.fromEntries(open), [b.item.id]: { a: b.answer, how: b.how, at: now, ...extra } } };
+}
 
 /** Why no question can be served right now, or null when one can. The one rule for learn/next and for what `status` promises. */
 async function noQuestions(c: Ctx, day: W.Day, d: FamilyDeps): Promise<"daily-limit" | "no-content" | null> {
   if ((day.asked ?? 0) >= (await featuresFor(d.kv, c.hh.id, d.now)).dailyQuestions) return "daily-limit";
-  return askableSkills(gradeOf(c, d), c.profile.settings.subjects).length ? null : "no-content";
+  // Every subject has something to ask at every level, so the level does not matter here.
+  return askableSkills(1, c.profile.settings.subjects).length ? null : "no-content";
 }
 const statusFor = async (c: Ctx, day: W.Day, d: FamilyDeps) => W.status(c.profile.settings, day, !(await noQuestions(c, day, d)));
 
@@ -109,25 +135,56 @@ export async function playTick(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   });
 }
 
+/**
+ * Questions for a break. `choose=1` first offers two skills to pick from (when there are two); the page then asks again with
+ * `skill=`. `for=game` marks one asked as part of play, and `subject=` narrows it.
+ */
 export async function learnNext(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const c = await ctx(r, d);
   if (c === "orphaned") return err(409, "household-missing");
   if (!c) return err(401, "unauthenticated");
   if (c === "unmanaged") return err(409, "not-in-household");
-  const day = await loadDay(c, d);
-  const count = Math.min(10, Math.max(1, Number(r.query.count) || c.profile.settings.mix.questionsPerBreak));
-  const refused = await noQuestions(c, day, d);
-  if (refused) return err(refused === "daily-limit" ? 402 : 409, refused);
-  const mastery = await loadMastery(c.username, d);
-  const grade = gradeOf(c, d);
-  const rand = mulberry32((d.now ^ ((day.asked ?? 0) * 2654435761)) >>> 0);
-  const items = [];
-  for (let i = 0; i < count; i++) {
-    const skill = selectNext({ grade, subjects: c.profile.settings.subjects, mastery, rand });
-    if (skill && askable(skill.id)) items.push(makeItem(skill.id, grade, rand, d.secret));
-  }
-  if (!items.length) return err(409, "no-content");
-  return { status: 200, json: { items, grade } };
+  const game = r.query.for === "game";
+  const count = game ? 1 : Math.min(10, Math.max(1, Number(r.query.count) || c.profile.settings.mix.questionsPerBreak));
+  return locked(dataKey(c.username, "lock"), d, async () => {
+    const day = await loadDay(c, d);
+    const refused = await noQuestions(c, day, d);
+    if (refused) return err(refused === "daily-limit" ? 402 : 409, refused);
+    const { grade } = levelsOf(c, await loadLevels(c.username, d), d);
+    const on = c.profile.settings.subjects, only = String(r.query.subject ?? "");
+    const subjects = game && (SUBJECTS as readonly string[]).includes(only) ? Object.fromEntries(SUBJECTS.map((s) => [s, s === only && on[s] !== false])) : on;
+    if (!askableSkills(grade, subjects).length) return err(409, "no-content");
+    const mastery = await loadMastery(c.username, d);
+    let quiz = await loadQuiz(c.username, d);
+    const rand = mulberry32((d.now ^ (((day.asked ?? 0) + quiz.recent.length + 1) * 2654435761)) >>> 0);
+    const pickFrom = { grade, subjects, mastery, rand, now: d.now };
+
+    if (!game && r.query.choose === "1") {
+      const one = selectNext(pickFrom)!, two = selectNext({ ...pickFrom, exclude: new Set([one.id]) })!;
+      if (two.id !== one.id) return { status: 200, json: { choose: [one, two].map(({ id, label, subject }) => ({ id, label, subject })) } };
+    }
+    const picked = askableSkills(grade, subjects).find((s) => s.id === r.query.skill);
+    const review = dueReview(pickFrom);
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      // One question in three goes to a review that is due; the rest to the skill the child picked, or to what needs practice.
+      const first = i % 3 === 2 && review ? review : picked ?? (i === 0 && count < 3 && review && rand() < 1 / 3 ? review : selectNext(pickFrom)!);
+      const b = build(first.id, pickFrom, quiz.recent, d.secret);
+      quiz = serve(quiz, b, d.now, game ? { game: true } : {});
+      items.push(b.item);
+    }
+    await d.kv.set(quizKey(c.username), quiz, { ttlSec: DAY_TTL });
+    return { status: 200, json: { items } };
+  });
+}
+
+/** A question on this skill the child has not had lately, or on another skill when this one has run out of new ones. */
+function build(skill: string, x: { grade: (s: string) => number; subjects: Record<string, boolean>; rand: Rand }, recent: string[], secret: string): Built {
+  const seen = new Set(recent), make = (id: string, avoid?: Set<string>) => buildItem(id, x.grade(SKILL_BY_ID.get(id)!.subject), x.rand, secret, avoid);
+  const others = askableSkills(x.grade, x.subjects).filter((s) => s.id !== skill);
+  const near = [...others].sort((a, b) => Number(b.subject === skill.split(".")[0]) - Number(a.subject === skill.split(".")[0]));
+  for (const id of [skill, ...near.map((s) => s.id)]) { const b = make(id, seen); if (b) return b; }
+  return make(skill)!; // a repeat beats no question
 }
 
 export async function learnAnswer(r: Req, d: FamilyDeps): Promise<FamilyResult> {
@@ -136,19 +193,40 @@ export async function learnAnswer(r: Req, d: FamilyDeps): Promise<FamilyResult> 
   if (!c) return err(401, "unauthenticated");
   if (c === "unmanaged") return err(409, "not-in-household");
   const id = String(r.body.id ?? ""), token = String(r.body.token ?? ""), choice = String(r.body.choice ?? "");
-  const skill = id.split("~")[0];
-  if (!SKILL_BY_ID.has(skill) || !token) return err(400, "invalid");
-  if (!(await d.kv.set(dataKey(c.username, `ans:${id}`), 1, { nx: true, ttlSec: 3600 }))) return err(409, "already-answered");
+  const skill = SKILL_BY_ID.get(id.split("~")[0]);
+  if (!skill || !token) return err(400, "invalid");
+  if (!(await d.kv.set(dataKey(c.username, `ans:${id}`), 1, { nx: true, ttlSec: OPEN_SEC }))) return err(409, "already-answered");
   return locked(dataKey(c.username, "lock"), d, async () => {
+    let quiz = await loadQuiz(c.username, d);
+    const open = quiz.open[id];
+    if (!open) return err(409, "already-answered"); // not a question this child is waiting on: answered, expired, or somebody else's
+    delete quiz.open[id];
     const correct = checkAnswer(d.secret, id, token, choice);
     const day = await loadDay(c, d);
     const next: W.Day = {
-      ...day, breakRound: day.rounds, asked: (day.asked ?? 0) + 1, questions: day.questions + 1, correct: day.correct + (correct ? 1 : 0),
+      ...day, breakRound: open.game ? day.breakRound : day.rounds, asked: (day.asked ?? 0) + (open.again ? 0 : 1),
+      questions: day.questions + 1, correct: day.correct + (correct ? 1 : 0),
       earnedSec: day.earnedSec + (correct ? W.earnFor(c.profile.settings, 1) : 0),
     };
     await saveDay(c, next, d);
-    await d.kv.set(masteryKey(c.username), record(await loadMastery(c.username, d), skill, correct, d.now));
-    return { status: 200, json: { correct, ...(await statusFor(c, next, d)) } };
+    await d.kv.set(masteryKey(c.username), record(await loadMastery(c.username, d), skill.id, correct, d.now));
+    let levels = await loadLevels(c.username, d);
+    if (!open.again) {
+      levels = { ...levels, [skill.subject]: moveLevel(levelsOf(c, levels, d).at(skill.subject), correct, c.profile.settings.gradeOffset) };
+      await d.kv.set(levelKey(c.username), levels);
+    }
+    // Missed: say what was right and how, and bring the skill back once more before the break ends.
+    let again: Built | null = null;
+    if (!correct && !open.game && !open.again) {
+      const { grade } = levelsOf(c, levels, d);
+      if (askableSkills(grade, c.profile.settings.subjects).some((s) => s.id === skill.id)) {
+        const rand = mulberry32((d.now ^ Math.imul(quiz.recent.length + next.questions, 2654435761)) >>> 0);
+        again = buildItem(skill.id, grade(skill.subject), rand, d.secret, new Set(quiz.recent));
+      }
+      if (again) quiz = serve(quiz, again, d.now, { again: true });
+    }
+    await d.kv.set(quizKey(c.username), quiz, { ttlSec: DAY_TTL });
+    return { status: 200, json: { correct, ...(correct ? {} : { answer: open.a, how: open.how }), ...(again ? { again: again.item } : {}), ...(await statusFor(c, next, d)) } };
   });
 }
 
@@ -188,7 +266,7 @@ export async function progressFor(u: string, d: FamilyDeps): Promise<FamilyResul
     status: 200,
     json: {
       days,
-      skills: SKILLS.filter((s) => m[s.id]).map((s) => ({ id: s.id, label: s.label, subject: s.subject, p: m[s.id].p, n: m[s.id].n, mastered: simpleStrategy.isMastered(m[s.id]) })),
+      skills: SKILLS.filter((s) => m[s.id]).map((s) => ({ id: s.id, label: s.label, subject: s.subject, p: m[s.id].p, n: m[s.id].n, mastered: tracing.isMastered(m[s.id]) })),
     },
   };
 }

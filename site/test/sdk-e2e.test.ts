@@ -63,6 +63,8 @@ async function answerAll(x: Awaited<ReturnType<typeof world>>, rightly: boolean)
   for (let guard = 0; guard < 20; guard++) {
     await wait(30);
     if (doc.querySelector(".mg-go")) return;
+    const pick = doc.querySelector(".mg-pickone button") as HTMLButtonElement | null;
+    if (pick) { pick.click(); continue; }   // "What do you want to do?"
     const btns = [...doc.querySelectorAll(".mg-ch button")] as HTMLButtonElement[];
     if (!btns.length) continue;
     // fetch the item list the overlay is showing: recompute correctness through the same API the server used
@@ -81,7 +83,7 @@ describe("kid loop in the browser SDK", () => {
     const x = await family({ allowance: { freePlayMin: 0, maxPlayMin: 90 }, mix: { preset: "balanced", questionsPerBreak: 2 } });
     // capture the items the server hands out so the test can recognise the right answer
     const realFetch = x.w.fetch; (x as any).items = [];
-    x.w.fetch = async (url: string, init?: any) => { const r = await realFetch(url, init); if (String(url).includes("learn/next")) { const j = await r.json(); (x as any).items.push(...j.items); return { ...r, json: async () => j }; } return r; };
+    x.w.fetch = async (url: string, init?: any) => { const r = await realFetch(url, init); if (String(url).includes("learn/next")) { const j = await r.json(); (x as any).items.push(...(j.items ?? [])); return { ...r, json: async () => j }; } return r; };
 
     // Parent hands the phone over: kid taps their profile in the picker.
     const mg = x.w.Marshellis.init({ game: "t", chip: "#chip", picker: "#picker", account: "#acc", board: "#board" });
@@ -107,7 +109,7 @@ describe("kid loop in the browser SDK", () => {
   it("wrong answers earn nothing, so the kid cannot pass the gate", async () => {
     const x = await family({ allowance: { freePlayMin: 0, maxPlayMin: 90 }, mix: { preset: "balanced", questionsPerBreak: 1 } });
     (x as any).items = []; const realFetch = x.w.fetch;
-    x.w.fetch = async (url: string, init?: any) => { const r = await realFetch(url, init); if (String(url).includes("learn/next")) { const j = await r.json(); (x as any).items.push(...j.items); return { ...r, json: async () => j }; } return r; };
+    x.w.fetch = async (url: string, init?: any) => { const r = await realFetch(url, init); if (String(url).includes("learn/next")) { const j = await r.json(); (x as any).items.push(...(j.items ?? [])); return { ...r, json: async () => j }; } return r; };
     const mg = x.w.Marshellis.init({ game: "t", picker: "#picker" }); await wait(60);
     (x.w.document.querySelector(".mg-pick button") as HTMLButtonElement).click(); await wait(80);
     void mg.gate(); await wait(80);

@@ -9,6 +9,9 @@
  *   await mg.submitScore(n, "<game>-race")          optional sub-board: must be your game slug or start with "<slug>-"
  *   mg.refreshBoard([board])
  *   await mg.gate()         -> true when allowed to start a round (shows learning breaks / time-up screens)
+ *   await mg.askQuestion({ subject })   -> one question as part of play (a power-up, a door):
+ *       { asked: true, correct, earnedSec } or { asked: false } (a guest, no question left, asked too soon). `subject` is optional:
+ *       math, logic, language, science or spatial. Open the door on { asked: false }: not everybody can be asked.
  *   mg.startPlaying() / await mg.roundEnded()   -> play clock + round counting for parent time limits
  *   await mg.getPass(room)  -> { pass, exp } | { noTime: true } (403: no play time left) | null (guest / error)
  *       a signed pass for your multiplayer server (see docs/game-pass.md): put it on the ws URL as ?pass=<token>.
@@ -67,7 +70,8 @@
     ".mg-q{font-size:26px;font-weight:700;margin:14px 0}.mg-ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}" +
     ".mg-ch button,.mg-card .mg-go{font:inherit;font-size:20px;padding:14px;border:0;border-radius:12px;background:#334155;color:#fff;cursor:pointer}" +
     ".mg-ch button.ok{background:#16a34a}.mg-ch button.bad{background:#dc2626}.mg-card .mg-go{background:#f9d71c;color:#1c2530;font-weight:700;margin-top:14px;width:100%}" +
-    ".mg-sub{color:#93c5fd;font-size:14px}";
+    ".mg-sub{color:#93c5fd;font-size:14px}.mg-how{font-size:17px;line-height:1.45;margin-top:14px;text-align:left}.mg-how b{color:#8fe388}" +
+    ".mg-ch.long{grid-template-columns:1fr}.mg-ch.long button{font-size:17px;padding:12px}.mg-pickone button{padding:20px 10px}";
 
   // A board is the game slug itself or "<slug>-<name>"; "nexusx" and "nexus_" are other games' names.
   function boardAllowed(game, b) {
@@ -110,8 +114,8 @@
       return new Promise(function (resolve) {
         var id = ++seq; pending[id] = resolve;
         root.parent.postMessage(Object.assign({ mg: 1, id: id, type: type }, payload), "*");
-        // "gate" waits for a person (a brain break takes as long as it takes): only the machine-speed calls time out.
-        if (type !== "gate") root.setTimeout(function () { if (pending[id]) { delete pending[id]; resolve(null); } }, 45000);
+        // "gate" and "ask" wait for a person (a brain break takes as long as it takes): only the machine-speed calls time out.
+        if (type !== "gate" && type !== "ask") root.setTimeout(function () { if (pending[id]) { delete pending[id]; resolve(null); } }, 45000);
       });
     }
     function api(path, o) {
@@ -267,48 +271,93 @@
     }
     function fmt(sec) { var m = Math.floor(sec / 60); return m >= 1 ? m + " min" : sec + " sec"; }
 
-    // Show N quick questions. Resolves with the final status. Wrong answers just move on - no penalty.
+    /** One question on `card`. Resolves with the server's answer ({ correct, again?, remainingSec, ... }), or null if it could not be checked. */
+    function askOne(card, it, title) {
+      return new Promise(function (resolve) {
+        var long = it.choices.some(function (c) { return String(c).length > 14; });
+        card.innerHTML = '<div class="mg-sub">' + title + '</div><div class="mg-q">' + esc(it.prompt) + '</div><div class="mg-ch' + (long ? " long" : "") + '"></div>';
+        var box = card.querySelector(".mg-ch");
+        it.choices.forEach(function (c) {
+          var b = doc.createElement("button"); b.textContent = c;
+          b.onclick = async function () {
+            Array.prototype.forEach.call(box.children, function (x) { x.disabled = true; });
+            var r2 = await safe(api("/api/family/learn/answer", { method: "POST", body: JSON.stringify({ id: it.id, token: it.token, choice: c }) }));
+            var j = r2 && r2.ok ? await r2.json() : null;
+            if (!j) return resolve(null);          // nobody could check it: say nothing about right or wrong
+            b.className = j.correct ? "ok" : "bad";
+            if (j.correct || !j.answer) return root.setTimeout(function () { resolve(j); }, 700);
+            Array.prototype.forEach.call(box.children, function (x) { if (x.textContent === String(j.answer)) x.className = "ok"; });
+            card.insertAdjacentHTML("beforeend", '<div class="mg-how">The answer is <b>' + esc(j.answer) + "</b>. " + esc(j.how || "") + '</div><button class="mg-go">Got it</button>');
+            card.querySelector(".mg-go").onclick = function () { resolve(j); };   // the child decides when they have read it
+          };
+          box.appendChild(b);
+        });
+      });
+    }
+
+    // A brain break: pick one of two skills, then N quick questions. Resolves with the final status. A miss shows the right answer and
+    // how to get it, and that skill comes back once before the break ends. Nothing is ever taken away.
     function learn(count) {
       return new Promise(async function (resolve) {
-        var r = await safe(api("/api/family/learn/next?count=" + count));
-        if (!r || !r.ok) { var st0 = await status(); return resolve(Object.assign({}, st0, { refused: true })); }   // gate() must not ask again
-        var items = (await r.json()).items, i = 0, last = null, before = await status();
-        var ov = overlay("");
-        var card = ov.firstChild;
-        function show() {
-          if (i >= items.length) {
-            var gained = Math.max(0, (last ? last.remainingSec : 0) - (before.remainingSec || 0));
-            card.innerHTML = gained > 0
-              ? '<div class="mg-sub">Nice work!</div><div class="mg-q">+' + fmt(gained) + ' of play time</div><button class="mg-go">Play</button>'
-              : '<div class="mg-sub">Not quite yet</div><div class="mg-q">No play time earned this time</div><button class="mg-go">Try again</button>';
-            card.querySelector(".mg-go").onclick = function () { ov.remove(); (last ? Promise.resolve(last) : status()).then(resolve); };   // never resolve null: gate() reads .ok
-            return;
-          }
-          var it = items[i];
-          card.innerHTML = '<div class="mg-sub">Quick brain break ' + (i + 1) + " of " + items.length + '</div><div class="mg-q">' + esc(it.prompt) + '</div><div class="mg-ch"></div>';
-          var box = card.querySelector(".mg-ch");
-          it.choices.forEach(function (c) {
-            var b = doc.createElement("button"); b.textContent = c;
-            b.onclick = async function () {
-              Array.prototype.forEach.call(box.children, function (x) { x.disabled = true; });
-              var r2 = await safe(api("/api/family/learn/answer", { method: "POST", body: JSON.stringify({ id: it.id, token: it.token, choice: c }) }));
-              var j = r2 && r2.ok ? await r2.json() : { correct: false };
-              b.className = j.correct ? "ok" : "bad";
-              if (j.remainingSec !== undefined) last = j;
-              i++; setTimeout(show, 700);
-            };
-            box.appendChild(b);
+        async function refused() { return resolve(Object.assign({}, await status(), { refused: true })); }   // gate() must not ask again
+        async function next(extra) { var r = await safe(api("/api/family/learn/next?count=" + count + extra)); return r && r.ok ? await r.json() : null; }
+        var got = await next("&choose=1");
+        if (!got) return refused();
+        var before = await status(), ov = overlay(""), card = ov.firstChild;
+        if (got.choose) {
+          var skill = await new Promise(function (res) {
+            card.innerHTML = '<div class="mg-sub">Quick brain break</div><div class="mg-q">What do you want to do?</div><div class="mg-ch mg-pickone"></div>';
+            got.choose.forEach(function (s) {
+              var b = doc.createElement("button"); b.textContent = s.label;
+              b.onclick = function () { res(s.id); };
+              card.querySelector(".mg-ch").appendChild(b);
+            });
           });
+          got = await next("&skill=" + encodeURIComponent(skill));
+          if (!got) { ov.remove(); return refused(); }
         }
-        show();
+        var items = got.items.slice(), last = null, right = 0;
+        for (var i = 0; i < items.length; i++) {
+          var j = await askOne(card, items[i], items[i].again ? "One more like the one you missed" : "Quick brain break " + (i + 1) + " of " + items.length);
+          if (j && j.remainingSec !== undefined) last = j;
+          if (j && j.correct) right++;
+          if (j && j.again) items.push(Object.assign({}, j.again, { again: true }));
+        }
+        var gained = Math.max(0, (last ? last.remainingSec : 0) - (before.remainingSec || 0)), st = last || await status();   // never null: gate() reads .ok
+        card.innerHTML = gained > 0
+          ? '<div class="mg-sub">Nice work!</div><div class="mg-q">+' + fmt(gained) + ' of play time</div><button class="mg-go">Play</button>'
+          : '<div class="mg-sub">' + (right ? "Nice work!" : "Good try! Those were tricky ones.") + '</div><div class="mg-q">' + (st.ok ? "Back to the game" : "Try a few more to earn play time") + '</div><button class="mg-go">' + (st.ok ? "Play" : "Try again") + "</button>";
+        card.querySelector(".mg-go").onclick = function () { ov.remove(); resolve(st); };
       });
+    }
+
+    // One question as part of play. The page asks it (never the game), so a game cannot see the answer or change what is earned.
+    var asking = null, lastAsk = 0;
+    function askQuestion(o) {
+      var no = { asked: false };
+      if (gating || asking || Date.now() - lastAsk < 10000) return Promise.resolve(no);   // one screen at a time, and not a stream of them
+      var subject = o && /^(math|logic|language|science|spatial)$/.test(o.subject) ? "&subject=" + o.subject : "";
+      asking = (async function () {
+        if (!me) return no;
+        var before = await status();
+        if (before.unmanaged || before.guest || !before.ok) return no;
+        var r = await safe(api("/api/family/learn/next?count=1&for=game" + subject));
+        var it = r && r.ok ? (await r.json()).items[0] : null;
+        if (!it) return no;
+        var ov = overlay(""), j = await askOne(ov.firstChild, it, "Question time!");
+        ov.remove();
+        return j ? { asked: true, correct: j.correct, earnedSec: Math.max(0, j.remainingSec - before.remainingSec) } : no;
+      })();
+      function done() { asking = null; lastAsk = lastTick = Date.now(); try { if (opts.frame) opts.frame.focus(); } catch (e) { /* gone */ } }   // thinking is not play time
+      asking.then(done, done);
+      return asking.catch(function () { return no; });
     }
 
     // await mg.gate() before starting each round. Resolves true when the child may play, false if time is up for today.
     // One gate at a time: a second caller (the host's timer, the game itself) joins the screen already showing.
     var gating = null;
     function gate() {
-      if (!gating) { gating = runGate(); gating.then(ungate, ungate); }
+      if (!gating) { gating = (asking ? asking.then(runGate, runGate) : runGate()); gating.then(ungate, ungate); }
       return gating;
     }
     function ungate() { gating = null; lastTick = Date.now(); }   // time spent on a break is not play time
@@ -337,7 +386,8 @@
     }
     // The wrapper page (same origin, outside the iframe) may own the clock; see opts.host.
     function hostApi() {
-      if (framed) return { gate: function () { return rpc("gate").then(function (m) { return !m || m.data !== false; }); }, roundEnded: function () { return rpc("roundEnded").then(function (m) { return m && m.data; }); } };
+      if (framed) return { gate: function () { return rpc("gate").then(function (m) { return !m || m.data !== false; }); }, roundEnded: function () { return rpc("roundEnded").then(function (m) { return m && m.data; }); },
+        askQuestion: function (o) { return rpc("ask", { subject: o && o.subject }).then(function (m) { return (m && m.data) || { asked: false }; }); } };
       try { var h = root.parent && root.parent !== root && root.parent.__mgHost; return h && h.gate ? h : null; } catch (e) { return null; }
     }
     function startPlaying() {
@@ -346,7 +396,7 @@
       timer = root.setInterval(function () { tickNow(false); }, 15000);
     }
     async function tickNow(round) {
-      if ((doc.hidden || gating) && !round) { lastTick = Date.now(); return null; } // a hidden tab, or a child answering a question, is not playing
+      if ((doc.hidden || gating || asking) && !round) { lastTick = Date.now(); return null; } // a hidden tab, or a child answering a question, is not playing
       var secs = Math.round((Date.now() - lastTick) / 1000); lastTick = Date.now();
       var r = await safe(api("/api/family/play/tick", { method: "POST", body: JSON.stringify({ seconds: secs, round: round }) }));
       return r && r.ok ? await r.json() : null;
@@ -359,6 +409,7 @@
       if (timer) { root.clearInterval(timer); timer = null; } return tickNow(true);
     }
     var gateImpl = gate;
+    function askOrHost(o) { var h = hostApi(); return h ? (h.askQuestion ? h.askQuestion(o) : Promise.resolve({ asked: false })) : askQuestion(o); }
     function gateOrHost() { var h = hostApi(); return h ? h.gate() : gateImpl(); }
 
     // Host side of cross-origin mode. ONLY these calls are relayed for a game: scores, its own board, the
@@ -367,7 +418,7 @@
       ["GET", /^\/api\/me$/], ["GET", /^\/api\/leaderboard\?game=[a-z0-9-]+&limit=\d+$/], ["POST", /^\/api\/scores$/], ["DELETE", /^\/api\/scores$/],
       ["POST", /^\/api\/auth\/(login|signup|logout)$/],
       ["GET", /^\/api\/family\/play\/status$/], ["POST", /^\/api\/family\/play\/tick$/],
-      ["GET", /^\/api\/family\/learn\/next\?count=\d+$/], ["POST", /^\/api\/family\/learn\/(answer|report)$/],
+      ["GET", /^\/api\/family\/learn\/next\?count=\d+(&choose=1|&skill=[a-z.]+)?$/], ["POST", /^\/api\/family\/learn\/(answer|report)$/],
     ];
     // Multiplayer game passes: only for a well-formed room name (the server re-checks the child's time budget).
     function relayAllowed(method, path, body) {
@@ -395,6 +446,7 @@
           return;
         }
         if (m.type === "gate") return gate().then(function (ok) { reply({ ok: true, data: ok }); });
+        if (m.type === "ask") return askQuestion({ subject: m.subject }).then(function (a) { reply({ ok: true, data: a }); });
         if (m.type === "roundEnded") return tickNow(true).then(function (d) { reply({ ok: true, data: d }); });
       });
     }
@@ -402,7 +454,7 @@
     var ready = load().then(loadPicker);
     var api2 = {
       who: function () { return me; }, submitScore: submitScore, refreshBoard: refreshBoard, ready: ready,
-      getPass: getPass, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, status: status,
+      getPass: getPass, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, askQuestion: askOrHost, status: status,
     };
     if (opts.host) {
       // `closed`: the page's own gate said no (or onLimit has just unloaded the game), so nothing is on screen: no clock, no
@@ -414,14 +466,14 @@
       ready.then(function () {
         lastTick = Date.now();
         timer = root.setInterval(async function () {
-          if (closed || gating) { lastTick = Date.now(); return; }
+          if (closed || gating || asking) { lastTick = Date.now(); return; }
           await tickNow(false);
           var st = await status();
-          if (!st.ok && !st.unmanaged && opts.onLimit && !closed && !gating) { closed = true; opts.onLimit(st); }
+          if (!st.ok && !st.unmanaged && opts.onLimit && !closed && !gating && !asking) { closed = true; opts.onLimit(st); }
         }, 15000);
       });
       if (opts.frame) installProxy(opts.frame);
-      try { root.__mgHost = { gate: gate, roundEnded: function () { return tickNow(true); } }; } catch (e) { /* not a window */ }
+      try { root.__mgHost = { gate: gate, askQuestion: askQuestion, roundEnded: function () { return tickNow(true); } }; } catch (e) { /* not a window */ }
     }
     return api2;
   }

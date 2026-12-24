@@ -71,9 +71,9 @@ test("the kid loop: gate -> brain break -> earn time -> play -> time up (soft), 
   await expect(page.locator(".mg-ov .mg-sub")).toContainText(/brain break/i);
   expect(await page.locator("#game-frame").getAttribute("src")).toMatch(/^(about:blank)?$/);
 
-  // Wrong answers earn nothing; the gate asks again.
-  for (let i = 0; i < 3; i++) { await answerBreak(page, items, false); await page.waitForTimeout(900); }
-  await expect(page.locator(".mg-ov .mg-q")).toContainText(/No play time earned/i);
+  // Wrong answers earn nothing, show what was right, and bring each skill back once; then the gate asks again.
+  for (let i = 0; i < 6; i++) { await answerBreak(page, items, false); await page.waitForTimeout(900); }
+  await expect(page.locator(".mg-ov .mg-q")).toContainText(/Try a few more/i);
   expect(await page.locator("#game-frame").getAttribute("src")).toMatch(/^(about:blank)?$/); // still no game
   await page.locator(".mg-ov .mg-go").click(); // "Try again" -> a fresh brain break
   await expect(page.locator(".mg-ov .mg-sub")).toContainText(/brain break/i, { timeout: 5000 });
