@@ -3,7 +3,7 @@
 import * as T from "./vendor/three.mjs";
 import { glow, dye, dyed } from "./world.js";
 import { back } from "./effects.js";
-import { MOVES, STAGES, shapeOf } from "./evolve.js";
+import { MOVES, shapeOf } from "./evolve.js";
 import { shape } from "./shapes.js";
 import * as snd from "./sound.js";
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), TAU = 6.2832;
@@ -50,5 +50,5 @@ export function makeStars(A) {
       if (slam >= 1 && !f.done) { f.done = true; const p = V(0, 2.5, c.z); boom(p, 16, 170); fxs.wave(p, 0xffe0b0, 24, 0.9); fxs.wave(p, 0xff7a20, 17, 0.8, false); fxs.scorch(p, 9); for (const k of [-6, 6]) boom(V(k, 1.5, c.z + 4), 7, 40); world.bend(p, 0.8, 0.08, 0.9); world.flash(0, V(0, 5, c.z), 0xff9a40, 800); world.shake = 1.25; world.kick = 1.5; snd.play.boom(); for (const m of alive()) { A.big(m, 170 * power()); if (!m.boss) affect(m, { knock: 18 }); } } });
   };
   /** Runs the star's own attack. busy = a star 10 show is already on, so do a smaller one. */
-  return (id, star, busy = false) => { const s = shapeOf(id, star), move = MOVES[Math.min(star, STAGES) - 1]; if (!s || !move) return; M[move === "final" && busy ? "swarm" : move](s); };
+  return (id, star, busy = false) => { const s = shapeOf(id, star), move = MOVES[star - 1]; if (!s || !move) return; M[move === "final" && busy ? "swarm" : move](s); };
 }
