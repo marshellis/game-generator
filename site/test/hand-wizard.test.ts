@@ -160,6 +160,6 @@ describe("the final boss songs", () => {
 
 describe("the home screen", () => {
   it("every game has a cover picture", () => {
-    const covers = [...read("index.html").matchAll(/class="gcard[^>]*><img src="\.\/(covers\/\w+\.webp)"/g)].map((m) => m[1]); expect(covers.length).toBe(10); for (const f of covers) expect(fs.statSync(path.join(DIR, f)).size).toBeGreaterThan(8000);
+    const covers = [...read("index.html").matchAll(/class="gcard[^>]*><img src="\.\/(covers\/\w+\.webp)"/g)].map((m) => m[1]); expect(covers.length).toBe(11); for (const f of covers) expect(fs.statSync(path.join(DIR, f)).size).toBeGreaterThan(8000);
   });
 });
