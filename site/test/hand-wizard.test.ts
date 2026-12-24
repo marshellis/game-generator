@@ -11,7 +11,7 @@ import { SHAPES } from "../public/arcade/hand-wizard/hands.js";
 // @ts-expect-error plain JS module served to the browser
 import { TINT, POSE } from "../public/arcade/hand-wizard/symbols.js";
 // @ts-expect-error plain JS module served to the browser
-import { EVO, STAGES, SECRET, STRONG, WIDE, gains, canEvolve, grown, bossGrown, shapeOf, MOVES } from "../public/arcade/hand-wizard/evolve.js";
+import { EVO, STAGES, STRONG, WIDE, gains, canEvolve, grown, bossGrown, shapeOf, MOVES } from "../public/arcade/hand-wizard/evolve.js";
 // @ts-expect-error plain JS module served to the browser
 import { NAMES, shape } from "../public/arcade/hand-wizard/shapes.js";
 // @ts-expect-error plain JS module served to the browser
@@ -112,9 +112,9 @@ describe("camera privacy", () => {
 describe("evolving weapons", () => {
   const all = ["fire", "shield", "ice", "meteor", ...SPELLS.map((q: { id: string }) => q.id)];
   it("every weapon has ten stars, each with its own name, colours, 3D shape and attack", () => {
-    expect(Object.keys(EVO).sort()).toEqual([...all].sort()); expect([STRONG.length, WIDE.length, STAGES, MOVES.length]).toEqual([11, 11, 10, 10]); expect(new Set(MOVES).size).toBe(10);
+    expect(Object.keys(EVO).sort()).toEqual([...all].sort()); expect([STRONG.length, WIDE.length, STAGES, MOVES.length]).toEqual([10, 10, 10, 10]); expect(new Set(MOVES).size).toBe(10);
     for (const id of all) {
-      const { names, look, shapes } = EVO[id]; expect(new Set(names).size, id).toBe(11); expect(look.length, id).toBe(10); expect(new Set(look.map((q: string[]) => q[1])).size, id).toBeGreaterThanOrEqual(9); expect(new Set(shapes).size, id).toBe(9);
+      const { names, look, shapes } = EVO[id]; expect(new Set(names).size, id).toBe(10); expect(look.length, id).toBe(9); expect(new Set(look.map((q: string[]) => q[1])).size, id).toBe(9); expect(new Set(shapes).size, id).toBe(9);
       for (const [hi, lo] of look) { expect(hi).toMatch(/^#[0-9a-f]{6}$/); expect(lo).toMatch(/^(#[0-9a-f]{6}|rainbow)$/); }
       for (const q of shapes) expect(NAMES, `${id} ${q}`).toContain(q);
       expect(shapeOf(id, 1)).toBe(null); const said = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => gains(id, n)); expect(new Set(said).size, id).toBe(9); for (const t of said) expect(t).not.toMatch(/undefined|null/);
@@ -128,11 +128,6 @@ describe("evolving weapons", () => {
     for (let n = 1; n < 10; n++) { expect(STRONG[n]).toBeGreaterThan(STRONG[n - 1]); expect(WIDE[n]).toBeGreaterThan(WIDE[n - 1]); }
     expect(STRONG[9]).toBeGreaterThan(STRONG[8] * 1.5); expect(grown({})).toBe(1); expect(grown({ fire: 10 })).toBeLessThan(STRONG[9]); expect(grown({ fire: 10 })).toBeGreaterThan(1);
     expect(bossGrown({})).toBe(1); expect(bossGrown({ fire: 10, ice: 2 })).toBeGreaterThan(3); expect(bossGrown({ fire: 10 })).toBeLessThan(STRONG[9] / 1.5);
-  });
-  it("the secret level 100 is far stronger than star 10, is never offered, and does not make monsters tougher", () => {
-    expect(STRONG[SECRET - 1]).toBeGreaterThan(STRONG[STAGES - 1] * 3); const every = Object.fromEntries(all.map((id) => [id, SECRET])); expect(canEvolve(all, every)).toEqual([]); expect(grown(every)).toBe(1); expect(bossGrown(every)).toBe(bossGrown({ fire: 10 }));
-    for (const id of all) { expect(EVO[id].names[SECRET - 1]).toMatch(/^Unknowable /); expect(EVO[id].shapes).toContain(shapeOf(id, SECRET)); }
-    for (let n = 1; n < STAGES; n++) expect(canEvolve(["fire"], { fire: n })).toEqual(["fire"]);
   });
   it("offers the weapons you use most first, and never one that is fully grown", () => {
     expect(canEvolve(["fire", "ice", "gun"], { ice: 10 }, { gun: 3 })).toEqual(["gun", "fire"]); expect(canEvolve(["fire"], { fire: 10 })).toEqual([]);

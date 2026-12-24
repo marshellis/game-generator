@@ -2,9 +2,7 @@
 // a new name, a new colour, a new 3D shape (shapes.js) and a new extra attack (stars.js). Star 10 does all of the attacks at once.
 // main.js runs a weapon "inside" its star (see enter()), and dye in world.js repaints every glow, spark, flame and shockwave it makes.
 export const STAGES = 10;
-/** The secret one after the last star. Players see it as level 100; no card ever offers it (see secret() in main.js). */
-export const SECRET = 11;
-export const STRONG = [1, 1.3, 1.6, 2, 2.4, 2.9, 3.5, 4.2, 5, 8, 25], WIDE = [1, 1.08, 1.16, 1.24, 1.32, 1.4, 1.46, 1.52, 1.58, 1.7, 1.8];
+export const STRONG = [1, 1.3, 1.6, 2, 2.4, 2.9, 3.5, 4.2, 5, 8], WIDE = [1, 1.08, 1.16, 1.24, 1.32, 1.4, 1.46, 1.52, 1.58, 1.7];
 // colours: [light, main]
 export const LOOKS = { ice: ["#e0faff", "#30c8ff"], blue: ["#dcecff", "#2a6cff"], green: ["#e0ffe4", "#20d860"], lime: ["#f4ffc8", "#98e818"], teal: ["#dcfff8", "#18d8c0"], violet: ["#f0e0ff", "#9040ff"], shadow: ["#e4d0ff", "#5a20c8"], pink: ["#ffe4f6", "#ff4ab8"], rose: ["#ffe8ee", "#ff3070"], red: ["#ffe2dc", "#ff2a2a"], orange: ["#fff0d0", "#ff7a18"], gold: ["#fffbd8", "#ffc418"], white: ["#ffffff", "#dcefff"], rainbow: ["#ffffff", "rainbow"] };
 // star 1 is the weapon you start with; stars 2 to 10 are "name:shape:colour"
@@ -30,9 +28,9 @@ const ROWS = {
   blizzard: ["Blizzard", "Snow Storm:snow:blue", "Hail Storm:shard:white", "Frozen Axes:axe:teal", "Avalanche:rock:violet", "Winter Forest:tree:green", "Snow Hearts:heart:pink", "Frozen Lightning:bolt:gold", "Penguin Party:penguin:orange", "Ice Age:mammoth:ice"],
   storm: ["Thunder Storm", "Rain Storm:drop:blue", "Star Storm:star:violet", "Trident Storm:trident:teal", "Hammer Storm:hammer:gold", "Fire Storm:flame:orange", "Toxic Storm:mushroom:lime", "Ghost Storm:ghost:white", "Dragon Storm:phoenix:pink", "End of Days:skull:red"],
 };
-export const EVO = Object.fromEntries(Object.entries(ROWS).map(([id, [first, ...rest]]) => { const r = rest.map((q) => q.split(":")); return [id, { names: [first, ...r.map((q) => q[0]), "Unknowable " + first], shapes: r.map((q) => q[1]), look: [...r.map((q) => LOOKS[q[2]]), LOOKS.rainbow] }]; }));
-/** The 3D shape a weapon wears at a star (none at star 1). At the secret level nobody knows which one comes next. */
-export const shapeOf = (id, star) => (star >= SECRET ? EVO[id].shapes[Math.floor(Math.random() * 9)] : EVO[id].shapes[star - 2] || null);
+export const EVO = Object.fromEntries(Object.entries(ROWS).map(([id, [first, ...rest]]) => { const r = rest.map((q) => q.split(":")); return [id, { names: [first, ...r.map((q) => q[0])], shapes: r.map((q) => q[1]), look: r.map((q) => LOOKS[q[2]]) }]; }));
+/** The 3D shape a weapon wears at a star (none at star 1). */
+export const shapeOf = (id, star) => EVO[id].shapes[star - 2] || null;
 /** The extra attack each star brings (see stars.js). */
 export const MOVES = [null, "smash", "ring", "cross", "drop", "erupt", "rain", "chain", "swarm", "final"];
 const SAY = { sun: "sun", bolt: "lightning bolt", snow: "snowflake", shard: "ice shard", claw: "claw", star: "star", gem: "crystal", spike: "thorn", mace: "spike ball", shuriken: "ninja star", phoenix: "fire bird", saucer: "flying saucer", wings: "bat", rock: "boulder", note: "music note" };
@@ -45,7 +43,7 @@ export function gains(id, star) {
 }
 /** Weapons that can still grow: the ones you use most come first. */
 export const canEvolve = (ids, evo, used = {}) => ids.filter((id) => (evo[id] || 1) < STAGES).map((id, i) => ({ id, i })).sort((a, b) => (used[b.id] || 0) - (used[a.id] || 0) || a.i - b.i).map((q) => q.id);
-/** Monsters get a bit tougher as your weapons grow, so the fights stay fun. The secret level is a treat, so they do not grow for it. */
-export const grown = (evo) => 1 + 0.035 * Object.values(evo).reduce((s, n) => s + (n >= SECRET ? 0 : n - 1), 0);
+/** Monsters get a bit tougher as your weapons grow, so the fights stay fun. */
+export const grown = (evo) => 1 + 0.035 * Object.values(evo).reduce((s, n) => s + n - 1, 0);
 /** Bosses also size up your best weapon, so a star 9 or 10 still has a real fight on its hands. */
-export const bossGrown = (evo) => 1 + 0.04 * (Math.min(STAGES, Math.max(1, ...Object.values(evo))) - 1) ** 2;
+export const bossGrown = (evo) => 1 + 0.04 * (Math.max(1, ...Object.values(evo)) - 1) ** 2;
