@@ -13,14 +13,14 @@ export const glowTex = canvasTex(128, 128, (g) => {
   r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.18, "rgba(255,255,255,.75)"); r.addColorStop(0.45, "rgba(255,255,255,.22)"); r.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = r; g.fillRect(0, 0, 128, 128);
 });
-/** An evolved weapon repaints everything it makes: while dye.on, colours become its own light and main colour (greys and white stay). wide = how much bigger its effects are. */
-export const dye = { on: false, hi: null, lo: null, wide: 1, key: "" }, dyes = new Map(), HSL = {}, DC = new T.Color(), DH = new T.Color(), DL = new T.Color();
+/** An evolved weapon repaints everything it makes: while dye.on, colours become its own light and main colour (greys and white stay). wide = how much bigger its effects are. soft = how much light, sparks and smoke a weapon may make (1 = all of it): less, so you can still see the monsters. */
+export const dye = { on: false, hi: null, lo: null, wide: 1, soft: 1, key: "" }, dyes = new Map(), HSL = {}, DC = new T.Color(), DH = new T.Color(), DL = new T.Color();
 export function dyed(color) {
   if (!dye.on) return color; const rainbow = dye.lo === "rainbow", key = rainbow ? "" : dye.key + color; if (!rainbow && dyes.has(key)) return dyes.get(key); DC.set(color).getHSL(HSL, T.SRGBColorSpace); if (HSL.s < 0.3 || HSL.l > 0.93) return color;
   if (rainbow) DL.setHSL((Math.round((performance.now() / 1400) * 18) % 18) / 18, 1, 0.55, T.SRGBColorSpace); else DL.set(dye.lo); DH.set(dye.hi); const l = HSL.l; if (l < 0.42) DL.multiplyScalar(Math.max(0.12, (l / 0.5) ** 1.6)); else DL.lerp(DH, Math.max(0, Math.min(0.85, (l - 0.56) * 2.1))); const v = DL.getHex(); if (!rainbow) { if (dyes.size > 3000) dyes.clear(); dyes.set(key, v); } return v;
 }
 export function glow(color, size, opacity = 1) {
-  color = dyed(color); size *= dye.wide;
+  color = dyed(color); size *= dye.wide; opacity *= 0.3 + 0.7 * dye.soft;
   const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity, fog: false }));
   s.scale.setScalar(size); return s;
 }
@@ -144,18 +144,18 @@ export class World {
     this.lamps.forEach((l, i) => l.scale.setScalar(2.6 + Math.sin(t * 9 + i * 4) * 0.13 + Math.sin(t * 23 + i) * 0.08));
     this.flies.position.set(Math.sin(t * 0.3) * 1.2, Math.sin(t * 0.7) * 0.4, Math.cos(t * 0.24) * 1.2);
     this.spell.forEach((l) => { l.intensity *= Math.max(0, 1 - dt * 7); });
-    this.shake = Math.max(0, this.shake - dt * 1.7); const s = this.shake * this.shake * (this.calm ? 0.1 : 0.42), j = (a, b) => (Math.sin(t * a) + Math.sin(t * b)) * 0.6 * s; this.kick *= Math.max(0, 1 - dt * 9);
+    this.shake = Math.max(0, this.shake - dt * 1.7); const s = this.shake * this.shake * (this.calm ? 0.1 : 0.24), j = (a, b) => (Math.sin(t * a) + Math.sin(t * b)) * 0.6 * s; this.kick *= Math.max(0, 1 - dt * 9);
     if (this.zoom > 0.01) { this.zoom *= Math.max(0, 1 - dt * 1.6); this.cam.fov = this.fov - this.zoom * 9; this.cam.updateProjectionMatrix(); }
     this.cam.position.set(this.home.x + Math.sin(t * 0.5) * 0.12 + j(47, 71), this.home.y + Math.sin(t * 0.8) * 0.06 + j(53, 83), this.home.z + (this.calm ? 0 : this.kick * 0.35)); this.cam.lookAt(this.look); this.cam.rotateZ(j(39, 61) * 0.035);
     this.particles.update(dt); this.fx?.update(dt); this.bends = this.bends.filter((b) => (b.t += dt) < b.life); this.draw();
   }
   /** A blast at p bends the view as it spreads. */
-  bend(p, size = 0.5, k = 0.05, life = 0.55) { if (this.calm) return; const s = p.clone().project(this.cam); if (s.z > 1 || this.bends.length > 3) return; this.bends.push({ x: s.x / 2 + 0.5, y: s.y / 2 + 0.5, size, k, life, t: 0 }); }
+  bend(p, size = 0.5, k = 0.05, life = 0.55) { if (this.calm) return; k *= dye.soft; const s = p.clone().project(this.cam); if (s.z > 1 || this.bends.length > 3) return; this.bends.push({ x: s.x / 2 + 0.5, y: s.y / 2 + 0.5, size, k, life, t: 0 }); }
   draw() {
     if (this.quality < 0.8) return this.r.render(this.scene, this.cam); // a slow computer: plain and quick
     this.shine ??= new Shine(this.r); if (!this.shine.ok) return this.r.render(this.scene, this.cam); this.shine.render(this.scene, this.cam, this.bends.map((b) => { const k = b.t / b.life; return { x: b.x, y: b.y, r: b.size * (1 - (1 - k) ** 2), k: b.k * (1 - k) }; }));
   }
-  flash(i, pos, color, power = 60) { const l = this.spell[i % 2]; l.position.copy(pos); l.color.set(dyed(color)); l.intensity = power; }
+  flash(i, pos, color, power = 60) { const l = this.spell[i % 2]; l.position.copy(pos); l.color.set(dyed(color)); l.intensity = power * dye.soft; }
 }
 
 export class Particles {
@@ -172,6 +172,7 @@ export class Particles {
     const pts = new T.Points(g, this.mat); pts.frustumCulled = false; scene.add(pts); this.tmp = new T.Color();
   }
   add(x, y, z, vx, vy, vz, color, size, life, grav = 0) {
+    if (dye.soft < 1 && Math.random() > dye.soft) return;
     const i = this.i = (this.i + 1) % this.n, j = i * 3; this.pos[j] = x; this.pos[j + 1] = y; this.pos[j + 2] = z; this.vel[j] = vx; this.vel[j + 1] = vy; this.vel[j + 2] = vz;
     this.tmp.set(dyed(color)); this.col[j] = this.tmp.r; this.col[j + 1] = this.tmp.g; this.col[j + 2] = this.tmp.b; this.size[i] = size; this.life[i] = this.max[i] = life; this.grav[i] = grav;
   }
