@@ -39,7 +39,7 @@ const SAY = { sun: "sun", bolt: "lightning bolt", snow: "snowflake", shard: "ice
 /** What the next star does, in a few words. */
 export function gains(id, star) {
   const one = SAY[shapeOf(id, star)] || shapeOf(id, star), many = one + "s", a = /^[aeiou]/.test(one) ? "An " + one : "A " + one;
-  const more = (n) => ({ fire: "one more fireball every shot", shield: n > 1 ? "blocking heals you even more" : "blocking heals you", beam: "your beam lasts longer" })[id] || (n > 1 ? "you attack three times" : "you attack twice");
+  const more = (n) => ({ fire: "one more fireball every shot", shield: n > 1 ? "blocking heals you even more" : "blocking heals you", beam: "your beam lasts longer" })[id] || (n > 1 ? "your second attack hits twice as hard" : "you attack twice");
   const text = ["", `A giant ${one} smashes into them`, `A ring of ${many} bursts out and hits everyone close by`, `Two giant ${many} slice across, and ${more(1)}`, `A huge ${one} falls from the sky and explodes`, `${many[0].toUpperCase() + many.slice(1)} burst out of the ground and burn them`, `It rains ${many}, and ${more(2)}`, `${a} jumps from monster to monster and slows them down`, `Nine ${many} hunt the monsters down`, `EVERY power at once! It freezes everyone, heals you, and a giant ${one} wrecks everything`][star - 1];
   return id === "shield" ? "Perfect block: " + text[0].toLowerCase() + text.slice(1).replace(/^VERY/, "very") : text;
 }
