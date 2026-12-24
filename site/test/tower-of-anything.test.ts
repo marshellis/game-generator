@@ -98,13 +98,20 @@ function checkRecipe(r: any, text: string) {
   expect(Array.isArray(r.understood) && Array.isArray(r.unknown)).toBe(true);
 }
 
+// The reader's own CPU time in ms, not the clock on the wall: on a busy machine the clock also counts
+// the time spent waiting for a turn on the processor, and these checks then failed with nothing wrong.
+const cpuMs = (since?: NodeJS.CpuUsage) => {
+  const u = process.cpuUsage(since);
+  return (u.user + u.system) / 1000;
+};
+
 describe("tower of anything: the reader never refuses", () => {
   const phrases = makePhrases(10_000, 20261206);
 
   it("10,000 generated phrases (words, typos, gibberish, emoji, numbers, huge strings) all give valid, deterministic moves, fast", () => {
-    const t0 = performance.now();
+    const t0 = process.cpuUsage();
     const results = phrases.map((p) => TI.interpret(p));
-    const ms = performance.now() - t0;
+    const ms = cpuMs(t0);
     phrases.forEach((p, i) => checkRecipe(results[i], p));
     // deterministic: the same text gives the same move (the room server and both players rely on it)
     for (let i = 0; i < phrases.length; i += 7) expect(TI.interpret(phrases[i]), phrases[i].slice(0, 60)).toEqual(results[i]);
@@ -114,9 +121,9 @@ describe("tower of anything: the reader never refuses", () => {
   it("one phrase takes well under 2 ms", () => {
     const sample = phrases.slice(0, 2000);
     for (const p of sample) TI.interpret(p + " warm");
-    const t0 = performance.now();
+    const t0 = process.cpuUsage();
     for (const p of sample) TI.interpret(p + " again");
-    expect((performance.now() - t0) / sample.length).toBeLessThan(2);
+    expect(cpuMs(t0) / sample.length).toBeLessThan(2);
   });
 
   it("the 10,000 phrases make more than 3,000 different moves", () => {
