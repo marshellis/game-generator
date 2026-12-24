@@ -3,7 +3,7 @@
 import * as T from "./vendor/three.mjs";
 import { glow, dye, dyed } from "./world.js";
 import { back } from "./effects.js";
-import { MOVES, STAGES, shapeOf } from "./evolve.js";
+import { MOVES, SECRET, STAGES, shapeOf } from "./evolve.js";
 import { shape } from "./shapes.js";
 import * as snd from "./sound.js";
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), TAU = 6.2832;
@@ -42,7 +42,7 @@ export function makeStars(A) {
   M.final = (s) => {
     const o = new T.Group(), big = body(s, 1, 0.5), moons = Array.from({ length: 8 }, () => { const q = body(s, 0.8, 0.25); o.add(q); return q; }), c = V(0, 10, -17), T1 = 2.5; big.position.copy(c); o.add(big); world.gust = 2; snd.play.charge(); fxs.circle(V(0, 0, -15), A.id(), 13, 3); fxs.wave(c, 0xffb050, 14, 0.9, false);
     if (!A.ghost()) { A.heal(25); for (const q of g.shots) if (!q.back) q.gone = true; } for (const m of alive()) affect(m, { frozen: m.boss ? 1.2 : 3 });
-    const order = ["ring", "rain", "cross"];
+    const order = ["ring", "rain", "cross"]; if (A.star() >= SECRET) order.push("drop");
     fx(o, 3.7, (dt, f) => { const t = f.max - f.life; for (; (f.n ??= 0) < order.length && t > 0.15 + f.n * 0.6; f.n++) M[order[f.n]](s);
       const slam = clamp((t - T1) / 0.28, 0, 1), size = 5.2 * back(Math.min(1, t * 1.4)); big.position.set(0, c.y + Math.sin(t * 5) * 0.3 - slam * slam * 7, c.z); big.rotation.y = t < T1 ? Math.sin(t * 2.2) * 0.5 : 0; big.scale.setScalar(size * (1 + (t < T1 ? t * 0.06 : 0.15)) * Math.min(1, f.life * 2.5)); moons.forEach((q, i) => { const a = (i / 8) * TAU + t * (2 + t * 1.5), r = 8.5 * Math.min(1, t * 2) * (t < T1 ? 1 : 1 + (t - T1) * 3); q.position.set(Math.cos(a) * r, big.position.y + Math.sin(a) * r * 0.35, c.z + Math.sin(a) * r * 0.5); q.rotation.y = a * 2; q.scale.setScalar(0.95 * Math.min(1, t * 3, f.life * 2.5)); }); world.shake = Math.max(world.shake, 0.15 + t * 0.06);
       for (let i = 0; i < 5 && t < T1; i++) { const a = rnd(0, TAU), r = rnd(6, 12); P.add(Math.cos(a) * r, c.y + Math.sin(a) * r * 0.7, c.z + rnd(-3, 3), -Math.cos(a) * r * 1.8, -Math.sin(a) * r * 1.2, 0, HOT[i % 3], 0.8, 0.5); }

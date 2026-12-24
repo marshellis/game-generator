@@ -2,7 +2,7 @@
 // a new name, a new colour, a new 3D shape (shapes.js) and a new extra attack (stars.js). Star 10 does all of the attacks at once.
 // main.js runs a weapon "inside" its star (see enter()), and dye in world.js repaints every glow, spark, flame and shockwave it makes.
 export const STAGES = 10;
-/** The secret one after the last star. Players see it as level 100: normal looks, one-hit kills, and a shield that hardly wears down. No card ever offers it (see secret() in main.js). */
+/** The secret one after the last star. Players see it as level 100; no card ever offers it (see secret() in main.js). */
 export const SECRET = 11;
 export const STRONG = [1, 1.3, 1.6, 2, 2.4, 2.9, 3.5, 4.2, 5, 8, 25], WIDE = [1, 1.08, 1.16, 1.24, 1.32, 1.4, 1.46, 1.52, 1.58, 1.7, 1.8];
 // colours: [light, main]
@@ -31,8 +31,8 @@ const ROWS = {
   storm: ["Thunder Storm", "Rain Storm:drop:blue", "Star Storm:star:violet", "Trident Storm:trident:teal", "Hammer Storm:hammer:gold", "Fire Storm:flame:orange", "Toxic Storm:mushroom:lime", "Ghost Storm:ghost:white", "Dragon Storm:phoenix:pink", "End of Days:skull:red"],
 };
 export const EVO = Object.fromEntries(Object.entries(ROWS).map(([id, [first, ...rest]]) => { const r = rest.map((q) => q.split(":")); return [id, { names: [first, ...r.map((q) => q[0]), "Unknowable " + first], shapes: r.map((q) => q[1]), look: [...r.map((q) => LOOKS[q[2]]), LOOKS.rainbow] }]; }));
-/** The 3D shape a weapon wears at a star (none at star 1, and none at the secret level 100, which looks normal). */
-export const shapeOf = (id, star) => EVO[id].shapes[star - 2] || null;
+/** The 3D shape a weapon wears at a star (none at star 1). At the secret level nobody knows which one comes next. */
+export const shapeOf = (id, star) => (star >= SECRET ? EVO[id].shapes[Math.floor(Math.random() * 9)] : EVO[id].shapes[star - 2] || null);
 /** The extra attack each star brings (see stars.js). */
 export const MOVES = [null, "smash", "ring", "cross", "drop", "erupt", "rain", "chain", "swarm", "final"];
 const SAY = { sun: "sun", bolt: "lightning bolt", snow: "snowflake", shard: "ice shard", claw: "claw", star: "star", gem: "crystal", spike: "thorn", mace: "spike ball", shuriken: "ninja star", phoenix: "fire bird", saucer: "flying saucer", wings: "bat", rock: "boulder", note: "music note" };
