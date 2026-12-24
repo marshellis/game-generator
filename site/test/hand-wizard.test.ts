@@ -11,7 +11,9 @@ import { SHAPES } from "../public/arcade/hand-wizard/hands.js";
 // @ts-expect-error plain JS module served to the browser
 import { TINT, POSE } from "../public/arcade/hand-wizard/symbols.js";
 // @ts-expect-error plain JS module served to the browser
-import { EVO, STAGES, STRONG, WIDE, gains, canEvolve, grown } from "../public/arcade/hand-wizard/evolve.js";
+import { EVO, STAGES, STRONG, WIDE, gains, canEvolve, grown, shapeOf, MOVES } from "../public/arcade/hand-wizard/evolve.js";
+// @ts-expect-error plain JS module served to the browser
+import { NAMES, shape } from "../public/arcade/hand-wizard/shapes.js";
 // @ts-expect-error plain JS module served to the browser
 import { SONG } from "../public/arcade/hand-wizard/bossmusic.js";
 import { CAMERA_GAMES, frameAllow, loadArcadeGames } from "../src/lib/arcade";
@@ -107,21 +109,25 @@ describe("camera privacy", () => {
 
 describe("evolving weapons", () => {
   const all = ["fire", "shield", "ice", "meteor", ...SPELLS.map((q: { id: string }) => q.id)];
-  it("every weapon has five stages, each with its own name and its own colours", () => {
-    expect(Object.keys(EVO).sort()).toEqual([...all].sort()); expect([STRONG.length, WIDE.length, STAGES]).toEqual([5, 5, 5]);
+  it("every weapon has ten stars, each with its own name, colours, 3D shape and attack", () => {
+    expect(Object.keys(EVO).sort()).toEqual([...all].sort()); expect([STRONG.length, WIDE.length, STAGES, MOVES.length]).toEqual([10, 10, 10, 10]); expect(new Set(MOVES).size).toBe(10);
     for (const id of all) {
-      const { names, look } = EVO[id]; expect(new Set(names).size, id).toBe(5); expect(new Set(look.map((q: string[]) => q[1])).size, id).toBe(4);
+      const { names, look, shapes } = EVO[id]; expect(new Set(names).size, id).toBe(10); expect(look.length, id).toBe(9); expect(new Set(look.map((q: string[]) => q[1])).size, id).toBe(9); expect(new Set(shapes).size, id).toBe(9);
       for (const [hi, lo] of look) { expect(hi).toMatch(/^#[0-9a-f]{6}$/); expect(lo).toMatch(/^(#[0-9a-f]{6}|rainbow)$/); }
-      for (let n = 2; n <= 5; n++) expect(gains(id, n).length, `${id} ${n}`).toBeGreaterThan(5);
+      for (const q of shapes) expect(NAMES, `${id} ${q}`).toContain(q);
+      expect(shapeOf(id, 1)).toBe(null); const said = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => gains(id, n)); expect(new Set(said).size, id).toBe(9); for (const t of said) expect(t).not.toMatch(/undefined|null/);
     }
     const names = all.flatMap((id) => EVO[id].names); expect(new Set(names).size).toBe(names.length);
   });
-  it("each stage is stronger than the last, and monsters keep up only a little", () => {
-    for (let n = 1; n < 5; n++) { expect(STRONG[n]).toBeGreaterThan(STRONG[n - 1]); expect(WIDE[n]).toBeGreaterThan(WIDE[n - 1]); }
-    expect(grown({})).toBe(1); expect(grown({ fire: 5 })).toBeLessThan(STRONG[4]); expect(grown({ fire: 5 })).toBeGreaterThan(1);
+  it("every 3D shape builds, is the same size as the others and is light enough to draw many of", () => {
+    for (const n of NAMES) { const q = shape(n); expect(q.boundingSphere.radius, n).toBeCloseTo(1.15, 1); expect(q.attributes.position.count, n).toBeLessThan(6000); expect(q.attributes.normal.count, n).toBe(q.attributes.position.count); expect([...q.attributes.position.array].every(Number.isFinite), n).toBe(true); }
+  });
+  it("each star is stronger than the last, the tenth by a lot, and monsters keep up only a little", () => {
+    for (let n = 1; n < 10; n++) { expect(STRONG[n]).toBeGreaterThan(STRONG[n - 1]); expect(WIDE[n]).toBeGreaterThan(WIDE[n - 1]); }
+    expect(STRONG[9]).toBeGreaterThan(STRONG[8] * 1.5); expect(grown({})).toBe(1); expect(grown({ fire: 10 })).toBeLessThan(STRONG[9]); expect(grown({ fire: 10 })).toBeGreaterThan(1);
   });
   it("offers the weapons you use most first, and never one that is fully grown", () => {
-    expect(canEvolve(["fire", "ice", "gun"], { ice: 5 }, { gun: 3 })).toEqual(["gun", "fire"]); expect(canEvolve(["fire"], { fire: 5 })).toEqual([]);
+    expect(canEvolve(["fire", "ice", "gun"], { ice: 10 }, { gun: 3 })).toEqual(["gun", "fire"]); expect(canEvolve(["fire"], { fire: 10 })).toEqual([]);
   });
 });
 
