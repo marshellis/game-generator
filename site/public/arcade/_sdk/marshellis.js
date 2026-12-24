@@ -98,7 +98,8 @@
       return new Promise(function (resolve) {
         var id = ++seq; pending[id] = resolve;
         root.parent.postMessage(Object.assign({ mg: 1, id: id, type: type }, payload), "*");
-        root.setTimeout(function () { if (pending[id]) { delete pending[id]; resolve(null); } }, 45000);
+        // "gate" waits for a person (a brain break takes as long as it takes): only the machine-speed calls time out.
+        if (type !== "gate") root.setTimeout(function () { if (pending[id]) { delete pending[id]; resolve(null); } }, 45000);
       });
     }
     function api(path, o) {
@@ -248,13 +249,17 @@
       var ov = doc.createElement("div"); ov.className = "mg-ov"; ov.innerHTML = '<div class="mg-card">' + html + "</div>";
       doc.body.appendChild(ov); return ov;
     }
+    /** Show a screen with one button; resolves when it is pressed. */
+    function say(html) {
+      return new Promise(function (res) { var ov = overlay(html); ov.querySelector("button.mg-go").onclick = function () { ov.remove(); res(); }; });
+    }
     function fmt(sec) { var m = Math.floor(sec / 60); return m >= 1 ? m + " min" : sec + " sec"; }
 
     // Show N quick questions. Resolves with the final status. Wrong answers just move on - no penalty.
     function learn(count) {
       return new Promise(async function (resolve) {
         var r = await safe(api("/api/family/learn/next?count=" + count));
-        if (!r || !r.ok) { var st0 = await status(); return resolve(st0); }
+        if (!r || !r.ok) { var st0 = await status(); return resolve(Object.assign({}, st0, { refused: true })); }   // gate() must not ask again
         var items = (await r.json()).items, i = 0, last = null, before = await status();
         var ov = overlay("");
         var card = ov.firstChild;
@@ -288,22 +293,32 @@
     }
 
     // await mg.gate() before starting each round. Resolves true when the child may play, false if time is up for today.
-    async function gate() {
+    // One gate at a time: a second caller (the host's timer, the game itself) joins the screen already showing.
+    var gating = null;
+    function gate() {
+      if (!gating) { gating = runGate(); gating.then(ungate, ungate); }
+      return gating;
+    }
+    function ungate() { gating = null; lastTick = Date.now(); }   // time spent on a break is not play time
+    async function runGate() {
       var st = await status();
       if (st.unmanaged) return true;            // a signed-in standalone account: no managed limits
       if (!me && !st.guest) return true;        // (platform unreachable)
       // a guest (no account) is metered too: a flat daily allowance, no way to earn more except making a profile
       while (!st.ok || st.breakNow) {
         if (!st.ok && st.reason === "limit") {
-          await new Promise(function (res) {
-            var ov = st.guest
-              ? overlay('<div class="mg-q">That\'s all the guest play time for today</div><div class="mg-sub">Make a free profile to keep playing (username + PIN, no email) &mdash; or come back tomorrow.</div><a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/profile" target="_top">Make a profile</a><button class="mg-go" style="background:#334155;color:#e2e8f0;margin-top:8px">Not now</button>')
-              : overlay('<div class="mg-q">That\'s all the play time for today</div><div class="mg-sub">See you tomorrow!</div><button class="mg-go">OK</button>');
-            ov.querySelector("button.mg-go").onclick = function () { ov.remove(); res(); };
-          });
+          await say(st.guest
+            ? '<div class="mg-q">That\'s all the guest play time for today</div><div class="mg-sub">Make a free profile to keep playing (username + PIN, no email) &mdash; or come back tomorrow.</div><a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/profile" target="_top">Make a profile</a><button class="mg-go" style="background:#334155;color:#e2e8f0;margin-top:8px">Not now</button>'
+            : '<div class="mg-q">That\'s all the play time for today</div><div class="mg-sub">See you tomorrow!</div><button class="mg-go">OK</button>');
           return false;
         }
         st = await learn(st.questionsPerBreak || 3);
+        if (st.refused && !st.ok) {               // no question to be had: say so once and stop, never ask in a loop
+          await say(st.reason === "limit"
+            ? '<div class="mg-q">That\'s all the play time for today</div><div class="mg-sub">You did all of today\'s questions. See you tomorrow!</div><button class="mg-go">OK</button>'
+            : '<div class="mg-q">The questions are taking a nap</div><div class="mg-sub">We could not get a question just now. Try again in a little while.</div><button class="mg-go">OK</button>');
+          return false;
+        }
         if (st.ok) break; // earned time (or a voluntary break was done): go play; never loop on a voluntary break
       }
       return true;
@@ -319,7 +334,7 @@
       timer = root.setInterval(function () { tickNow(false); }, 15000);
     }
     async function tickNow(round) {
-      if (doc.hidden && !round) { lastTick = Date.now(); return null; } // a hidden tab is not playing
+      if ((doc.hidden || gating) && !round) { lastTick = Date.now(); return null; } // a hidden tab, or a child answering a question, is not playing
       var secs = Math.round((Date.now() - lastTick) / 1000); lastTick = Date.now();
       var r = await safe(api("/api/family/play/tick", { method: "POST", body: JSON.stringify({ seconds: secs, round: round }) }));
       return r && r.ok ? await r.json() : null;
@@ -373,14 +388,19 @@
       getPass: getPass, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, status: status,
     };
     if (opts.host) {
+      // `closed`: the page's own gate said no (or onLimit has just unloaded the game), so nothing is on screen: no clock, no
+      // second time-up screen. Only the page's own calls set it. A game asking for the gate must not be able to stop the clock.
+      var closed = false;
+      api2.gate = function () { return gate().then(function (ok) { closed = !ok; return ok; }); };
       // Meter from the moment the game is on screen, whether or not it cooperates; re-check every 30s and
       // re-raise the gate (time-up screen / learning break) over the iframe when the parent's limit is reached.
       ready.then(function () {
         lastTick = Date.now();
         timer = root.setInterval(async function () {
+          if (closed || gating) { lastTick = Date.now(); return; }
           await tickNow(false);
           var st = await status();
-          if (!st.ok && !st.unmanaged && opts.onLimit) opts.onLimit(st);
+          if (!st.ok && !st.unmanaged && opts.onLimit && !closed && !gating) { closed = true; opts.onLimit(st); }
         }, 15000);
       });
       if (opts.frame) installProxy(opts.frame);

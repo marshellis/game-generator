@@ -6,7 +6,7 @@ import { verifySession } from "../profile/session";
 import { featuresFor } from "./plans";
 import { gradeFor } from "./settings";
 import { SKILL_BY_ID, SKILL_FOR_GAME, SKILLS } from "./skills";
-import { record, selectNext, simpleStrategy, type Mastery } from "./mastery";
+import { askableSkills, record, selectNext, simpleStrategy, type Mastery } from "./mastery";
 import { askable, checkAnswer, makeItem, mulberry32 } from "./questions";
 import * as W from "./wallet";
 import { register, setProgressRoute, type Req } from "./router";
@@ -79,12 +79,21 @@ const loadDay = async (c: Ctx, d: FamilyDeps) => (await d.kv.get<W.Day>(dayStore
 const saveDay = (c: Ctx, day: W.Day, d: FamilyDeps) => d.kv.set(dayStore(c.username, c.day), day, { ttlSec: DAY_TTL });
 const loadMastery = async (u: string, d: FamilyDeps) => (await d.kv.get<Mastery>(masteryKey(u))) ?? {};
 
+const gradeOf = (c: Ctx, d: FamilyDeps) => gradeFor(c.profile.birthYear, c.profile.settings.gradeOffset, new Date(d.now).getUTCFullYear());
+
+/** Why no question can be served right now, or null when one can. The one rule for learn/next and for what `status` promises. */
+async function noQuestions(c: Ctx, day: W.Day, d: FamilyDeps): Promise<"daily-limit" | "no-content" | null> {
+  if ((day.asked ?? 0) >= (await featuresFor(d.kv, c.hh.id, d.now)).dailyQuestions) return "daily-limit";
+  return askableSkills(gradeOf(c, d), c.profile.settings.subjects).length ? null : "no-content";
+}
+const statusFor = async (c: Ctx, day: W.Day, d: FamilyDeps) => W.status(c.profile.settings, day, !(await noQuestions(c, day, d)));
+
 export async function playStatus(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const c = await ctx(r, d);
   if (c === "orphaned") return err(409, "household-missing");
   if (!c) return guestPlay(r, d, false);
   if (c === "unmanaged") return { status: 200, json: { ok: true, unmanaged: true } };
-  return { status: 200, json: W.status(c.profile.settings, await loadDay(c, d)) };
+  return { status: 200, json: await statusFor(c, await loadDay(c, d), d) };
 }
 
 export async function playTick(r: Req, d: FamilyDeps): Promise<FamilyResult> {
@@ -96,7 +105,7 @@ export async function playTick(r: Req, d: FamilyDeps): Promise<FamilyResult> {
     let day = W.tick(await loadDay(c, d), Number(r.body.seconds) || 0, d.now);
     if (r.body.round === true) day = { ...day, rounds: day.rounds + 1 };
     await saveDay(c, day, d);
-    return { status: 200, json: W.status(c.profile.settings, day) };
+    return { status: 200, json: await statusFor(c, day, d) };
   });
 }
 
@@ -106,11 +115,11 @@ export async function learnNext(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   if (!c) return err(401, "unauthenticated");
   if (c === "unmanaged") return err(409, "not-in-household");
   const day = await loadDay(c, d);
-  const features = await featuresFor(d.kv, c.hh.id, d.now);
   const count = Math.min(10, Math.max(1, Number(r.query.count) || c.profile.settings.mix.questionsPerBreak));
-  if ((day.asked ?? 0) >= features.dailyQuestions) return err(402, "daily-limit");
+  const refused = await noQuestions(c, day, d);
+  if (refused) return err(refused === "daily-limit" ? 402 : 409, refused);
   const mastery = await loadMastery(c.username, d);
-  const grade = gradeFor(c.profile.birthYear, c.profile.settings.gradeOffset, new Date(d.now).getUTCFullYear());
+  const grade = gradeOf(c, d);
   const rand = mulberry32((d.now ^ ((day.asked ?? 0) * 2654435761)) >>> 0);
   const items = [];
   for (let i = 0; i < count; i++) {
@@ -134,12 +143,12 @@ export async function learnAnswer(r: Req, d: FamilyDeps): Promise<FamilyResult> 
     const correct = checkAnswer(d.secret, id, token, choice);
     const day = await loadDay(c, d);
     const next: W.Day = {
-      ...day, asked: (day.asked ?? 0) + 1, questions: day.questions + 1, correct: day.correct + (correct ? 1 : 0),
+      ...day, breakRound: day.rounds, asked: (day.asked ?? 0) + 1, questions: day.questions + 1, correct: day.correct + (correct ? 1 : 0),
       earnedSec: day.earnedSec + (correct ? W.earnFor(c.profile.settings, 1) : 0),
     };
     await saveDay(c, next, d);
     await d.kv.set(masteryKey(c.username), record(await loadMastery(c.username, d), skill, correct, d.now));
-    return { status: 200, json: { correct, ...W.status(c.profile.settings, next) } };
+    return { status: 200, json: { correct, ...(await statusFor(c, next, d)) } };
   });
 }
 
@@ -162,7 +171,7 @@ export async function learnReport(r: Req, d: FamilyDeps): Promise<FamilyResult> 
     const next: W.Day = { ...day, puzzles: (day.puzzles ?? 0) + 1, correct: day.correct + W.PUZZLE_WEIGHT, questions: day.questions + W.PUZZLE_WEIGHT, earnedSec: day.earnedSec + W.earnFor(c.profile.settings, W.PUZZLE_WEIGHT) };
     await saveDay(c, next, d);
     await d.kv.set(masteryKey(c.username), record(await loadMastery(c.username, d), skill, true, d.now, 2));
-    return { status: 200, json: W.status(c.profile.settings, next) };
+    return { status: 200, json: await statusFor(c, next, d) };
   });
 }
 
