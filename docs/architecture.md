@@ -87,6 +87,7 @@ Peer-to-peer games find each other by a party code claimed as a PeerJS id; after
 | `data:<child>:day:<date>`, `:mastery`, `:ans:*`, `:done:*`, `:lock` | per-child wallet day, mastery, answer/replay guards, write lock |
 | `guest:<id>:day:<date>` | a guest's spent time (written only for requests that already carry the cookie) |
 | `completions:<user>` (hash), `leaderboard:<game>` (zset) | puzzle completions, scores |
+| `rep:*` | counts and error kinds waiting to be reported ([logging.md](logging.md)); no accounts, not backed up |
 | `lockout:*`, `plock:*`, `slock:*` | brute-force counters (PIN, parent password, profile switch) |
 | `stripe-ev:*`, `store:*`, `health:ping` | webhook replay guard, app-store submissions, health probe |
 
@@ -107,6 +108,7 @@ The site renders each game (component + client island + play/print/answer routes
 | Family platform (pure handlers over `KV`) | `site/src/lib/family/*`, routed by `router.ts`, served by `src/pages/api/family/[...path].ts` |
 | Accounts/scores (legacy) | `site/src/lib/profile/*`, `src/pages/api/{auth,scores,leaderboard,me,completions}` |
 | Browser platform code | `site/public/arcade/_sdk/{marshellis,compat,rounds,host-bridge}.js` |
+| Logs, error and usage reports | `site/src/lib/report/*`, `src/middleware.ts`, `src/pages/api/{beacon,admin/canopy-report}.ts` |
 | Arcade discovery + wrapper | `site/src/lib/arcade.ts`, `src/pages/arcade/[slug]/play.astro` |
 | Ops endpoints | `src/pages/api/health.ts`, `src/pages/api/admin/backup.ts`, `src/lib/{health,backup.mjs,origin,e2e}.ts` |
 | Tests | `site/test` (unit + `sim/`), `site/e2e` (Playwright, incl. `multiplayer/`), `generator/test` |

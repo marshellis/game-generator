@@ -1,12 +1,16 @@
 import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 import vercel from "@astrojs/vercel";
+import { define } from "./vite.shared.mjs";
 
 export default defineConfig({
   site: "https://games.marshellis.com",
   output: "static", // Astro 5: static + per-route `prerender = false` is the old "hybrid"
   adapter: vercel(),
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), { name: "server-source-maps", configEnvironment: (name) => (name === "ssr" ? { build: { sourcemap: "inline" } } : undefined) }],
+    define,
+    // Server code only: keep the source maps inside it, so an error is reported at our own file and line (src/middleware.ts).
+    // (`environments.ssr` in the config is dropped by Astro's own build settings; a plugin's word is not.)
   },
 });

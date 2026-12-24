@@ -1,0 +1,58 @@
+# What Marshellis Games is made of, for canopy (docs/logging.md). One list, three uses: it is sent to canopy when it changes, it
+# decides which area a request or page counts toward (longest matching route wins; `*` is one or more path parts), and
+# site/test/report-areas.test.ts fails when a `code` glob matches nothing or an API route belongs to no area.
+product: marshellis-games
+name: Marshellis Games
+areas:
+  - key: arcade
+    name: Arcade games
+    description: Pick a game and play it.
+    routes: [/arcade, /arcade/*]
+    code: [site/public/arcade/**, site/src/lib/arcade.ts, site/src/pages/arcade/**]
+  - key: puzzles
+    name: Daily puzzles
+    description: Logic grids, sudoku, KenKen, mazes, word search and maths worksheets, on screen or printed.
+    routes: [/puzzle/*, /sudoku, /sudoku/*, /kenken, /kenken/*, /maze, /maze/*, /word-search, /word-search/*, /math, /math/*, /logic-grid, /logic-grid/*, /packet/*, /api/completions, /api/me/completions, /api/family/learn/report]
+    code: [generator/src/**, site/src/games/**, site/src/components/**]
+  - key: brain-breaks
+    name: Brain breaks
+    description: Short sets of learning questions between rounds that earn play time.
+    routes: [/api/family/learn/*]
+    code: [site/src/lib/family/questions.ts, site/src/lib/family/mastery.ts, site/src/lib/family/skills.ts]
+  - key: learning-progress
+    name: Learning progress
+    description: See what a player has practised and how well it is going.
+    routes: [/api/family/me/progress, /api/family/profiles/*/progress]
+    code: [site/src/lib/family/play.ts, site/src/pages/profile.astro]
+  - key: family-controls
+    name: Family page
+    description: Parents set up children, time limits and the learning mix.
+    routes: [/family, /api/family/household, /api/family/profiles, /api/family/profiles/*, /api/family/billing/*]
+    code: [site/src/pages/family.astro, site/src/lib/family/settings.ts, site/src/lib/family/billing.ts]
+  - key: leaderboards
+    name: Scores and leaderboards
+    description: Save a score and compare it with others.
+    routes: [/api/scores, /api/leaderboard, /api/me/trophies, /profile]
+    code: [site/src/lib/profile/**]
+  - key: multiplayer
+    name: Playing together online
+    description: Join a room and play with others.
+    routes: [/api/family/pass, /api/turn]
+    code: [site/src/lib/family/pass.ts, docs/room-kit/**]
+  - key: game-store
+    name: Game store
+    description: Submit a game and have it reviewed and listed.
+    routes: [/store, /store/*, /api/family/store/*]
+    code: [site/src/lib/family/store.ts, site/src/pages/store/**]
+  - key: sign-in
+    name: Signing in and choosing a player
+    description: Accounts, guests and the "Who's playing?" picker.
+    kind: foundation
+    routes: [/api/auth/*, /api/me, /api/family/parent/*, /api/family/picker, /api/family/switch, /api/family/profiles/claim]
+    code: [site/src/lib/family/accounts.ts, site/src/lib/family/token.ts]
+  - key: play-time
+    name: Play time clock
+    description: Counts play time and applies the family's limits in every game.
+    kind: foundation
+    routes: [/api/family/play/*]
+    code: [site/src/lib/family/wallet.ts, site/public/arcade/_sdk/**]

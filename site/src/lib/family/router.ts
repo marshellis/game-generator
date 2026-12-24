@@ -21,6 +21,9 @@ const routes: Record<string, Route> = {
 /** Add routes from another module (called at import time by that module's registrar). */
 export function register(extra: Record<string, Route>): void { Object.assign(routes, extra); }
 
+/** "METHOD path" of every fixed route (a test holds the reporting list equal to it). */
+export const routeKeys = (): string[] => Object.keys(routes);
+
 /** Reports are a plan feature and a parent-only view; wired through a registrable hook to avoid a cycle with play.ts. */
 let progressHook: (r: Req, u: string, d: FamilyDeps) => Promise<FamilyResult> = async () => ({ status: 404, json: { error: "not-found" } });
 export function setProgressRoute(f: typeof progressHook): void { progressHook = f; }

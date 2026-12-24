@@ -1,0 +1,47 @@
+# Logging, and reporting to canopy
+
+Two things leave the running site: log lines (Vercel keeps them) and a report to [canopy](https://canopy.dimagi.com), where this site is the product
+`marshellis-games`. **The users are children, so both are counts and closed words. Never who, never what somebody typed.** Code: `site/src/lib/report/`.
+
+## Rules for a log line
+1. Only `log()` in `report/log.ts` writes one. `console.*` anywhere else in `src/lib`, `src/pages` or the middleware fails a test.
+2. A line may hold: event, level, request id, route **pattern**, method, status, an error's class or a refusal's code, milliseconds, a game's folder name. Every
+   field has a shape; a value that does not fit is written as `invalid`, an unknown field is dropped.
+3. Never a username, email, address, real path, query string, request body or an error's message.
+4. One line per API request that failed (`error`), was refused or took over 1.5 s (`warning`). A request that went well writes nothing.
+5. Every API answer carries `X-Request-Id`: the id in its log line and in the error canopy gets.
+
+`test/report.test.ts` pins all of this with hostile names, paths and messages.
+
+## Every API route is covered without doing anything
+`src/middleware.ts` wraps each one in `report/observe.ts`: request id, crash -> clean 500, count, log line. A new route must be added to `ROUTES`
+(`report/areas.ts`) and belong to an area; a test says so if you forget. A 5xx that is on purpose (a feature nobody switched on) goes in `BY_DESIGN`.
+
+## Areas
+`.canopy/product-areas.yaml` is the one list of what the product is made of. It is sent to canopy when it changes. The longest matching route decides where a
+request counts. New feature: add its area, routes and code globs there.
+
+## What is counted, per area per week (Monday, UTC)
+Requests, actions, people, sessions (days of use), errors, page views; what each means is `DEFINITIONS` in `report/count.ts` (raise the `version` when you change
+how one is counted). The busiest person's share is deliberately not sent: with this few users it points at a person.
+
+- **People without who.** The account or guest id is hashed with a random key made for that week and put into a HyperLogLog, which keeps no list. When the
+  week is added up the key and the counters are deleted; only totals remain. None of it is in the nightly backup.
+- **Pages are static**, so each sends one `POST /api/beacon` with its area's name. It takes only an area on the list or the name of a game that crashed, from our own
+  origin, 30 a minute per caller (told apart in memory only; an address is never kept).
+- **Robots are left out**: anything whose user agent says so. Ours say `MarshellisRobot`.
+- **A game that crashes** (an uncaught error in its frame) is a count under Arcade games, with the game's name in our own log. It never becomes a canopy
+  problem: games are untrusted and anyone could fake one.
+
+## The five-minute report
+`POST /api/admin/canopy-report` (`Authorization: Bearer $REPORT_TOKEN`) sends: the kinds of error since the last report (class, our file, function, line, how often, when), or
+an empty list, which is how canopy knows we are alive; the areas if they changed; last week once it is over; this week so far every six hours. Errors wait in Redis under one report
+id until canopy has them, so a retry counts once. If Redis itself is down, that is the error it sends. A refusal changes nothing.
+
+- **Who calls it:** `?schedule=1` creates a QStash schedule (`report/schedule.ts`). GitHub's cron is no use for this: a `*/30` job really runs about every seven hours.
+  canopy calls a product stopped after 30 quiet minutes.
+- **Identity:** each request is signed with `CANOPY_SIGNING_KEY` (Ed25519); canopy reads the public half at
+  `https://games.marshellis.com/.well-known/jwks.json`. To rotate: set a new key, deploy. Nothing else to change.
+- **Prove it:** `?test=1` sends a test error; canopy shows when it arrived and makes no problem of it.
+- **Is anybody using it?** `GET /api/admin/counts` (same token): totals of families, profiles, standalone accounts and how many were active.
+- **Source names:** the server bundle carries its own source maps so an error names `site/src/...`, not a built file (`astro.config.mjs`).

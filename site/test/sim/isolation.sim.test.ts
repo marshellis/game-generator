@@ -60,6 +60,16 @@ describe("a game on the isolated origin", () => {
     expect(await gsdk.gate()).toBe(true);
     void kid;
   });
+  it("a game that crashes is told to the site by name only, once per load, at most three times per page", async () => {
+    const { host, game } = await setup(); const sent: any[] = [];
+    const real = host.w.fetch; host.w.fetch = async (u: string, i: any) => { if (u !== "/api/beacon") return real(u, i); sent.push(JSON.parse(i.body)); return { ok: true, status: 204, json: async () => null }; };
+    const crash = (error: unknown, message = "secret words") => { const ev = new game.w.Event("error"); Object.assign(ev, { error, message }); game.w.dispatchEvent(ev); };
+    crash(null); crash(new Error("x"), "ResizeObserver loop limit exceeded"); expect(sent).toEqual([]);
+    crash(new Error("secret words")); crash(new Error("again")); await flush(10);
+    expect(sent).toEqual([{ crash: "flappy" }]);
+    for (let i = 0; i < 9; i++) game.w.parent.postMessage({ mg: 1, type: "crash", game: "someone-elses" }, "*"); // a hostile game
+    await flush(10); expect(sent).toEqual([{ crash: "flappy" }, { crash: "flappy" }, { crash: "flappy" }]);
+  });
   it("gets a game pass through the relay (getPass), bound to the room, and noTime once the budget is gone", async () => {
     process.env.GAME_PASS_SECRET = "sim-pass-secret";
     const { w, gsdk } = await setup({ allowance: { freePlayMin: 30, maxPlayMin: 60 } });

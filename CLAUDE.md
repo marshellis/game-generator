@@ -77,6 +77,10 @@ Legal drafts (NOT live, need a lawyer): `docs/legal/`. **All environment variabl
 adding it there). Rules of the road: the server is the source of truth for time; destructive parent actions need the password; every state-changing
 request is Origin-checked; `SESSION_SECRET` and `GAME_PASS_SECRET` stay separate; fail closed.
 
+## Logging and usage counts (`docs/logging.md`)
+Every API route is wrapped by `src/middleware.ts` (request id, clean 500, count per area, one log line). Never use `console.*` in server code: use `report/log.ts`,
+which takes closed words only. A new route goes in `ROUTES` and in `.canopy/product-areas.yaml`; a test fails if you forget.
+
 ## Tests - run the right layer (`docs/testing.md`)
 - Changing the SDK, relay, wrapper, family API or a game: `cd site && npm test` (unit + `test/sim`), then `npm run e2e` (real browsers; ONE Playwright process at a time).
 - Changing a multiplayer game or the pass/room kit: `npm run e2e:mp` (needs `npm run e2e:mp:setup` once).
