@@ -1,6 +1,6 @@
 // A robot that plays Ping Pong Tower: the tower with a pretend hand in front of the camera, then real online matches between several browsers.
 //   python3 -m http.server 8791 --bind 127.0.0.1 -d site/public      and for the online part, in marshellis/hand-wizard-server:  PORT=18090 node server.js
-//   node e2e/pong-robot.mjs <folder for pictures> [http://127.0.0.1:8791] [all | solo | online | worlds] [ws://127.0.0.1:18090, or "live"]          CHROME=<path to chrome> if playwright has none
+//   node e2e/pong-tower-robot.mjs <folder for pictures> [http://127.0.0.1:8791] [all | solo | online | worlds] [ws://127.0.0.1:18090, or "live"]          CHROME=<path to chrome> if playwright has none
 // It makes up body points and hands them to the page's own reader, so everything after the body tracker is real. Exit 1 = something failed.
 import { chromium } from "playwright-core";
 import fs from "node:fs";
@@ -10,7 +10,7 @@ const check = (ok, text) => { console.log(`${ok ? "PASS" : "FAIL"}  ${text}`); i
 async function player(name) {
   const c = await b.newContext({ viewport: { width: W, height: H }, bypassCSP: server !== "live" }), p = await c.newPage(); p.on("pageerror", (e) => errors.push(name + ": " + e.message.slice(0, 200))); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load|404|\/api\//.test(m.text())) errors.push(name + ": " + m.text().slice(0, 300)); });
   if (server !== "live") await p.addInitScript((url) => { const Real = window.WebSocket; window.WebSocket = class extends Real { constructor(u) { super(u.replace(/^wss:\/\/[^/]+/, url)); } }; }, server);
-  await p.goto(`${base}/arcade/hand-wizard/pong/index.html`); await p.waitForFunction(() => window.Game?.net, null, { timeout: 60000 }); p.shot = (n) => p.screenshot({ path: `${out}/pong-${n}.png` });
+  await p.goto(`${base}/arcade/hand-wizard/pongtower/index.html`); await p.waitForFunction(() => window.Game?.net, null, { timeout: 60000 }); p.shot = (n) => p.screenshot({ path: `${out}/pong-${n}.png` });
   await p.evaluate(async () => {
     const { Arms } = await import("../kit/arms.js"), { WIDE } = await import("./rules.js"), { s, G } = window.Game, V = G.view, arms = new Arms(), g = G.g; let t = 1000, now = { x: 0.6, y: 0 };
     V.render = ((real) => (dt) => { if (!R.fast) real.call(V, dt); else { V.t += dt; V.shake = 0; } })(V.render); // drawing in software is slow, so only draw for pictures

@@ -135,7 +135,7 @@ function make(s) {
   V.resize(); return G;
 }
 
-const s = start({ key: "pong", board: "hand-wizard-pong", title: ["Ping Pong", "Tower"], tag: "Your hand is the paddle. Climb the endless tower, or beat your friends online!", go: "Play with my hand", keysGo: "Play with mouse, keys or finger", startWord: "PLAY!", song: "sky", earn: "points won", meter: true, levels: LEVELS, skins: SKINS, make, extra: EXTRA, screens: ["online", "room", "pick"],
+const s = start({ key: "pongtower", board: "hand-wizard-pong-tower", title: ["Ping Pong", "Tower"], tag: "Your hand is the paddle. Climb the endless tower, or beat your friends online!", go: "Play with my hand", keysGo: "Play with mouse, keys or finger", startWord: "PLAY!", song: "sky", earn: "points won", meter: true, levels: LEVELS, skins: SKINS, make, extra: EXTRA, screens: ["online", "room", "pick"],
   menu: `<div id="modes" role="group" aria-label="What to play">${card("tower", "Climb the tower", "On your own")}${card("online", "Play online", "1v1, 2v2, duels, tower together")}${card("cpu", "Practice match", "1v1 against a robot")}</div>`,
   next: () => (s.G.g.mode === "online" ? hallScreen() : s.begin()), again: () => (s.live && net?.room ? roomScreen() : s.G.g.mode === "online" ? hallScreen() : s.begin()), leave: () => { net?.close(); $("ask").hidden = true; },
   how: [[[[0, -32], [-24, 6], [-16, -10], [22, -18], [40, -34]], [], "One hand up", "that's your paddle"], [[[0, -32], [-24, 6], [-16, -10], [22, -20], [34, -40]], [[-30, -34, 3.14]], "Swing", "faster swing, harder hit"], [[[0, -30], [-16, -50], [-20, -28], [20, -28], [16, -50]], [], "Hands up", "start"]] });

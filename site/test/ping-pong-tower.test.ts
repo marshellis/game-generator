@@ -3,9 +3,9 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 // @ts-expect-error plain JS module served to the browser
-import { CARDS, HOP, L, LEVELS, NET, PLANE, TRICKS, W, WIDE, deal, fresh, hit, missing, order, pairs, reply, rival, where, won } from "../public/arcade/hand-wizard/pong/rules.js";
+import { CARDS, HOP, L, LEVELS, NET, PLANE, TRICKS, W, WIDE, deal, fresh, hit, missing, order, pairs, reply, rival, where, won } from "../public/arcade/hand-wizard/pongtower/rules.js";
 // @ts-expect-error plain JS module served to the browser
-import { Match, clean } from "../public/arcade/hand-wizard/pong/match.js";
+import { Match, clean } from "../public/arcade/hand-wizard/pongtower/match.js";
 import { SCORE_GAMES } from "../src/lib/profile/scores";
 
 const DIR = path.resolve(__dirname, "../public/arcade/hand-wizard"), read = (f: string) => fs.readFileSync(path.join(DIR, f), "utf8");
@@ -60,7 +60,7 @@ describe("what comes in over the internet", () => {
 
 describe("the promises", () => {
   it("talks only to its own site and the game server, and never sends or keeps a picture", () => {
-    expect(read("pong/index.html")).toMatch(/connect-src 'self' blob: data: wss:\/\/hand-wizard-server\.fly\.dev"/); for (const f of ["main.js", "net.js", "match.js", "arena.js", "rules.js"]) expect(read("pong/" + f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|captureStream|getImageData|RTCPeer|sendBeacon/);
+    expect(read("pongtower/index.html")).toMatch(/connect-src 'self' blob: data: wss:\/\/hand-wizard-server\.fly\.dev"/); for (const f of ["main.js", "net.js", "match.js", "arena.js", "rules.js"]) expect(read("pongtower/" + f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|captureStream|getImageData|RTCPeer|sendBeacon/);
   });
-  it("has its card and its leaderboard", () => { expect(read("index.html")).toContain('href="./pong/index.html"'); expect(SCORE_GAMES.has("hand-wizard-pong")).toBe(true); });
+  it("has its card and its leaderboard", () => { expect(read("index.html")).toContain('href="./pongtower/index.html"'); expect(SCORE_GAMES.has("hand-wizard-pong-tower")).toBe(true); });
 });
