@@ -3,6 +3,15 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-24: Challenge a friend, and reporting to canopy (Jonathan and Ada, with Bailey)
+
+- **A challenge link holds the game and, if ticked, a score.** Never who sent it or a message, and both ends drop anything that is not a whole number, so nobody
+  can put words on the page with a link. A friend is a guest under the guest rules as they are. Who may sign up did not change.
+- **Two numbers are kept: links shared, links opened.** Not which game and not who, so a link cannot be followed from one child to another.
+- **Only higher-is-better boards offer a score**: "score to beat: 41" means nothing for a race time.
+- **Reports are signed with a key only the site holds**, and carry counts and closed words (`logging.md`). QStash makes the five-minute call because
+  GitHub's schedule runs hours late.
+
 ## 2026-12-24: Learning profiles and goals (Jonathan and Ada, with Bailey)
 
 - **Off until the parent says yes, per child.** The draft policy promises fresh consent for new information about children. The yes is to a

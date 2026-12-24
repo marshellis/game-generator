@@ -49,6 +49,11 @@ areas:
     description: Submit a game and have it reviewed and listed.
     routes: [/store, /store/*, /api/family/store/*]
     code: [site/src/lib/family/store.ts, site/src/pages/store/**]
+  - key: sharing
+    name: Challenge a friend
+    description: Send a friend a link to a game, with a score to beat if you like. Counts links shared and opened, nothing more.
+    routes: [] # its two counts come from the page itself (api/beacon), not from a route
+    code: [site/src/lib/challenge.ts, site/src/lib/challenge-client.ts, site/src/components/ChallengeFriend.astro]
   - key: sign-in
     name: Signing in and choosing a player
     description: Accounts, guests and the "Who's playing?" picker.

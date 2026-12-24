@@ -49,11 +49,11 @@ export async function count(x: Seen, nowMs: number, store: ReportStore): Promise
 
 export const DEFINITIONS = {
   requests: { version: 1, means: "Calls to the site's own API from a person's browser. Our own test robots and health probes are left out." },
-  actions: { version: 1, means: "Calls that changed something and worked (answered a question, saved a score, changed a setting); the play clock's ticks are not counted." },
+  actions: { version: 2, means: "Calls that changed something and worked (answered a question, saved a score, changed a setting); the play clock's ticks are not counted. For Sharing: challenge links shared." },
   people: { version: 1, means: "Different accounts and guest browsers. A guest who clears cookies is counted again; a first visit with no cookie yet is not counted." },
   sessions: { version: 1, means: "Days on which one account or guest used the area, added up over the week." },
   errors: { version: 1, means: "Calls that failed on our side (5xx), and for Arcade games also games that crashed in the browser." },
-  views: { version: 1, means: "Pages opened." },
+  views: { version: 2, means: "Pages opened. For Sharing: challenge links opened." },
 };
 
 export interface WeekReport { areas: { key: string; metrics: Record<string, number>; by_actor: { person: Record<string, number> } }[]; unmapped: number }
