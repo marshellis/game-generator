@@ -3,6 +3,15 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-24: A parent can bring in an account a child already has (Ada, with Bailey)
+
+- **`/family` says what changes before the button that does it**: what the child keeps, the default limits (read from `settings.ts`, so the page
+  cannot drift from them), and that there is no way back out except Delete.
+- **It takes the child's PIN**, so a parent and child do it together and nobody can bring in a stranger's child.
+- **One count of wrong PINs per child** for sign-in and for bringing in, plus a count per parent. A try is counted before the PIN is looked at, so
+  many guesses sent at once get no more tries (`profile/tries.ts`).
+- Who may sign up, and what an account without a family may do, did not change: that is Jonathan's to decide.
+
 ## 2026-12-24: Challenge a friend, and reporting to canopy (Jonathan and Ada, with Bailey)
 
 - **A challenge link holds the game and, if ticked, a score.** Never who sent it or a message, and both ends drop anything that is not a whole number, so nobody
