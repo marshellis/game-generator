@@ -118,7 +118,7 @@ Peer-to-peer games find each other by a party code claimed as a PeerJS id; after
 | `guest:<id>:day:<date>` | a guest's spent time (written only for requests that already carry the cookie) |
 | `completions:<user>` (hash), `leaderboard:<game>` (zset) | puzzle completions, scores |
 | `rep:*` | counts and error kinds waiting to be reported ([logging.md](logging.md)); no accounts, not backed up |
-| `lockout:*`, `plock:*`, `slock:*` | brute-force counters (PIN, parent password, profile switch) |
+| `lockout:*`, `plock:*`, `slock:*`, `claimlock:*` | brute-force counters (account PIN, parent password, profile switch, claims per parent); all go through `profile/tries.ts` |
 | `stripe-ev:*`, `store:*`, `health:ping` | webhook replay guard, app-store submissions, health probe |
 
 `family/kv.ts` is the interface; production is Upstash, tests/e2e use the in-memory twin (`E2E_MEMORY=1`, never on Vercel).

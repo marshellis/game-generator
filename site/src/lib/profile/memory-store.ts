@@ -19,6 +19,7 @@ export function memoryStore() {
     async putCompletion(u, f, v: CompletionValue) { completions.set(u, { ...(completions.get(u) ?? {}), [f]: v }); },
     async bumpLockout(u) { const n = (lockouts.get(u) ?? 0) + 1; lockouts.set(u, n); return n; },
     async getLockout(u) { return lockouts.get(u) ?? 0; },
+    async unbumpLockout(u) { lockouts.set(u, (lockouts.get(u) ?? 0) - 1); },
     async bumpScore(g, u, s) { const b = board(g); const lower = scoreDirection(g) === "lower"; b.set(u, (lower ? Math.min : Math.max)(b.get(u) ?? (lower ? Infinity : -Infinity), s)); return b.get(u)!; },
     async topScores(g, n): Promise<ScoreEntry[]> { return sorted(g).slice(0, n).map(([username, score]) => ({ username, score })); },
     async userBest(g, u) { return board(g).get(u) ?? 0; },

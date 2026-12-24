@@ -47,6 +47,9 @@ export function upstashStore(): Store {
     async getLockout(u) {
       return Number(await client().get(`lockout:${u}`)) || 0;
     },
+    async unbumpLockout(u) {
+      await client().decr(`lockout:${u}`);
+    },
     async bumpScore(game, u, score) {
       const key = `leaderboard:${game}`;
       // Only ever improve an existing entry (gt: raise it; lt: lower it, for lowest-wins boards). Then read it back.
