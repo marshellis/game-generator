@@ -18,6 +18,7 @@ class FakeStore implements Store {
   }
   async bumpLockout(u: string) { const n = (this.lockouts.get(u) ?? 0) + 1; this.lockouts.set(u, n); return n; }
   async getLockout(u: string) { return this.lockouts.get(u) ?? 0; }
+  async unbumpLockout(u: string) { this.lockouts.set(u, (this.lockouts.get(u) ?? 0) - 1); }
   scores = new Map<string, Map<string, number>>();
   async bumpScore(game: string, u: string, score: number) {
     const g = this.scores.get(game) ?? new Map<string, number>();

@@ -13,6 +13,7 @@ class FakeStore implements Store {
   async getCompletions(u: string) { return this.completions.get(u) ?? {}; }
   async putCompletion(u: string, f: string, v: CompletionValue) { const h = this.completions.get(u) ?? {}; h[f] = v; this.completions.set(u, h); }
   async bumpLockout(u: string) { const n = (this.lockouts.get(u) ?? 0) + 1; this.lockouts.set(u, n); return n; }
+  async unbumpLockout(u: string) { this.lockouts.set(u, (this.lockouts.get(u) ?? 0) - 1); }
   async getLockout(u: string) { return this.lockouts.get(u) ?? 0; }
   async bumpScore(game: string, u: string, score: number) {
     const g = this.scores.get(game) ?? new Map<string, number>();

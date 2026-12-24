@@ -42,6 +42,7 @@ describe("backup", () => {
     for (const noise of ["lockout:ava", "plock:mum@x.com", "stripe-ev:evt_1", "data:ava:ans:math.add~ab", "health:ping"]) expect(keys).not.toContain(noise);
     expect(snap.count).toBe(snap.keys.length);
     expect(shouldSkip("slock:ava")).toBe(true);
+    expect(shouldSkip("claimlock:0a1b")).toBe(true);
   });
   it("encrypt -> decrypt round-trips with the private key and is unreadable without it", async () => {
     const { publicKey, privateKey } = keypair(), other = keypair();
