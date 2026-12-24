@@ -1,4 +1,5 @@
 // Every sound is made by the browser on the spot: no audio files.
+import { bossSong } from "./bossmusic.js";
 let ctx = null, out, sfx, music, noiseBuf, timer = 0, step = 0, nextAt = 0, mood = 0, muted = false;
 try { muted = localStorage.getItem("hand-wizard:mute") === "1"; } catch {}
 export const isMuted = () => muted;
@@ -62,6 +63,8 @@ export const play = {
   wave() { [196, 294, 392].forEach((f, i) => tone(f, f, 0.7, 0.16, "sawtooth", i * 0.14)); },
   roar() { tone(110, 45, 1.3, 0.5, "sawtooth"); tone(83, 38, 1.4, 0.4, "square"); hiss(300, 90, 1.3, 0.6, 0, 0.7); },
   nope() { tone(200, 150, 0.2, 0.14, "square"); },
+  evolve() { [294, 370, 440, 587, 740, 880, 1175].forEach((f, i) => { tone(f, f * 1.01, 1.1 - i * 0.09, 0.17, "sawtooth", i * 0.06); tone(f * 2, f * 2, 0.6, 0.08, "sine", i * 0.06 + 0.02); }); hiss(500, 7000, 0.7, 0.3); tone(90, 40, 0.8, 0.5, "sine", 0.42); },
+  bossDown() { [[294, 370, 440], [330, 415, 494], [392, 494, 587], [440, 554, 659, 880]].forEach((c, i) => c.forEach((f) => tone(f, f, i > 2 ? 1.8 : 0.3, 0.14, "sawtooth", i * 0.2))); },
   win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.5, 0.2, "triangle", i * 0.14)); },
   lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.97, 0.6, 0.2, "triangle", i * 0.22)); },
 };
@@ -69,11 +72,15 @@ export const play = {
 const SONGS = { dark: [[57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67], [52, 56, 59, 64]], sky: [[60, 64, 67, 72], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 65]], cup: [[62, 66, 69, 74], [67, 71, 74, 79], [69, 73, 76, 81], [67, 71, 74, 79]], dojo: [[57, 60, 64, 67], [55, 60, 62, 67], [52, 57, 60, 64], [55, 57, 62, 67]] };
 let CH = SONGS.dark; export function song(name) { CH = SONGS[name] || SONGS.dark; }
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
-export function setMood(m) { mood = m; }
+let boss = null;
+/** 0 = calm, 1 = fight, 2 = heavy. With a boss name ("king" or "dragon") its own final boss song takes over. */
+export function setMood(m, who = null) { mood = m; if (!ctx) return; if (who) { if (!boss) { const loud = ctx.createGain(); loud.gain.value = 1.6; loud.connect(music); boss = bossSong(ctx, loud); } boss.start(who); } else if (boss?.on) { boss.stop(); nextAt = ctx.currentTime + 0.5; step = 0; } }
+export const bossPlaying = () => boss?.who || "";
+export const bossHeat = (hot) => boss?.heat(hot);
 export function startMusic() {
   if (timer || !ctx) return; nextAt = ctx.currentTime + 0.1;
   timer = setInterval(() => {
-    if (ctx.state !== "running") return;
+    if (ctx.state !== "running") return; if (boss?.on) { boss.tick(); return; }
     if (nextAt < ctx.currentTime - 0.5) nextAt = ctx.currentTime + 0.05;
     while (nextAt < ctx.currentTime + 0.25) {
       const at = nextAt - ctx.currentTime, bar = Math.floor(step / 16) % 4, s = step % 16, c = CH[bar];

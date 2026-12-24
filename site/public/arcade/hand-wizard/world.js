@@ -13,7 +13,14 @@ export const glowTex = canvasTex(128, 128, (g) => {
   r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.18, "rgba(255,255,255,.75)"); r.addColorStop(0.45, "rgba(255,255,255,.22)"); r.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = r; g.fillRect(0, 0, 128, 128);
 });
+/** An evolved weapon repaints everything it makes: while dye.on, colours become its own light and main colour (greys and white stay). wide = how much bigger its effects are. */
+export const dye = { on: false, hi: null, lo: null, wide: 1, key: "" }, dyes = new Map(), HSL = {}, DC = new T.Color(), DH = new T.Color(), DL = new T.Color();
+export function dyed(color) {
+  if (!dye.on) return color; const rainbow = dye.lo === "rainbow", key = rainbow ? "" : dye.key + color; if (!rainbow && dyes.has(key)) return dyes.get(key); DC.set(color).getHSL(HSL, T.SRGBColorSpace); if (HSL.s < 0.3 || HSL.l > 0.93) return color;
+  if (rainbow) DL.setHSL((Math.round((performance.now() / 1400) * 18) % 18) / 18, 1, 0.55, T.SRGBColorSpace); else DL.set(dye.lo); DH.set(dye.hi); const l = HSL.l; if (l < 0.42) DL.multiplyScalar(Math.max(0.12, (l / 0.5) ** 1.6)); else DL.lerp(DH, Math.max(0, Math.min(0.85, (l - 0.56) * 2.1))); const v = DL.getHex(); if (!rainbow) { if (dyes.size > 3000) dyes.clear(); dyes.set(key, v); } return v;
+}
 export function glow(color, size, opacity = 1) {
+  color = dyed(color); size *= dye.wide;
   const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity, fog: false }));
   s.scale.setScalar(size); return s;
 }
@@ -148,7 +155,7 @@ export class World {
     if (this.quality < 0.8) return this.r.render(this.scene, this.cam); // a slow computer: plain and quick
     this.shine ??= new Shine(this.r); if (!this.shine.ok) return this.r.render(this.scene, this.cam); this.shine.render(this.scene, this.cam, this.bends.map((b) => { const k = b.t / b.life; return { x: b.x, y: b.y, r: b.size * (1 - (1 - k) ** 2), k: b.k * (1 - k) }; }));
   }
-  flash(i, pos, color, power = 60) { const l = this.spell[i % 2]; l.position.copy(pos); l.color.set(color); l.intensity = power; }
+  flash(i, pos, color, power = 60) { const l = this.spell[i % 2]; l.position.copy(pos); l.color.set(dyed(color)); l.intensity = power; }
 }
 
 export class Particles {
@@ -166,7 +173,7 @@ export class Particles {
   }
   add(x, y, z, vx, vy, vz, color, size, life, grav = 0) {
     const i = this.i = (this.i + 1) % this.n, j = i * 3; this.pos[j] = x; this.pos[j + 1] = y; this.pos[j + 2] = z; this.vel[j] = vx; this.vel[j + 1] = vy; this.vel[j + 2] = vz;
-    this.tmp.set(color); this.col[j] = this.tmp.r; this.col[j + 1] = this.tmp.g; this.col[j + 2] = this.tmp.b; this.size[i] = size; this.life[i] = this.max[i] = life; this.grav[i] = grav;
+    this.tmp.set(dyed(color)); this.col[j] = this.tmp.r; this.col[j + 1] = this.tmp.g; this.col[j + 2] = this.tmp.b; this.size[i] = size; this.life[i] = this.max[i] = life; this.grav[i] = grav;
   }
   burst(p, colors, n, speed, size = 0.6, life = 0.7, grav = 6) {
     for (let k = 0; k < n; k++) { const a = rnd(0, 6.283), u = rnd(-1, 1), s = speed * rnd(0.25, 1), q = Math.sqrt(1 - u * u); this.add(p.x, p.y, p.z, Math.cos(a) * q * s, u * s + speed * 0.25, Math.sin(a) * q * s, colors[k % colors.length], size * rnd(0.5, 1.3), life * rnd(0.5, 1.2), grav); }
