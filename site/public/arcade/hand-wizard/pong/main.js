@@ -47,8 +47,8 @@ function make(s) {
   function strike(b, late, tap) {
     const m = g.m, w = swing({ vx: g.p.vx, vy: g.p.vy, off: clamp((b.x - g.p.x) / reach(), -1, 1), tap, y: b.y, late }); let power = clamp(w.power + (w.power > 0.12 ? g.stats.power : 0) + (w.perfect ? 0.08 : 0), 0, 1), trick = ""; if (g.heat >= 1 && power > 0.3) { trick = "fire"; g.heat = 0; power = Math.max(power, 0.75); }
     const serve = m.phase === "serve", o = hit({ x: b.x, y: b.y, aim: w.aim, power: serve ? Math.min(power, 0.55) : power, curve: w.curve * g.stats.curve, spin: w.spin, trick, rally: m.n + 1, slow: m.slow }); if (!m.hit(me(), o)) return;
-    if (!trick && !serve) g.heat = Math.min(1, g.heat + (w.perfect ? 0.17 : 0.08) * g.stats.heat); if (g.heat >= 1 && !g.hot) { g.hot = true; s.pop("FIRE SHOT READY! Swing hard!", 0.5, 0.62, "#ffb040"); snd.play.fire(); } if (g.heat < 1) g.hot = false; const at = spot({ x: b.x, y: b.y + 0.25, z: PLANE });
-    if (trick) s.pop("FIRE!", ...at, "#ff8030"); else if (w.kind === "smash") s.pop("SMASH!", ...at, "#ff9a6a"); else if (w.perfect && !serve) s.pop("Perfect!", ...at, "#7dffb0"); else if (w.spin > 0) s.pop("Top spin", ...at, "#9ad8ff"); else if (w.spin < 0) s.pop("Back spin", ...at, "#c8a0ff"); if (w.kind === "smash" || trick) V.shake = 0.55; g.good = (g.good || 0) + 1; teach();
+    if (!trick && !serve) g.heat = Math.min(1, g.heat + (w.perfect ? 0.17 : 0.08) * g.stats.heat); if (g.heat >= 1 && !g.hot) { g.hot = true; s.pop("FIRE SHOT READY! Swing hard!", 0.5, 0.8, "#ffb040"); snd.play.fire(); } if (g.heat < 1) g.hot = false; const at = spot({ x: b.x, y: b.y + 0.25, z: PLANE });
+    if (trick) s.pop("FIRE!", ...at, "#ff8030"); else if (w.kind === "smash") s.pop("SMASH!", ...at, "#ff9a6a"); else if (w.perfect && !serve && !g.hot) s.pop("Perfect!", ...at, "#7dffb0"); else if (w.spin > 0) s.pop("Top spin", ...at, "#9ad8ff"); else if (w.spin < 0) s.pop("Back spin", ...at, "#c8a0ff"); if (w.kind === "smash" || trick) V.shake = 0.55; g.good = (g.good || 0) + 1; teach();
   }
 
   // ---------- what happens in a match ----------

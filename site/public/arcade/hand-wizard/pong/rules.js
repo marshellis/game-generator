@@ -10,7 +10,7 @@ export const TRICKS = ["fire", "zigzag", "ghost", "moon", "twins"];
 export function hit({ x = 0, y = 0.4, aim = 0, power = 0.3, curve = 0, spin = 0, trick = "", rally = 0, slow = 1 }) {
   const p = clamp(power, 0, 1); let T = mixed(1.3, 0.72, p) * slow * Math.max(0.7, 0.985 ** rally) * (spin > 0.4 ? 0.93 : spin < -0.4 ? 1.1 : 1); if (trick === "fire") T *= 0.78; if (trick === "moon") T *= 1.45;
   const ax = clamp(aim, -1, 1) * 1.15, x0 = clamp(x, -WIDE, WIDE), room = 0.92 - Math.abs(mixed(x0, ax, HOP)), c = clamp(clamp(curve, -1, 1) * 0.5, -Math.max(0, room) / 0.77, Math.max(0, room) / 0.77); // it always bounces on the table
-  return { x: x0, y: clamp(y, 0.02, 1.3), ax: Math.abs(room) > 0 && room < 0 ? ax * 0.8 : ax, ay: trick === "moon" ? 0.75 : spin < -0.4 ? 0.2 : mixed(0.42, 0.55, p), curve: c, T: Math.max(0.46, T), arch: trick === "moon" ? 1.5 : mixed(0.42, 0.16, p) + (spin > 0.4 ? 0.12 : 0), spin: Math.sign(spin) * (Math.abs(spin) > 0.4 ? 1 : 0), trick: TRICKS.includes(trick) ? trick : "", power: p };
+  return { x: x0, y: clamp(y, 0.02, 1.3), ax: room < 0 ? (0.92 * Math.sign(ax) - x0 * (1 - HOP)) / HOP : ax, ay: trick === "moon" ? 0.75 : spin < -0.4 ? 0.2 : mixed(0.42, 0.55, p), curve: c, T: Math.max(0.46, T), arch: trick === "moon" ? 1.5 : Math.max(mixed(0.42, 0.16, p) + (spin > 0.4 ? 0.12 : 0), (NET + 0.05 - mixed(clamp(y, 0.02, 1.3), 0.04, 0.5 / HOP)) / 0.876) /* always over the net */, spin: Math.sign(spin) * (Math.abs(spin) > 0.4 ? 1 : 0), trick: TRICKS.includes(trick) ? trick : "", power: p };
 }
 /** Where the ball is t seconds after a hit, seen by the hitter. Past T it flies on. */
 export function where(s, t) {
