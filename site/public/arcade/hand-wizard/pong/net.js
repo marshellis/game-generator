@@ -14,7 +14,7 @@ export function createNet(mg, on) {
     clearInterval(renew); if (p?.pass) renew = setInterval(async () => { const n = await mg.getPass("hand-wizard").catch(() => null); if (n?.pass) raw({ type: "renew", pass: n.pass }); }, 600000);
   };
   function drop() { o.ws = null; o.token = null; o.ready = false; o.room = null; o.hall = []; want = null; clearInterval(renew); }
-  o.close = () => { const ws = o.ws; drop(); ws?.close(); };
+  o.close = () => { const ws = o.ws; raw({ t: "leave" }); drop(); ws?.close(); }; // say it first: a closed line takes 2 seconds to reach the others
   o.join = (m) => { const q = { t: "join", ...m }; if (o.ready) raw(q); else { want = q; o.open(); } };
   o.leave = () => { o.room = null; raw({ t: "leave" }); raw({ t: "hall", on: true }); };
   o.start = () => raw({ t: "start" }); o.lobby = () => raw({ t: "lobby" }); o.challenge = (id) => raw({ t: "challenge", to: id }); o.answer = (id, yes) => raw({ t: "answer", to: id, yes });
