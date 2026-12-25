@@ -43,6 +43,10 @@ Scenario files, one question each:
 Recipe for a new feature: (1) a lifecycle step, (2) an attacker in `adversarial`, (3) its routes in the fuzz table. Mutation-check important
 tests (weaken the code, see the test fail) - the isolation suite was checked this way.
 
+- `bundle-check.test.ts` - the check of a game's files (`npm run check:bundle <folder>`) against a bundle that breaks every rule, and who may approve what.
+- `releases.test.ts`, `sim/game-state.sim.test.ts` - a release is named by its contents, an older one is brought along only if it is what it says, a
+  stopped game leaves the screen at the next tick, going back changes the files and keeps the save.
+
 ## 3. Contract ratchets
 - `arcade-contract.test.ts` - every game integrates with the platform or is on the **shrinking** legacy list; every game wires the learning loop
   (`rounds.js` + `MGRounds.end()`) or is a documented exception; no game may touch parent/billing routes; no stray >10 MB files.
@@ -57,6 +61,8 @@ The REAL site (`astro dev`, in-memory storage via `E2E_MEMORY=1` - never active 
 
 - `arcade-games.spec.ts` - EVERY arcade game: loads on the isolated origin, renders, survives generic input, no uncaught errors, no cookies, no site
   access; a child with no time left never gets the game. Heavy 3D/wasm games get a lighter check (software GL is slow). (Found a real dungeon-crawler crash.)
+- `hostile.spec.ts` - a game that means harm really runs in an isolated frame and tries everything: storage, cookies, the network, the camera, moving the
+  page, the routes the page does not relay. Every answer must be no.
 - `test/learning.test.ts` - question banks, and simulated children who prove mastery, reviews and levels; `sim/teaching.sim.test.ts` - a break end to end.
 - `sim/learner.sim.test.ts` - learning profiles: consent, closed lists, goals over weeks; `e2e/learner.spec.ts` - the same through /family and /profile.
 - `e2e/claim.spec.ts` - a parent brings in an account a child already has: told what changes first, clear errors, scores and puzzles kept.

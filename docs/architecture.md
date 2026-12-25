@@ -36,6 +36,8 @@ and `site/` (the Astro app). Game servers live in their own repos under the `mar
    an allowlist (`RELAY` + `relayAllowed` in `_sdk/marshellis.js`): identity, scores for *the boards their game.json lists*, the play clock,
    learning questions, and a game pass for a well-formed room. Parent, billing, profile-management and store routes are never relayed.
    Each game's files carry a content policy made from its `game.json` (`src/lib/arcade-policy.ts` -> `vercel.json`): its own files, its own servers.
+   Isolated games also have no origin, so not even another game's saves are in reach, and are served from releases that never change
+   ([arcade-origin.md](arcade-origin.md)). The server can stop any game, or go back a release, at the next tick.
 2. **The wrapper page enforces limits, not the game.** It meters play time while a game is on screen, shows the time-up screen and brain
    breaks over the frame and unloads the game at the limit. A game that ignores the SDK entirely is still limited. (Round-based breaks
    need the game to call `MGRounds.end()`.)
@@ -123,6 +125,7 @@ Net Rally, Ragdoll Siege, Snowball Arena and Glass Bridge's fallback need no ser
 | `seen:<who>` | the month an account was last used ([data-retention.md](data-retention.md)) |
 | `near:*` | tries and new accounts per connection, under a scrambled name that changes daily (`profile/place.ts`) |
 | `rep:*` | counts and error kinds waiting to be reported ([logging.md](logging.md)); no accounts, not backed up |
+| `games:state` | which games are stopped, and which release of an isolated game is live (`src/lib/game-state.ts`) |
 | `lockout:*`, `plock:*`, `slock:*`, `claimlock:*` | brute-force counters (account PIN, parent password, profile switch, claims per parent); all go through `profile/tries.ts` |
 | `stripe-ev:*`, `store:*`, `health:ping` | webhook replay guard, app-store submissions, health probe |
 
@@ -145,6 +148,7 @@ The site renders each game (component + client island + play/print/answer routes
 | Browser platform code | `site/public/arcade/_sdk/{marshellis,compat,rounds,host-bridge}.js` |
 | Logs, error and usage reports | `site/src/lib/report/*`, `src/middleware.ts`, `src/pages/api/{beacon,admin/canopy-report}.ts` |
 | Arcade discovery + wrapper | `site/src/lib/arcade-manifest.ts` (game.json, the one place a game is described), `site/src/lib/arcade.ts`, `src/pages/arcade/[slug]/play.astro` |
-| Ops endpoints | `src/pages/api/health.ts`, `src/pages/api/admin/backup.ts`, `src/lib/{health,backup.mjs,origin,e2e}.ts` |
+| Releases, the stop switch, the check of a game's files | `site/src/lib/{arcade-release,game-state,bundle-check,bundle-approval}.ts`, `site/scripts/{releases,check-bundle}.mjs` |
+| Ops endpoints | `src/pages/api/health.ts`, `src/pages/api/admin/games.ts`, `src/pages/api/admin/backup.ts`, `src/lib/{health,backup.mjs,origin,e2e}.ts` |
 | Tests | `site/test` (unit + `sim/`), `site/e2e` (Playwright, incl. `multiplayer/`), `generator/test` |
 | CI | `.github/workflows/`: `deploy.yml` (test + build + deploy), `e2e.yml`, `e2e-multiplayer.yml`, `live-smoke.yml`, `health.yml`, `backup.yml` |
