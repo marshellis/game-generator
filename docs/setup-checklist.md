@@ -33,9 +33,13 @@ Optional: `GAME_PASS_REQUIRED=1` on a Fly app refuses anyone without a valid pas
 4. Test with Stripe test mode first (a test card, then cancel from /family and watch the date message).
 
 ## 3. Subscriptions on iPhone / Android (RevenueCat)
-Needs wrapper apps in the stores first (the games are web today). Then: RevenueCat project -> set the app user id to the
-household id (`/api/family/household` returns it), webhook `https://games.marshellis.com/api/family/billing/webhook/revenuecat`
-with Authorization header `Bearer <secret>`; put the same secret in Vercel `REVENUECAT_WEBHOOK_SECRET`.
+The app is `marshellis/marshellis-games-app` (its `docs/store/` has every step). On this side: webhook
+`https://games.marshellis.com/api/family/billing/webhook/revenuecat` with Authorization header `Bearer <secret>`, the same secret in
+Vercel `REVENUECAT_WEBHOOK_SECRET`; the app user id is the household id. What the webhook does (`billing.ts`, tests in
+`family-billing.test.ts`):
+- One family can have a subscription from each place (website, Apple, Google). Each place only writes its own; the family has the plan while any is live.
+- Doubles, late events and test purchases are handled; test purchases count only for `REVENUECAT_TEST_HOUSEHOLDS`.
+- `TRANSFER` (Restore while signed in to another family) moves the plan. RevenueCat's setting: "Transfer to new App User ID".
 
 ## 4. App store (outside publishers) - NOT OPEN YET (`docs/publishing.md`)
 Vercel env: `STORE_PUBLISHER_EMAILS` (comma list of parent emails allowed to submit; publishing also needs the Family plan),
