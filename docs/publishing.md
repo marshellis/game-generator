@@ -27,7 +27,7 @@ This page is what a maker will agree to and what will happen, written down first
 
 "Random" is anything where the player does not know what they will get before they pay: a chest, a pack, a spin, a mystery egg.
 "Bought" is anything given in return for money **or** for something money can buy, however many steps apart: coins bought with money, gems swapped
-for those coins, a season pass that hands out keys. There are no purchases today, so in practice a random reward may only be earned by playing.
+for those coins, a season pass that hands out keys. There are no purchases today ([money.md](money.md)), so in practice a random reward may only be earned by playing.
 If purchases ever come, the coins they give and the coins a chest takes must be two different things that cannot be swapped.
 
 How it is checked: a game says in its `game.json` whether it has random rewards and purchases (`"rewards"`), and a file that says both is refused.

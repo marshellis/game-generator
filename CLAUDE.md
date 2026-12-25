@@ -76,7 +76,7 @@ What every arcade change must respect (all enforced by tests):
 ## Family platform (accounts, learning mix, play time, subscriptions, store)
 
 Code in `site/src/lib/family/` (pure handlers over an injectable `KV`; routes under `/api/family/*` via `router.ts`). Child profiles ARE the legacy
-username accounts. Free-vs-paid is data in `plans.ts`; every parent-tunable choice is a field in `settings.ts`. Browser side:
+username accounts. **What is sold is data: `site/src/config/money.json` ([docs/money.md](docs/money.md)). Ask `may(…)`/`limit(…)`, never which plan; turning a product on is the owner's decision.** every parent-tunable choice is a field in `settings.ts`. Browser side:
 `site/public/arcade/_sdk/`. Parent UI: `/family`; store: `/store`. Design history: `docs/superpowers/specs/2026-10-30-family-platform-design.md`.
 **`docs/legal/` IS the live `/privacy` and `/terms`.** Anything new you store, any cookie, any outside address starts in
 `site/src/lib/privacy/inventory.ts` (a test fails otherwise; `docs/legal/README.md`). Never connect two players' browsers directly: use `_sdk/peer-relay.js`. **All environment variables are listed in `docs/runbook.md`** (do not add one without

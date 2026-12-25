@@ -12,6 +12,7 @@ Start here. Each doc owns one topic; this page says which.
 | Add an arcade (static / multiplayer) game | [../site/public/arcade/README.md](../site/public/arcade/README.md) |
 | Make, build or ship a Unity game (accounts, template, builds, getting it on the site) | [unity.md](unity.md) |
 | Why things are the way they are (dated decisions) | [decisions.md](decisions.md) |
+| What is for sale, and how to change it (free, unlock, subscription, bundle, gift code) | [money.md](money.md) |
 | Turn the family platform features on (Stripe, passes, store) | [setup-checklist.md](setup-checklist.md) |
 | Verify a player in a multiplayer server (game pass, renew, time-up) | [game-pass.md](game-pass.md), [room-kit/](room-kit/README.md) |
 | Add or check brain-break questions | [learning-content.md](learning-content.md) |

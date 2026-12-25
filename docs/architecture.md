@@ -117,7 +117,8 @@ Net Rally, Ragdoll Siege, Snowball Arena and Glass Bridge's fallback need no ser
 | `profile:<name>` | managed-child profile (household, birth year, settings) |
 | `parent:<email>` -> id, `parentid:<id>` | parent account |
 | `hh:<id>` | household (timezone, profiles) |
-| `ent:<householdId>` | subscription entitlement |
+| `ent:<householdId>` | what the family has bought, each with what it gave ([money.md](money.md)) |
+| `gift:<scrambled code>` | a gift code: product, days, uses left |
 | `data:<child>:day:<date>`, `:mastery`, `:ans:*`, `:done:*`, `:lock` | per-child wallet day, mastery, answer/replay guards, write lock |
 | `guest:<id>:day:<date>` | a guest's spent time (written only for requests that already carry the cookie) |
 | `completions:<user>` (hash), `leaderboard:<game>` (zset) | puzzle completions, scores |
