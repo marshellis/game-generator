@@ -33,7 +33,7 @@ for (const { slug, file } of arcadeEntries()) {
   });
 }
 
-test("guest play is limited: when the guest allowance is used the game is blocked and a profile is offered; 'Not now' doesn't unblock it", async ({ page, context }) => {
+test("guest play is limited: when the guest allowance is used the game is blocked and a grown-up is offered a way on; 'Not now' doesn't unblock it", async ({ page, context }) => {
   await page.goto("/arcade/flappy/play");
   await gameFrame(page, "flappy");
   await expect(page.locator(".mg-ov")).toHaveCount(0);              // at first: free to play
@@ -46,8 +46,20 @@ test("guest play is limited: when the guest allowance is used the game is blocke
   await page.reload();
   const ov = page.locator(".mg-ov");
   await expect(ov).toContainText(/guest play time for today/i, { timeout: 15_000 });
-  await expect(ov.getByRole("link", { name: /make a profile/i })).toHaveAttribute("href", "/profile");
+  await expect(ov.getByRole("link", { name: /for grown-ups/i })).toHaveAttribute("href", "/family");
   expect((await page.locator("#game-frame").getAttribute("src")) ?? "").toMatch(/^(about:blank)?$/);  // the game never loaded
+
+  // A brain break is there for anyone who wants one: it keeps nothing and comes back to this screen.
+  await ov.getByRole("button", { name: "Try a brain break" }).click();
+  await ov.getByRole("button", { name: "Easy" }).click();
+  for (const n of [1, 2, 3]) {
+    await expect(ov).toContainText(`Brain break ${n} of 3`);
+    await ov.locator(".mg-ch button").first().click();
+    const got = ov.getByRole("button", { name: "Got it" });
+    if (await got.isVisible({ timeout: 500 }).catch(() => false)) await got.click();
+  }
+  await expect(ov).toContainText("We did not keep your answers.");
+  await ov.getByRole("button", { name: "OK" }).click();
 
   await ov.getByRole("button", { name: /not now/i }).click();
   await expect(ov).toHaveCount(0);

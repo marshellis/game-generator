@@ -200,7 +200,7 @@
         body: JSON.stringify({ username: v.u, pin: v.p, avatar: chosenAvatar, avatarColor: DEFAULT_COLOR }) });
       if (!r) { setMsg("Network error — try again.", "err"); busy(false); return; }
       if (r.status === 409) { setMsg("Username taken — log in or pick another.", "err"); busy(false); return; }
-      if (!r.ok) { setMsg("Check your username and PIN.", "err"); busy(false); return; }
+      if (!r.ok) { setMsg("Make your profile on the page around this game, then come back.", "err"); busy(false); return; }
       me = await r.json(); setMsg("Welcome, " + me.username + "!", "ok"); finishAuth();
     }
     async function login() {
