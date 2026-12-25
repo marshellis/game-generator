@@ -43,7 +43,13 @@ export const RECIPES = {
   checkout: async (h) => { await h.wait(18000); await h.key("Enter"); await h.at(0.5, 0.5); await walk(h, ["w", "w", "w"], 2000); },
   gilla: async (h) => { await h.wait(24000); await h.at(0.29, 0.77); await h.at(0.5, 0.7); await h.wait(9000); await walk(h, ["w", "w", "a", "w", "w", "d", "w", "w"], 1500); },
   glowbug: async (h) => { await h.wait(14000); await h.key("Space"); await h.wait(2500); for (let i = 0; i < 10; i++) { await h.hold("wdsa"[i % 4], 900); await h.shot(1); } },
-  ...Object.fromEntries(["grand-theft-marshall", "lava-run", "minigame-mayhem-unity", "ridge-rally", "timberline", "top-shelf", "warfront"].map((g) => [g, async (h) => { await h.wait(20000); await h.shot(1); await h.wait(10000); await h.shot(1); await h.key("Enter"); await h.wait(6000); await h.shot(1); await h.at(360, 198); await h.wait(8000); await h.shot(1); }])),
+  "grand-theft-marshall": async (h) => { await h.wait(32000); await h.at(0.5, 0.5); await walk(h, ["w", "w", "d", "w", "w", "a", "w", "w"], 2500); },
+  "lava-run": async (h) => { await h.wait(45000); await h.shot(1); await h.key("Enter"); await h.wait(6000); await h.shot(1); await h.at(0.5, 0.6); await h.wait(5000); for (let i = 0; i < 8; i++) { await h.hold("w", 1500); await h.key("Space"); await h.shot(1); } },
+  "minigame-mayhem-unity": async (h) => { await h.wait(30000); await h.at(0.5, 0.68); await h.wait(6000); await h.shot(1); await h.key("Enter"); await h.wait(6000); await walk(h, ["w", "a", "w", "d", "w", "a"], 1500); },
+  "ridge-rally": async (h) => { await h.wait(50000); await h.shot(1); await h.key("Enter"); await h.wait(8000); await h.shot(1); await h.key("Enter"); await h.wait(10000); await walk(h, ["w", "w", "w", "w", "w", "w"], 3000); },
+  timberline: async (h) => { await h.wait(32000); await h.at(0.5, 0.63); await h.wait(12000); await h.shot(1); await h.at(0.5, 0.5); await walk(h, ["w", "w", "a", "w", "w", "d"], 2500); },
+  "top-shelf": async (h) => { await h.wait(28000); await h.at(0.244, 0.415); await h.wait(10000); await h.shot(1); await h.at(0.5, 0.5); await h.shot(3, 1500); await walk(h, ["w", "a", "w", "d"], 1500); await h.at(0.5, 0.45); await h.shot(5, 500); },
+  warfront: async (h) => { await h.wait(36000); await h.at(0.2, 0.34); await h.wait(16000); await h.shot(1); await h.at(0.5, 0.5); await walk(h, ["w", "w", "w", "a", "w", "w"], 2500); },
   "tumble-rush": async (h) => { await h.click("#playClassic"); await h.wait(3000); for (let i = 0; i < 9; i++) { await h.key("Space"); await h.wait(350); await h.shot(1); await h.hold("wasd"[i % 4], 250); } },
 };
 
