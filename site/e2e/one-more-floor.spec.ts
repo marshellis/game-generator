@@ -1,15 +1,16 @@
-// One More Floor on the real site: lose, answer 4 questions, keep playing, and the save is still there after a reload.
+// One More Floor on the real site: lose, answer 2 questions (no way to skip them), keep playing, and the save is still there after a reload.
 import { test, expect, type Frame, type Page } from "@playwright/test";
 import { gameFrame } from "./helpers";
 
 test.use({ viewport: { width: 390, height: 760 }, hasTouch: true, deviceScaleFactor: 1 });
 const open = async (page: Page) => { await page.goto("/arcade/one-more-floor/play#play"); const f = await gameFrame(page, "one-more-floor"); await f.waitForFunction("window.__omf", null, { timeout: 30_000 }); return f; };
 const answer = async (f: Frame) => {
-  for (let i = 0; i < 4; i++) { await f.waitForFunction((n) => (window as any).__omf.quiz.at === n && !(document.querySelector("#quizA button") as HTMLButtonElement).disabled, i); await f.page().waitForTimeout(500); const right = await f.evaluate("window.__omf.quiz.q.answer") as string; await f.locator("#quizA button").getByText(right, { exact: true }).click(); }
+  for (let i = 0; i < 2; i++) { await expect(f.locator("#quizStop")).toBeHidden(); await f.waitForFunction((n) => (window as any).__omf.quiz.at === n && !(document.querySelector("#quizA button") as HTMLButtonElement).disabled, i); await f.page().waitForTimeout(500); const right = await f.evaluate("window.__omf.quiz.q.answer") as string; await f.locator("#quizA button").getByText(right, { exact: true }).click(); }
+  await f.locator("#quizNext").getByText("Keep playing").click();
   await expect(f.locator("#quiz")).toBeHidden();
 };
 
-test("lose, answer 4, keep playing; saved after a reload; nothing for sale", async ({ page }) => {
+test("lose, answer 2, keep playing; saved after a reload; nothing for sale", async ({ page }) => {
   test.setTimeout(150_000);
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message));
   let f = await open(page);
