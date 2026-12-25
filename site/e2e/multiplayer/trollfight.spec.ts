@@ -23,6 +23,14 @@ test("trollfight: a friend joins with the code, a hit trolls both screens, and l
   expect([await fa.textContent("#sMe"), await fa.textContent("#sFoe")]).toEqual(["0", "1"]);
   expect([await fb.textContent("#sMe"), await fb.textContent("#sFoe")]).toEqual(["1", "0"]);
   for (const f of [fa, fb]) await until(f, "__tf.G.phase === 'play' && __tf.G.round === 2");
+  // match point: the guest wins, and it starts again only when BOTH want to
+  await fa.evaluate("__tf.G.match.score = [0, 6]; __tf.award(1)");
+  for (const f of [fa, fb]) await until(f, "__tf.G.phase === 'over'");
+  expect([await fa.textContent("#overHead"), await fb.textContent("#overHead")]).toEqual(["YOU GOT TROLLED", "YOU WIN!"]);
+  await fa.evaluate("document.getElementById('again').click()"); await until(fb, "/wants to play again/.test(document.getElementById('overNote').textContent)");
+  expect(await fa.evaluate("__tf.G.phase")).toBe("over");
+  await fb.evaluate("document.getElementById('again').click()");
+  for (const f of [fa, fb]) await until(f, "__tf.G.phase === 'play' && __tf.G.score.join() === '0,0'");
   expectRelayed(a, b);
   await b.context.close(); await until(fa, "/friend left/.test(document.getElementById('note').textContent)");
   await a.context.close(); await c.context.close();

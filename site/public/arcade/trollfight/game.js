@@ -195,7 +195,9 @@
   window.addEventListener("blur", function () { keys = {}; if (G.mode === "bot" && inMatch() && !G.paused) pause(true); });
   window.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   // phones and tablets: left thumb walks, right thumb looks, buttons shoot and jump
-  window.addEventListener("pointerdown", function (e) { if (e.pointerType === "touch" && !touch) { touch = true; $("keys").textContent = "Left thumb to move, right thumb to aim"; } }, true);
+  window.addEventListener("pointerdown", function (e) { if (e.pointerType === "touch" && !touch) { touch = true; thumbs(); } }, true);
+  function thumbs() { $("keys").textContent = "Left thumb to move, right thumb to aim"; }
+  if (window.matchMedia("(pointer: coarse)").matches) thumbs();
   var fingers = {};
   function finger(e, kind) { fingers[e.pointerId] = { kind: kind, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY }; }
   $("gl").addEventListener("pointerdown", function (e) { if (e.pointerType !== "touch" || !inMatch()) return; var left = e.clientX < window.innerWidth * 0.42; finger(e, left ? "walk" : "look"); if (left) { var k = $("stick"); k.style.left = e.clientX + "px"; k.style.top = e.clientY + "px"; k.style.bottom = "auto"; } });
