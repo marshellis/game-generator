@@ -37,7 +37,7 @@ class FakeStore implements Store {
 const SECRET = "s";
 let store: FakeStore;
 let deps: Deps;
-beforeEach(() => { store = new FakeStore(); deps = { store, secret: SECRET, now: 1_000_000 }; });
+beforeEach(() => { store = new FakeStore(); deps = { store, secret: SECRET, now: 1_000_000, anyName: true }; });
 
 function cookieValue(res: { cookie?: any }): string {
   return res.cookie && "value" in res.cookie ? res.cookie.value : "";

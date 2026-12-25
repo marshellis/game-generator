@@ -90,6 +90,25 @@ async function guestPlay(r: Req, d: FamilyDeps, tick: boolean): Promise<FamilyRe
   return tick ? locked(`lock:guest:${who.id}`, d, run) : run();
 }
 
+/** An account without a family. Older ones play as they always did; one made since 2026-12-25 has a guest's time each day, on every device together. */
+async function ownPlay(r: Req, d: FamilyDeps, tick: boolean): Promise<FamilyResult> {
+  const u = verifySession(r.childToken, d.secret, Math.floor(d.now / 1000))!.username, user = await d.store.getUser(u);
+  if (!user) return guestPlay(r, d, tick); // deleted: this device is a guest again
+  if (!user.limited) return { status: 200, json: { ok: true, unmanaged: true } };
+  const key = dataKey(u, `today:${new Date(d.now).toISOString().slice(0, 10)}`), limit = W.guestLimitSec(process.env.GUEST_PLAY_MIN);
+  const run = async () => {
+    let day = (await d.kv.get<W.Day>(key)) ?? W.emptyDay();
+    if (tick) {
+      day = W.tick(day, Number(r.body.seconds) || 0, d.now);
+      if (r.body.round === true) day = { ...day, rounds: day.rounds + 1 };
+      await d.kv.set(key, day, { ttlSec: GUEST_MAX_AGE });
+    }
+    const { guest: _g, ...st } = W.guestStatus(day, limit);
+    return { status: 200, json: { ...st, alone: true } } as FamilyResult;
+  };
+  return tick ? locked(dataKey(u, "lock"), d, run) : run();
+}
+
 const loadDay = async (c: Ctx, d: FamilyDeps) => (await d.kv.get<W.Day>(dayStore(c.username, c.day))) ?? W.emptyDay();
 const saveDay = (c: Ctx, day: W.Day, d: FamilyDeps) => d.kv.set(dayStore(c.username, c.day), day, { ttlSec: DAY_TTL });
 const loadMastery = async (u: string, d: FamilyDeps) => (await d.kv.get<Mastery>(masteryKey(u))) ?? {};
@@ -147,7 +166,7 @@ export async function playStatus(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const c = await ctx(r, d);
   if (c === "orphaned") return err(409, "household-missing");
   if (!c) return guestPlay(r, d, false);
-  if (c === "unmanaged") return { status: 200, json: { ok: true, unmanaged: true } };
+  if (c === "unmanaged") return ownPlay(r, d, false);
   return { status: 200, json: await statusFor(c, await loadDay(c, d), d) };
 }
 
@@ -155,7 +174,7 @@ export async function playTick(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const c = await ctx(r, d);
   if (c === "orphaned") return err(409, "household-missing");
   if (!c) return guestPlay(r, d, true);
-  if (c === "unmanaged") return { status: 200, json: { ok: true, unmanaged: true } };
+  if (c === "unmanaged") return ownPlay(r, d, true);
   return locked(dataKey(c.username, "lock"), d, async () => {
     let day = W.tick(await loadDay(c, d), Number(r.body.seconds) || 0, d.now);
     if (r.body.round === true) day = { ...day, rounds: day.rounds + 1 };

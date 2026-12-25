@@ -12,4 +12,5 @@ const games = loadArcadeGames().filter((g) => !g.slug.startsWith("_") && !g.tags
   <p class="mt-2 text-slate-600">Everything you've solved so far.</p>
   <div id="learner-root" class="mt-8" data-games={JSON.stringify(games)}></div>
   <div id="profile-root" class="mt-8 text-slate-700">Loading…</div>
+  <div id="account-root" class="mt-10"></div>
 </Base>

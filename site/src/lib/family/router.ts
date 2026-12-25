@@ -43,6 +43,7 @@ export async function handle(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   if (r.path[0] === "profiles" && r.path.length >= 2) {
     const u = decodeURIComponent(r.path[1]);
     if (r.method === "PATCH" && r.path.length === 2) return A.updateProfile(r.tokens, u, r.body as never, d);
+    if (r.method === "POST" && r.path[2] === "nickname") return A.renameProfile(r.tokens, u, r.body.nickname, d);
     if (r.method === "GET" && r.path[2] === "export") return A.exportProfile(r.tokens, u, d);
     if (r.method === "GET" && r.path[2] === "progress") return progressRoute(r, u, d);
     if (r.method === "DELETE" && r.path.length === 2) {

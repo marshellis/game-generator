@@ -27,7 +27,7 @@ const tokens = (res: A.FamilyResult): Tokens => ({
   household: res.cookies?.find((c) => c.name === "mg_household")?.value,
 });
 const signup = (over: object = {}) => A.signupParent({ email: "Mom@Example.com", password: "correct horse battery", consent: true, ...over }, d);
-beforeEach(() => { d = { kv: memoryKV(), store: fakeStore(), secret: "s3cret", now: Date.UTC(2026, 9, 30) }; });
+beforeEach(() => { d = { kv: memoryKV(), store: fakeStore(), secret: "s3cret", now: Date.UTC(2026, 9, 30), anyName: true }; });
 
 describe("parent signup/login", () => {
   it("requires consent, a real email and a long password", async () => {

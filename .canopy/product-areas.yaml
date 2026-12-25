@@ -58,7 +58,7 @@ areas:
     name: Signing in and choosing a player
     description: Accounts, guests and the "Who's playing?" picker.
     kind: foundation
-    routes: [/api/auth/*, /api/me, /api/family/parent/*, /api/family/picker, /api/family/switch, /api/family/profiles/claim]
+    routes: [/api/auth/*, /api/me, /api/me/export, /api/family/parent/*, /api/family/picker, /api/family/switch, /api/family/profiles/claim]
     code: [site/src/lib/family/accounts.ts, site/src/lib/family/token.ts]
   - key: play-time
     name: Play time clock

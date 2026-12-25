@@ -49,7 +49,7 @@ describe("the list of areas", () => {
   it("ROUTES is exactly the API there is", () => {
     const files = all(path.join(__dirname, "../src/pages/api")).map((f) => "/api" + f.slice(path.join(__dirname, "../src/pages/api").length).replace(/\.ts$/, "")).filter((f) => !f.includes("["));
     const family = [...new Set(routeKeys().map((k) => `/api/family/${k.split(" ")[1]}`))];
-    expect([...ROUTES].sort()).toEqual([...files, ...family, "/api/family/profiles/*", "/api/family/profiles/*/export", "/api/family/profiles/*/progress"].sort());
+    expect([...ROUTES].sort()).toEqual([...files, ...family, "/api/family/profiles/*", "/api/family/profiles/*/export", "/api/family/profiles/*/nickname", "/api/family/profiles/*/progress"].sort());
   });
   it("the most specific route wins, and a name never survives in a pattern", () => {
     expect(areaFor("/api/family/profiles/x/progress")).toBe("learning-progress");

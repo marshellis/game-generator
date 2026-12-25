@@ -5,6 +5,8 @@ export interface UserRecord {
   createdAt: number; // epoch ms
   avatar?: string; // allowlisted emoji (see avatars.ts); absent on pre-avatar records
   avatarColor?: string; // allowlisted hex
+  /** Made without a grown-up since 2026-12-25: the same daily play time as a guest (play.ts). Older accounts do not have it. */
+  limited?: true;
 }
 
 export interface Completion {
@@ -82,6 +84,8 @@ export interface Deps {
   kv?: KV;
   /** Where the request came from, as a daily fingerprint (place.ts). */
   place?: string;
+  /** Tests only: a typed nickname makes an account under the old rules, any PIN and no limit. A picked one follows the live rules. Never set on the live site (route-helpers.ts). */
+  anyName?: boolean;
   secret: string;
   now: number; // epoch ms
 }

@@ -3,18 +3,19 @@ import { SESSION_COOKIE } from "./session";
 import { upstashStore } from "./store";
 import { clearCookie, readCookie, setCookie } from "../cookies";
 import { e2eMemory } from "../e2e";
-import { upstashKV } from "../family/kv";
+import { upstashKV, type KV } from "../family/kv";
 import { placeOf } from "./place";
 import type { Deps, HandlerResult } from "./types";
 
 /** Tests all come from one machine, so there is no place in them. */
 export const placeFor = (address?: string) => (e2eMemory() ? undefined : placeOf(address, process.env.SESSION_SECRET ?? "", Date.now()));
 
-export function deps(address?: string): Deps {
+export function deps(address?: string): Deps & { kv: KV } {
   return {
     store: upstashStore(),
     kv: upstashKV(),
     place: placeFor(address),
+    anyName: e2eMemory(),
     secret: process.env.SESSION_SECRET ?? "",
     now: Date.now(),
   };

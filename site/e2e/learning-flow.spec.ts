@@ -10,7 +10,7 @@ async function gameFrame(page: Page, slug: string) {
 import { answerBreak, becomeKid, makeFamily, PASSWORD, status, trackQuestions, uniq } from "./helpers";
 
 test("parent onboarding in the UI: sign up, add a child, set rules, lock parent mode", async ({ page }) => {
-  const email = `${uniq("ui")}@example.com`, kid = uniq("ava");
+  const email = `${uniq("ui")}@example.com`;
   await page.goto("/family");
   await page.locator("#em").fill(email);
   await page.locator("#pw").fill(PASSWORD);
@@ -19,7 +19,7 @@ test("parent onboarding in the UI: sign up, add a child, set rules, lock parent 
   await page.locator("#su").click();
   await expect(page.getByText("The E2E Family")).toBeVisible();
 
-  await page.locator("#nn").fill(kid);
+  const kid = await page.locator("#nn").innerText(); // picked for them
   await page.locator("#by").fill("2016");
   await page.locator("#add").click();
   const card = page.locator(`#p-${kid}`);

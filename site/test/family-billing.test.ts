@@ -17,7 +17,7 @@ beforeEach(async () => {
   users.clear(); stripeCalls = [];
   process.env.STRIPE_SECRET_KEY = "sk"; process.env.STRIPE_PRICE_FAMILY_MONTHLY = "price_m"; process.env.STRIPE_PRICE_FAMILY_YEARLY = "price_y";
   process.env.STRIPE_WEBHOOK_SECRET = "whsec"; process.env.REVENUECAT_WEBHOOK_SECRET = "rc";
-  d = { kv: memoryKV(), store, secret: "sec", now: Date.UTC(2026, 9, 30) };
+  d = { kv: memoryKV(), store, secret: "sec", now: Date.UTC(2026, 9, 30), anyName: true };
   const s = await A.signupParent({ email: "m@x.com", password: "correct horse battery", consent: true }, d);
   parent = { parent: s.cookies![0].value, household: s.cookies![1].value };
   hid = ((s.json as any).household.id);

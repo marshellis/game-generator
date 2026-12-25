@@ -7,6 +7,7 @@ import { PARENT_COOKIE, HOUSEHOLD_COOKIE, GUEST_COOKIE } from "../../../lib/fami
 import { SESSION_COOKIE } from "../../../lib/profile/session";
 import { placeFor } from "../../../lib/profile/route-helpers";
 import { clearCookie, readCookie, setCookie } from "../../../lib/cookies";
+import { e2eMemory } from "../../../lib/e2e";
 import { originAllowed, selfOrigins, forbidden } from "../../../lib/origin";
 
 export const prerender = false;
@@ -26,7 +27,7 @@ const run: APIRoute = async ({ request, params, cookies, url, clientAddress }) =
       childToken: readCookie(cookies, SESSION_COOKIE),
       query: Object.fromEntries(url.searchParams), headers: Object.fromEntries(request.headers),
     },
-    { kv: upstashKV(), store: upstashStore(), secret: process.env.SESSION_SECRET ?? "", now: Date.now(), place: placeFor(clientAddress) },
+    { kv: upstashKV(), store: upstashStore(), secret: process.env.SESSION_SECRET ?? "", now: Date.now(), place: placeFor(clientAddress), anyName: e2eMemory() },
   );
   for (const c of res.cookies ?? []) {
     if (c.clear) clearCookie(cookies, c.name);
