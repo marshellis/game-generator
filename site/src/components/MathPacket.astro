@@ -19,7 +19,7 @@ const { packet, mode = "play" } = Astro.props;
 const acts = packet.activities;
 
 const numCls =
-  "ans-num inline-block w-16 rounded-md border-2 border-slate-300 bg-white px-1 py-1 text-center text-lg font-bold text-brand-700 focus:border-brand-500 focus:outline-none";
+  "ans-num inline-block min-h-11 w-16 rounded-md border-2 border-slate-300 bg-white px-1 py-1 text-center text-lg font-bold text-brand-700 focus:border-brand-500";
 
 // place-value: which digit (from the left) to underline
 const underlineIndex = (n: number, place: string) => {
