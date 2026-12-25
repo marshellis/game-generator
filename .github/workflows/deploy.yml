@@ -19,6 +19,9 @@ concurrency:
 
 jobs:
   test:
+    # Not again on main: only the merge queue writes there, and it ran this job on exactly the commit that lands. So a merge goes live in the
+    # time of one build instead of two.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +45,7 @@ jobs:
     needs: test
     # Only deploy on a real push to main. On pull_request the test job still runs
     # (a green check that gates auto-merge), but we never deploy a PR branch.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     defaults:
       run:

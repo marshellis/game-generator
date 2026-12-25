@@ -9,7 +9,7 @@ production credentials.
 | 1 | Unit | `site/test/*.test.ts`, `generator/test/*.test.ts` | every PR | pure handlers and generators |
 | 2 | Simulation world | `site/test/sim/` | every PR | the whole server side + the real SDK, deterministic, with a hostile red team |
 | 3 | Contract ratchets | `arcade-contract.test.ts`, `generator/test/conformance.test.ts`, `games-manifest.test.ts` | every PR | new games meet the platform's contract; registry, skills and content config can't drift |
-| 4 | Real-browser e2e | `site/e2e/*.spec.ts` (`npm run e2e`) | PRs touching the site, nightly (Chromium + WebKit) | the real site in real browsers: every game, every puzzle, the learning loop, guests |
+| 4 | Real-browser e2e | `site/e2e/*.spec.ts` (`npm run e2e`) | PRs touching the site, nightly (Chromium + WebKit) | the real site in real browsers: every game, every puzzle, the learning loop, guests. A pull request that only touches games runs the once-per-game tests for those (`e2e/which.mjs`); anything shared runs them all, in three parts per browser |
 | 5 | Multiplayer e2e | `site/e2e/multiplayer/` (`npm run e2e:mp`) | PRs touching games/platform, nightly | the REAL game servers + kids on separate devices + scripted players |
 | 6 | Live smoke | `site/e2e/live-smoke.mjs` | daily, on demand | the deployed site: isolation, relay, CSP, in Chromium/WebKit/Firefox (read-only, guest) |
 

@@ -16,7 +16,7 @@ async function look(g) {
   page.on("response", (r) => { if (r.url().endsWith(g.file) && Object.keys(r.headers()).some((h) => h.startsWith("content-security-policy")) && /default-src 'none'/.test(JSON.stringify(r.headers()))) policies++; });
   await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => console.log(`MG-POLICY ${e.disposition} ${e.effectiveDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}`)));
   try {
-    await page.goto(`${base}/arcade/${g.slug}/play`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+    await page.goto(`${base}/arcade/${g.slug}/play#play`, { waitUntil: "domcontentloaded", timeout: 30_000 });
     await page.waitForTimeout(STAY);
     if (!page.frames().some((f) => f.url().includes(g.file))) dead.push(g.slug);
   } catch (e) { dead.push(`${g.slug} (${String(e.message).split("\n")[0]})`); }

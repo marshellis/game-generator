@@ -14,6 +14,9 @@ export const CONTENT_DIR = path.resolve(HERE, "../src/content");
 const BUNDLES = loadBundles(ARCADE_DIR);
 /** Every thing to play, with what its folder says about it (game.json). `file` is the page its frame loads. */
 export const arcadeEntries = () => BUNDLES.flatMap((b) => b.entries.map((e) => ({ ...e, checks: b.checks, file: `/arcade/${b.id}/${e.path}` }))).sort((a, b) => a.slug.localeCompare(b.slug));
+/** The ones to run the once-per-game tests on: all of them, or (E2E_GAMES="flappy,hand-wizard", set by e2e/which.mjs) the folders a change touched. */
+const ONLY = process.env.E2E_GAMES && process.env.E2E_GAMES !== "all" ? process.env.E2E_GAMES.split(",") : null;
+export const gamesToTest = () => arcadeEntries().filter((e) => !ONLY || ONLY.includes(e.bundle));
 export const arcadeEntry = (slug: string) => arcadeEntries().find((e) => e.slug === slug)!;
 export const arcadeSlugs = (): string[] => arcadeEntries().map((e) => e.slug);
 /** The frame a play page loaded its game into. */

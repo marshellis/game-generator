@@ -1,6 +1,9 @@
 // Guests are first-class: every game plays with no account, no sign-in wall, no learning gate, nothing to create.
 import { test, expect, type Page } from "@playwright/test";
-import { arcadeEntries, gameFrame } from "./helpers";
+import { gameFrame } from "./helpers";
+
+// Its tests do not share anything, so they can be dealt out one by one to the parallel parts of a CI run.
+test.describe.configure({ mode: "parallel" });
 
 test("a brand-new visitor can play Flappy as a guest: no overlay, says Guest, signing in is one tap away", async ({ page }) => {
   await page.goto("/arcade/flappy/play#play");
@@ -47,13 +50,7 @@ test("the site 'Sign in' dialog tells guests they don't need one and lets them b
   await expect(dialog).toHaveCount(0);
 });
 
-for (const { slug, file } of arcadeEntries()) {
-  test(`${slug}: loads for a guest with no sign-in wall`, async ({ page }) => {
-    await page.goto(`/arcade/${slug}/play#play`);
-    await expect(page.locator("#game-frame")).toHaveAttribute("src", new RegExp(`${file}$`), { timeout: 15_000 });
-    await expect(page.locator(".mg-ov")).toHaveCount(0); // a guest is never gated or blocked
-  });
-}
+// Every game loads for a guest with no wall in front of it: checked with the rest of "loads on the isolated origin" in arcade-games.spec.ts.
 
 test("guest play is limited: when the guest allowance is used the game is blocked and a grown-up is offered a way on; 'Not now' doesn't unblock it", async ({ page, context }) => {
   await page.goto("/arcade/flappy/play#play");

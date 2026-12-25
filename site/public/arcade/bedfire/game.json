@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "checks": { "slow": true },
   "entries": [
     {
       "slug": "bedfire",
