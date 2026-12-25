@@ -1,7 +1,10 @@
 // The learning loop reaches every game: when a game reports a finished round, a child whose parent asked for
 // "a brain break every round" gets one - drawn over the game by the host page, on the isolated origin.
 import { test, expect, type Page } from "@playwright/test";
-import { arcadeEntries, becomeKid, gameFrame as frameOf, makeFamily, status } from "./helpers";
+import { gamesToTest, becomeKid, gameFrame as frameOf, makeFamily, status } from "./helpers";
+
+// Its tests do not share anything, so they can be dealt out one by one to the parallel parts of a CI run.
+test.describe.configure({ mode: "parallel" });
 
 // Games whose own end-of-round function is a global we can call from outside: proves the real call site, not just the plumbing.
 const REAL_END: Record<string, string> = {
@@ -9,7 +12,7 @@ const REAL_END: Record<string, string> = {
 };
 
 // "rounds" in game.json: "none" = a Godot export with no JS end of round yet; "sdk" = uses the SDK object directly, covered by learning-flow.spec.
-for (const { slug, checks } of arcadeEntries().filter((e) => e.checks.rounds === "helper")) {
+for (const { slug, checks } of gamesToTest().filter((e) => e.checks.rounds === "helper")) {
   test(`${slug}: a finished round reaches the child's brain break`, async ({ page, context }) => {
     test.setTimeout(checks.slow ? 150_000 : 60_000);
     await page.route(/\.fly\.dev|peerjs|stun\.|metered\.|googleapis/i, (r) => r.abort());

@@ -1,23 +1,52 @@
 name: E2E (real browsers, full site)
 
 # Runs the REAL site (astro dev, in-memory storage) in real browsers: every arcade game, every puzzle game solved
-# through the UI, the parent -> child -> brain-break -> earn-time -> limit loop. See docs/testing.md layer 5.
-# Not a required merge check (it is slow); runs on PRs that touch the site, nightly, and on demand.
+# through the UI, the parent -> child -> brain-break -> earn-time -> limit loop. See docs/testing.md layer 4.
+# On a pull request the once-per-game tests run only for the games it touches; a change to anything shared runs them all.
+# `e2e` at the end is the one check that says how it went, on every pull request, so that it can be made a required one.
 on:
   pull_request:
-    paths: ["site/**", ".github/workflows/e2e.yml"]
+  merge_group:
   schedule:
     - cron: "43 9 * * *"
   workflow_dispatch:
 
+concurrency:
+  group: e2e-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  e2e:
+  which:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    outputs:
+      games: ${{ steps.pick.outputs.games }}
+      parts: ${{ steps.pick.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: pick
+        env: { EVENT: "${{ github.event_name }}", BASE: "${{ github.event.pull_request.base.sha }}" }
+        run: |
+          if [ "$EVENT" = merge_group ]; then games=skip       # it passed on the pull request; the queue's own gate is `test`
+          elif [ "$EVENT" != pull_request ]; then games=all
+          elif ! git diff --name-only "$BASE...HEAD" | grep -qE '^(site/|[.]github/workflows/e2e[.]yml)'; then games=skip
+          else games=$(git diff --name-only "$BASE...HEAD" | node site/e2e/which.mjs); fi
+          [ "$games" = all ] && parts='["1/3","2/3","3/3"]' || parts='["1/1"]'
+          echo "games=$games" | tee -a "$GITHUB_OUTPUT"; echo "parts=$parts" >> "$GITHUB_OUTPUT"
+
+  browsers:
+    needs: which
+    if: needs.which.outputs.games != 'skip'
+    name: ${{ matrix.browser }} ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, webkit]   # webkit = the Safari engine
+        part: ${{ fromJSON(needs.which.outputs.parts) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,14 +55,24 @@ jobs:
         working-directory: site
       - run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: site
-      - run: npm run e2e
+      - run: npx playwright test --shard=${{ matrix.part }}
         working-directory: site
-        env: { CI: "true", BROWSER: "${{ matrix.browser }}" }
+        env: { CI: "true", BROWSER: "${{ matrix.browser }}", E2E_GAMES: "${{ needs.which.outputs.games }}" }
+      - id: name
+        if: failure()
+        run: echo "part=$(echo '${{ matrix.part }}' | tr / -)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: e2e-${{ matrix.browser }}-report
+          name: e2e-${{ matrix.browser }}-${{ steps.name.outputs.part }}-report
           path: |
             site/playwright-report
             site/test-results
           retention-days: 7
+
+  e2e:
+    needs: [which, browsers]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: '[ "${{ needs.which.result }}" = success ] && { [ "${{ needs.browsers.result }}" = success ] || [ "${{ needs.browsers.result }}" = skipped ]; }'

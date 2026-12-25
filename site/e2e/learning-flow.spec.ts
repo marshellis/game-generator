@@ -123,7 +123,7 @@ test("scores flow (SDK game): the child is recognised inside the game and the sc
 });
 
 test("scores flow (legacy game via compat): fetch('/api/scores') from the isolated origin lands for the right child", async ({ page, context }) => {
-  const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 30, maxPlayMin: 60 } } });
+  const fam = await makeFamily(context, { settings: { leaderboard: true, allowance: { freePlayMin: 30, maxPlayMin: 60 } } });
   await becomeKid(context, fam);
   await page.goto("/arcade/bounce/play#play");
   const frame = await gameFrame(page, "bounce");
@@ -142,10 +142,10 @@ test("multiplayer game pass: a legacy multiplayer game on the isolated origin ge
   await page.route(/\.fly\.dev/, (r) => r.abort()); // never create rooms on the real servers
   await page.goto("/arcade/hide-and-seek/play#play");
   const frame = await gameFrame(page, "hide-and-seek");
-  const r = await frame.evaluate(async () => { const x = await fetch("/api/family/pass", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ room: "lobby-1" }) }); return { status: x.status, json: await x.json() }; });
+  const r = await frame.evaluate(async () => { const x = await fetch("/api/family/pass", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ room: "hide-and-seek" }) }); return { status: x.status, json: await x.json() }; });
   expect(r.status).toBe(200);
   const claims = JSON.parse(Buffer.from(r.json.pass.split(".")[0], "base64url").toString());
   expect(claims.u).toBe(fam.child);
-  expect(claims.room).toBe("lobby-1");
+  expect(claims.room).toBe("hide-and-seek");
   expect(claims.exp * 1000).toBeGreaterThan(Date.now());
 });

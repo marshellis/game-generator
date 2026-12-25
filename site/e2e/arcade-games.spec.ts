@@ -2,8 +2,11 @@
 // code) but does catch the failures that matter most: game won't load, throws on start, renders nothing, dies on
 // input, escapes its sandbox, or ignores the parent's time limit.
 import { test, expect, type Page } from "@playwright/test";
-import { arcadeEntries, becomeKid, gameFrame, makeFamily, watchPolicy } from "./helpers";
+import { gamesToTest, becomeKid, gameFrame, makeFamily, watchPolicy } from "./helpers";
 import { ORIGINS } from "../playwright.config";
+
+// Its tests do not share anything, so they can be dealt out one by one to the parallel parts of a CI run.
+test.describe.configure({ mode: "parallel" });
 
 // Multiplayer servers live on the public internet; a test must never create rooms on them. The game has to cope.
 const blockRealtime = (page: Page) => page.route(/\.fly\.dev|peerjs|stun\.|metered\.|googleapis/i, (r) => r.abort());
@@ -24,7 +27,7 @@ const WEBKIT_PROBE_NOISE = /\/api\/family\/household due to access control check
 // Software-rendered 3D / wasm engines can starve the main thread on a CI box; load + one click is the honest check there. Such a game says
 // "checks": { "slow": true } in its game.json (ragdoll-siege hung once when the box was busy; grand-theft-marshall and lava-run time out screenshotting).
 
-for (const { slug, file, checks } of arcadeEntries()) {
+for (const { slug, file, checks } of gamesToTest()) {
   test.describe(slug, () => {
     test("loads on the isolated origin, renders, survives input, stays inside its sandbox", async ({ page, browserName }) => {
       test.setTimeout(checks.slow ? 180_000 : 90_000);
@@ -41,6 +44,7 @@ for (const { slug, file, checks } of arcadeEntries()) {
       const frameEl = page.locator("#game-frame");
       await expect(frameEl).toHaveAttribute("src", `${ORIGINS.PLAY}${file}`, { timeout: 15_000 });
       const frame = await gameFrame(page, slug);
+      await expect(page.locator(".mg-ov")).toHaveCount(0);   // a guest: no sign-in wall, no gate, no learning first
       // 1. isolation first, while the page is still responsive (a software-rendered 3D/wasm game can starve the main thread)
       const probe = await frame.evaluate(async (site) => {
         const st = async (u: string, o?: RequestInit) => { try { return (await fetch(u, o)).status; } catch { return "blocked"; } };
