@@ -48,6 +48,21 @@ curl -s -H "$H" -H 'content-type: application/json' -d '{"action":"live","game":
 - **Stop** works for every game, by its address or its folder (a folder stops all its games). The player sees "This game is taking a rest".
 - **Go back** works for isolated games only ([arcade-origin.md](arcade-origin.md)). For any other game revert its PR.
 
+**Read the token without showing it.** A script reads it from Vercel's API into its own memory with `VERCEL_TOKEN`: `GET /v9/projects/<project>/env`
+for the id of `REPORT_TOKEN`, then `GET /v1/projects/<project>/env/<id>`, field `value`. Never print it, write it to a file or put it on a command
+line (with curl, pass the header on stdin: `-H @-`). If Vercel does not give the value back, stop and ask the owner; do not rotate it to get in.
+
+**Try it on the live site** (done 2026-12-25 with Dungeon Crawler; about 12 seconds stopped):
+1. Pick an isolated game with one or more releases that nobody has open: no request by a person for its folder in the last 20 minutes of Vercel's logs.
+2. `GET` the list and keep it: it is what the end must equal. Start a separate process that sends `start` after 150 s, in case yours dies.
+3. Open `/arcade/<game>/play#play` in a browser with `MarshellisRobot` in its user agent, and see the game draw.
+4. `stop`. Within a tick `#game-frame` goes to `about:blank` and the page says "This game is taking a rest" (6.8 s that day).
+5. Open the page as a new visitor (a fresh browser context): the same words, and no game loads.
+6. `start`, in a `finally`. A new visitor plays again (5 s that day).
+7. Only if the game has two releases: `live` with the older hash, check that the frame's address carries it, then `live` with `newest`, and check again.
+   **Not tried live yet:** on 2026-12-25 every isolated game had one release. Do it when one next gets a second.
+8. `GET` the list again: it must equal step 2. Open the game once more and see it draw.
+
 ## Is it healthy?
 - `GET /api/health` -> `{ok, checks:{storage, sessionSecret, passSecret}, version}`; 503 when storage is down or the session secret is missing.
 - `health.yml` probes it plus `/arcade`, `/family`, the leaderboard and the play origin every 30 minutes, and keeps ONE open issue labelled
