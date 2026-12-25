@@ -4,7 +4,8 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mixed = (a, b, k)
 export const W = 1, L = 1.8, PLANE = 2.1, WIDE = 1.35, NET = 0.2, HOP = 0.74; // HOP = the share of the flight before the bounce
 export const EARLY = 0.11, LATE = 0.15; // seconds around the perfect moment in which you can hit
 export const LEVELS = { easy: { label: "Easy", lives: 6, slow: 1.32, reach: 0.5, foe: 0.8 }, normal: { label: "Normal", lives: 5, slow: 1.1, reach: 0.41, foe: 1 }, hard: { label: "Hard", lives: 3, slow: 0.93, reach: 0.34, foe: 1.18 } };
-export const TRICKS = ["fire", "zigzag", "ghost", "moon", "twins"];
+export const TRICKS = ["fire", "zigzag", "ghost", "moon", "twins", "banana", "thunder"], THEIRS = TRICKS.slice(0, 5); // THEIRS = what tower rivals know. The last two are abilities of players
+const NASTY = { fire: 0.45, zigzag: 0.15, moon: 0.15, ghost: 0.6, twins: 0.6, banana: 0.6, thunder: 0.65 }; // how much harder a trick is for a robot
 
 /** A hit. x, y = where the ball was. aim -1 to 1 (left to right as the hitter sees it), power 0 to 1, curve bends it, spin 1 = top (dips and shoots off), -1 = under (floats and stays low). rally = hits so far: it slowly gets faster, so no rally lasts for ever. */
 export function hit({ x = 0, y = 0.4, aim = 0, power = 0.3, curve = 0, spin = 0, trick = "", rally = 0, slow = 1 }) {
@@ -14,7 +15,7 @@ export function hit({ x = 0, y = 0.4, aim = 0, power = 0.3, curve = 0, spin = 0,
 }
 /** Where the ball is t seconds after a hit, seen by the hitter. Past T it flies on. */
 export function where(s, t) {
-  const u = t / s.T, wob = s.trick === "zigzag" && u < 1 ? Math.sin(u * Math.PI * 4) * 0.34 * Math.sin(Math.PI * Math.min(1, u)) : 0, x = mixed(s.x, s.ax, u) + (u < 1 ? s.curve * 4 * u * (1 - u) : (s.curve * -4) * (u - 1)) + wob, z = PLANE - 2 * PLANE * u;
+  const u = t / s.T, wob = s.trick === "zigzag" && u < 1 ? Math.sin(u * Math.PI * 4) * 0.34 * Math.sin(Math.PI * Math.min(1, u)) : s.trick === "banana" && u < HOP ? (s.curve < 0 ? -0.95 : 0.95) * Math.sin((u / HOP) * Math.PI) : 0, x = mixed(s.x, s.ax, u) + (u < 1 ? s.curve * 4 * u * (1 - u) : (s.curve * -4) * (u - 1)) + wob, z = PLANE - 2 * PLANE * u;
   if (u < HOP) { const k = u / HOP; return { x, y: mixed(s.y, 0.04, k) + s.arch * 4 * k * (1 - k), z }; }
   const k = (u - HOP) / (1 - HOP), up = s.trick === "moon" ? 0.45 : 0.1; return { x, y: Math.max(-1, mixed(0.04, s.ay, Math.min(1, k)) + up * 4 * k * (1 - k)), z };
 }
@@ -34,12 +35,12 @@ const FIRST = ["Spinny", "Zippy", "Wobbly", "Turbo", "Sneaky", "Bouncy", "Captai
 /** Who waits on floor n (from 1). skill = how hard a ball they still get back, power = how hard they hit, wide = how far into the corners they aim. */
 export function rival(n, level = "normal") {
   const k = LEVELS[level].foe, boss = n % 5 === 0, world = Math.floor((n - 1) / 5) % 6, lap = Math.floor((n - 1) / 30), up = 1 - 0.93 ** (n - 1); let a = (n * 2654435761) >>> 0; const pick = (m) => { a = (Math.imul(a ^ (a >>> 15), 2246822519) + 7) >>> 0; return a % m; };
-  const known = Math.min(TRICKS.length, n < 3 ? 0 : 1 + Math.floor((n - 3) / 3)), tricks = TRICKS.slice(1, known).concat(n >= 8 ? ["fire"] : []);
+  const known = Math.min(THEIRS.length, n < 3 ? 0 : 1 + Math.floor((n - 3) / 3)), tricks = THEIRS.slice(1, known).concat(n >= 8 ? ["fire"] : []);
   return { n, boss, world, name: boss ? BOSS[world] + (lap ? " " + "I".repeat(Math.min(3, lap + 1)) : "") : `${FIRST[(n * 5 + lap) % 12]} ${LAST[(n * 7 + Math.floor(n / 12)) % 12]}`, head: boss ? "crown" : HEADS[(n * 2 + Math.floor(n / 9) + pick(2)) % 9], hue: pick(360) / 360, size: boss ? 1.24 : 0.95 + pick(14) / 100, need: boss ? 5 : 3, skill: clamp((0.4 + up * 0.62 + (boss ? 0.06 : 0)) * (0.7 + 0.3 * k), 0.2, 1.05), power: clamp((0.08 + up * 0.75) * k, 0.05, 0.95), wide: clamp((0.3 + up * 0.65) * (0.6 + 0.4 * k), 0, 1), tricks, trick: tricks.length ? clamp(0.1 + up * 0.3 + (boss ? 0.15 : 0), 0, 0.5) : 0 };
 }
 /** How likely a rival misses this ball. bx = where they stand. */
 export function missing(r, s, bx = 0) {
-  const fast = clamp((1.25 - s.T) / 0.75, 0, 1.2), far = Math.abs(-s.ax - bx) / 1.6, hard = fast * 0.62 + far * 0.45 + Math.abs(s.curve) * 0.3 + (s.trick === "fire" ? 0.45 : s.trick ? 0.15 : 0) + (s.spin ? 0.06 : 0);
+  const fast = clamp((1.25 - s.T) / 0.75, 0, 1.2), far = Math.abs(-s.ax - bx) / 1.6, hard = fast * 0.62 + far * 0.45 + Math.abs(s.curve) * 0.3 + (NASTY[s.trick] || 0) + (s.spin ? 0.06 : 0);
   return clamp(0.03 + hard * (1.3 - r.skill), 0.02, 0.92);
 }
 /** What a rival plays back. */
@@ -51,7 +52,7 @@ export function reply(r, rand, x, y, rally, slow) {
 export const CARDS = [
   { id: "big", art: "🏓", name: "Bigger paddle", text: "Reach the ball more easily", max: 6, do: (q) => { q.reach *= 1.13; } },
   { id: "arm", art: "💪", name: "Strong arm", text: "Your hits are harder", max: 6, do: (q) => { q.power += 0.09; } },
-  { id: "fire", art: "🔥", name: "Hot hands", text: "Your fire shot is ready sooner", max: 5, do: (q) => { q.heat *= 1.3; } },
+  { id: "fire", art: "🔥", name: "Hot hands", text: "Your abilities are ready sooner", max: 5, do: (q) => { q.heat *= 1.3; } },
   { id: "slow", art: "⏳", name: "Slow time", text: "Balls come at you slower", max: 5, do: (q) => { q.slow *= 1.07; } },
   { id: "save", art: "🛟", name: "Second chance", text: "One more missed ball each floor is free", max: 3, do: (q) => { q.saves += 1; } },
   { id: "heart", art: "💖", name: "Extra heart", text: "One more heart for the team", max: 99, heart: 1, do: () => {} },
