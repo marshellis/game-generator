@@ -23,7 +23,7 @@ export function areaFor(pathname: string): string | null {
  * A test holds this equal to the files in src/pages/api and the family router.
  */
 export const ROUTES: readonly string[] = [
-  "/api/admin/backup", "/api/admin/canopy-report", "/api/admin/counts", "/api/auth/login", "/api/auth/logout", "/api/auth/signup", "/api/beacon",
+  "/api/admin/backup", "/api/admin/canopy-report", "/api/admin/counts", "/api/admin/retention", "/api/auth/login", "/api/auth/logout", "/api/auth/signup", "/api/beacon",
   "/api/completions", "/api/e2e/guest-spend", "/api/health", "/api/leaderboard", "/api/me", "/api/me/completions", "/api/me/export", "/api/me/trophies", "/api/scores", "/api/turn",
   "/api/family/billing/cancel", "/api/family/billing/checkout", "/api/family/billing/resume", "/api/family/billing/subscription",
   "/api/family/billing/webhook/revenuecat", "/api/family/billing/webhook/stripe", "/api/family/household", "/api/family/household/export", "/api/family/notice", "/api/family/parent/agree", "/api/family/parent/consent", "/api/family/learn/answer", "/api/family/learn/next", "/api/family/learn/sample",

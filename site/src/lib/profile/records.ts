@@ -64,7 +64,7 @@ export async function deletePlayer(u: string, d: Held, games: Iterable<string> =
   for (const g of games) await d.store.removeScore(g, u);
   await removePairs(u, d.store);
   for (const k of await d.kv.keys(`data:${u}:`)) await d.kv.del(k);
-  for (const k of [`slock:${u}`, `profile:${u}`]) await d.kv.del(k);
+  for (const k of [`slock:${u}`, `seen:player:${u}`, `profile:${u}`]) await d.kv.del(k);
   await d.store.deleteUser?.(u);
 }
 

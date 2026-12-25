@@ -13,10 +13,10 @@ import { signToken, verifyToken } from "./token";
 export const CONSENT_VERSION = "2026-12-25";
 export const CONSENT_DATE = "December 25, 2026";
 export const NOTICE = [
-  "We need your yes before we keep anything about your child. Without it, we keep nothing about them, and they can still play as a guest.",
+  "We need your yes before we make a profile for your child. Without it there is no profile, and they can still play as a guest: then we count only today's play time, for a random number that is gone after 3 days.",
   "What we keep if you say yes: a nickname that we pick, a picture they choose, their birth year, how long they play, their scores, the puzzles they finish, and which skills they are good at or still learning.",
   "What it is for: saving their games, applying your time limits, and picking questions that fit them. No ads. We never sell it.",
-  "Who can see it: you, your child, and us. The companies that run our computers store it for us and may not use it for anything else.",
+  "Who can see it: you, your child, and us. When your child plays online, the others in that game see their nickname. The companies that run our computers handle it for us and may not use it for anything else.",
   "Nothing is public. You can choose to put their nickname, picture and scores on our leaderboards. That is a separate choice, it starts switched off, and everything else works without it.",
   "You can see, download, change or delete all of it on this page, or take back your yes and delete everything, at any time.",
 ];
@@ -112,7 +112,7 @@ export async function deleteFamily(p: ParentRecord, hh: Household, d: FamilyDeps
   const games = await submissions(hh.id, d);
   for (const s of games) await d.kv.del(`store:sub:${s.id}`);
   if (games.length) await d.kv.set("store:index", ((await d.kv.get<string[]>("store:index")) ?? []).filter((id) => !games.some((s) => s.id === id)));
-  for (const k of [entKey(hh.id), `plock:${p.email}`, `claimlock:${p.id}`, `near:mail:${p.id}`, A.householdKey(hh.id), A.parentKey(p.email), A.parentIdKey(p.id)]) await d.kv.del(k);
+  for (const k of [entKey(hh.id), `plock:${p.email}`, `claimlock:${p.id}`, `near:mail:${p.id}`, `seen:parent:${p.id}`, A.householdKey(hh.id), A.parentKey(p.email), A.parentIdKey(p.id)]) await d.kv.del(k);
 }
 /** "Take back my yes": the password again, then it is all gone. */
 export async function withdraw(t: Tokens, input: { password?: unknown }, d: FamilyDeps): Promise<FamilyResult> {

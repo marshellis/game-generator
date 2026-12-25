@@ -21,6 +21,8 @@ export interface Household {
   timezone: string; // IANA, decides when "a day" rolls over for allowances
   parentIds: string[];
   profiles: string[]; // child usernames (same namespace as legacy accounts)
+  /** When we wrote that the family will be deleted for not being used (privacy/retention.ts). */
+  noticeAt?: number;
   createdAt: number;
 }
 
