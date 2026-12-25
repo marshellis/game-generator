@@ -82,3 +82,18 @@ for (const slug of arcadeSlugs()) {
     });
   });
 }
+
+test("the play page frames its own game and nothing else", async ({ page }) => {
+  await blockRealtime(page);
+  await page.goto("/arcade/flappy/play");
+  await expect(page.locator("#game-frame")).toHaveAttribute("src", /flappy/);
+  const inFrame = () => page.frames().filter((f) => f !== page.mainFrame()).map((f) => f.url());
+  await expect.poll(inFrame).toEqual([`${ORIGINS.PLAY}/arcade/flappy/index.html`]);
+  for (const to of [`${ORIGINS.SITE}/family`, `${ORIGINS.PLAY}/arcade/bounce/index.html`, "https://example.com/"]) {
+    await page.goto("/arcade/flappy/play");
+    await expect.poll(inFrame).toEqual([`${ORIGINS.PLAY}/arcade/flappy/index.html`]);
+    await page.frames().find((f) => f.url().includes("/flappy/"))!.evaluate((u) => { setTimeout(() => { location.href = u; }, 0); }, to);
+    await page.waitForTimeout(1500);
+    expect(inFrame().some((u) => u.startsWith(to)), `the frame went to ${to}`).toBe(false);
+  }
+});

@@ -156,3 +156,11 @@ export function gameUrl(slug: string): string {
 export function playUrl(slug: string): string {
   return `/arcade/${slug}/play`;
 }
+
+/**
+ * What the play page may put in a frame: this game's own folder and nothing else (CSP `frame-src`). Without a separate arcade
+ * origin (local dev, previews) games share the site's origin, so the page may frame itself.
+ */
+export function frameSources(slug: string, arcadeOrigin: string): string {
+  return arcadeOrigin ? `frame-src ${arcadeOrigin}/arcade/${slug}/` : "frame-src 'self'";
+}
