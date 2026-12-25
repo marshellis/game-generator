@@ -1,7 +1,7 @@
 ---
 /** Every arcade leaderboard this player is on, first places at the top. A button and the panel it opens. */
-import { loadArcadeGames, playUrl } from "../lib/arcade";
-const trophyMeta = Object.fromEntries(loadArcadeGames().map((g) => [g.slug, { title: g.title, emoji: g.emoji, url: playUrl(g.slug) }]));
+import { boardPages, loadArcadeGames } from "../lib/arcade";
+const trophyMeta = boardPages(loadArcadeGames()); // by board: a game can have several, and a trophy is for one of them
 ---
 <div class="trophy">
   <!-- Trophy case: every arcade leaderboard you're on, first places up top. -->
