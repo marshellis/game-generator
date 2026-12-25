@@ -90,7 +90,7 @@ const src = arcadeOrigin + gameUrl(game), shown = byId(game.slug) ?? card(game);
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && root.classList.contains("mg-full")) leave(); });
       // ---- the game
       function load(ok) { if (ok) frame.src = frame.dataset.src; else leave(); }
-      var mg = Marshellis.init({ game: grants.slug, board: grants.board, boards: grants.boards, rooms: grants.rooms, host: true, frame: frame, picker: "#mg-picker",
+      var mg = Marshellis.init({ game: grants.slug, board: grants.board, boards: grants.boards, rooms: grants.rooms, host: true, waits: true, frame: frame, picker: "#mg-picker",
         // For "Challenge a friend". A race time has no unit here, so only boards where more is better.
         onScore: function (n) { if (grants.challenge) document.dispatchEvent(new CustomEvent("mg:score", { detail: n })); },
         // Someone else picked up the device ("Who's playing?"): drop the running game and gate it again for THEM. A guest who signs in from

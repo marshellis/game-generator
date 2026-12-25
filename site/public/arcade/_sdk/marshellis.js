@@ -23,7 +23,8 @@
  *
  * Host metering: the arcade wrapper page (outside the game's iframe) calls init({ host: true }). It owns
  * the gate and the play clock, so time limits hold even for a game that never calls the SDK. A game that
- * does call gate()/startPlaying()/roundEnded() is routed to the host's single clock (no double counting).
+ * does call gate()/startPlaying()/roundEnded() is routed to the host's single clock (no double counting). With `waits: true` the clock
+ * stands still until the page has opened its own gate: a page that shows a cover first counts nothing before Play.
  *
  * Games never implement sign-in themselves. All calls degrade silently: gameplay never
  * depends on the network. Same-origin only (the arcade iframe keeps allow-same-origin).
@@ -573,7 +574,7 @@
         lastTick = Date.now();
         var seenSec = 0;
         timer = root.setInterval(async function () {
-          if (closed || gating || asking) { lastTick = Date.now(); return; }
+          if (closed || gating || asking || (opts.waits && !opened)) { lastTick = Date.now(); return; }   // `waits`: the cover is showing, nobody pressed Play
           if (!doc.hidden && (seenSec += 15) === 180) tell("stayed");
           await tickNow(false);
           var st = await status();
