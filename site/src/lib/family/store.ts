@@ -4,7 +4,7 @@
 // both store pages say so. It opens only when docs/publishing.md says it is ready: a game must be hosted by us, not on its maker's address.
 //
 // Safety model (why this is safe to open up gradually):
-//  - Publishing needs a parent account on a plan with the `publishing` feature (Family).
+//  - Publishing needs a parent account, an invitation, and (when it is for sale: money.json) having bought `publishing`.
 //  - Every game is reviewed before it is listed; nothing goes live on submit.
 //  - Games run in a sandboxed iframe WITHOUT allow-same-origin: they cannot read our cookies,
 //    storage or the child's account. They get only what the host bridge (host-bridge.js) hands them:
@@ -14,7 +14,8 @@
 import { randomBytes } from "node:crypto";
 import type { FamilyDeps, FamilyResult } from "./accounts";
 import { parentFrom } from "./accounts";
-import { featuresFor } from "./plans";
+import { may } from "./money";
+import { purchases } from "./purchases";
 import { register, type Req } from "./router";
 
 export type Status = "submitted" | "approved" | "rejected" | "withdrawn";
@@ -56,7 +57,7 @@ export async function submit(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const p = await parentFrom(r.tokens, d);
   if (!p) return err(401, "parent-required");
   if (env("STORE_INVITE_ONLY") !== "off" && !csv("STORE_PUBLISHER_EMAILS").includes(p.email)) return err(403, "invite-only");
-  if (!(await featuresFor(d.kv, p.householdId, d.now)).publishing) return err(402, "plan-required");
+  if (!may(await purchases(d.kv, p.householdId, d.now), "publishing", d.now)) return err(402, "plan-required");
   const v = validateSubmission(r.body);
   if (!v.ok) return err(400, v.error);
   const existing = await all(d);

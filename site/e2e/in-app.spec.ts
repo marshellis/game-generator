@@ -44,7 +44,7 @@ test("an ordinary game plays in the app, and printing is not offered", async ({ 
 test("the family page in the app sells nothing and says where to look; saving a file says how", async ({ browser }) => {
   const ctx = await phone(browser, true), page = await ctx.newPage();
   await makeFamily(ctx);
-  await page.route("**/api/family/billing/subscription", async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, json: { ...(await a.json()), billingEnabled: true } }); });
+  await page.route("**/api/family/billing/subscription", async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, json: { ...(await a.json()), selling: true } }); });
   await page.goto("/family");
   await expect(page.getByText("go back and press “Family plan”")).toBeVisible();
   await expect(page.locator("[data-buy]")).toHaveCount(0);
@@ -54,19 +54,30 @@ test("the family page in the app sells nothing and says where to look; saving a 
   await ctx.close();
 });
 
-test("a parent sees where each subscription was bought and how to stop it", async ({ browser }) => {
+test("a parent sees what the family has, where each was bought, how to stop it, and what they can add", async ({ browser }) => {
   const ctx = await phone(browser, false), page = await ctx.newPage();
   await makeFamily(ctx);
   let over: object = {};
-  await page.route("**/api/family/billing/subscription", async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, json: { ...(await a.json()), active: true, ...over } }); });
-  over = { entitlement: { plan: "family", status: "active", source: "apple", currentPeriodEnd: Date.UTC(2027, 0, 20) }, alsoPaying: ["stripe"] };
+  await page.route("**/api/family/billing/subscription", async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, json: { ...(await a.json()), ...over } }); });
   await page.goto("/family");
-  await expect(page.getByRole("link", { name: "Manage or cancel in the App Store" })).toHaveAttribute("href", "https://apps.apple.com/account/subscriptions");
-  await expect(page.getByRole("alert").filter({ hasText: "paying twice" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Cancel the one from this website" })).toBeVisible();
-  // One that has ended is not shown as if it renews.
-  over = { active: false, entitlement: { plan: "family", status: "canceled", source: "google", currentPeriodEnd: 1 }, alsoPaying: [] };
+  await expect(page.getByText("Everything here is free for your family. Nothing is for sale.")).toBeVisible(); // as it is today
+  await expect(page.locator("[data-buy], #gift")).toHaveCount(0);
+  const has = { kind: "subscription", status: "active", renews: true, until: Date.UTC(2027, 0, 20), price: null, opens: [] };
+  over = { selling: true, alsoPaying: ["stripe"], bought: [{ ...has, id: "a", name: "Family, monthly", source: "apple" }, { ...has, id: "s", name: "Family, yearly", source: "stripe", price: { amountCents: 5900, currency: "usd", interval: "year" } }, { ...has, id: "o", name: "Tower", source: "google", kind: "once", until: null }],
+    offers: [{ id: "bundle", name: "Bundle", kind: "once", opens: ["Five more games"], price: { amountCents: 1250, currency: "usd" } }, { id: "m", name: "Monthly", kind: "subscription", every: "month", trialDays: 7, opens: ["Reports"], price: { amountCents: 499, currency: "usd" } }] };
   await page.reload();
-  await expect(page.getByText("You're on the Free plan")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage or cancel in the App Store" })).toHaveAttribute("href", "https://apps.apple.com/account/subscriptions");
+  await expect(page.getByRole("alert").filter({ hasText: "paying in two places" })).toBeVisible();
+  await expect(page.locator("[data-cancel]")).toHaveCount(1); await expect(page.locator('[data-cancel="s"]')).toBeVisible();
+  await expect(page.getByText("Yours for good.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "$12.50, once" })).toBeVisible(); await expect(page.getByRole("button", { name: "$4.99 a month" })).toBeVisible();
+  await expect(page.getByText(/Free for the first 7 days .* renews every month until you cancel/)).toBeVisible();
+  if (process.env.SHOTS) await page.locator("h2", { hasText: "What your family has" }).locator("..").screenshot({ path: `${process.env.SHOTS}/family.png` });
+  await page.getByLabel("Gift code").fill("nope"); await page.getByRole("button", { name: "Use it" }).click();
+  await expect(page.getByText("We do not know that code.")).toBeVisible();
+  // One that was cancelled says until when.
+  over = { selling: true, alsoPaying: [], offers: [], bought: [{ ...has, id: "s", name: "Family, yearly", source: "stripe", renews: false }] };
+  await page.reload();
+  await expect(page.getByText(/Cancelled. You keep it until/)).toBeVisible(); await expect(page.locator('[data-resume="s"]')).toBeVisible();
   await ctx.close();
 });

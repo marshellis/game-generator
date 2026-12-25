@@ -1,9 +1,12 @@
 // Long-horizon, seeded simulations. Cheap to run (no real time), reproducible (SIM_SEED), and aimed at
 // invariants rather than scripted outcomes. If one fails, re-run with the same SIM_SEED to replay it.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { createWorld, type Res } from "./world";
 import { Parent, Cheater } from "./actors";
 import { mulberry32 } from "../../src/lib/family/questions";
+import { sell } from "../strategies";
+
+beforeEach(() => sell("subscription")); // limits are only there when something that lifts them is for sale
 
 const SEED = Number(process.env.SIM_SEED ?? 20261031);
 const LEAK = /pwHash|pinHash|scrypt\$|GAME_PASS_SECRET|sim-secret/;

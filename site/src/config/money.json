@@ -1,0 +1,21 @@
+{
+  "selling": false,
+  "things": {
+    "children": { "name": "More children in one family", "free": 2, "full": 8 },
+    "questions": { "name": "As many learning questions a day as they like", "free": 15, "full": null },
+    "reports": { "name": "A progress report for each child" },
+    "publishing": { "name": "Sending in games of your own" }
+  },
+  "products": {
+    "family-month": {
+      "on": false, "name": "Family, monthly", "kind": "subscription", "every": "month",
+      "unlocks": ["children", "questions", "reports", "publishing"],
+      "in": { "web": { "stripe": "family-month" }, "games": { "apple": "family.month", "google": "family.month" } }
+    },
+    "family-year": {
+      "on": false, "name": "Family, yearly", "kind": "subscription", "every": "year",
+      "unlocks": ["children", "questions", "reports", "publishing"],
+      "in": { "web": { "stripe": "family-year" }, "games": { "apple": "family.year", "google": "family.year" } }
+    }
+  }
+}

@@ -5,8 +5,11 @@ import "../src/lib/family/register";
 import { handle, type Req } from "../src/lib/family/router";
 import { validateSubmission } from "../src/lib/family/store";
 import { verifyPass, signPass } from "../src/lib/family/pass";
-import { entKey } from "../src/lib/family/plans";
+import { entKey } from "../src/lib/family/purchases";
 import { signSession } from "../src/lib/profile/session";
+import { sell } from "./strategies";
+
+beforeEach(() => sell("subscription")); // limits are only there when something that lifts them is for sale
 
 const users = new Map<string, any>();
 const store: any = { async getUser(u: string) { return users.get(u) ?? null; }, async createUser(u: string, r: any) { if (users.has(u)) return false; users.set(u, r); return true; } };

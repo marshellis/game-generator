@@ -6,6 +6,9 @@ import type { Store, UserRecord } from "../src/lib/profile/types";
 import { verifySession } from "../src/lib/profile/session";
 import { hashPin } from "../src/lib/profile/auth";
 import { sanitizeSettings, defaultSettings, gradeFor } from "../src/lib/family/settings";
+import { sell } from "./strategies";
+
+beforeEach(() => sell("subscription")); // limits are only there when something that lifts them is for sale
 
 function fakeStore(): Store & { users: Map<string, UserRecord>; removed: string[] } {
   const users = new Map<string, UserRecord>(); const removed: string[] = [];

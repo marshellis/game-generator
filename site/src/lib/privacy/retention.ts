@@ -7,7 +7,7 @@ import type { Household, ParentRecord } from "../family/types";
 import type { Store } from "../profile/types";
 import { householdKey, parentIdKey } from "../family/accounts";
 import { deleteFamily } from "../family/consent";
-import { effectivePlan, getEntitlement } from "../family/plans";
+import { isLive, purchases } from "../family/purchases";
 import { deletePlayer } from "../profile/records";
 import type { Mailer } from "../mail";
 import { STORED } from "./inventory";
@@ -74,7 +74,7 @@ export async function retention(d: Deps, run: boolean): Promise<Report> {
     const hh = (await d.kv.get<Household>(householdKey(id)))!, parents = (await Promise.all(hh.parentIds.map((p) => d.kv.get<ParentRecord>(parentIdKey(p))))).filter(Boolean) as ParentRecord[];
     const uses = await Promise.all([...hh.parentIds.map((p) => lastUse(`parent:${p}`, hh.createdAt)), ...hh.profiles.map((u) => lastUse(`player:${u}`, hh.createdAt))]);
     const last = Math.max(...uses, hh.createdAt);
-    if (!idle(last) || effectivePlan(await getEntitlement(d.kv, id), d.now) !== "free") continue;
+    if (!idle(last) || (await purchases(d.kv, id, d.now)).some((p) => isLive(p, d.now))) continue;
     out.families_idle++;
     if (!d.mail) { out.families_waiting_for_email++; continue; }
     if (!out.deleting || !parents.length) continue;

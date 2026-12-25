@@ -19,10 +19,11 @@ import { pinTries } from "../profile/handlers";
 import { isNickname } from "../profile/nicknames";
 import { placeTries, newFromPlace } from "../profile/place";
 import { deletePlayer, exportPlayer, putOnBoards, renamePlayer, takeOffBoards } from "../profile/records";
-import { signSession, SESSION_MAX_AGE_SEC } from "../profile/session";
+import { signSession, verifySession, SESSION_MAX_AGE_SEC } from "../profile/session";
 import { sanitizeAvatar, sanitizeColor } from "../profile/avatars";
 import { signToken, verifyToken } from "./token";
-import { featuresFor } from "./plans";
+import { limit } from "./money";
+import { purchases } from "./purchases";
 import { agreed, askConsent, byEmail, CONSENT_VERSION, consentView } from "./consent";
 
 export const PARENT_COOKIE = "mg_parent";
@@ -69,6 +70,14 @@ export async function parentFrom(t: Tokens, d: FamilyDeps): Promise<ParentRecord
 export async function householdIdFrom(t: Tokens, d: FamilyDeps): Promise<string | null> {
   return verifyToken("household", t.household, d.secret, nowSec(d), HOUSEHOLD_MAX_AGE) ?? (await parentFrom(t, d))?.householdId ?? null;
 }
+/** The family of the child who is playing on this device, if they are in one. */
+export async function childHousehold(childToken: string | undefined, d: FamilyDeps): Promise<string | null> {
+  const s = verifySession(childToken, d.secret, nowSec(d));
+  return s ? (await d.kv.get<ProfileRecord>(profileKey(s.username)))?.householdId ?? null : null;
+}
+/** Nobody has more children than this, whatever the settings say or whatever is wrong with them: a list without an end is an open door. */
+const MOST_CHILDREN = 20;
+const childrenLimit = async (hid: string, d: FamilyDeps) => Math.min(MOST_CHILDREN, limit(await purchases(d.kv, hid, d.now), "children", d.now));
 const deviceCookies = (p: ParentRecord, d: FamilyDeps): CookieOp[] => [
   { name: PARENT_COOKIE, value: signToken("parent", p.id, d.secret, nowSec(d)), maxAgeSec: PARENT_MAX_AGE },
   { name: HOUSEHOLD_COOKIE, value: signToken("household", p.householdId, d.secret, nowSec(d)), maxAgeSec: HOUSEHOLD_MAX_AGE },
@@ -181,11 +190,10 @@ export async function getHousehold(t: Tokens, d: FamilyDeps): Promise<FamilyResu
   if (!parent) return err(401, "parent-required");
   const hh = (await d.kv.get<Household>(householdKey(parent.householdId)))!;
   const profiles = await loadProfiles(hh, d);
-  const features = await featuresFor(d.kv, hh.id, d.now);
   return {
     status: 200,
     json: {
-      household: publicHousehold(hh), email: parent.email, consent: consentView(parent), plan: features.plan, limits: { maxProfiles: features.maxProfiles },
+      household: publicHousehold(hh), email: parent.email, consent: consentView(parent), limits: { maxProfiles: await childrenLimit(hh.id, d) },
       profiles: profiles.map((p) => ({ username: p.username, birthYear: p.birthYear, locked: !!p.pinHash, settings: p.settings })),
     },
   };
@@ -207,8 +215,7 @@ export async function addProfile(
   if (!Number.isInteger(year) || year < thisYear - 18 || year > thisYear) return err(400, "invalid-birth-year");
   if (input.pin && !validatePin(String(input.pin))) return err(400, "invalid-pin");
   const hh = (await d.kv.get<Household>(householdKey(parent.householdId)))!;
-  const features = await featuresFor(d.kv, hh.id, d.now);
-  if (hh.profiles.length >= features.maxProfiles) return err(402, "profile-limit");
+  if (hh.profiles.length >= (await childrenLimit(hh.id, d))) return err(402, "profile-limit");
   const created = await d.store.createUser(username, {
     pinHash: "", createdAt: d.now, avatar: sanitizeAvatar(input.avatar), avatarColor: sanitizeColor(input.avatarColor),
   });
@@ -233,8 +240,7 @@ export async function claimLegacy(t: Tokens, input: { username?: string; pin?: s
   const year = Number(input.birthYear), thisYear = new Date(d.now).getUTCFullYear();
   if (!Number.isInteger(year) || year < thisYear - 18 || year > thisYear) return err(400, "invalid-birth-year");
   const hh = (await d.kv.get<Household>(householdKey(parent.householdId)))!;
-  const features = await featuresFor(d.kv, hh.id, d.now);
-  if (hh.profiles.length >= features.maxProfiles) return err(402, "profile-limit");
+  if (hh.profiles.length >= (await childrenLimit(hh.id, d))) return err(402, "profile-limit");
   const user = await d.store.getUser(username);
   const tried = await limited(
     [pinTries(username, d.store), kvTries(`claimlock:${parent.id}`, d, CLAIM_TRIES_PER_PARENT), ...placeTries(d.place, d.kv)],

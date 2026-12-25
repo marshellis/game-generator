@@ -55,6 +55,7 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | How many wrong PINs or passwords were tried, per account and per internet connection. The connection is a scrambled code that changes every day, not its address | To stop somebody guessing | 15 minutes |
 | How many new accounts were made from one internet connection today (the same scrambled code) | To stop somebody making thousands | 1 day |
 | Notes the computers leave themselves so nothing is counted twice | To keep the site working | Up to 7 days, most a few seconds |
+| Gift codes we have made, scrambled, and what each one gives. Nothing about a person | So a family can use one | Until the code ends, at most 1 year |
 | Weekly totals of how much each part of the site is used, and errors. No names | To see what works and what is broken | Up to 60 days |
 
 <!-- /stored -->

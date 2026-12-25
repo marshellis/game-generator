@@ -9,6 +9,9 @@ import { makeItem, mulberry32, checkAnswer, askable } from "../src/lib/family/qu
 import { SKILLS } from "../src/lib/family/skills";
 import * as W from "../src/lib/family/wallet";
 import { defaultSettings } from "../src/lib/family/settings";
+import { sell } from "./strategies";
+
+beforeEach(() => sell("subscription")); // limits are only there when something that lifts them is for sale
 
 const users = new Map<string, any>();
 const store: any = {

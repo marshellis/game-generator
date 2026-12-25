@@ -1,8 +1,11 @@
 // Story: a family joins, a kid plays under limits, learns to earn time, a parent reviews and deletes.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { createWorld } from "./world";
 import { Kid, Parent, PASSWORD } from "./actors";
 import { defaultSettings } from "../../src/lib/family/settings";
+import { sell } from "../strategies";
+
+beforeEach(() => sell("subscription")); // limits are only there when something that lifts them is for sale
 
 describe("family lifecycle (simulated)", () => {
   it("signup -> child -> play -> learn -> earn -> limit -> report -> export -> delete", async () => {

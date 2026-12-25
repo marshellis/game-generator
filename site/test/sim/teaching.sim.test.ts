@@ -1,10 +1,13 @@
 // A brain break that teaches, against the real handlers and the real SDK: choice, "here's how", the second go, no repeats, and
 // questions a game asks as part of play.
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, beforeEach } from "vitest";
 import { createWorld, SITE_ORIGIN, ARCADE_ORIGIN } from "./world";
 import { Parent, PASSWORD, type Kid } from "./actors";
 import { openTab, flush } from "./dom";
 import { checkAnswer, questionKey, type Item } from "../../src/lib/family/questions";
+import { sell } from "../strategies";
+
+beforeEach(() => sell("subscription")); // limits are only there when something that lifts them is for sale
 
 const tabs: ReturnType<typeof openTab>[] = [];
 afterEach(() => { tabs.splice(0).forEach((t) => t.close()); });

@@ -4,6 +4,7 @@ import "./play";
 import "./learner-routes";
 export {};
 import "./billing";
+import "./gifts";
 import "./pass";
 import "./store";
 import { playStatus, playTick } from "./play";

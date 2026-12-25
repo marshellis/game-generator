@@ -7,11 +7,13 @@ import { Parent } from "./sim/actors";
 import { APP_NAME, isApp } from "../src/lib/in-app";
 import { catalogue, outOfApp } from "../src/lib/catalogue";
 import { GET as links } from "../src/pages/.well-known/apple-app-site-association";
+import "../src/lib/family/register";
 import { handle } from "../src/lib/family/router";
+import { sell, sellNothing } from "./strategies";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
 
-afterEach(() => { delete process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_PRICE_FAMILY_MONTHLY; });
+afterEach(sellNothing);
 
 describe("inside the phone app", () => {
   it("knows our app from every other browser", () => {
@@ -19,9 +21,9 @@ describe("inside the phone app", () => {
     for (const ua of [IPHONE, "", null, undefined, `${IPHONE} Not${APP_NAME}/1`, `${APP_NAME}/`]) expect(isApp(ua), String(ua)).toBe(false);
   });
   it("the server sells nothing on the website's terms there, and does everywhere else", async () => {
-    process.env.STRIPE_SECRET_KEY = "sk"; process.env.STRIPE_PRICE_FAMILY_MONTHLY = "price";
+    sell("subscription");
     const w = createWorld(), mum = await Parent.signup(w), tokens = { parent: mum.b.cookie("mg_parent"), household: mum.b.cookie("mg_household") };
-    const buy = (ua: string) => handle({ method: "POST", path: ["billing", "checkout"], body: {}, tokens, query: {}, headers: { "user-agent": ua } }, w.deps());
+    const buy = (ua: string) => handle({ method: "POST", path: ["billing", "checkout"], body: { product: "family-month" }, tokens, query: {}, headers: { "user-agent": ua } }, w.deps());
     expect(await buy(`${IPHONE} ${APP_NAME}/1.0.0`)).toMatchObject({ status: 403, json: { error: "buy-in-app" } });
     await expect(buy(IPHONE)).rejects.toThrow(); // it went on to Stripe, which these tests cannot reach with a made-up key
   });

@@ -1,8 +1,11 @@
 // Brain breaks must always END: a refused, broken or repeated break may never trap a child in front of a game that will not load.
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, beforeEach } from "vitest";
 import { createWorld, SITE_ORIGIN } from "./world";
 import { Parent } from "./actors";
 import { openTab, flush } from "./dom";
+import { sell } from "../strategies";
+
+beforeEach(() => sell("subscription")); // limits are only there when something that lifts them is for sale
 
 const tabs: ReturnType<typeof openTab>[] = [];
 afterEach(() => { tabs.splice(0).forEach((t) => t.close()); });

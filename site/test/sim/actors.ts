@@ -3,7 +3,7 @@
 //   const kid = await mum.addChild("ava", 2017);   // kid is a Kid on its own browser (the child's device)
 import { checkAnswer, type Item } from "../../src/lib/family/questions";
 import { PARENT_COOKIE, HOUSEHOLD_COOKIE } from "../../src/lib/family/accounts";
-import { entKey } from "../../src/lib/family/plans";
+import { entKey } from "../../src/lib/family/purchases";
 import type { Browser, World } from "./world";
 
 export const PASSWORD = "correct horse battery staple";
@@ -16,10 +16,10 @@ export class Parent {
     if (!r.ok) throw new Error(`signup failed: ${JSON.stringify(r.json)}`);
     return new Parent(world, b, email);
   }
-  /** Put the household on the Family plan (what a successful Stripe checkout would write). */
+  /** The family has bought the Family plan. */
   async upgrade() {
     const hh = (await this.household()).json.household.id;
-    await this.world.kv.set(entKey(hh), { plan: "family", status: "active", source: "manual", currentPeriodEnd: this.world.now + 365 * 86400_000, updatedAt: this.world.now });
+    await this.world.kv.set(entKey(hh), { v: 2, all: [{ id: "m1", product: "family-month", source: "manual", kind: "subscription", gives: { children: 8, questions: null, reports: true, publishing: true }, status: "active", currentPeriodEnd: this.world.now + 365 * 86400_000, updatedAt: this.world.now }] });
   }
   async login(password = PASSWORD) { return this.b.post("/api/family/parent/login", { email: this.email, password }); }
   lock() { return this.b.post("/api/family/parent/lock"); }
