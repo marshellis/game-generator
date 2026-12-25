@@ -8,6 +8,8 @@ import { CARDS, HOP, L, LEVELS, NET, PLANE, TRICKS, W, WIDE, deal, fresh, hit, m
 import { Match, clean } from "../public/arcade/hand-wizard/pongtower/match.js";
 // @ts-expect-error plain JS module served to the browser
 import { KEYS, PARTS, START, lucky, open, outline, tidy } from "../public/arcade/hand-wizard/pongtower/looks.js";
+// @ts-expect-error plain JS module served to the browser
+import { Pace, STEPS, sharp } from "../public/arcade/hand-wizard/pongtower/pace.js";
 import { SCORE_GAMES } from "../src/lib/profile/scores";
 
 const DIR = path.resolve(__dirname, "../public/arcade/hand-wizard"), read = (f: string) => fs.readFileSync(path.join(DIR, f), "utf8");
@@ -73,4 +75,14 @@ describe("the promises", () => {
     expect(read("pongtower/index.html")).toMatch(/connect-src 'self' blob: data: wss:\/\/hand-wizard-server\.fly\.dev"/); for (const f of ["main.js", "net.js", "match.js", "arena.js", "rules.js", "worlds.js", "people.js", "bat.js", "looks.js"]) expect(read("pongtower/" + f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|captureStream|getImageData|RTCPeer|sendBeacon/);
   });
   it("has its card and its leaderboard", () => { expect(read("index.html")).toContain('href="./pongtower/index.html"'); expect(SCORE_GAMES.has("hand-wizard-pong-tower")).toBe(true); });
+});
+
+describe("keeping up on a slow computer", () => {
+  const run = (p: Pace, ms: (step: number) => number, frames = 1500) => { for (let i = 0; i < frames; i++) p.add(ms(p.step)); return p.step; };
+  it("a fast computer keeps the prettiest picture", () => { expect(run(new Pace(), () => 16.7)).toBe(0); expect(run(new Pace(), () => 8.3)).toBe(0); });
+  it("a slow one draws less until it is smooth, and no less than that", () => { expect(run(new Pace(), (k) => [40, 30, 17, 17, 17][k])).toBe(2); expect(run(new Pace(), (k) => 90 - k * 12)).toBe(STEPS.length - 1); });
+  it("a very slow one gets help within seconds", () => { const p = new Pace(); let t = 0; while (p.step < STEPS.length - 1 && t < 60000) { const ms = [700, 450, 300, 200, 120][p.step]; t += ms; p.add(ms); } expect(p.step).toBe(STEPS.length - 1); expect(t).toBeLessThan(25000); });
+  it("a screen that only shows 30 a second stays pretty and stops trying", () => { const p = new Pace(); expect(run(p, () => 33.3)).toBe(0); expect(p.done).toBe(true); });
+  it("one long wait is not slowness, and an odd saved step is fine", () => { const p = new Pace(); let i = 0; expect(run(p, () => (i++ % 60 ? 16.7 : 900))).toBe(0); expect(new Pace(NaN).step).toBe(0); expect(new Pace(-1).step).toBe(0); expect(new Pace(99).step).toBe(STEPS.length - 1); });
+  it("a phone stays sharp and a big screen is held to the limit", () => { expect(sharp(400, 800, 3, 0)).toBe(1.75); for (let k = 0; k < STEPS.length; k++) { const r = sharp(2560, 1440, 2, k); expect(2560 * 1440 * r * r).toBeLessThanOrEqual(STEPS[k].mp * 1e6 + 1); } });
 });
