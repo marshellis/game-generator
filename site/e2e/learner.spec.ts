@@ -33,5 +33,5 @@ test("parent turns on the learning profile and sets a goal; the child sees it, p
   await page.goto("/arcade/flappy/play");
   await expect(page.locator(".mg-pickone button").first()).toContainText("your goal");
   await page.locator(".mg-pickone button").first().click();
-  await expect(page.locator(".mg-goal")).toContainText("For your goal");
+  await expect(page.locator(".mg-goal", { hasText: "For your goal" })).toBeVisible();
 });
