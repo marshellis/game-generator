@@ -1,9 +1,8 @@
 /**
  * The one catalogue: every arcade game, every camera game and every kind of puzzle as the same kind of row, on eight shelves plus puzzles.
- * Pages ask this file; none of them knows where a row came from. What the front page shows first is src/data/home.json.
+ * What a game is comes from its own game.json (lib/arcade.ts). What the front page shows first is src/data/home.json.
  */
-import { loadArcadeGames, isNew, playUrl } from "./arcade";
-import rows from "../data/shelf-rows.json";
+import { loadArcadeGames, isNew, playUrl, type ArcadeGame, type Players } from "./arcade";
 import home from "../data/home.json";
 
 export type Input = "camera" | "keys" | "tap" | "pencil";
@@ -20,9 +19,9 @@ export const SHELF_NOTE: Partial<Record<ShelfId, string>> = {
 };
 export interface CatalogueGame {
   id: string; url: string; title: string; short: string; emoji: string; author: string; makers: string[]; createdAt: string; isNew: boolean;
-  shelf: ShelfId; input: Input; players: string; friends: boolean; phone: boolean; notes: string[]; words: string[];
+  /** `input` is the one sign on the card; `inputs` is everything it can be played with. */
+  shelf: ShelfId; input: Input; inputs: Input[]; players: string; friends: boolean; phone: boolean; notes: string[]; words: string[]; controls?: string;
 }
-type Row = { title: string; short: string; emoji: string; author?: string; createdAt?: string; shelf: string; input: string; players: string; phone: boolean; notes?: string[]; words?: string[] };
 
 const PUZZLES: [id: string, title: string, emoji: string, short: string, words: string[]][] = [
   ["logic-grid", "Logic Grid", "🧩", "Read the clues. Work out who did what.", ["detective", "clues"]],
@@ -37,21 +36,26 @@ const PUZZLES: [id: string, title: string, emoji: string, short: string, words: 
 export const makersOf = (author: string): string[] => author.replace(/^Bailey, for /, "").split(/ and |, |&/).map((s) => s.trim()).filter(Boolean);
 export const makerSlug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
+/** The sign on the card: the camera if it has one, else what works on every device, else keys. */
+const sign = (all: readonly Input[]): Input => (["camera", "pencil", "tap"] as const).find((i) => all.includes(i)) ?? "keys";
+/** "1 player", "1 to 4 players, same screen", "1 to 8 players online", "Alone or online". */
+export function playersText(p: Players | undefined): string {
+  if (!p || (p.max === 1 && !p.online)) return "1 player";
+  if (!p.max) return p.online ? "Alone or online" : `${p.min} or more players`;
+  return `${p.min === p.max ? p.min : `${p.min} to ${p.max}`} players${p.online ? " online" : p.sameDevice ? ", same screen" : ""}`;
+}
+const card = (g: ArcadeGame, now: Date): CatalogueGame => ({
+  id: g.slug, url: playUrl(g.slug), title: g.title, short: g.short, emoji: g.emoji, author: g.author, makers: makersOf(g.author), createdAt: g.createdAt, isNew: isNew(g.createdAt, now),
+  // A game somebody just added shows up at once, before anyone has chosen its shelf.
+  shelf: g.shelf ?? "adventure", input: sign(g.input), inputs: g.input, players: playersText(g.players), friends: !!(g.players?.online || g.players?.sameDevice), phone: g.phone === "yes", notes: g.notes, words: g.tags, controls: g.controls,
+});
+
 let made: CatalogueGame[] | undefined;
 export function catalogue(now = new Date()): CatalogueGame[] {
-  if (made) return made;
-  const folders = new Map(loadArcadeGames().map((g) => [g.slug, g])), out: CatalogueGame[] = [], seen = new Set<string>();
-  for (const [key, r] of Object.entries(rows as Record<string, Row>)) {
-    const [folder, entry] = key.split("/") as [string, string?], g = folders.get(folder); seen.add(folder);
-    if (!g) continue;
-    const author = r.author ?? g.author, createdAt = r.createdAt ?? g.createdAt;
-    out.push({ id: entry ?? folder, url: playUrl(folder), title: r.title, short: r.short, emoji: r.emoji, author, makers: makersOf(author), createdAt, isNew: isNew(createdAt, now), shelf: r.shelf as ShelfId, input: r.input as Input,
-      players: r.players, friends: r.players !== "1", phone: r.phone, notes: r.notes ?? [], words: [...(r.words ?? []), ...(entry ? [] : g.tags)] });
-  }
-  // A game somebody just added shows up at once, before anyone has written its shelf.
-  for (const g of folders.values()) if (!seen.has(g.slug)) out.push({ id: g.slug, url: playUrl(g.slug), title: g.title, short: g.description.split(/(?<=[.!?])\s/)[0]!.slice(0, 90), emoji: g.emoji, author: g.author, makers: makersOf(g.author), createdAt: g.createdAt, isNew: isNew(g.createdAt, now), shelf: "adventure", input: "keys", players: "1", friends: false, phone: false, notes: [], words: g.tags });
-  for (const [id, title, emoji, short, words] of PUZZLES) out.push({ id, url: `/${id}`, title, short, emoji, author: "", makers: [], createdAt: "2026-06-01", isNew: false, shelf: "puzzles", input: "pencil", players: "1", friends: false, phone: true, notes: [], words: ["puzzle", "print", ...words] });
-  return (made = out);
+  return (made ??= [
+    ...loadArcadeGames().filter((g) => !g.collection).map((g) => card(g, now)),
+    ...PUZZLES.map(([id, title, emoji, short, words]): CatalogueGame => ({ id, url: `/${id}`, title, short, emoji, author: "", makers: [], createdAt: "2026-06-01", isNew: false, shelf: "puzzles", input: "pencil", inputs: ["tap", "keys", "pencil"], players: "1 player", friends: false, phone: true, notes: [], words: ["puzzle", "print", ...words] })),
+  ]);
 }
 
 export const byId = (id: string): CatalogueGame | undefined => catalogue().find((g) => g.id === id);

@@ -10,16 +10,17 @@
       "slug": "tower-of-anything",
       "path": "index.html",
       "title": "Tower of Anything",
-      "short": "Type any move you can think of and climb the tower.",
+      "short": "Type any move you can think of. It happens.",
       "description": "Type ANY move — a punch, a tornado of sharks, a black hole — and climb the tower against the computer or friends online.",
       "emoji": "🗼",
       "author": "Marshall",
       "createdAt": "2026-12-06",
-      "tags": ["arcade", "action", "multiplayer", "pvp"],
+      "tags": ["arcade", "action", "multiplayer", "pvp", "typing", "words"],
       "shelf": "party",
       "input": ["keys"],
       "players": { "min": 1, "online": true },
-      "phone": "unsure"
+      "phone": "unsure",
+      "notes": ["Fighting"]
     }
   ]
 }

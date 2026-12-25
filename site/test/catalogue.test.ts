@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { JSDOM } from "jsdom";
 import fs from "node:fs";
 import path from "node:path";
-import { catalogue, makers, newest, onShelf, SHELVES, type ShelfId } from "../src/lib/catalogue";
+import { catalogue, makers, newest, onShelf, playersText, SHELVES, type ShelfId } from "../src/lib/catalogue";
 import { find, readAsk, writeAsk, asksNothing, type Findable } from "../src/lib/find";
 import { forget, played, recent, who } from "../src/lib/recent";
 import { gameOf } from "../src/lib/play-client";
@@ -16,15 +16,20 @@ const ask = (q: string, more = {}) => find(list, { q, shelf: "", only: new Set()
 
 describe("the catalogue", () => {
   it("holds every game folder, the ten camera games and the six puzzles, each once", () => {
-    const folders = loadArcadeGames().map((g) => g.slug).filter((s) => s !== "hand-wizard");
+    const folders = loadArcadeGames().filter((g) => !g.collection).map((g) => g.slug);
     for (const f of folders) expect(all.filter((g) => g.id === f), f).toHaveLength(1);
     expect(all.filter((g) => g.input === "camera")).toHaveLength(10);
     expect(all.filter((g) => g.input === "pencil")).toHaveLength(6);
+    expect(all.find((g) => g.id === "temple-escape")!.url).toBe("/arcade/temple-escape/play");
     expect(new Set(all.map((g) => g.id)).size).toBe(all.length);
   });
   it("no two cards have the same title, and a card's line fits", () => {
     expect(new Set(all.map((g) => g.title)).size).toBe(all.length);
     for (const g of all) expect(g.short.length, g.title).toBeLessThanOrEqual(90);
+  });
+  it("says in words how many can play", () => {
+    expect([undefined, { min: 1, max: 1 }, { min: 1, max: 4, sameDevice: true as const }, { min: 1, max: 8, online: true as const }, { min: 1, online: true as const }].map(playersText))
+      .toEqual(["1 player", "1 player", "1 to 4 players, same screen", "1 to 8 players online", "Alone or online"]);
   });
   it("every game stands on a shelf the front page shows", () => {
     const shown = new Set(home.order.filter((s): s is ShelfId => s in SHELVES).flatMap((s) => onShelf(s)));

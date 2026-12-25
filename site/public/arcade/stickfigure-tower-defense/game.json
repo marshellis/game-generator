@@ -6,7 +6,7 @@
       "slug": "stickfigure-tower-defense",
       "path": "index.html",
       "title": "Stickfigure Tower Defense",
-      "short": "Place stick figures to defend your base from waves.",
+      "short": "Place your team. Stop the waves.",
       "description": "Place stick figure units to defend your base from waves of enemies!",
       "emoji": "🗼",
       "author": "Marshall",
@@ -15,7 +15,8 @@
       "shelf": "think",
       "input": ["keys", "tap"],
       "players": { "min": 1, "max": 1 },
-      "phone": "yes"
+      "phone": "yes",
+      "notes": ["Fighting"]
     }
   ]
 }

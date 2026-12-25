@@ -6,17 +6,17 @@
       "slug": "checkout",
       "path": "index.html",
       "title": "Checkout",
-      "short": "A hotel hallway repeats. Spot what changed to get out.",
+      "short": "Is this hallway normal? Look closely.",
       "description": "You're stuck on Floor 6 of a strange hotel and the hallway keeps repeating. If everything is normal, keep going to the stairs at the end. If ANYTHING is weird (and yes, the lights going out counts), turn back. Get it right every time to reach the lobby and check out.",
       "emoji": "🛎️",
       "author": "Marshall",
       "createdAt": "2026-11-25",
-      "tags": ["arcade", "3d", "puzzle", "spot-the-difference", "leaderboard"],
+      "tags": ["arcade", "3d", "puzzle", "spot-the-difference", "leaderboard", "hotel"],
       "shelf": "think",
       "input": ["keys", "tap"],
       "players": { "min": 1, "max": 1 },
       "phone": "yes",
-      "notes": ["Scary"],
+      "notes": ["A bit creepy"],
       "boards": [
         { "id": "checkout", "order": "lower" }
       ]
