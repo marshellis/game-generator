@@ -79,6 +79,8 @@ if (process.env.EXPECT_ISOLATED !== "0") {
   }
   check((await where("/arcade/_sdk/marshellis.js")).status === 200, "the shared kit is served by the site");
   const origin = new URL(await page.goto(`${BASE}/arcade/flappy/play`).then(() => page.$eval("#game-frame", (f) => f.dataset.src))).origin;
+  await page.goto(`${origin}/arcade/flappy/index.html`);
+  check(page.url() === `${BASE}/arcade/flappy/play`, "a game opened as a page of its own goes to its play page", page.url());
   const turn = await fetch(`${origin}/api/turn`, { redirect: "manual" });
   check(turn.status === 200 && Array.isArray((await turn.json().catch(() => ({}))).iceServers), "the arcade origin answers /api/turn itself", `status ${turn.status}`);
 }
