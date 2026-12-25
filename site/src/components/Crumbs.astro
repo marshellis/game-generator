@@ -8,8 +8,8 @@ const { crumbs } = Astro.props;
     <>
       {i > 0 && <span aria-hidden="true" class="px-2 text-slate-600">/</span>}
       {c.href
-        ? <a href={c.href} class="inline-flex min-h-11 min-w-11 items-center capitalize text-slate-700 underline decoration-slate-400 underline-offset-4 hover:text-slate-900">{c.label}</a>
-        : <span aria-current="page" class="capitalize text-slate-900">{c.label}</span>}
+        ? <a href={c.href} class="inline-flex min-h-11 min-w-11 items-center text-slate-700 underline decoration-slate-400 underline-offset-4 hover:text-slate-900">{c.label}</a>
+        : <span aria-current="page" class="text-slate-900">{c.label}</span>}
     </>
   ))}
 </nav>

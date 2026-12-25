@@ -1,0 +1,29 @@
+---
+/** What a player and a parent want to know, in words, and three more games. After a score: one next game to choose, never started by itself. */
+import Cartridge from "./Cartridge.astro";
+import { howToPlay, makerSlug, related, type CatalogueGame } from "../lib/catalogue";
+interface Props { game: CatalogueGame; description: string }
+const { game: g, description } = Astro.props;
+const more = related(g), next = more[0];
+---
+{next && <p id="next-game" class="next-game" role="status" hidden>Done with this one? <a href={next.url}>Try {next.title}</a></p>}
+<section class="facts" aria-labelledby="facts-title">
+  <div>
+    <h2 id="facts-title">About this game</h2>
+    <p>{description}</p>
+  </div>
+  <dl>
+    <div><dt>Play with</dt><dd>{howToPlay(g)}</dd></div>
+    <div><dt>Players</dt><dd>{g.players}</dd></div>
+    <div><dt>Phone</dt><dd>{g.phone ? "Works on a phone" : "Best on a computer"}</dd></div>
+    {g.notes.length > 0 && <div><dt>Good to know</dt><dd class="cart-notes">{g.notes.map((n) => <span>{n}</span>)}</dd></div>}
+    {g.makers.length > 0 && <div><dt>Made by</dt><dd>{g.makers.map((m, i) => <>{i > 0 && ", "}<a href={`/made-by/${makerSlug(m)}`}>{m}</a></>)}</dd></div>}
+  </dl>
+</section>
+{more.length > 0 && <section class="shelf" aria-labelledby="more-title">
+  <div class="shelf-head"><h2 id="more-title">More like this</h2><a href="/">All games</a></div>
+  <ul class="row three">{more.map((x) => <li><Cartridge game={x} /></li>)}</ul>
+</section>}
+<script>
+  document.addEventListener("mg:score", () => { const n = document.getElementById("next-game"); if (n) n.hidden = false; });
+</script>

@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { arcadeEntries, gameFrame } from "./helpers";
 
 test("a brand-new visitor can play Flappy as a guest: no overlay, says Guest, sign-up is one tap away", async ({ page }) => {
-  await page.goto("/arcade/flappy/play");
+  await page.goto("/arcade/flappy/play#play");
   const frame = await gameFrame(page, "flappy");
   await expect(page.locator(".mg-ov")).toHaveCount(0);                              // no gate, no wall
   await expect(frame.locator(".mg-chip")).toContainText("Guest", { timeout: 10_000 });  // explicit, not implied
@@ -17,7 +17,7 @@ test("a brand-new visitor can play Flappy as a guest: no overlay, says Guest, si
 });
 
 test("the site 'Sign in' dialog tells guests they don't need one and lets them back out", async ({ page }) => {
-  await page.goto("/arcade/flappy/play");
+  await page.goto("/arcade/flappy/play#play");
   await page.getByRole("button", { name: /sign in/i }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(/don't need an account to play/i);
@@ -27,14 +27,14 @@ test("the site 'Sign in' dialog tells guests they don't need one and lets them b
 
 for (const { slug, file } of arcadeEntries()) {
   test(`${slug}: loads for a guest with no sign-in wall`, async ({ page }) => {
-    await page.goto(`/arcade/${slug}/play`);
+    await page.goto(`/arcade/${slug}/play#play`);
     await expect(page.locator("#game-frame")).toHaveAttribute("src", new RegExp(`${file}$`), { timeout: 15_000 });
     await expect(page.locator(".mg-ov")).toHaveCount(0); // a guest is never gated or blocked
   });
 }
 
 test("guest play is limited: when the guest allowance is used the game is blocked and a profile is offered; 'Not now' doesn't unblock it", async ({ page, context }) => {
-  await page.goto("/arcade/flappy/play");
+  await page.goto("/arcade/flappy/play#play");
   await gameFrame(page, "flappy");
   await expect(page.locator(".mg-ov")).toHaveCount(0);              // at first: free to play
   const st0 = await (await context.request.get("/api/family/play/status")).json();
@@ -63,11 +63,11 @@ test("guest play is limited: when the guest allowance is used the game is blocke
 
 test("the guest cap is per browser, and a different visitor is unaffected", async ({ page, browser }) => {
   const other = await browser.newContext(); const op = await other.newPage();
-  await page.goto("/arcade/bounce/play");
+  await page.goto("/arcade/bounce/play#play");
   await page.context().request.get("/api/family/play/status");
   await page.context().request.post("/api/e2e/guest-spend", { data: { seconds: 15 * 60 } });
   expect((await (await page.context().request.get("/api/family/play/status")).json()).ok).toBe(false);
-  await op.goto("/arcade/bounce/play");
+  await op.goto("/arcade/bounce/play#play");
   expect((await (await other.request.get("/api/family/play/status")).json()).ok).toBe(true);
   await other.close();
 });

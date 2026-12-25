@@ -2,7 +2,7 @@
 //
 //   const kid1 = await joinAsKid(browser, "alice");   // own browser context, own family, signed in as a child
 //   await redirectToLocal(kid1.context, net);          // *.fly.dev -> 127.0.0.1 (HTTP and WebSocket), observed
-//   await kid1.page.goto("/arcade/hide-and-seek/play");
+//   await kid1.page.goto("/arcade/hide-and-seek/play#play");
 //
 // Servers are started by playwright.mp.config.ts (webServer) from the checkouts made by setup.mjs, with the SAME game-pass
 // secret as the local site, so the whole chain is real: site issues a pass -> game connects -> server verifies it.

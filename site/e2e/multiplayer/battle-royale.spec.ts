@@ -6,7 +6,7 @@ const until = (f: import("@playwright/test").Frame, expr: string, timeout = 90_0
 const click = (f: import("@playwright/test").Frame, id: string) => f.evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
 
 async function open(kid: Kid) {
-  await kid.page.goto(`/arcade/${FRAME}/play`);
+  await kid.page.goto(`/arcade/${FRAME}/play#play`);
   const f = await gameFrame(kid.page, FRAME);
   await until(f, "!!document.getElementById('btnParty')");
   await click(f, "btnParty");
@@ -56,7 +56,7 @@ test("battle-royale: someone leaving the party is seen by the rest", async ({ br
 
 test("battle-royale: a child with no play time left is turned away before reaching the lobby", async ({ browser }) => {
   const kid = await joinAsKid(browser, { allowance: { freePlayMin: 0, maxPlayMin: 0 }, enforcement: "hard" });
-  await kid.page.goto(`/arcade/${FRAME}/play`);
+  await kid.page.goto(`/arcade/${FRAME}/play#play`);
   await expect(kid.page.locator(".mg-ov")).toContainText(/all the play time for today/i, { timeout: 30_000 });
   expect(kid.net.sockets.length).toBe(0);           // no connection to any game server was ever opened
   await kid.context.close();

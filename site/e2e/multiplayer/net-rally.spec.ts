@@ -7,7 +7,7 @@ const menuText = (f: import("@playwright/test").Frame) => f.evaluate("document.g
 
 async function open(kid: Kid) {
   await kid.page.setViewportSize({ width: 900, height: 800 });
-  await kid.page.goto("/arcade/net-rally/play");
+  await kid.page.goto("/arcade/net-rally/play#play");
   const f = await gameFrame(kid.page, "net-rally");
   await until(f, "!!document.getElementById('mFriend') && !document.getElementById('mFriend').disabled");   // enabled only once the game knows who this kid is
   await click(f, "mFriend");

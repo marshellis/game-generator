@@ -64,7 +64,7 @@ test("the kid loop: gate -> brain break -> earn time -> play -> time up (soft), 
   const items = trackQuestions(page);
 
   // Parent handed over the phone; the kid taps their face in "Who's playing?" (the wrapper shows the picker).
-  await page.goto("/arcade/flappy/play");
+  await page.goto("/arcade/flappy/play#play");
   await page.locator("#mg-picker .mg-pick button", { hasText: fam.child }).click();
 
   // No free time: a brain break appears instead of the game, and the game frame stays unloaded.
@@ -97,7 +97,7 @@ test("hard limit, for real: a 1-minute allowance runs out while the child plays;
   test.setTimeout(150_000); // real wall-clock: the server only credits time that really elapsed
   const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 1, maxPlayMin: 1 }, enforcement: "hard" } });
   await becomeKid(context, fam);
-  await page.goto("/arcade/bounce/play"); // a legacy game that knows nothing about time limits
+  await page.goto("/arcade/bounce/play#play"); // a legacy game that knows nothing about time limits
   await expect(page.locator("#game-frame")).toHaveAttribute("src", /bounce\/index\.html/);
 
   // ~60s of real play later the host page (not the game) raises the stop screen and unloads the game
@@ -117,7 +117,7 @@ test("hard limit, for real: a 1-minute allowance runs out while the child plays;
 test("scores flow (SDK game): the child is recognised inside the game and the score reaches the leaderboard", async ({ page, context }) => {
   const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 30, maxPlayMin: 60 } } });
   await becomeKid(context, fam);
-  await page.goto("/arcade/flappy/play");
+  await page.goto("/arcade/flappy/play#play");
   const frame = await gameFrame(page, "flappy");
   await expect(frame.locator(".mg-chip")).toContainText(fam.child, { timeout: 15_000 }); // identity reached the game via the relay
 });
@@ -125,7 +125,7 @@ test("scores flow (SDK game): the child is recognised inside the game and the sc
 test("scores flow (legacy game via compat): fetch('/api/scores') from the isolated origin lands for the right child", async ({ page, context }) => {
   const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 30, maxPlayMin: 60 } } });
   await becomeKid(context, fam);
-  await page.goto("/arcade/bounce/play");
+  await page.goto("/arcade/bounce/play#play");
   const frame = await gameFrame(page, "bounce");
   await frame.waitForLoadState("load");
   const me = await frame.evaluate(async () => (await (await fetch("/api/me")).json()).username);
@@ -140,7 +140,7 @@ test("multiplayer game pass: a legacy multiplayer game on the isolated origin ge
   const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 30, maxPlayMin: 60 } } });
   await becomeKid(context, fam);
   await page.route(/\.fly\.dev/, (r) => r.abort()); // never create rooms on the real servers
-  await page.goto("/arcade/hide-and-seek/play");
+  await page.goto("/arcade/hide-and-seek/play#play");
   const frame = await gameFrame(page, "hide-and-seek");
   const r = await frame.evaluate(async () => { const x = await fetch("/api/family/pass", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ room: "lobby-1" }) }); return { status: x.status, json: await x.json() }; });
   expect(r.status).toBe(200);

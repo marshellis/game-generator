@@ -6,7 +6,7 @@ const click = (f: import("@playwright/test").Frame, id: string) => f.evaluate(`d
 
 async function open(kid: Kid) {
   await kid.page.setViewportSize({ width: 900, height: 800 });
-  await kid.page.goto("/arcade/ragdoll-siege/play");
+  await kid.page.goto("/arcade/ragdoll-siege/play#play");
   const f = await gameFrame(kid.page, "ragdoll-siege");
   await until(f, "!!document.getElementById('coopBtn') && !document.getElementById('coopBtn').disabled", 90_000);   // co-op needs the game to know who the kid is
   await click(f, "coopBtn");
@@ -31,7 +31,7 @@ test("ragdoll-siege: one kid hosts a room, a friend joins by code, both are in t
 
 test("ragdoll-siege: a no-time child never reaches the broker", async ({ browser }) => {
   const kid = await joinAsKid(browser, { allowance: { freePlayMin: 0, maxPlayMin: 0 }, enforcement: "hard" });
-  await kid.page.goto("/arcade/ragdoll-siege/play");
+  await kid.page.goto("/arcade/ragdoll-siege/play#play");
   await expect(kid.page.locator(".mg-ov")).toContainText(/all the play time for today/i, { timeout: 30_000 });
   expect(kid.net.sockets.filter((s) => s.host === "0.peerjs.com")).toHaveLength(0);
   await kid.context.close();
