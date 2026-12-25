@@ -7,6 +7,7 @@ import { lessonTest, lessonWords } from "../src/games/typing/learn";
 import { Targets, type Target } from "../src/games/typing/targets";
 import { timing, waveSpeed } from "../src/games/typing/falling";
 import { foe } from "../src/games/typing/battle";
+import { moveSaved, savedKey } from "../src/games/typing/saved";
 import { deriveBadges } from "../src/lib/profile/badges";
 
 const rng = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -78,6 +79,12 @@ describe("what it learns about your typing", () => {
     const s = fresh(); s.grade = 5; record(s, hits("q", 6, "w")); addRun(s, { d: "2026-12-25", mode: "daily", wpm: 21, acc: 0.95 }); s.lessons[2] = 3; s.best.falling = 900; s.sound = false;
     expect(parseState(JSON.stringify(s))).toEqual(s);
   });
+});
+
+it("progress follows a new nickname, and goes when the account is deleted", () => {
+  const m = new Map([[savedKey("Red Fox"), "x"], [savedKey(null), "guest"]]), box = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+  moveSaved(box, "Red Fox", "Blue Owl"); expect([...m]).toEqual([[savedKey(null), "guest"], [savedKey("Blue Owl"), "x"]]);
+  moveSaved(box, "Blue Owl", null); expect([...m]).toEqual([[savedKey(null), "guest"]]);
 });
 
 describe("words and passages", () => {

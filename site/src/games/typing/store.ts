@@ -1,6 +1,6 @@
 // Your typing progress, kept on this device under your player name. Lessons you passed also come back from your account.
 import { parseState, record, type Hit, type State } from "./stats";
-const keyOf = (who: string | null) => `typing:v1:${who ?? "~guest"}`; // "~" can't be in a player name
+import { savedKey as keyOf } from "./saved";
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const get = async <T>(url: string): Promise<T | null> => { try { const r = await fetch(url, { credentials: "same-origin" }); return r.ok ? ((await r.json()) as T) : null; } catch { return null; } };
 
