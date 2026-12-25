@@ -7,8 +7,8 @@
 <!-- Marshellis arcade platform: play-time limits, brain breaks, game pass. Absent when the file is opened on its own. -->
 <script src="/arcade/_sdk/marshellis.js"></script>
 <script src="/arcade/_sdk/rounds.js" data-game="rocket-arena"></script>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
+  @font-face{font-family:'Orbitron';font-weight:400 900;font-display:swap;src:url(./vendor/orbitron-latin.woff2) format('woff2')}
   html,body{margin:0;height:100%;overflow:hidden;background:#04050b;font-family:'Orbitron',system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
   canvas{display:block}
   #trick{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);width:320px;text-align:center;font-size:11px;letter-spacing:3px;font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -224,14 +224,14 @@
 <div class="overlay" id="pause"><h1 style="font-size:70px">PAUSED</h1><div class="sub">PRESS P TO RESUME</div><button class="gbtn" id="homeBtn2">QUIT TO HOME</button></div>
 <div class="overlay" id="over"><div class="res" id="ores"></div><div class="scoreline" id="oscore"></div><button class="go" id="againBtn">PLAY AGAIN</button><button class="gbtn" id="homeBtn1" style="margin-top:16px">HOME</button></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/MaskPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="./vendor/three.min.js"></script>
+<script src="./vendor/CopyShader.js"></script>
+<script src="./vendor/LuminosityHighPassShader.js"></script>
+<script src="./vendor/EffectComposer.js"></script>
+<script src="./vendor/MaskPass.js"></script>
+<script src="./vendor/RenderPass.js"></script>
+<script src="./vendor/ShaderPass.js"></script>
+<script src="./vendor/UnrealBloomPass.js"></script>
 <script>
 (()=>{
 'use strict';
