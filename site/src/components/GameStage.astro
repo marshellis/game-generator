@@ -29,6 +29,11 @@ const art = await wideCover(g.id);
   }
   button.addEventListener("click", play);
   document.getElementById("full-on")?.addEventListener("click", play);
-  const asked = () => { if (location.hash === "#play") play(); };
+  const asked = () => {
+    if (location.hash !== "#play") return;
+    // The page first, then the game: started any earlier, the whole game counts as this page still loading.
+    if (document.readyState === "complete") return play();
+    addEventListener("load", () => setTimeout(play)); setTimeout(play, 1500);
+  };
   addEventListener("hashchange", asked); asked();
 </script>
