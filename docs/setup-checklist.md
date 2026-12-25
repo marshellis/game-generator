@@ -37,7 +37,7 @@ Needs wrapper apps in the stores first (the games are web today). Then: RevenueC
 household id (`/api/family/household` returns it), webhook `https://games.marshellis.com/api/family/billing/webhook/revenuecat`
 with Authorization header `Bearer <secret>`; put the same secret in Vercel `REVENUECAT_WEBHOOK_SECRET`.
 
-## 4. App store (outside publishers) - invite only
+## 4. App store (outside publishers) - NOT OPEN YET (`docs/publishing.md`)
 Vercel env: `STORE_PUBLISHER_EMAILS` (comma list of parent emails allowed to submit; publishing also needs the Family plan),
 `STORE_ADMIN_EMAILS` (who reviews at `GET/POST /api/family/store/queue|review`). Leave `STORE_INVITE_ONLY` unset (= on).
 
