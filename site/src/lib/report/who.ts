@@ -1,6 +1,6 @@
 import { verifySession } from "../profile/session";
 import { verifyToken } from "../family/token";
-import { GUEST_COOKIE, PARENT_COOKIE, PARENT_MAX_AGE } from "../family/accounts";
+import { GUEST_COOKIE, GUEST_MAX_AGE, PARENT_COOKIE, PARENT_MAX_AGE } from "../family/accounts";
 import { SESSION_COOKIE } from "../profile/session";
 
 /** The account or guest behind a request, only to tell different people apart (count.ts hashes it). Null when there is none. */
@@ -10,6 +10,6 @@ export function whoFrom(cookie: (name: string) => string | undefined, secret: st
   if (child) return `player:${child}`;
   const parent = verifyToken("parent", cookie(PARENT_COOKIE), secret, now, PARENT_MAX_AGE);
   if (parent) return `parent:${parent}`;
-  const guest = verifyToken("guest", cookie(GUEST_COOKIE), secret, now, 365 * 86400);
+  const guest = verifyToken("guest", cookie(GUEST_COOKIE), secret, now, GUEST_MAX_AGE);
   return guest ? `guest:${guest}` : null;
 }

@@ -1,7 +1,8 @@
 import type { AstroCookies } from "astro";
 import { SESSION_COOKIE } from "./session";
 import { upstashStore } from "./store";
-import { cookieSecure, e2eMemory } from "../e2e";
+import { clearCookie, readCookie, setCookie } from "../cookies";
+import { e2eMemory } from "../e2e";
 import { upstashKV } from "../family/kv";
 import { placeOf } from "./place";
 import type { Deps, HandlerResult } from "./types";
@@ -20,22 +21,13 @@ export function deps(address?: string): Deps {
 }
 
 export function readToken(cookies: AstroCookies): string | undefined {
-  return cookies.get(SESSION_COOKIE)?.value;
+  return readCookie(cookies, SESSION_COOKIE);
 }
 
 export function applyCookie(cookies: AstroCookies, res: HandlerResult): void {
   if (!res.cookie) return;
-  if ("clear" in res.cookie) {
-    cookies.delete(SESSION_COOKIE, { path: "/" });
-    return;
-  }
-  cookies.set(SESSION_COOKIE, res.cookie.value, {
-    httpOnly: true,
-    secure: cookieSecure(),
-    sameSite: "lax",
-    path: "/",
-    maxAge: res.cookie.maxAgeSec,
-  });
+  if ("clear" in res.cookie) clearCookie(cookies, SESSION_COOKIE);
+  else setCookie(cookies, SESSION_COOKIE, res.cookie.value, res.cookie.maxAgeSec);
 }
 
 export function toResponse(res: HandlerResult): Response {

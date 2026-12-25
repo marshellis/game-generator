@@ -1,6 +1,6 @@
 // Learning + play-time endpoints for the signed-in child.
 import type { FamilyDeps, FamilyResult } from "./accounts";
-import { dataKey, householdKey, profileKey, GUEST_COOKIE, parentFrom } from "./accounts";
+import { dataKey, householdKey, profileKey, GUEST_COOKIE, GUEST_MAX_AGE, parentFrom } from "./accounts";
 import type { Household, ProfileRecord } from "./types";
 import { verifySession } from "../profile/session";
 import { featuresFor } from "./plans";
@@ -64,7 +64,6 @@ export async function locked<T>(key: string, d: FamilyDeps, fn: () => Promise<T>
 // A guest identity is just a random id in a signed cookie. Clearing cookies or using a private window gives a fresh
 // allowance - that cannot be prevented without accounts - but it makes casual sharing/reloading count, and the way to
 // keep playing is the thing we want: make a (free) profile.
-const GUEST_MAX_AGE = 365 * 24 * 3600;
 const guestDayKey = (id: string, nowMs: number) => `guest:${id}:day:${new Date(nowMs).toISOString().slice(0, 10)}`;
 
 function guestIdentity(r: Req, d: FamilyDeps): { id: string; cookies?: FamilyResult["cookies"] } {
@@ -84,7 +83,7 @@ async function guestPlay(r: Req, d: FamilyDeps, tick: boolean): Promise<FamilyRe
     if (tick && !who.cookies) {
       day = W.tick(day, Number(r.body.seconds) || 0, d.now);
       if (r.body.round === true) day = { ...day, rounds: day.rounds + 1 };
-      await d.kv.set(key, day, { ttlSec: 3 * 24 * 3600 });
+      await d.kv.set(key, day, { ttlSec: GUEST_MAX_AGE });
     }
     return { status: 200, json: W.guestStatus(day, limit), cookies: who.cookies } as FamilyResult;
   };

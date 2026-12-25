@@ -6,7 +6,7 @@ import { upstashStore } from "../../../lib/profile/store";
 import { PARENT_COOKIE, HOUSEHOLD_COOKIE, GUEST_COOKIE } from "../../../lib/family/accounts";
 import { SESSION_COOKIE } from "../../../lib/profile/session";
 import { placeFor } from "../../../lib/profile/route-helpers";
-import { cookieSecure } from "../../../lib/e2e";
+import { clearCookie, readCookie, setCookie } from "../../../lib/cookies";
 import { originAllowed, selfOrigins, forbidden } from "../../../lib/origin";
 
 export const prerender = false;
@@ -22,15 +22,15 @@ const run: APIRoute = async ({ request, params, cookies, url, clientAddress }) =
   const res = await handle(
     {
       method: request.method, path: (params.path ?? "").split("/").filter(Boolean), body, raw,
-      tokens: { parent: cookies.get(PARENT_COOKIE)?.value, household: cookies.get(HOUSEHOLD_COOKIE)?.value, guest: cookies.get(GUEST_COOKIE)?.value },
-      childToken: cookies.get(SESSION_COOKIE)?.value,
+      tokens: { parent: readCookie(cookies, PARENT_COOKIE), household: readCookie(cookies, HOUSEHOLD_COOKIE), guest: readCookie(cookies, GUEST_COOKIE) },
+      childToken: readCookie(cookies, SESSION_COOKIE),
       query: Object.fromEntries(url.searchParams), headers: Object.fromEntries(request.headers),
     },
     { kv: upstashKV(), store: upstashStore(), secret: process.env.SESSION_SECRET ?? "", now: Date.now(), place: placeFor(clientAddress) },
   );
   for (const c of res.cookies ?? []) {
-    if (c.clear) cookies.delete(c.name, { path: "/" });
-    else cookies.set(c.name, c.value ?? "", { httpOnly: true, secure: cookieSecure(), sameSite: "lax", path: "/", maxAge: c.maxAgeSec });
+    if (c.clear) clearCookie(cookies, c.name);
+    else setCookie(cookies, c.name, c.value ?? "", c.maxAgeSec);
   }
   return new Response(res.json === undefined ? null : JSON.stringify(res.json), {
     status: res.status, headers: { "content-type": "application/json", "cache-control": "no-store" },

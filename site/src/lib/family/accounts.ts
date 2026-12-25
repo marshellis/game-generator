@@ -34,6 +34,8 @@ export type CookieOp = { name: string; value?: string; maxAgeSec?: number; clear
 export interface FamilyResult { status: number; json?: unknown; cookies?: CookieOp[]; }
 export interface Tokens { parent?: string; household?: string; guest?: string }
 export const GUEST_COOKIE = "mg_guest";
+/** A guest is remembered for as long as their day record is kept (play.ts), and no longer. */
+export const GUEST_MAX_AGE = 3 * 24 * 3600;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const rid = () => randomBytes(8).toString("hex");
