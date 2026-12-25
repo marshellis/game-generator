@@ -555,7 +555,7 @@ async function createAccount() {
   const r = await api('/api/auth/signup', { method: 'POST', body: JSON.stringify({ username: v.u, pin: v.pin, avatar: '🦊', avatarColor: '#fde68a' }) });
   if (!r) { setMsg('Network error, try again.', 'err'); busy(false); return; }
   if (r.status === 409) { setMsg('Username taken. Log in or pick another.', 'err'); busy(false); return; }
-  if (!r.ok) { setMsg('Check your username and PIN.', 'err'); busy(false); return; }
+  if (!r.ok) { setMsg('Make your profile on the page around this game, then come back.', 'err'); busy(false); return; }
   me = await r.json(); finishAuth();
 }
 async function login() {

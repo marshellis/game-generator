@@ -294,6 +294,19 @@ export async function learnReport(r: Req, d: FamilyDeps): Promise<FamilyResult> 
   });
 }
 
+/** Three questions for fun, for anybody: with the answers, because nothing hangs on them. Reads nothing about the asker and stores nothing. */
+export async function learnSample(r: Req, d: FamilyDeps): Promise<FamilyResult> {
+  const grade = Math.min(8, Math.max(1, Math.round(Number(r.query.grade)) || 3)), rand = mulberry32(randomBytes(4).readUInt32LE());
+  const all = Object.fromEntries(SUBJECTS.map((s) => [s, true])), used = new Set<string>(), items = [];
+  for (let i = 0; i < 3; i++) {
+    const left = askableSkills(grade, all).filter((s) => !used.has(s.id)), skill = left[Math.floor(rand() * left.length)];
+    used.add(skill.id);
+    const { item, answer, how } = buildItem(skill.id, grade, rand, d.secret)!;
+    items.push({ prompt: item.prompt, choices: item.choices, answer, how });
+  }
+  return { status: 200, json: { items } };
+}
+
 /** Mastery summary for one child (their own via /me/progress, or a parent via /profiles/:u/progress). */
 export async function progressFor(u: string, d: FamilyDeps): Promise<FamilyResult> {
   const m = await loadMastery(u, d);
@@ -316,6 +329,7 @@ register({
   "GET play/status": playStatus,
   "POST play/tick": playTick,
   "GET learn/next": learnNext,
+  "GET learn/sample": learnSample,
   "POST learn/answer": learnAnswer,
   "POST learn/report": learnReport,
   "GET me/progress": async (r, d) => {

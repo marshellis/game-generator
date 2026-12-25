@@ -52,9 +52,6 @@
     ".mg-row{display:flex;gap:8px;margin-bottom:8px}" +
     ".mg-box input{flex:1;min-width:0;padding:10px 11px;font-size:15px;border:1px solid #334155;border-radius:9px;background:#0f172a;color:#fff}" +
     ".mg-box input:focus{outline:none;border-color:#f9d71c}" +
-    ".mg-avs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 10px}" +
-    ".mg-avs button{width:30px;height:30px;border:2px solid transparent;border-radius:8px;background:#0f172a;font-size:17px;cursor:pointer;line-height:1;padding:0}" +
-    ".mg-avs button.sel{border-color:#f9d71c;background:#2a3445}" +
     ".mg-btns button{flex:1;font:inherit;font-size:15px;border:0;border-radius:9px;padding:11px;cursor:pointer}" +
     ".mg-login{background:#334155;color:#e2e8f0}.mg-create{background:#f9d71c;color:#1c2530;font-weight:600}" +
     ".mg-msg{min-height:17px;font-size:13px;margin-top:8px}.mg-msg.err{color:#ff8a7a}.mg-msg.ok{color:#8fe388}.mg-msg.busy{color:#94a3b8}" +
@@ -95,7 +92,7 @@
   try { if (root.document && root.parent && root.parent !== root) reportCrash(); } catch (e) { /* not a window */ }
 
   function init(opts) {
-    var doc = root.document, game = opts.game, me = null, chosen = AVATARS[0];
+    var doc = root.document, game = opts.game, me = null;
     var $ = function (sel) { return sel ? doc.querySelector(sel) : null; };
     var chipEl = $(opts.chip), accEl = $(opts.account), boardEl = $(opts.board);
     if (!doc.getElementById("mg-sdk-css")) { var st = doc.createElement("style"); st.id = "mg-sdk-css"; st.textContent = CSS; doc.head.appendChild(st); }   // once per page, however many inits
@@ -141,20 +138,12 @@
       accEl.innerHTML = '<div class="mg-box"><div class="mg-title">Join the leaderboard <span style="font-weight:400;color:#94a3b8">free · username + PIN · no email</span></div>' +
         '<div class="mg-row"><input class="mg-u" type="text" maxlength="20" placeholder="Username" autocomplete="off" autocapitalize="off">' +
         '<input class="mg-p" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (4–8 digits)" autocomplete="off"></div>' +
-        '<div class="mg-avs"></div><div class="mg-row mg-btns"><button class="mg-login">Log in</button><button class="mg-create">Create account</button></div>' +
+        '<div class="mg-row mg-btns"><button class="mg-login">Log in</button><button class="mg-create">New profile</button></div>' +
         '<div class="mg-msg"></div><div class="mg-note">No account needed: you can keep playing as a guest. Your best is saved on this device.</div></div>';
       uEl = accEl.querySelector(".mg-u"); pEl = accEl.querySelector(".mg-p"); msgEl = accEl.querySelector(".mg-msg");
       loginBtn = accEl.querySelector(".mg-login"); createBtn = accEl.querySelector(".mg-create");
-      var avs = accEl.querySelector(".mg-avs");
-      AVATARS.forEach(function (a, i) {
-        var b = doc.createElement("button"); b.textContent = a; if (i === 0) b.className = "sel";
-        b.onclick = function () {
-          chosen = a; Array.prototype.forEach.call(avs.children, function (c) { c.classList.remove("sel"); }); b.classList.add("sel");
-        };
-        avs.appendChild(b);
-      });
       loginBtn.onclick = function () { auth("login"); };
-      createBtn.onclick = function () { auth("signup"); };
+      createBtn.onclick = newProfile;
       uEl.addEventListener("keydown", function (e) { if (e.key === "Enter") pEl.focus(); });
       pEl.addEventListener("keydown", function (e) { if (e.key === "Enter") auth("login"); });
     }
@@ -177,18 +166,21 @@
     }
     function changed() { render(); refreshBoard(); if (opts.onChange) opts.onChange(me); }
 
+    /** In a frame the page around the game offers it (it answers the sign-up call that way); on our own page the SDK does. */
+    function newProfile() {
+      if (!framed) return offerProfile();
+      safe(api("/api/auth/signup", { method: "POST", body: "{}" }));
+    }
     async function auth(kind) {
       var v = validate(uEl.value, pEl.value);
       if (v.error) return setMsg(v.error, "err");
-      busy(true); setMsg(kind === "signup" ? "Creating account…" : "Logging in…", "busy");
-      var body = kind === "signup"
-        ? { username: v.u, pin: v.p, avatar: chosen, avatarColor: DEFAULT_COLOR } : { username: v.u, pin: v.p };
+      busy(true); setMsg("Logging in…", "busy");
+      var body = { username: v.u, pin: v.p };
       var r = await safe(api("/api/auth/" + kind, { method: "POST", body: JSON.stringify(body) }));
       busy(false);
       if (!r) return setMsg("Network error — try again.", "err");
-      if (r.status === 409) return setMsg("Username taken — log in or pick another.", "err");
       if (r.status === 429) return setMsg("Too many tries — wait a few minutes.", "err");
-      if (!r.ok) return setMsg(kind === "signup" ? "Check your username and PIN." : "Wrong username or PIN.", "err");
+      if (!r.ok) return setMsg("Wrong username or PIN.", "err");
       me = await r.json(); uEl.value = ""; pEl.value = ""; setMsg("", ""); changed();
     }
     async function logout() { await safe(api("/api/auth/logout", { method: "POST" })); me = null; changed(); }
@@ -325,8 +317,8 @@
           var b = doc.createElement("button"); b.textContent = c;
           b.onclick = async function () {
             Array.prototype.forEach.call(box.children, function (x) { x.disabled = true; }); hush();
-            var r2 = await safe(api("/api/family/learn/answer", { method: "POST", body: JSON.stringify({ id: it.id, token: it.token, choice: c }) }));
-            var j = r2 && r2.ok ? await r2.json() : null;
+            var r2 = it.answer !== undefined ? null : await safe(api("/api/family/learn/answer", { method: "POST", body: JSON.stringify({ id: it.id, token: it.token, choice: c }) }));
+            var j = it.answer !== undefined ? { correct: String(c) === String(it.answer), answer: it.answer, how: it.how } : r2 && r2.ok ? await r2.json() : null;
             if (!j) return resolve(null);          // nobody could check it: say nothing about right or wrong
             b.className = j.correct ? "ok" : "bad";
             if (j.correct || !j.answer) return root.setTimeout(function () { resolve(j); }, 700);
@@ -338,6 +330,44 @@
           box.appendChild(b);
         });
       });
+    }
+
+    // A brain break for someone without a family: only if they ask for it. Nothing is sent, scored or kept, and it earns no play time.
+    async function tryBreak() {
+      var ov = overlay(""), card = ov.firstChild;
+      try {
+        var lv = await new Promise(function (res) {
+          card.innerHTML = '<div class="mg-sub">Brain break: 3 questions, just for fun</div><div class="mg-q">How tricky?</div><div class="mg-ch mg-pickone"><button>Easy</button><button>Medium</button><button>Hard</button></div>';
+          Array.prototype.forEach.call(card.querySelectorAll(".mg-ch button"), function (b, i) { b.onclick = function () { res([1, 3, 6][i]); }; });
+        });
+        var r = await safe(api("/api/family/learn/sample?grade=" + lv)), got = r && r.ok ? await r.json() : null;
+        for (var i = 0; got && i < got.items.length; i++) await askOne(card, got.items[i], "Brain break " + (i + 1) + " of " + got.items.length);
+        card.innerHTML = '<div class="mg-q">' + (got ? "Nice thinking!" : "The questions are taking a nap") + '</div><div class="mg-sub">' + (got ? "We did not keep your answers." : "Try again in a little while.") + '</div><button class="mg-go">OK</button>';
+        await new Promise(function (res) { card.querySelector(".mg-go").onclick = res; });
+      } finally { ov.remove(); }
+    }
+
+    // Time is up for someone without a family. "Not now" is the last button; a brain break comes back to this screen.
+    async function timeUp(guest) {
+      for (var again = true; again;) {
+        again = await new Promise(function (res) {
+          var ov = overlay('<div class="mg-q">' + (guest ? "That\'s all the guest play time for today" : "That\'s all the play time for today") + '</div><div class="mg-sub">Come back tomorrow. For more play time, ask a grown-up to add you to a family.</div>' +
+            '<a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/family" target="_top">For grown-ups: add a child</a>' +
+            '<button class="mg-go" data-try style="background:#334155;color:#e2e8f0;margin-top:8px">Try a brain break</button><button class="mg-go" data-no style="background:#334155;color:#e2e8f0;margin-top:8px">Not now</button>');
+          ov.querySelector("[data-try]").onclick = function () { ov.remove(); res(true); };
+          ov.querySelector("[data-no]").onclick = function () { ov.remove(); res(false); };
+        });
+        if (again) await tryBreak();
+      }
+    }
+
+    // New profiles are made on our own page, never inside a game: the nickname is picked there, and no game sees a new PIN.
+    var offering = null, lastOffer = 0;
+    function offerProfile() {
+      if (offering || gating || asking || Date.now() - lastOffer < 5000) return;
+      function done() { offering = null; lastOffer = Date.now(); }
+      offering = say('<div class="mg-q">Make a profile?</div><div class="mg-sub">It saves your scores. You get a nickname and choose a PIN. This game stops when you leave the page.</div>' +
+        '<a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/profile#new" target="_top">Make a profile</a><button class="mg-go" style="background:#334155;color:#e2e8f0;margin-top:8px">Keep playing</button>').then(done, done);
     }
 
     // A brain break: pick one of two skills, then N quick questions. Resolves with the final status. A miss shows the right answer and
@@ -414,12 +444,11 @@
       var st = await status();
       if (st.unmanaged) return true;            // a signed-in standalone account: no managed limits
       if (!me && !st.guest) return true;        // (platform unreachable)
-      // a guest (no account) is metered too: a flat daily allowance, no way to earn more except making a profile
+      // a guest (no account) is metered too: a flat daily allowance, no way to earn more
       while (!st.ok || st.breakNow) {
         if (!st.ok && st.reason === "limit") {
-          await say(st.guest
-            ? '<div class="mg-q">That\'s all the guest play time for today</div><div class="mg-sub">Make a free profile to keep playing (username + PIN, no email) &mdash; or come back tomorrow.</div><a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/profile" target="_top">Make a profile</a><button class="mg-go" style="background:#334155;color:#e2e8f0;margin-top:8px">Not now</button>'
-            : '<div class="mg-q">That\'s all the play time for today</div><div class="mg-sub">See you tomorrow!</div><button class="mg-go">OK</button>');
+          if (st.guest || st.alone) await timeUp(st.guest);
+          else await say('<div class="mg-q">That\'s all the play time for today</div><div class="mg-sub">See you tomorrow!</div><button class="mg-go">OK</button>');
           return false;
         }
         st = await learn(st.questionsPerBreak || 3);
@@ -493,6 +522,7 @@
         if (m.type === "api") {
           var method = String(m.method || "GET").toUpperCase(), path = String(m.path || "");
           if (!relayAllowed(method, path, m.body)) return reply({ ok: false, status: 403, json: { error: "not-relayed" } });
+          if (method === "POST" && path === "/api/auth/signup") { offerProfile(); return reply({ ok: true, status: 400, json: { error: "make-it-on-the-site" } }); }
           if (method === "POST" && path === "/api/scores") hostScore(m.body.score, m.body.game);   // a game that calls the API itself
           return api(path, method === "GET" ? undefined : { method: method, body: JSON.stringify(m.body || {}) }).then(function (r) {
             return r ? r.json().then(function (j) { reply({ ok: true, status: r.status, json: path.indexOf("/api/family/learn/") === 0 ? withoutPersonal(j) : j }); }) : reply({ ok: false, status: 502, json: null });
