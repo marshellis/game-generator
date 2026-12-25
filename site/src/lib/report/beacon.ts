@@ -3,14 +3,12 @@
 // its game.json does not allow". Nothing else can be said: all of it comes from closed lists.
 import { createHash, randomBytes } from "node:crypto";
 import { AREA_KEYS } from "./areas";
-import { count, countPlay } from "./count";
+import { count, countPlay, GAME_SLUGS } from "./count";
 import { log } from "./log";
 import { isRobot } from "./observe";
 import type { ReportStore } from "./store";
 
-/** The games there are: the slugs in every game.json, put in at build time (vite.shared.mjs). */
-declare const __ARCADE_SLUGS__: string[];
-const SLUGS = new Set<string>(__ARCADE_SLUGS__);
+const SLUGS = new Set<string>(GAME_SLUGS);
 // Per caller and per process, in memory, under a key made when the process starts: an address is never stored or logged.
 const salt = randomBytes(16), PER_MINUTE = 30, ALL_PER_MINUTE = 600;
 let minute = 0, hits = new Map<string, number>(), all = 0;

@@ -34,6 +34,12 @@ how one is counted). The busiest person's share is deliberately not sent: with t
 - **Robots are left out**: anything whose user agent says so. Ours say `MarshellisRobot`.
 - **A game that crashes** (an uncaught error in its frame) is a count under Arcade games, with the game's name in our own log. It never becomes a canopy
   problem: games are untrusted and anyone could fake one.
+- **Each game**, as the `items` of Arcade games: times opened, times still being played after three minutes (`stayed`), and times it tried something its
+  `game.json` does not allow (`blocked`). Times, never people. Every game in the catalogue is sent, zeros included, because canopy reads one left out as "not
+  reported". canopy refuses a whole report over one bad item, so a game whose name it would not take (it must start with a letter and hold at most 4 digits) is left out with a
+  log line (`item-left-out`); a test holds every `game.json` to that rule.
+- **Counting games began on 25 December 2026, 17:46 UTC.** Earlier weeks are sent without items. The week of 21 December covers only its last two and a half days: its
+  zeros mean "not since the 25th". canopy marks that whole week partial (we send `complete: false` when it is over), but has no field to say when items began.
 
 ## The five-minute report
 `POST /api/admin/canopy-report` (`Authorization: Bearer $REPORT_TOKEN`) sends: the kinds of error since the last report (class, our file, function, line, how often, when), or
@@ -45,5 +51,5 @@ id until canopy has them, so a retry counts once. If Redis itself is down, that 
 - **Identity:** each request is signed with `CANOPY_SIGNING_KEY` (Ed25519); canopy reads the public half at
   `https://games.marshellis.com/.well-known/jwks.json`. To rotate: set a new key, deploy. Nothing else to change.
 - **Prove it:** `?test=1` sends a test error; canopy shows when it arrived and makes no problem of it.
-- **Is anybody using it?** `GET /api/admin/counts` (same token): totals of families, profiles, standalone accounts and how many were active.
+- **Is anybody using it?** `GET /api/admin/counts` (same token): totals of families, profiles, standalone accounts and how many were active, and the last eight weeks of each game.
 - **Source names:** the server bundle carries its own source maps so an error names `site/src/...`, not a built file (`astro.config.mjs`).

@@ -2,6 +2,7 @@
 // into a HyperLogLog, and the key is made fresh each week and destroyed as soon as the week is added up.
 import { createHmac, randomBytes } from "node:crypto";
 import { AREA_KEYS } from "./areas";
+import { log } from "./log";
 import type { Op, ReportStore } from "./store";
 
 export type Metric = "requests" | "actions" | "errors" | "views";
@@ -49,23 +50,47 @@ export async function count(x: Seen, nowMs: number, store: ReportStore): Promise
 
 // ---- per game: how often it was opened, how often somebody was still there after three minutes, and how often it tried something its
 // game.json does not allow. Three numbers a week and nothing about who.
-// canopy's report has no place for them yet (its numbers are per area, from a closed list), so they are read with GET /api/admin/counts.
+// They go to canopy as the `items` of the arcade area, and GET /api/admin/counts answers them too.
+/** The games there are: the slugs in every game.json, put in at build time (vite.shared.mjs). */
+declare const __ARCADE_SLUGS__: string[];
+export const GAME_SLUGS: readonly string[] = __ARCADE_SLUGS__;
+/** The week in which counting games began (25 December 2026, 17:46 UTC). Before it nothing is known, which is not zero. */
+export const GAMES_SINCE = "2026-12-21";
 export type Play = "opened" | "stayed" | "blocked";
 const GAMES_TTL = 26 * 7 * 86400, gamesKey = (week: string) => `rep:g:${week}`;
 export async function countPlay(slug: string, what: Play, nowMs: number, store: ReportStore): Promise<void> {
   const k = gamesKey(weekOf(nowMs));
   await store.write([["hincrby", k, `${slug}|${what}`, 1], ["expire", k, GAMES_TTL]]);
 }
+async function gamesOf(week: string, store: ReportStore): Promise<Record<string, Record<Play, number>>> {
+  const games: Record<string, Record<Play, number>> = {};
+  for (const [f, v] of Object.entries(await store.hgetall(gamesKey(week)))) {
+    const [slug, what] = f.split("|"); (games[slug] ??= { opened: 0, stayed: 0, blocked: 0 })[what as Play] = Number(v) || 0;
+  }
+  return games;
+}
 export type GameWeek = { week: string; games: Record<string, Record<Play, number>> };
 /** The last `weeks` weeks, this one first. Only games that were opened are in it. */
 export async function gameCounts(weeks: number, nowMs: number, store: ReportStore): Promise<GameWeek[]> {
   return Promise.all(Array.from({ length: weeks }, async (_, i) => {
-    const week = weekOf(nowMs - i * 7 * 86400_000), games: GameWeek["games"] = {};
-    for (const [f, v] of Object.entries(await store.hgetall(gamesKey(week)))) {
-      const [slug, what] = f.split("|"); (games[slug] ??= { opened: 0, stayed: 0, blocked: 0 })[what as Play] = Number(v) || 0;
-    }
-    return { week, games };
+    const week = weekOf(nowMs - i * 7 * 86400_000);
+    return { week, games: await gamesOf(week, store) };
   }));
+}
+
+export type Item = { key: string } & Record<Play, number>;
+/** canopy's own rule for an item's key, and the most it takes in one area. One item outside them and it refuses the whole report. */
+export const itemKeyFits = (key: string) => key.length <= 64 && /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(key) && key.replace(/[^0-9]/g, "").length <= 4;
+const MOST_ITEMS = 200;
+/** Every game there is with its zeros, and one taken away since if it was played that week. Undefined for a week nobody counted: not reported, never zero. */
+export async function gameItems(week: string, store: ReportStore, slugs: readonly string[] = GAME_SLUGS): Promise<Item[] | undefined> {
+  if (week < GAMES_SINCE) return undefined;
+  const played = await gamesOf(week, store), items: Item[] = [];
+  for (const key of new Set([...slugs, ...Object.keys(played)])) {
+    if (itemKeyFits(key) && items.length < MOST_ITEMS) items.push({ key, ...(played[key] ?? { opened: 0, stayed: 0, blocked: 0 }) });
+    else log({ event: "report", level: "warning", error: "item-left-out", game: key });
+  }
+  return items;
 }
 
 export const DEFINITIONS = {
@@ -77,15 +102,15 @@ export const DEFINITIONS = {
   views: { version: 2, means: "Pages opened. For Sharing: challenge links opened." },
 };
 
-export interface WeekReport { areas: { key: string; metrics: Record<string, number>; by_actor: { person: Record<string, number> } }[]; unmapped: number }
+export interface WeekReport { areas: { key: string; metrics: Record<string, number>; by_actor: { person: Record<string, number> }; items?: Item[] }[]; unmapped: number }
 /** Every area, zeros included: canopy replaces the whole week each time. */
 export async function addUp(week: string, store: ReportStore): Promise<WeekReport> {
-  const k = weekKeys(week), counts = await store.hgetall(k.counts);
+  const k = weekKeys(week), [counts, items] = await Promise.all([store.hgetall(k.counts), gameItems(week, store)]);
   const n = (area: string, m: string) => Number(counts[`${area}|${m}`]) || 0;
   const areas = await Promise.all(AREA_KEYS.map(async (key) => {
     const [people, sessions] = await Promise.all([store.pfcount(k.people(key)), store.pfcount(k.visits(key))]);
     const metrics = { requests: n(key, "requests"), actions: n(key, "actions"), people, sessions, errors: n(key, "errors"), views: n(key, "views") };
-    return { key, metrics, by_actor: { person: { ...metrics } } }; // robots are not counted, so all of it is people
+    return { key, metrics, by_actor: { person: { ...metrics } }, ...(key === "arcade" && items ? { items } : {}) }; // robots are not counted, so all of it is people
   }));
   return { areas, unmapped: n("unmapped", "requests") };
 }
