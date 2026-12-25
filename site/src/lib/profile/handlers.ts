@@ -1,5 +1,6 @@
 import type { Deps, HandlerResult, Store } from "./types";
 import games from "../../data/games.json";
+import siteGames from "../../data/site-games";
 import { normalizeUsername, validateUsername, validatePin, hashPin, verifyPin } from "./auth";
 import { signSession, verifySession, SESSION_MAX_AGE_SEC } from "./session";
 import { limited, MAX_TRIES, TRIES_TTL_SEC, type Tries } from "./tries";
@@ -11,7 +12,7 @@ import { dropPrivateBest, keepPrivateBest, privateBests, scoresArePublic } from 
 import { SCORE_GAMES, scoreGameAllowed, coopScoreGameAllowed, canonicalPair, validateScore, validateScoreFor, beats, clampLimit } from "./scores";
 
 // Derived from the generator registry (see generator/src/manifest.ts) so a new game can't be forgotten here.
-const KNOWN_GAMES = new Set<string>(games.map((g) => g.id));
+const KNOWN_GAMES = new Set<string>([...games, ...siteGames].map((g) => g.id));
 
 export function sessionCookie(username: string, deps: Deps) {
   const nowSec = Math.floor(deps.now / 1000);

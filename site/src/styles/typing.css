@@ -1,0 +1,82 @@
+/* Typing screens. Their elements are made in the browser, so the styles are plain classes, not utilities. */
+.ty { --ink: #0f172a; --soft: #475569; --line: #cbd5e1; --brand: #4f46e5; color: var(--ink); }
+.ty [hidden] { display: none !important; }
+.ty-box { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; }
+.ty-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .5rem 1rem; border-radius: .6rem; border: 1px solid var(--line); background: #fff; color: #334155; font-weight: 600; font-size: .95rem; text-decoration: none; cursor: pointer; }
+.ty-btn:hover { background: #f1f5f9; }
+.ty-btn:focus-visible, .ty a:focus-visible, .ty summary:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.ty-main { background: var(--brand); border-color: var(--brand); color: #fff; } .ty-main:hover { background: #4338ca; }
+.ty-btn:disabled { opacity: .45; cursor: not-allowed; }
+.ty-btn[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.ty-card { max-width: 34rem; margin: 0 auto; padding: 1.75rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 1.25rem; box-shadow: 0 10px 30px rgb(15 23 42 / .08); text-align: center; }
+.ty-emoji { font-size: 3.5rem; line-height: 1.1; } .ty-title { font-size: 1.5rem; font-weight: 800; line-height: 1.25; margin: .4rem 0; }
+.ty-how { text-align: left; margin: 1rem auto; padding-left: 1.25rem; list-style: disc; color: var(--soft); display: grid; gap: .35rem; }
+.ty-note { color: var(--soft); font-size: .95rem; margin: .4rem 0; }
+.ty-grades { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; border: 0; margin: 1rem 0; } .ty-grades legend { width: 100%; font-weight: 700; font-size: .9rem; margin-bottom: .4rem; text-align: center; }
+.ty-grades .ty-btn { min-width: 44px; padding: .4rem .8rem; }
+.ty-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-top: 1.25rem; }
+.ty-stars { font-size: 2.2rem; letter-spacing: .2rem; color: #b45309; line-height: 1.2; } .ty-news { font-weight: 700; color: #3730a3; margin: .5rem 0; }
+.ty-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: .8rem 0; } .ty-facts div { background: #f1f5f9; border-radius: .8rem; padding: .6rem 1rem; } .ty-facts dt { font-size: .8rem; color: var(--soft); } .ty-facts dd { font-weight: 800; font-size: 1.1rem; }
+.ty-tip { background: #fffbeb; border: 1px solid #fcd34d; border-radius: .8rem; padding: .7rem 1rem; color: #713f12; margin: .8rem 0; }
+
+/* the text */
+.ty-line { font: 600 clamp(1.35rem, 3.4vw, 1.9rem)/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: 1rem 1.25rem; margin: .8rem 0; max-height: 50vh; overflow-y: auto; cursor: text; }
+.ty-word { display: inline-block; white-space: nowrap; } .ty-ch { color: var(--soft); border-radius: .25rem; border-bottom: 3px solid transparent; }
+.ty-ok { color: #15803d; } .ty-slip.ty-ok { color: #b45309; text-decoration: underline dotted; }
+.ty-now { background: #e0e7ff; color: #1e1b4b; border-bottom-color: var(--brand); }
+.ty-shake { animation: ty-shake .22s; } @keyframes ty-shake { 25% { translate: -4px 0; background-color: #fecaca; } 75% { translate: 4px 0; background-color: #fecaca; } }
+.ty-ch.ty-shake { display: inline-block; }
+.ty-live { font-weight: 700; color: var(--soft); }
+.ty-lesson { text-align: center; } .ty-lesson .ty-line { text-align: center; }
+.ty-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; font-size: .85rem; font-weight: 700; } .ty-steps li { padding: .25rem .8rem; border-radius: 99px; background: #e2e8f0; color: var(--soft); } .ty-steps .ty-is { background: var(--brand); color: #fff; } .ty-steps .ty-was { background: #dcfce7; color: #166534; }
+
+/* the keyboard: four colors, the same finger on both hands; the finger is also named in words */
+.ty-board { margin: 1rem auto; max-width: 40rem; } .ty-keys { display: grid; gap: .3rem; background: #e2e8f0; border-radius: 1rem; padding: .7rem; }
+.ty-row { display: flex; gap: .3rem; justify-content: center; } .ty-row1 { padding-left: 1.2rem; }
+.ty-key { flex: 0 1 3rem; height: clamp(2rem, 8vw, 2.9rem); display: grid; place-items: center; position: relative; border-radius: .5rem; background: #fff; border-bottom: 4px solid #94a3b8; font-weight: 700; font-size: clamp(.8rem, 2.6vw, 1rem); color: #334155; user-select: none; }
+.ty-key[data-f="p"], .ty-finger[data-f="p"] { border-color: #be185d; } .ty-key[data-f="r"], .ty-finger[data-f="r"] { border-color: #b45309; } .ty-key[data-f="m"], .ty-finger[data-f="m"] { border-color: #15803d; } .ty-key[data-f="i"], .ty-finger[data-f="i"] { border-color: #1d4ed8; }
+.ty-wide { flex: 0 1 4rem; } .ty-space { flex: 0 1 17rem; } .ty-bump::after { content: ""; position: absolute; bottom: 5px; width: 12px; height: 2px; background: #64748b; border-radius: 2px; }
+.ty-key.ty-lit { background: #4f46e5; color: #fff; transform: translateY(2px); box-shadow: 0 0 0 4px #a5b4fc; z-index: 1; } .ty-key.ty-oops { background: #dc2626; color: #fff; }
+.ty-hands { display: flex; justify-content: center; gap: 3.5rem; margin-top: .8rem; } .ty-hand { display: flex; align-items: flex-end; gap: .3rem; }
+.ty-finger { width: 1.35rem; border: 3px solid #64748b; border-bottom: 0; border-radius: .8rem .8rem 0 0; background: #fff; height: 3.1rem; } .ty-f-lp, .ty-f-rp { height: 2.2rem; } .ty-f-lm, .ty-f-rm { height: 3.5rem; } .ty-f-th { height: 1.5rem; width: 1.6rem; } .ty-finger.ty-lit { background: #4f46e5; }
+.ty-say { min-height: 1.6rem; margin-top: .5rem; text-align: center; font-weight: 700; color: #3730a3; }
+.ty-heat .ty-key { border-bottom-color: #94a3b8; } .ty-heat .ty-key[data-level]::before { position: absolute; top: 0; right: 4px; font-size: .7rem; }
+.ty [data-level="new"] { background: #f1f5f9; color: #475569; } .ty [data-level="tricky"] { background: #fecaca; color: #7f1d1d; } .ty [data-level="learning"] { background: #fef3c7; color: #713f12; } .ty [data-level="strong"] { background: #bbf7d0; color: #14532d; }
+.ty-heat [data-level="tricky"]::before { content: "!"; } .ty-heat [data-level="learning"]::before { content: "~"; } .ty-heat [data-level="strong"]::before { content: "✓"; }
+.ty-legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; justify-content: center; font-size: .85rem; color: var(--soft); } .ty-legend i { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: .3rem; margin-right: .35rem; font-style: normal; font-weight: 700; }
+
+/* games */
+.ty-hud { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.2rem; font-weight: 800; margin-bottom: .6rem; } .ty-hud .ty-btn { margin-left: auto; } .ty-hot { color: #b45309; }
+.ty-stage { position: relative; height: min(62vh, 32rem); min-height: 20rem; overflow: hidden; border-radius: 1.25rem; color: #fff; background: radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent), radial-gradient(1.5px 1.5px at 32% 62%, #c7d2fe, transparent), radial-gradient(2px 2px at 55% 15%, #fff, transparent), radial-gradient(1.5px 1.5px at 73% 45%, #fff, transparent), radial-gradient(2px 2px at 88% 25%, #fde68a, transparent), radial-gradient(1.5px 1.5px at 44% 38%, #fff, transparent), linear-gradient(#0b1026, #1e1b4b 65%, #4c1d95); }
+.ty-stage::after { content: ""; position: absolute; inset: auto 0 0; height: 26px; background: linear-gradient(#22d3ee, #0e7490); opacity: .8; }
+.ty-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.ty-rock { will-change: transform; position: absolute; left: 0; top: 0; padding: .25rem .8rem; border-radius: 99px; white-space: nowrap; font: 700 clamp(1.1rem, 3.4vw, 1.4rem)/1.4 ui-monospace, Menlo, Consolas, monospace; background: linear-gradient(#7c2d12, #431407); border: 2px solid #fb923c; box-shadow: 0 -16px 24px -4px rgb(251 146 60 / .55); z-index: 2; }
+.ty-rock b, .ty-pick b { color: #67e8f9; opacity: .75; } .ty-aim { border-color: #67e8f9 !important; box-shadow: 0 0 0 3px rgb(103 232 249 / .5) !important; }
+.ty-ship { position: absolute; left: 50%; bottom: 18px; font-size: 2.4rem; line-height: 1; transform: translateX(-50%) rotate(-45deg); z-index: 4; }
+.ty-banner { position: absolute; inset: 38% 0 auto; text-align: center; font-size: 1.6rem; font-weight: 800; padding: 0 1rem; text-shadow: 0 2px 10px #000; z-index: 5; pointer-events: none; }
+.ty-plus { position: absolute; font-weight: 800; color: #fde047; z-index: 5; animation: ty-up .7s forwards; pointer-events: none; } @keyframes ty-up { to { translate: 0 -40px; opacity: 0; } }
+.ty-hit { animation: ty-hit .35s; } @keyframes ty-hit { 0%, 100% { translate: 0; } 25% { translate: -8px 3px; filter: brightness(1.6); } 75% { translate: 8px -3px; } }
+.ty-cover { position: absolute; inset: 0; display: grid; place-content: center; gap: 1rem; text-align: center; background: rgb(15 23 42 / .82); z-index: 9; } .ty-big { font-size: 2rem; font-weight: 800; }
+.ty-arena { background: radial-gradient(circle at 75% 45%, #7c3aed55, transparent 45%), linear-gradient(#0f172a, #312e81 60%, #14532d 60%, #052e16); } .ty-arena::after { display: none; }
+.ty-foeinfo { position: absolute; top: .8rem; left: 1rem; width: min(17rem, 55%); font-size: 1.1rem; } .ty-foeinfo small { display: block; font-size: .8rem; margin-top: .25rem; color: #e2e8f0; }
+.ty-bar { height: 14px; border-radius: 99px; background: rgb(0 0 0 / .45); border: 1px solid rgb(255 255 255 / .4); overflow: hidden; } .ty-bar i { display: block; height: 100%; } .ty-hp i { background: #4ade80; transition: width .2s; } .ty-atk i { background: #fb923c; }
+.ty-hero, .ty-foe { position: absolute; line-height: 1; bottom: 34%; } .ty-hero { left: 9%; font-size: clamp(3rem, 11vw, 5rem); } .ty-foe { right: 10%; font-size: clamp(3.6rem, 14vw, 6.5rem); animation: ty-bob 2.4s ease-in-out infinite; } .ty-boss { font-size: clamp(5rem, 20vw, 9.5rem); }
+@keyframes ty-bob { 50% { translate: 0 -8px; } } .ty-foe.ty-ouch { animation: ty-shake .25s; filter: brightness(1.8); } .ty-foe.ty-lunge { animation: ty-lunge .4s; } @keyframes ty-lunge { 50% { translate: -45vw 0; } } .ty-foe.ty-gone { transition: all .8s; opacity: 0; transform: scale(.2) rotate(120deg); }
+.ty-cards { position: absolute; inset: auto .8rem .8rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; z-index: 4; } .ty-cards.ty-one { grid-template-columns: minmax(0, 24rem); justify-content: center; }
+.ty-pick { background: #1e1b4b; border: 2px solid #a5b4fc; border-radius: .9rem; padding: .5rem .3rem; text-align: center; font: 700 clamp(.95rem, 3.2vw, 1.4rem)/1.4 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; } .ty-pick small { display: block; font: 600 .75rem/1.4 var(--font-sans); color: #c7d2fe; }
+.ty-track { background: #334155; border-radius: 1rem; padding: .4rem .8rem; color: #fff; border-right: 12px solid; border-image: repeating-linear-gradient(#fff 0 8px, #0f172a 8px 16px) 1; }
+.ty-lane { position: relative; height: 2.7rem; border-bottom: 2px dashed #94a3b8; } .ty-lane:last-child { border: 0; } .ty-me { background: rgb(99 102 241 / .35); } .ty-lname { position: absolute; left: .4rem; top: .75rem; width: 4.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; font-weight: 700; color: #e2e8f0; }
+.ty-car { --p: 0; position: absolute; bottom: .3rem; left: calc(5.2rem + var(--p) * (100% - 7.6rem)); font-size: 1.8rem; line-height: 1; transform: scaleX(-1); } .ty-count { min-height: 2.4rem; text-align: center; font-size: 1.6rem; font-weight: 800; }
+
+/* the Typing home */
+.ty-h { font-size: 1.2rem; font-weight: 800; margin: 2rem 0 .8rem; }
+.ty-next { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; padding: 1.25rem; margin-bottom: 1rem; border-radius: 1.25rem; background: #eef2ff; border: 1px solid #c7d2fe; } .ty-next > div { flex: 1 1 18rem; } .ty-next > p { flex: 1 1 18rem; }
+.ty-grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; } .ty-tile, .ty-les { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s; } .ty-tile:hover, .ty-les:hover { border-color: #6366f1; box-shadow: 0 6px 16px rgb(15 23 42 / .1); }
+.ty-tile { display: grid; gap: .2rem; padding: 1.1rem; align-content: start; } .ty-tile span { color: var(--soft); font-size: .92rem; } .ty-tile .ty-tile-e { font-size: 2.2rem; line-height: 1.2; } .ty-tile small { font-weight: 700; color: #166534; }
+.ty-lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .5rem; } .ty-les { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; min-height: 3.2rem; } .ty-les b { flex: 1; font-size: .95rem; line-height: 1.2; } .ty-les small { color: #92400e; font-weight: 700; } .ty-num { display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 99px; background: #e2e8f0; font-weight: 800; font-size: .85rem; } .ty-les.ty-is { border: 2px solid var(--brand); }
+.ty-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; } .ty-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: 1.1rem; min-width: 0; } .ty-panel h3 { font-weight: 700; } .ty-hero-n { font-size: 1.7rem; font-weight: 800; }
+.ty-chartbox { position: relative; } .ty-chart { width: 100%; height: auto; touch-action: pan-y; } .ty-grid { stroke: #e2e8f0; } .ty-goal { stroke: #64748b; stroke-dasharray: 5 5; } .ty-axis { font-size: 12px; fill: #475569; } .ty-trend { fill: none; stroke: #4f46e5; stroke-width: 2; stroke-linejoin: round; } .ty-dot { fill: #4f46e5; stroke: #fff; stroke-width: 2; } .ty-cross { stroke: #94a3b8; }
+.ty-charttip { position: absolute; top: 0; translate: -50% 0; background: #0f172a; color: #fff; font-size: .8rem; padding: .3rem .6rem; border-radius: .5rem; pointer-events: none; white-space: nowrap; } .ty-table { font-size: .9rem; color: var(--soft); } .ty-table summary { cursor: pointer; padding: .4rem 0; } .ty-table th, .ty-table td { text-align: left; padding: .2rem 1rem .2rem 0; }
+.ty-foot { margin-top: 2rem; text-align: center; }
+@media (max-width: 480px) { .ty-hud { gap: .3rem .6rem; font-size: .85rem; flex-wrap: nowrap; } .ty-hud > span { white-space: nowrap; overflow: hidden; } .ty-hud .ty-btn { padding: .3rem .7rem; } }
+@media (prefers-reduced-motion: reduce) { .ty *, .ty { animation: none !important; transition: none !important; } }

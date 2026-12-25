@@ -1,0 +1,16 @@
+---
+import Crumbs from "../../../components/Crumbs.astro";
+import Base from "../../../layouts/Base.astro";
+import ChallengeFriend from "../../../components/ChallengeFriend.astro";
+import "../../../styles/typing.css";
+const TITLES = { falling: "Falling words", race: "Typing race", battle: "Typing battle", daily: "Today's passage", check: "Speed check", tricky: "Tricky keys" };
+export const getStaticPaths = () => ["falling", "race", "battle", "daily", "check", "tricky"].map((mode) => ({ params: { mode } }));
+const mode = Astro.params.mode as keyof typeof TITLES;
+---
+<Base title={`${TITLES[mode]} — Marshellis Games`}>
+  <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Typing", href: "/typing" }, { label: TITLES[mode] }]} />
+  <h1 class="sr-only">{TITLES[mode]}</h1>
+  <div id="typing" class="ty" data-mode={mode}><p class="text-slate-600">Loading…</p></div>
+  {["falling", "race", "battle"].includes(mode) && <ChallengeFriend />}
+</Base>
+<script>import "../../../games/typing/main";</script>

@@ -46,7 +46,8 @@ required gating check; `e2e.yml` / `e2e-multiplayer.yml` also run on PRs touchin
   utility-shadowing in islands: swap the base class OUT, don't just add a state class).
 
 Games so far: logic-grid (Logic Grid), math-packet (Math Worksheets), maze (Mazes),
-sudoku (Sudoku), word-search (Word Search), kenken (KenKen). Adding a game = a module under
+sudoku (Sudoku), word-search (Word Search), kenken (KenKen). **Typing** (`/typing`) is on the home page too but has no generator:
+see `docs/typing.md`. Adding a game = a module under
 `generator/src/games/<game>/` registered in `registry.ts`, a content collection in
 `site/src/content.config.ts` (a `glob` loader per collection), a render component + client island + route set + home card —
 all calibrated to the grade framework and shipping web play + a printable + an answer key.

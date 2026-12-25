@@ -7,7 +7,7 @@
 
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-function confetti(): void {
+export function confetti(): void {
   if (reduceMotion()) return;
   const colors = ["#4f46e5", "#22c55e", "#f59e0b", "#ec4899", "#06b6d4", "#a855f7"];
   for (let i = 0; i < 90; i++) {

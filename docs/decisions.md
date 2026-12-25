@@ -13,6 +13,16 @@ games are made or shipped.
 - **Unused for 12 months = deleted, but not yet switched on.** The daily job counts; `RETENTION_DELETE=on` is Jonathan's to set.
 - **The two-player games go through our relay**, because a direct connection shows each player's network address to the other.
 
+## 2026-12-25: Typing on the home page (Ellis, with Bailey)
+
+- **It has to make you better, not only give you practice.** So: lessons that teach a finger for each key, a record of which keys you miss that
+  every game picks its words from, and one specific tip after each run. Being right counts before being fast everywhere.
+- **All four ideas, not one**: falling words, a race, a battle and a daily passage, on one shared engine.
+- **Nothing is locked.** The page says what is next; a player can still open any lesson or game.
+- **Games adjust to the player's own speed**, so grade 1 and grade 8 both get a fair fight.
+- **No generator, printout or answer key**, unlike the other home page games: there is nothing to print. It still counts for badges and play time.
+- **The Sampler badge stays at six different games**, so adding a game takes it from nobody.
+
 ## 2026-12-25: Accounts made without a grown-up (Jonathan and Ada, with Bailey)
 
 - **New ones hold nothing that says who the child is**: a nickname we pick from two word lists (`profile/nicknames.ts`), a picture and a six-number PIN.

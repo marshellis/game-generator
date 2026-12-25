@@ -25,6 +25,7 @@ const GAME_META: Record<string, { label: string; emoji: string; path: string }> 
   "sudoku": { label: "Sudoku", emoji: "⭐", path: "/sudoku" },
   "word-search": { label: "Word Search", emoji: "🔎", path: "/word-search" },
   "kenken": { label: "KenKen", emoji: "✖️", path: "/kenken" },
+  "typing": { label: "Typing", emoji: "⌨️", path: "/typing" },
 };
 
 const MASTERY_NEED = 5;
