@@ -5,6 +5,7 @@ import { signSession, verifySession, SESSION_MAX_AGE_SEC } from "./session";
 import { limited, MAX_TRIES, TRIES_TTL_SEC, type Tries } from "./tries";
 import { parseCompletions, groupByGame, completionField } from "./completions";
 import { sanitizeAvatar, sanitizeColor } from "./avatars";
+import { isNewPin, isNickname } from "./nicknames";
 import { placeTries, newFromPlace } from "./place";
 import { dropPrivateBest, keepPrivateBest, privateBests, scoresArePublic } from "./records";
 import { SCORE_GAMES, scoreGameAllowed, coopScoreGameAllowed, canonicalPair, validateScore, validateScoreFor, beats, clampLimit } from "./scores";
@@ -12,12 +13,12 @@ import { SCORE_GAMES, scoreGameAllowed, coopScoreGameAllowed, canonicalPair, val
 // Derived from the generator registry (see generator/src/manifest.ts) so a new game can't be forgotten here.
 const KNOWN_GAMES = new Set<string>(games.map((g) => g.id));
 
-function sessionCookie(username: string, deps: Deps) {
+export function sessionCookie(username: string, deps: Deps) {
   const nowSec = Math.floor(deps.now / 1000);
   return { value: signSession(username, deps.secret, nowSec), maxAgeSec: SESSION_MAX_AGE_SEC };
 }
 
-function authed(token: string | undefined, deps: Deps): string | null {
+export function authed(token: string | undefined, deps: Deps): string | null {
   const s = verifySession(token, deps.secret, Math.floor(deps.now / 1000));
   return s?.username ?? null;
 }
@@ -29,10 +30,14 @@ export async function signup(
   const username = normalizeUsername(String(input.username ?? ""));
   const pin = String(input.pin ?? "").trim();
   if (!validateUsername(username) || !validatePin(pin)) return { status: 400, json: { error: "invalid" } };
+  // A new account without a grown-up holds nothing that says who the child is: a picked nickname, a picture, a six-number PIN.
+  const live = !deps.anyName || isNickname(username);
+  if (live && !isNickname(username)) return { status: 400, json: { error: "pick-a-nickname" } };
+  if (live && !isNewPin(pin)) return { status: 400, json: { error: "pin-six" } };
   const avatar = sanitizeAvatar(input.avatar);
   const avatarColor = sanitizeColor(input.avatarColor);
   const created = await newFromPlace(deps.place, deps.kv, async () => {
-    const made = await deps.store.createUser(username, { pinHash: hashPin(pin), createdAt: deps.now, avatar, avatarColor });
+    const made = await deps.store.createUser(username, { pinHash: hashPin(pin), createdAt: deps.now, avatar, avatarColor, ...(live ? { limited: true as const } : {}) });
     return { made, result: made };
   });
   if (created === "too-many") return { status: 429, json: { error: "too-many-new" } };

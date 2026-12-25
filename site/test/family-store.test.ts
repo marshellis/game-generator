@@ -18,7 +18,7 @@ const good = { slug: "cool-game", title: "Cool Game", description: "A very cool 
 beforeEach(async () => {
   users.clear(); process.env.GAME_PASS_SECRET = "passsec";
   process.env.STORE_PUBLISHER_EMAILS = "pub@x.com"; process.env.STORE_ADMIN_EMAILS = "admin@x.com"; delete process.env.STORE_INVITE_ONLY; process.env.STORE_OPEN = "on";
-  d = { kv: memoryKV(), store, secret: "sec", now: Date.UTC(2026, 9, 30, 18) };
+  d = { kv: memoryKV(), store, secret: "sec", now: Date.UTC(2026, 9, 30, 18), anyName: true };
   const s = await A.signupParent({ email: "pub@x.com", password: "correct horse battery", consent: true }, d);
   pub = { parent: s.cookies![0].value, household: s.cookies![1].value }; hidPub = (s.json as any).household.id;
   const a = await A.signupParent({ email: "admin@x.com", password: "correct horse battery", consent: true }, d);

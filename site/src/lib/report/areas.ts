@@ -24,7 +24,7 @@ export function areaFor(pathname: string): string | null {
  */
 export const ROUTES: readonly string[] = [
   "/api/admin/backup", "/api/admin/canopy-report", "/api/admin/counts", "/api/auth/login", "/api/auth/logout", "/api/auth/signup", "/api/beacon",
-  "/api/completions", "/api/e2e/guest-spend", "/api/health", "/api/leaderboard", "/api/me", "/api/me/completions", "/api/me/trophies", "/api/scores", "/api/turn",
+  "/api/completions", "/api/e2e/guest-spend", "/api/health", "/api/leaderboard", "/api/me", "/api/me/completions", "/api/me/export", "/api/me/trophies", "/api/scores", "/api/turn",
   "/api/family/billing/cancel", "/api/family/billing/checkout", "/api/family/billing/resume", "/api/family/billing/subscription",
   "/api/family/billing/webhook/revenuecat", "/api/family/billing/webhook/stripe", "/api/family/household", "/api/family/learn/answer", "/api/family/learn/next", "/api/family/learn/sample",
   "/api/family/learn/report", "/api/family/me/goals", "/api/family/me/goals/*", "/api/family/me/learner", "/api/family/me/progress", "/api/family/parent/lock", "/api/family/parent/login", "/api/family/parent/signup", "/api/family/pass",

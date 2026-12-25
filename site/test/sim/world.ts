@@ -11,6 +11,7 @@ import { memoryKV } from "../../src/lib/family/kv";
 import type { FamilyDeps } from "../../src/lib/family/accounts";
 import "../../src/lib/family/register";
 import { handle } from "../../src/lib/family/router";
+import * as Self from "../../src/lib/profile/self";
 import * as P from "../../src/lib/profile/handlers";
 import { PARENT_COOKIE, HOUSEHOLD_COOKIE, GUEST_COOKIE } from "../../src/lib/family/accounts";
 import { SESSION_COOKIE } from "../../src/lib/profile/session";
@@ -61,6 +62,8 @@ export class Browser {
   origin = SITE_ORIGIN;
   /** Which internet connection it is on (place.ts); none = not limited. */
   place?: string;
+  /** The live site's rules for a new account's nickname and PIN. */
+  strict = false;
   constructor(readonly world: World) {}
 
   cookie(name: string): string | undefined {
@@ -87,8 +90,8 @@ export class Browser {
       this.world.tap?.(method, url, denied);
       return denied;
     }
-    const deps = { ...this.world.deps(), place: this.place };
-    const pdeps = { store: this.world.store, secret: this.world.secret, now: this.world.now, kv: this.world.kv, place: this.place };
+    const deps = { ...this.world.deps(), place: this.place, anyName: !this.strict };
+    const pdeps = { store: this.world.store, secret: this.world.secret, now: this.world.now, kv: this.world.kv, place: this.place, anyName: !this.strict };
     const b = (body ?? {}) as Record<string, any>;
     const token = this.cookie(SESSION_COOKIE);
     let res: { status: number; json?: unknown; cookies?: any[]; cookie?: any };
@@ -103,7 +106,8 @@ export class Browser {
     } else if (p === "/api/auth/login") res = await P.login(b, pdeps);
     else if (p === "/api/auth/signup") res = await P.signup(b, pdeps);
     else if (p === "/api/auth/logout") res = P.logout();
-    else if (p === "/api/me") res = await P.me(token, pdeps);
+    else if (p === "/api/me") res = method === "DELETE" ? await Self.deleteSelf(token, b, pdeps) : method === "PATCH" ? await Self.renameSelf(token, b, pdeps) : await P.me(token, pdeps);
+    else if (p === "/api/me/export") res = await Self.exportSelf(token, pdeps);
     else if (p === "/api/me/completions") res = method === "POST" ? await P.recordCompletion(token, b, pdeps) : await P.listCompletions(token, pdeps);
     else if (p === "/api/me/trophies") res = await P.myTrophies(token, pdeps);
     else if (p === "/api/scores") {

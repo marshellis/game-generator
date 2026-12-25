@@ -22,7 +22,7 @@ function world() {
   };
   const kv = memoryKV();
   const jar: Record<string, string> = {};
-  const d = () => ({ kv, store, secret: SECRET, now: Date.now() });
+  const d = () => ({ kv, store, secret: SECRET, now: Date.now(), anyName: true });
   const dom = new JSDOM('<div id="chip"></div><div id="picker"></div><div id="acc"></div><div id="board"></div>', { url: "https://games.marshellis.com/arcade/x/", runScripts: "outside-only" });
   const w: any = dom.window;
   w.fetch = async (url: string, init: any = {}) => {

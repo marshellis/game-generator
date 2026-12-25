@@ -16,8 +16,9 @@ import { defaultSettings, sanitizeSettings } from "./settings";
 import { hashPin as hashSecret, verifyPin as verifySecret, normalizeUsername, validateUsername, validatePin } from "../profile/auth";
 import { limited, MAX_TRIES, TRIES_TTL_SEC, type Tries } from "../profile/tries";
 import { pinTries } from "../profile/handlers";
+import { isNickname } from "../profile/nicknames";
 import { placeTries, newFromPlace } from "../profile/place";
-import { deletePlayer, exportPlayer, putOnBoards, takeOffBoards } from "../profile/records";
+import { deletePlayer, exportPlayer, putOnBoards, renamePlayer, takeOffBoards } from "../profile/records";
 import { signSession, SESSION_MAX_AGE_SEC } from "../profile/session";
 import { sanitizeAvatar, sanitizeColor } from "../profile/avatars";
 import { signToken, verifyToken } from "./token";
@@ -29,7 +30,9 @@ export const HOUSEHOLD_COOKIE = "mg_household";
 export const PARENT_MAX_AGE = 30 * 60;
 export const HOUSEHOLD_MAX_AGE = 365 * 24 * 3600;
 
-export interface FamilyDeps { kv: KV; store: Store; secret: string; now: number; place?: string; }
+export interface FamilyDeps { kv: KV; store: Store; secret: string; now: number; place?: string;
+  /** Tests only: a typed nickname for a child. Never on the live site. */
+  anyName?: boolean; }
 export type CookieOp = { name: string; value?: string; maxAgeSec?: number; clear?: true };
 export interface FamilyResult { status: number; json?: unknown; cookies?: CookieOp[]; }
 export interface Tokens { parent?: string; household?: string; guest?: string }
@@ -195,6 +198,7 @@ export async function addProfile(
   const year = Number(input.birthYear);
   const thisYear = new Date(d.now).getUTCFullYear();
   if (!validateUsername(username)) return err(400, "invalid-nickname");
+  if (!d.anyName && !isNickname(username)) return err(400, "pick-a-nickname"); // picked, never typed: no real names
   if (!Number.isInteger(year) || year < thisYear - 18 || year > thisYear) return err(400, "invalid-birth-year");
   if (input.pin && !validatePin(String(input.pin))) return err(400, "invalid-pin");
   const hh = (await d.kv.get<Household>(householdKey(parent.householdId)))!;
@@ -269,6 +273,21 @@ export async function updateProfile(
 }
 
 /** Everything we hold about one child, as plain JSON, so a parent can download it. */
+/** Another picked nickname for a child, with everything they have. Devices signed in as the old name pick the child again. */
+export async function renameProfile(t: Tokens, username: string, nickname: unknown, d: FamilyDeps): Promise<FamilyResult> {
+  const parent = await parentFrom(t, d);
+  if (!parent) return err(401, "parent-required");
+  const from = normalizeUsername(username), to = normalizeUsername(String(nickname ?? "")), p = await d.kv.get<ProfileRecord>(profileKey(from));
+  if (!p || p.householdId !== parent.householdId) return err(404, "not-found");
+  if (!isNickname(to)) return err(400, "pick-a-nickname");
+  // The rules go first: at no moment does the new name exist without the parent's limits.
+  if (!(await d.kv.set(profileKey(to), { ...p, username: to }, { nx: true }))) return err(409, "taken");
+  if (!(await renamePlayer(from, to, d))) { await d.kv.del(profileKey(to)); return err(409, "taken"); }
+  const hh = (await d.kv.get<Household>(householdKey(p.householdId)))!;
+  await d.kv.set(householdKey(hh.id), { ...hh, profiles: hh.profiles.map((u) => (u === from ? to : u)) });
+  return { status: 200, json: { username: to } };
+}
+
 export async function exportProfile(t: Tokens, username: string, d: FamilyDeps): Promise<FamilyResult> {
   const parent = await parentFrom(t, d);
   if (!parent) return err(401, "parent-required");

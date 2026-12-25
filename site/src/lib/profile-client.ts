@@ -5,6 +5,7 @@
 import { groupByGame, type GameGroup } from "./profile/completions";
 import { deriveBadges, earnedBadgeIds, currentStreak, type Badge } from "./profile/badges";
 import { AVATARS, AVATAR_COLORS, DEFAULT_AVATAR, DEFAULT_COLOR, sanitizeAvatar, sanitizeColor } from "./profile/avatars";
+import { nickname } from "./profile/nicknames";
 import type { Completion } from "./profile/types";
 import { renderLearner } from "./learner-client";
 
@@ -175,7 +176,7 @@ function toggleMenu(): void {
 }
 
 // ---- auth modal -----------------------------------------------------------
-function openAuthModal(): void {
+function openAuthModal(start: "login" | "signup" = "login"): void {
   const overlay = document.createElement("div");
   overlay.style.cssText =
     "position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;" +
@@ -187,9 +188,13 @@ function openAuthModal(): void {
     <div role="dialog" aria-modal="true" aria-labelledby="mg-auth-title" style="max-height:100%;overflow:auto;width:100%;max-width:340px;background:#fff;border-radius:16px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.25);">
       <h2 id="mg-auth-title" style="margin:0 0 4px;font-size:20px;font-weight:800;color:#0f172a;" data-title>Sign in</h2>
       <p style="margin:0;font-size:16px;line-height:1.45;color:#475569;">Username + PIN. No email needed. <b>You don't need an account to play</b> &mdash; guests can play every game; an account just saves your scores.</p>
-      <label for="mg-username" style="${label}">Username</label>
-      <input id="mg-username" data-username autocomplete="username" maxlength="20" style="${input}" />
-      <label for="mg-pin" style="${label}">PIN <span style="font-weight:400;">(4 to 8 numbers)</span></label>
+      <div data-name-typed><label for="mg-username" style="${label}">Username</label>
+      <input id="mg-username" data-username autocomplete="username" maxlength="20" style="${input}" /></div>
+      <div data-name-picked hidden><p style="${label}margin-bottom:0;">Your nickname</p>
+        <div style="display:flex;align-items:center;gap:10px;"><b data-nick aria-live="polite" style="flex:1;font-size:18px;color:#0f172a;"></b>
+        <button type="button" data-reroll style="min-height:44px;padding:0 14px;border:1px solid #64748b;border-radius:10px;background:#fff;font-size:16px;font-weight:600;color:#334155;cursor:pointer;">Another one</button></div>
+        <p style="margin:4px 0 0;font-size:16px;line-height:1.45;color:#475569;">We pick it, so nobody can tell who you are. Write it down with your PIN: we can't look them up for you.</p></div>
+      <label for="mg-pin" style="${label}">PIN <span data-pin-hint style="font-weight:400;">(4 to 8 numbers)</span></label>
       <input id="mg-pin" data-pin inputmode="numeric" autocomplete="off" maxlength="8" style="${input}" />
       <div data-avatar-picker hidden style="margin-top:14px;">
         <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#334155;">Pick your character</p>
@@ -197,6 +202,7 @@ function openAuthModal(): void {
         <div data-av-grid style="display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;"></div>
         <div data-col-row style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px;"></div>
       </div>
+      <p data-alone hidden style="margin:14px 0 0;font-size:16px;line-height:1.45;color:#475569;">You get the same play time as a guest. For more, <a href="/family" style="color:#4338ca;font-weight:600;">ask a grown-up to add you</a>. <a href="/privacy" style="color:#4338ca;">What we keep about you</a></p>
       <p data-error role="alert" style="margin:10px 0 0;font-size:16px;color:#b91c1c;min-height:16px;"></p>
       <button data-submit style="${btn}background:#4f46e5;color:#fff;margin-top:8px;">Sign in</button>
       <button data-toggle style="background:none;border:none;margin-top:8px;min-height:44px;width:100%;font-size:16px;font-weight:600;color:#4338ca;cursor:pointer;">New here? Create a profile</button>
@@ -252,7 +258,13 @@ function openAuthModal(): void {
     submit.textContent = m === "login" ? "Sign in" : "Create profile";
     $("[data-toggle]").textContent = m === "login" ? "New here? Create a profile" : "Have a profile? Sign in";
     picker.hidden = m === "login";
+    for (const [sel, on] of [["[data-name-typed]", m === "login"], ["[data-name-picked]", m === "signup"], ["[data-alone]", m === "signup"]] as const) $(sel).hidden = !on;
+    $("[data-pin-hint]").textContent = m === "login" ? "(4 to 8 numbers)" : "(6 numbers)";
+    pinEl.maxLength = m === "login" ? 8 : 6;
   };
+  const nick = $("[data-nick]"), reroll = () => { nick.textContent = nickname(); };
+  reroll();
+  $("[data-reroll]").addEventListener("click", reroll);
 
   const from = document.activeElement as HTMLElement | null;
   const close = () => {
@@ -264,12 +276,12 @@ function openAuthModal(): void {
   document.addEventListener("keydown", onKey);
   overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
   $("[data-cancel]").addEventListener("click", close);
-  $("[data-toggle]").addEventListener("click", () => { setMode(mode === "login" ? "signup" : "login"); usernameEl.focus(); });
+  $("[data-toggle]").addEventListener("click", () => { setMode(mode === "login" ? "signup" : "login"); (mode === "login" ? usernameEl : pinEl).focus(); });
   // PINs are numeric only — strip anything else as the player types.
   pinEl.addEventListener("input", () => { pinEl.value = pinEl.value.replace(/\D/g, ""); });
 
   const doSubmit = async () => {
-    const username = usernameEl.value.trim();
+    const username = mode === "login" ? usernameEl.value.trim() : nick.textContent!;
     const pin = pinEl.value.trim();
     error.textContent = "";
     submit.disabled = true;
@@ -286,10 +298,14 @@ function openAuthModal(): void {
         location.reload();
         return;
       }
+      const why = ((await r.json().catch(() => null)) as { error?: string } | null)?.error;
+      if (r.status === 409) reroll();
       error.textContent =
-        r.status === 409 ? "That username is taken." :
+        r.status === 409 ? "Somebody has that nickname already. Here is another one." :
         r.status === 401 ? "Wrong username or PIN." :
-        r.status === 429 ? "Too many tries — wait a bit." :
+        why === "too-many-new" ? "Too many new profiles from here today. Try again tomorrow." :
+        r.status === 429 ? "Too many tries. Wait 15 minutes." :
+        why === "pin-six" ? "Pick 6 numbers for your PIN, not in a row like 123456." :
         "Check your username (3-20) and PIN (4-8 digits).";
     } catch {
       error.textContent = "Network error — try again.";
@@ -301,7 +317,8 @@ function openAuthModal(): void {
   for (const el of [usernameEl, pinEl]) {
     el.addEventListener("keydown", (e) => { if (e.key === "Enter") void doSubmit(); });
   }
-  usernameEl.focus();
+  setMode(start);
+  (start === "login" ? usernameEl : pinEl).focus();
 }
 
 // ---- solve recording + sign-in nudge --------------------------------------
@@ -521,6 +538,40 @@ async function renderProfile(me: Me): Promise<void> {
   saveSeen(earnedBadgeIds(completions, Date.now()));
 }
 
+// ---- /profile: an account without a family looks after itself ----------------
+async function renderOwnAccount(me: NonNullable<Me>): Promise<void> {
+  const root = document.getElementById("account-root");
+  if (!root) return;
+  const st = await fetch("/api/family/play/status", { credentials: "same-origin" }).then((r) => r.json(), () => null) as { unmanaged?: boolean; alone?: boolean } | null;
+  if (!st?.unmanaged && !st?.alone) return; // in a family: the parent does this on /family
+  const btn = "min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #64748b;background:#fff;font-size:16px;font-weight:600;color:#334155;cursor:pointer;";
+  root.innerHTML = `<h2 style="font-size:20px;font-weight:800;color:#0f172a;margin:0;">My account</h2>
+    <p style="margin:6px 0 12px;font-size:16px;line-height:1.5;color:#334155;">${st.alone ? 'You get the same play time as a guest each day. For more, <a href="/family" style="color:#4338ca;font-weight:600;">ask a grown-up to add you</a>. ' : '<a href="/family" style="color:#4338ca;font-weight:600;">Ask a grown-up to add you</a> to a family. '}Read <a href="/privacy" style="color:#4338ca;font-weight:600;">what we keep about you</a>.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="/api/me/export" download="${esc(me.username)}-data.json" style="${btn}display:inline-flex;align-items:center;text-decoration:none;">Download my data</a>
+      <button type="button" data-do="nick" style="${btn}">Change my nickname</button><button type="button" data-do="gone" style="${btn}color:#b91c1c;">Delete my account</button></div>
+    <form hidden style="margin-top:14px;max-width:28rem;border:1px solid #cbd5e1;border-radius:14px;background:#fff;padding:16px;"></form>`;
+  const form = root.querySelector("form")!;
+  root.querySelectorAll<HTMLElement>("[data-do]").forEach((b) => b.addEventListener("click", () => {
+    const rename = b.dataset.do === "nick";
+    form.hidden = false;
+    form.innerHTML = (rename
+      ? `<p style="margin:0;font-size:16px;color:#334155;">Your new nickname. Your scores and puzzles come with you.</p><div style="display:flex;align-items:center;gap:10px;margin-top:6px;"><b data-nick aria-live="polite" style="flex:1;font-size:18px;">${nickname()}</b><button type="button" data-reroll style="${btn}">Another one</button></div>`
+      : `<p style="margin:0;font-size:16px;color:#334155;">This deletes <b>${esc(me.username)}</b>, your scores and your puzzles for good. Nobody can bring them back.</p>`) +
+      `<label style="display:block;margin-top:12px;font-size:16px;font-weight:700;">Your PIN<input data-pin inputmode="numeric" autocomplete="off" maxlength="8" required style="display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:4px;padding:10px 12px;border:1px solid #64748b;border-radius:10px;font-size:16px;"></label>
+      <p role="alert" style="margin:8px 0;font-size:16px;color:#b91c1c;"></p><button style="${btn}border:none;color:#fff;background:${rename ? "#17245c" : "#b91c1c"};">${rename ? "Use this nickname" : "Delete for good"}</button>`;
+    form.querySelector("[data-reroll]")?.addEventListener("click", () => { form.querySelector("[data-nick]")!.textContent = nickname(); });
+    const pin = form.querySelector<HTMLInputElement>("[data-pin]")!;
+    pin.focus();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await fetch("/api/me", { method: rename ? "PATCH" : "DELETE", credentials: "same-origin", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pin: pin.value.trim(), nickname: form.querySelector("[data-nick]")?.textContent }) }).catch(() => null);
+      if (r?.ok) { if (rename) location.reload(); else { try { localStorage.removeItem(SEEN_KEY); } catch { /* ignore */ } location.href = "/"; } return; }
+      form.querySelector("[role=alert]")!.textContent = r?.status === 403 ? "That is not your PIN." : r?.status === 429 ? "Too many tries. Wait 15 minutes." : r?.status === 409 ? "Somebody has that nickname already. Pick another one." : "That did not work. Try again.";
+    };
+  }));
+}
+
 // ---- bootstrap ------------------------------------------------------------
 declare global {
   interface Window {
@@ -542,6 +593,9 @@ async function init(): Promise<void> {
   void markSolvedCards();
   void renderHomeCount();
   void renderProfile(currentMe);
+  if (currentMe) void renderOwnAccount(currentMe);
+  // A game's "Make a profile" link lands here.
+  if (!currentMe && location.hash === "#new") openAuthModal("signup");
   if (currentMe) void renderLearner(document.getElementById("learner-root"));
 }
 

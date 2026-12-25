@@ -2,7 +2,7 @@
 // the player's own profile page. A new kind of record about a player belongs here, or a download and a delete would miss it.
 import type { KV } from "../family/kv";
 import type { Store } from "./types";
-import { COOP_SCORE_GAMES, SCORE_GAMES, beats } from "./scores";
+import { COOP_SCORE_GAMES, SCORE_GAMES, beats, canonicalPair } from "./scores";
 
 export interface Held { kv: KV; store: Store }
 const bestsKey = (u: string) => `data:${u}:bests`;
@@ -66,4 +66,23 @@ export async function deletePlayer(u: string, d: Held, games: Iterable<string> =
   for (const k of await d.kv.keys(`data:${u}:`)) await d.kv.del(k);
   for (const k of [`slock:${u}`, `profile:${u}`]) await d.kv.del(k);
   await d.store.deleteUser?.(u);
+}
+
+/** How long each kind of record under `data:<name>:` lives, by the start of its name; anything else stays until the account goes. */
+export const DATA_TTL: Record<string, number> = { "day:": 60 * 86400, "done:": 60 * 86400, quiz: 60 * 86400, "today:": 3 * 86400, "ans:": 3600, lock: 10 };
+export const ttlOf = (part: string) => Object.entries(DATA_TTL).find(([p]) => part.startsWith(p))?.[1];
+
+/** The same player under a new nickname, everywhere, and the old name gone. False when the new name is taken. */
+export async function renamePlayer(from: string, to: string, d: Held): Promise<boolean> {
+  const user = await d.store.getUser(from);
+  if (!user || !(await d.store.createUser(to, user))) return false;
+  for (const [field, v] of Object.entries(await d.store.getCompletions(from))) await d.store.putCompletion(to, field, v as never);
+  for (const g of SCORE_GAMES) if ((await d.store.userRank(g, from)) !== null) await d.store.bumpScore(g, to, await d.store.userBest(g, from));
+  for (const p of await pairs(from, d.store)) await d.store.bumpScore(p.game, canonicalPair(...(p.member.split("&").map((m) => (m === from ? to : m)) as [string, string])), p.score);
+  for (const k of await d.kv.keys(`data:${from}:`)) {
+    const part = k.slice(`data:${from}:`.length);
+    if (part !== "lock") await d.kv.set(`data:${to}:${part}`, await d.kv.get(k), { ttlSec: ttlOf(part) });
+  }
+  await deletePlayer(from, d);
+  return true;
 }
