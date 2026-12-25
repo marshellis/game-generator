@@ -1,14 +1,24 @@
 {
-  "title": "Lava Run",
-  "description": "The volcano is erupting and the lava is rising! Pick your astronaut and run, jump, double jump, flip, wall-run and climb across crumbling basalt columns to the glowing gate. Dodge lava bombs and fire vents, ride steam vents, collect crystals and earn three stars on each of three levels, or try Endless Run: one life, no finish line. Keys: W/A/S/D to run, mouse to look, Space to jump (twice for a double jump), Shift to dash.",
-  "emoji": "\ud83c\udf0b",
-  "author": "Marshall",
-  "createdAt": "2026-11-30",
-  "tags": [
-    "arcade",
-    "3d",
-    "platformer",
-    "parkour",
-    "unity"
-  ]
+  "schema": 2,
+  "engine": "unity",
+  "entries": [
+    {
+      "slug": "lava-run",
+      "path": "index.html",
+      "title": "Lava Run",
+      "short": "Run and jump up the volcano before the lava gets you.",
+      "description": "The volcano is erupting and the lava is rising! Pick your astronaut and run, jump, double jump, flip, wall-run and climb across crumbling basalt columns to the glowing gate. Dodge lava bombs and fire vents, ride steam vents, collect crystals and earn three stars on each of three levels, or try Endless Run: one life, no finish line. Keys: W/A/S/D to run, mouse to look, Space to jump (twice for a double jump), Shift to dash.",
+      "emoji": "🌋",
+      "author": "Marshall",
+      "createdAt": "2026-11-30",
+      "tags": ["arcade", "3d", "platformer", "parkour", "unity"],
+      "shelf": "jump",
+      "input": ["keys"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "no"
+    }
+  ],
+  "checks": {
+    "slow": true
+  }
 }

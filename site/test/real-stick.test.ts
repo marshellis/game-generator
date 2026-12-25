@@ -4,7 +4,6 @@ import fs from "node:fs";
 import path from "node:path";
 // @ts-expect-error plain JS module served to the browser
 import { Stick, Swing, throwMessage, spot, OVERHAND, SIDEARM, UNDERHAND } from "../public/arcade/hand-wizard/stick/stick.js";
-import { frameAllow } from "../src/lib/arcade";
 
 const ARCADE = path.resolve(__dirname, "../public/arcade"), DIR = path.join(ARCADE, "hand-wizard"), read = (f: string) => fs.readFileSync(path.join(DIR, f), "utf8");
 const dice = (a: number) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -106,8 +105,8 @@ describe("what the real body tracker saw", () => {
 });
 
 describe("the page", () => {
-  it("talks only to its own site and Top Shelf's room server, and records nothing", () => { expect(read("stick/index.html")).toContain(`content="connect-src 'self' blob: data: wss://top-shelf-server.fly.dev"`); for (const f of ["stick/main.js", "stick/stick.js"]) expect(read(f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|RTCPeer|new WebSocket|sendBeacon|XMLHttpRequest/); expect(frameAllow("top-shelf")).not.toMatch(/camera/); });
+  it("talks only to its own site and Top Shelf's room server, and records nothing", () => { expect(read("stick/index.html")).toContain(`content="connect-src 'self' blob: data: wss://top-shelf-server.fly.dev"`); for (const f of ["stick/main.js", "stick/stick.js"]) expect(read(f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|RTCPeer|new WebSocket|sendBeacon|XMLHttpRequest/); expect(fs.readFileSync(path.join(ARCADE, "top-shelf/game.json"), "utf8")).not.toMatch(/"camera"/); });
   it("plays the one copy of Top Shelf, and that copy knows about real sticks", () => { const build = path.join(ARCADE, "top-shelf/Build"), list = JSON.parse(fs.readFileSync(path.join(build, "parts.json"), "utf8")); for (const f of [...list.parts, "WebGL.loader.js", "WebGL.framework.js.unityweb", "WebGL.wasm.unityweb"]) expect(fs.existsSync(path.join(build, f)), f).toBe(true); expect(fs.existsSync(path.join(DIR, "stick/Build"))).toBe(false); });
   it("says a dodge happened only when the game took it, and lights up how fast your feet are going", () => { const js = read("stick/main.js"); expect(js).toMatch(/\+dodges > \(was\.dodges \?\? 0\) && s\.dodge\) pop\(/); expect(js.match(/Roll dodge!/g)).toHaveLength(1); expect(read("stick/index.html")).toContain('id="pace"'); expect(js).toContain("pace(k.run)"); });
-  it("has its card on the first screen and its own leaderboard", () => { expect(read("index.html")).toContain('href="./stick/index.html"'); expect(fs.readFileSync(path.resolve(__dirname, "../src/lib/profile/scores.ts"), "utf8")).toContain('"hand-wizard-stick"'); expect(read("stick/main.js")).toContain('"hand-wizard-stick"'); });
+  it("has its card on the first screen and its own leaderboard", () => { expect(read("index.html")).toContain('href="./stick/index.html"'); expect(fs.readFileSync(path.resolve(__dirname, "../public/arcade/hand-wizard/game.json"), "utf8")).toContain('"hand-wizard-stick"'); expect(read("stick/main.js")).toContain('"hand-wizard-stick"'); });
 });

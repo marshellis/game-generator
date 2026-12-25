@@ -37,5 +37,5 @@ describe("the tower", () => {
 });
 
 describe("promises", () => {
-  it("the page only talks to its own site, records nothing, and has its card and leaderboard", () => { expect(read("tower/index.html")).toContain(`content="connect-src 'self' blob: data:"`); for (const f of ["tower/main.js", "tower/rules.js", "tower/fighter.js", "tower/moves.js", "kit/arms.js"]) expect(read(f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|RTCPeer|WebSocket|sendBeacon/); expect(read("index.html")).toContain("./tower/index.html"); expect(read("tower/main.js")).toContain('board: "hand-wizard-tower"'); expect(fs.readFileSync(path.resolve(__dirname, "../src/lib/profile/scores.ts"), "utf8")).toContain('"hand-wizard-tower"'); });
+  it("the page only talks to its own site, records nothing, and has its card and leaderboard", () => { expect(read("tower/index.html")).toContain(`content="connect-src 'self' blob: data:"`); for (const f of ["tower/main.js", "tower/rules.js", "tower/fighter.js", "tower/moves.js", "kit/arms.js"]) expect(read(f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|RTCPeer|WebSocket|sendBeacon/); expect(read("index.html")).toContain("./tower/index.html"); expect(read("tower/main.js")).toContain('board: "hand-wizard-tower"'); expect(fs.readFileSync(path.resolve(__dirname, "../public/arcade/hand-wizard/game.json"), "utf8")).toContain('"hand-wizard-tower"'); });
 });

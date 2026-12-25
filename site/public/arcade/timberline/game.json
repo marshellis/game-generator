@@ -1,13 +1,25 @@
 {
-  "title": "Timberline",
-  "description": "A hunting simulator in a mountain valley. Track deer, elk, bison, wolves and foxes by sight, sound and wind, make a clean shot, sell at the Trading Post and buy better rifles, a bow and gear.",
-  "emoji": "🦌",
-  "author": "Marshall",
-  "createdAt": "2026-11-28",
-  "tags": [
-    "arcade",
-    "3d",
-    "hunting",
-    "simulator"
-  ]
+  "schema": 2,
+  "engine": "unity",
+  "entries": [
+    {
+      "slug": "timberline",
+      "path": "index.html",
+      "title": "Timberline",
+      "short": "Track animals through a mountain valley.",
+      "description": "A hunting simulator in a mountain valley. Track deer, elk, bison, wolves and foxes by sight, sound and wind, make a clean shot, sell at the Trading Post and buy better rifles, a bow and gear.",
+      "emoji": "🦌",
+      "author": "Marshall",
+      "createdAt": "2026-11-28",
+      "tags": ["arcade", "3d", "hunting", "simulator"],
+      "shelf": "battle",
+      "input": ["keys"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "no",
+      "notes": ["Hunting", "Shooting"]
+    }
+  ],
+  "checks": {
+    "bigFiles": ["Build/WebGL.wasm.unityweb", "Build/WebGL.data.unityweb"]
+  }
 }

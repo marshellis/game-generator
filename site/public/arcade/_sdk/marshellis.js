@@ -17,6 +17,7 @@
  *       a signed pass for your multiplayer server (see docs/game-pass.md): put it on the ws URL as ?pass=<token>.
  *       Over a long-lived socket send {"type":"renew","pass":<fresh>} and call getPass again about every
  *       10 minutes (a pass lasts 15), or the server ends the session with {"type":"timeup"} + close 4003.
+ *   opts.boards / opts.rooms / opts.board: host page only - what the game's game.json declares, and its main board
  *   opts.picker: mount point for the "Who's playing?" profile picker (phone-handoff)
  *
  * Host metering: the arcade wrapper page (outside the game's iframe) calls init({ host: true }). It owns
@@ -201,17 +202,18 @@
     // ---- scores + leaderboard
     // A game may use its own slug or "<slug>-<name>" sub-boards; anything else is refused (no request is sent).
     function boardOk(b) { return boardAllowed(game, b); }
+    var mainBoard = opts.board || game;      // the board "score to beat" is about
     // The page around the game may offer it as "score to beat" (opts.onScore). Shown on this device only; nothing is sent to the site.
-    function tellScore(n) {
+    function tellScore(n, board) {
       if (typeof n !== "number" || !isFinite(n)) return;
-      if (framed) return root.parent.postMessage({ mg: 1, type: "score", score: n }, "*");
-      try { var h = root.parent && root.parent !== root && root.parent.__mgHost; if (h && h.score) h.score(n); } catch (e) { /* no host */ }
+      if (framed) return root.parent.postMessage({ mg: 1, type: "score", score: n, board: board }, "*");
+      try { var h = root.parent && root.parent !== root && root.parent.__mgHost; if (h && h.score) h.score(n, board); } catch (e) { /* no host */ }
     }
-    function hostScore(n) { if (opts.onScore && typeof n === "number" && Math.floor(n) === n && n > 0 && n <= 1e9) opts.onScore(n); }
+    function hostScore(n, board) { if (opts.onScore && (board === undefined || board === mainBoard) && typeof n === "number" && Math.floor(n) === n && n > 0 && n <= 1e9) opts.onScore(n); }
     async function submitScore(score, board) {
       var b = board == null ? game : board;
       if (!boardOk(b)) return null;
-      if (b === game) tellScore(score);        // a guest has a score to share too
+      tellScore(score, b);        // a guest has a score to share too
       if (!me) return null;
       var r = await safe(api("/api/scores", { method: "POST", body: JSON.stringify({ game: b, score: score }) }));
       var out = r && r.ok ? await r.json() : null;
@@ -467,12 +469,12 @@
       ["GET", /^\/api\/family\/play\/status$/], ["POST", /^\/api\/family\/play\/tick$/],
       ["GET", /^\/api\/family\/learn\/next\?count=\d+(&choose=1|&skill=[a-z.]+)?$/], ["POST", /^\/api\/family\/learn\/(answer|report)$/],
     ];
-    // Multiplayer game passes: only for a well-formed room name (the server re-checks the child's time budget).
+    // The host page says which boards and rooms the game's game.json declares (opts.boards, opts.rooms). Not declared, not relayed.
+    function declared(list, x) { return Array.isArray(list) && typeof x === "string" && list.indexOf(x) >= 0; }
     function relayAllowed(method, path, body) {
-      // A framed game may only touch boards under its own slug (the host page knows which game it embeds).
-      if (path.indexOf("/api/leaderboard?") === 0) { var q = /[?&]game=([^&]*)/.exec(path); if (!q || !boardAllowed(game, q[1])) return false; }
-      if (path === "/api/scores" && (method === "POST" || method === "DELETE")) { if (!body || !boardAllowed(game, body.game)) return false; }
-      if (method === "POST" && path === "/api/family/pass") return !!body && typeof body.room === "string" && /^[a-z0-9-]{1,40}$/.test(body.room);
+      if (path.indexOf("/api/leaderboard?") === 0) { var q = /[?&]game=([^&]*)/.exec(path); if (!q || !declared(opts.boards, q[1])) return false; }
+      if (path === "/api/scores" && (method === "POST" || method === "DELETE")) { if (!body || !declared(opts.boards, body.game)) return false; }
+      if (path === "/api/family/pass") return method === "POST" && !!body && declared(opts.rooms, body.room);   // (the server re-checks the child's time)
       return RELAY.some(function (r) { return r[0] === method && r[1].test(path); });
     }
     // A child's goals and choices are for our own pages, not for a game.
@@ -491,7 +493,7 @@
         if (m.type === "api") {
           var method = String(m.method || "GET").toUpperCase(), path = String(m.path || "");
           if (!relayAllowed(method, path, m.body)) return reply({ ok: false, status: 403, json: { error: "not-relayed" } });
-          if (method === "POST" && path === "/api/scores" && m.body.game === game) hostScore(m.body.score);   // a game that calls the API itself
+          if (method === "POST" && path === "/api/scores") hostScore(m.body.score, m.body.game);   // a game that calls the API itself
           return api(path, method === "GET" ? undefined : { method: method, body: JSON.stringify(m.body || {}) }).then(function (r) {
             return r ? r.json().then(function (j) { reply({ ok: true, status: r.status, json: path.indexOf("/api/family/learn/") === 0 ? withoutPersonal(j) : j }); }) : reply({ ok: false, status: 502, json: null });
           });
@@ -501,7 +503,7 @@
           return;
         }
         if (m.type === "gate") return gate().then(function (ok) { reply({ ok: true, data: ok }); });
-        if (m.type === "score") return hostScore(m.score);
+        if (m.type === "score") return hostScore(m.score, m.board);
         if (m.type === "ask") return askQuestion({ subject: m.subject }).then(function (a) { reply({ ok: true, data: a }); });
         if (m.type === "roundEnded") return tickNow(true).then(function (d) { reply({ ok: true, data: d }); });
       });

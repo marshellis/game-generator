@@ -1,8 +1,220 @@
 {
-  "title": "Motion Control Games",
-  "description": "Games you play by moving in front of your camera! Temple Escape: your whole body runs, jumps and ducks away from a stone guardian. Eye Racer: steer a race car with your eyes. Blade Storm: slice fruit with sword hands. Dragon Wings: flap your arms to fly. Super Goalie: block shots with your real hands. Finger Ski: two fingers are your skis and your other hand is the pole. Infinity Tower: box your way up a tower that never ends. Ping Pong Tower: your hand is the paddle. Climb a tower that never ends, unlock attack and defence abilities, or play people online, 1v1 and 2v2. Top Shelf: real lacrosse, played with your real stick. Hand Wizard: show the camera an open hand for fire, a fist for a shield, a peace sign for ice, and draw a circle to call a meteor. Play alone, team up with friends, or duel them!",
-  "emoji": "🧙",
-  "author": "Marshall",
-  "createdAt": "2026-12-22",
-  "tags": ["camera", "action", "magic", "3d", "multiplayer"]
+  "schema": 2,
+  "engine": "web",
+  "capabilities": {
+    "camera": true,
+    "connect": ["wss://hand-wizard-server.fly.dev", "wss://top-shelf-server.fly.dev"],
+    "rooms": ["hand-wizard"]
+  },
+  "entries": [
+    {
+      "slug": "hand-wizard",
+      "path": "index.html",
+      "title": "Motion Control Games",
+      "short": "Ten games you play by moving in front of your camera.",
+      "description": "Games you play by moving in front of your camera! Temple Escape: your whole body runs, jumps and ducks away from a stone guardian. Eye Racer: steer a race car with your eyes. Blade Storm: slice fruit with sword hands. Dragon Wings: flap your arms to fly. Super Goalie: block shots with your real hands. Finger Ski: two fingers are your skis and your other hand is the pole. Infinity Tower: box your way up a tower that never ends. Ping Pong Tower: your hand is the paddle. Climb a tower that never ends, unlock attack and defence abilities, or play people online, 1v1 and 2v2. Top Shelf: real lacrosse, played with your real stick. Hand Wizard: show the camera an open hand for fire, a fist for a shield, a peace sign for ice, and draw a circle to call a meteor. Play alone, team up with friends, or duel them!",
+      "emoji": "🧙",
+      "author": "Marshall",
+      "createdAt": "2026-12-22",
+      "tags": ["camera", "action", "magic", "3d", "multiplayer"],
+      "shelf": "move",
+      "input": ["camera", "keys", "tap"],
+      "players": { "min": 1, "max": 4, "online": true },
+      "phone": "yes",
+      "cover": "covers/wizard.webp",
+      "collection": true
+    },
+    {
+      "slug": "hand-wizard-game",
+      "path": "index.html#wizard",
+      "title": "Hand Wizard",
+      "short": "Cast spells with your hands, alone or with friends.",
+      "description": "Show the camera an open hand for fire, a fist for a shield, a peace sign for ice, and draw a circle to call a meteor. Play alone, team up with friends, or duel them.",
+      "emoji": "🧙",
+      "author": "Marshall",
+      "createdAt": "2026-12-22",
+      "tags": ["camera", "magic", "multiplayer"],
+      "shelf": "move",
+      "input": ["camera", "keys", "tap"],
+      "players": { "min": 1, "max": 4, "online": true },
+      "phone": "yes",
+      "cover": "covers/wizard.webp",
+      "boards": [
+        { "id": "hand-wizard" }
+      ]
+    },
+    {
+      "slug": "temple-escape",
+      "path": "run/index.html",
+      "title": "Temple Escape",
+      "short": "Run, jump and duck to get away from a stone guardian.",
+      "description": "Your whole body is the controller: run on the spot, jump and duck to escape the temple with a stone guardian behind you.",
+      "emoji": "🏃",
+      "author": "Marshall",
+      "createdAt": "2026-12-22",
+      "tags": ["camera", "runner"],
+      "shelf": "move",
+      "input": ["camera", "keys", "tap"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes",
+      "cover": "covers/temple.webp",
+      "boards": [
+        { "id": "hand-wizard-temple" }
+      ]
+    },
+    {
+      "slug": "eye-racer",
+      "path": "race/index.html",
+      "title": "Eye Racer",
+      "short": "Look where you want to drive.",
+      "description": "Steer a race car with your eyes for three laps.",
+      "emoji": "👀",
+      "author": "Marshall",
+      "createdAt": "2026-12-22",
+      "tags": ["camera", "racing"],
+      "shelf": "racing",
+      "input": ["camera", "keys", "tap"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes",
+      "cover": "covers/racer.webp",
+      "boards": [
+        { "id": "hand-wizard-racer" }
+      ]
+    },
+    {
+      "slug": "blade-storm",
+      "path": "blade/index.html",
+      "title": "Blade Storm",
+      "short": "Slice flying fruit with sword hands.",
+      "description": "Your hands are swords. Slice the fruit as it flies past.",
+      "emoji": "🗡️",
+      "author": "Marshall",
+      "createdAt": "2026-12-22",
+      "tags": ["camera", "reflex"],
+      "shelf": "move",
+      "input": ["camera", "keys", "tap"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes",
+      "cover": "covers/blade.webp",
+      "boards": [
+        { "id": "hand-wizard-blade" }
+      ]
+    },
+    {
+      "slug": "dragon-wings",
+      "path": "wings/index.html",
+      "title": "Dragon Wings",
+      "short": "Your arms are a dragon's wings.",
+      "description": "Your arms are the wings. Flap them to fly.",
+      "emoji": "🐉",
+      "author": "Marshall",
+      "createdAt": "2026-12-22",
+      "tags": ["camera", "flying"],
+      "shelf": "move",
+      "input": ["camera", "keys", "tap"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes",
+      "cover": "covers/wings.webp",
+      "boards": [
+        { "id": "hand-wizard-wings" }
+      ]
+    },
+    {
+      "slug": "super-goalie",
+      "path": "goalie/index.html",
+      "title": "Super Goalie",
+      "short": "Stop the ball with your real hands.",
+      "description": "Block the shots with your real hands. Six shots a round, and they get harder.",
+      "emoji": "🧤",
+      "author": "Marshall",
+      "createdAt": "2026-12-22",
+      "tags": ["camera", "sports", "soccer"],
+      "shelf": "sports",
+      "input": ["camera", "keys", "tap"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes",
+      "cover": "covers/goalie.webp",
+      "boards": [
+        { "id": "hand-wizard-goalie" }
+      ]
+    },
+    {
+      "slug": "infinity-tower",
+      "path": "tower/index.html",
+      "title": "Infinity Tower",
+      "short": "Box your way up a tower that never ends.",
+      "description": "Box your way up a tower that never ends, with your real fists.",
+      "emoji": "🥊",
+      "author": "Marshall",
+      "createdAt": "2026-12-23",
+      "tags": ["camera", "boxing"],
+      "shelf": "move",
+      "input": ["camera", "keys", "tap"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes",
+      "cover": "covers/tower.webp",
+      "boards": [
+        { "id": "hand-wizard-tower" }
+      ]
+    },
+    {
+      "slug": "finger-ski",
+      "path": "ski/index.html",
+      "title": "Finger Ski",
+      "short": "Two fingers are your skis. Race and flip.",
+      "description": "Two fingers are your skis and your other hand is the pole. Race and flip.",
+      "emoji": "⛷️",
+      "author": "Marshall",
+      "createdAt": "2026-12-23",
+      "tags": ["camera", "sports", "skiing"],
+      "shelf": "sports",
+      "input": ["camera", "keys", "tap"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes",
+      "cover": "covers/ski.webp",
+      "boards": [
+        { "id": "hand-wizard-ski" }
+      ]
+    },
+    {
+      "slug": "ping-pong-tower",
+      "path": "pongtower/index.html",
+      "title": "Ping Pong Tower",
+      "short": "Climb a tower of ping pong matches, or duel people online.",
+      "description": "Your hand is the paddle. Climb a tower that never ends, unlock attack and defence abilities, or play people online, 1v1 and 2v2.",
+      "emoji": "🏓",
+      "author": "Marshall",
+      "createdAt": "2026-12-24",
+      "tags": ["camera", "sports", "multiplayer"],
+      "shelf": "sports",
+      "input": ["camera", "keys", "tap"],
+      "players": { "min": 1, "max": 4, "online": true },
+      "phone": "yes",
+      "cover": "covers/pongtower.webp",
+      "boards": [
+        { "id": "hand-wizard-pong-tower" }
+      ]
+    },
+    {
+      "slug": "real-stick",
+      "path": "stick/index.html",
+      "title": "Top Shelf: Real Stick",
+      "short": "Real lacrosse, played with your real stick.",
+      "description": "Real lacrosse, played by holding your own stick in front of the camera.",
+      "emoji": "🥍",
+      "author": "Marshall",
+      "createdAt": "2026-12-23",
+      "tags": ["camera", "sports", "lacrosse", "multiplayer"],
+      "shelf": "sports",
+      "input": ["camera", "keys"],
+      "players": { "min": 1, "online": true },
+      "phone": "no",
+      "cover": "covers/stick.webp",
+      "boards": [
+        { "id": "hand-wizard-stick" }
+      ]
+    }
+  ],
+  "retiredBoards": ["hand-wizard-pong"],
+  "sharesBuildWith": ["top-shelf"]
 }

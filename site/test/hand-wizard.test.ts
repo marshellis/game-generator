@@ -18,7 +18,8 @@ import { NAMES, shape } from "../public/arcade/hand-wizard/shapes.js";
 import { ATTACKS, pickAttack } from "../public/arcade/hand-wizard/waves.js";
 // @ts-expect-error plain JS module served to the browser
 import { SONG } from "../public/arcade/hand-wizard/bossmusic.js";
-import { CAMERA_GAMES, frameAllow, loadArcadeGames } from "../src/lib/arcade";
+import { frameAllow } from "../src/lib/arcade";
+import { loadBundles } from "../src/lib/arcade-manifest";
 
 const DIR = path.resolve(__dirname, "../public/arcade/hand-wizard");
 const read = (f: string) => fs.readFileSync(path.join(DIR, f), "utf8");
@@ -97,8 +98,8 @@ describe("playing online", () => {
 
 describe("camera privacy", () => {
   it("only Hand Wizard's frame may ask for the camera, and nobody gets the microphone", () => {
-    expect([...CAMERA_GAMES]).toEqual(["hand-wizard"]);
-    for (const g of loadArcadeGames(path.resolve(__dirname, "../public/arcade"))) { expect(/camera/.test(frameAllow(g.slug))).toBe(g.slug === "hand-wizard"); expect(frameAllow(g.slug)).not.toMatch(/microphone/); }
+    const all = loadBundles(path.resolve(__dirname, "../public/arcade")); expect(all.length).toBeGreaterThan(30);
+    for (const b of all) { expect(/camera/.test(frameAllow(b)), b.id).toBe(b.id === "hand-wizard"); expect(frameAllow(b)).not.toMatch(/microphone/); }
   });
   it("the page may only talk to its own site, and asks for no sound", () => {
     expect(read("index.html")).toContain(`content="connect-src 'self' blob: data: wss://hand-wizard-server.fly.dev"`);

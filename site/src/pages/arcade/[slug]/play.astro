@@ -1,17 +1,14 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import GameHeader from "../../../components/GameHeader.astro";
-import { loadArcadeGames, gameUrl, frameAllow, frameSources } from "../../../lib/arcade";
-import { scoreDirection } from "../../../lib/profile/scores";
+import { ARCADE_DIR, gameUrl, frameAllow, frameSources, hostGrants } from "../../../lib/arcade";
+import { loadBundles } from "../../../lib/arcade-manifest";
 
 export function getStaticPaths() {
-  return loadArcadeGames().map((game) => ({
-    params: { slug: game.slug },
-    props: { game },
-  }));
+  return loadBundles(ARCADE_DIR).flatMap((bundle) => bundle.entries.map((game) => ({ params: { slug: game.slug }, props: { game, bundle } })));
 }
 
-const { game } = Astro.props;
+const { game, bundle } = Astro.props;
 // The raw game lives at /arcade/<slug>/index.html (served from public/). This
 // wrapper sits one segment deeper (/arcade/<slug>/play) so its build output
 // never overwrites that file — see playUrl()/gameUrl() in lib/arcade.ts.
@@ -19,10 +16,10 @@ const { game } = Astro.props;
 // holds no cookies and cannot reach the family API; the SDK relays what a game may do through this page.
 // Unset = same-origin (the original behaviour), so this can ship before the DNS exists.
 const arcadeOrigin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/, "");
-const src = arcadeOrigin + gameUrl(game.slug);
+const src = arcadeOrigin + gameUrl(game);
 ---
 <Base title={`${game.title} · Arcade`}>
-  <meta slot="head" http-equiv="Content-Security-Policy" content={frameSources(game.slug, arcadeOrigin)} />
+  <meta slot="head" http-equiv="Content-Security-Policy" content={frameSources(game.bundle, arcadeOrigin)} />
   <GameHeader
     crumbs={[{ label: "Home", href: "/" }, { label: "Arcade", href: "/arcade" }, { label: game.title }]}
     title={`${game.emoji} ${game.title}`}
@@ -43,7 +40,7 @@ const src = arcadeOrigin + gameUrl(game.slug);
       data-src={src}
       title={game.title}
       sandbox="allow-scripts allow-same-origin allow-pointer-lock"
-      allow={frameAllow(game.slug)}
+      allow={frameAllow(bundle)}
       class="h-[78vh] w-full rounded-2xl border border-slate-200 bg-white shadow-sm"
       loading="lazy"
     ></iframe>
@@ -56,13 +53,13 @@ const src = arcadeOrigin + gameUrl(game.slug);
       after the gate passes, the clock runs while it is on screen even if the game never calls the SDK,
       and the gate is re-raised over the frame when time runs out. */}
   <script is:inline src="/arcade/_sdk/marshellis.js"></script>
-  <script is:inline define:vars={{ slug: game.slug, higherWins: scoreDirection(game.slug) === "higher" }}>
+  <script is:inline define:vars={{ grants: hostGrants(bundle, game) }}>
     (function () {
       var frame = document.getElementById("game-frame");
       var started = false;
-      var mg = Marshellis.init({ game: slug, host: true, frame: frame, picker: "#mg-picker",
+      var mg = Marshellis.init({ game: grants.slug, board: grants.board, boards: grants.boards, rooms: grants.rooms, host: true, frame: frame, picker: "#mg-picker",
         // For "Challenge a friend". A race time has no unit here, so only boards where more is better.
-        onScore: function (n) { if (higherWins) document.dispatchEvent(new CustomEvent("mg:score", { detail: n })); },
+        onScore: function (n) { if (grants.challenge) document.dispatchEvent(new CustomEvent("mg:score", { detail: n })); },
         // Someone else picked up the device ("Who's playing?"): drop the running game and gate it again for THEM.
         onChange: function () { if (!started) return; frame.src = "about:blank"; mg.gate().then(function (ok) { if (ok) frame.src = frame.dataset.src; }); }, onLimit: function () { frame.src = "about:blank"; mg.gate().then(function (ok) { if (ok) frame.src = frame.dataset.src; }); } });
       // Fail open if the platform API is unreachable for 6s: a dead network cannot be metered anyway.

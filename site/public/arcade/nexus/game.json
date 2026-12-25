@@ -1,13 +1,33 @@
 {
-  "title": "NEXUS",
-  "description": "A 3D hub world with portals to ten games: dungeon crawler, hover racing, space dogfights, voxel sandbox, tower defense, a card battler, a ragdoll bike down 5,000 stairs, floating Sky Islands, the Ragdoll Arena fighter and Titan Hunter, a co-op fight against a 98 m stone colossus.",
-  "emoji": "🌀",
-  "author": "Marshall",
-  "createdAt": "2026-10-30",
-  "tags": [
-    "arcade",
-    "3d",
-    "hub",
-    "multiplayer"
-  ]
+  "schema": 2,
+  "engine": "web",
+  "capabilities": {
+    "connect": ["wss://nexus-server.fly.dev"],
+    "rooms": ["nexus"]
+  },
+  "entries": [
+    {
+      "slug": "nexus",
+      "path": "index.html",
+      "title": "NEXUS",
+      "short": "A 3D world with portals to ten games.",
+      "description": "A 3D hub world with portals to ten games: dungeon crawler, hover racing, space dogfights, voxel sandbox, tower defense, a card battler, a ragdoll bike down 5,000 stairs, floating Sky Islands, the Ragdoll Arena fighter and Titan Hunter, a co-op fight against a 98 m stone colossus.",
+      "emoji": "🌀",
+      "author": "Marshall",
+      "createdAt": "2026-10-30",
+      "tags": ["arcade", "3d", "hub", "multiplayer"],
+      "shelf": "adventure",
+      "input": ["keys"],
+      "players": { "min": 1, "online": true },
+      "phone": "unsure",
+      "boards": [
+        { "id": "nexus-stairs" },
+        { "id": "nexus-race", "order": "lower" }
+      ]
+    }
+  ],
+  "checks": {
+    "slow": true,
+    "rounds": "sdk"
+  }
 }

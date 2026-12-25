@@ -2,7 +2,7 @@
 // code) but does catch the failures that matter most: game won't load, throws on start, renders nothing, dies on
 // input, escapes its sandbox, or ignores the parent's time limit.
 import { test, expect, type Page } from "@playwright/test";
-import { arcadeSlugs, becomeKid, makeFamily } from "./helpers";
+import { arcadeEntries, becomeKid, gameFrame, makeFamily } from "./helpers";
 import { ORIGINS } from "../playwright.config";
 
 // Multiplayer servers live on the public internet; a test must never create rooms on them. The game has to cope.
@@ -10,7 +10,7 @@ const blockRealtime = (page: Page) => page.route(/\.fly\.dev|peerjs|stun\.|meter
 // Headless CI has no GPU; 3D games log this and nothing else is wrong.
 const ENV_NOISE = /WebGL|webgl|GPU|AudioContext|autoplay|Failed to load resource|net::ERR|WebSocket|ERR_BLOCKED|Pointer ?lock|requestPointerLock|fullscreen/i;
 // WebKit only, and not an exception: every Unity WebGL build probes navigator.mediaDevices.enumerateDevices() at
-// startup (webcam/mic support). The host iframe grants no camera/microphone (`frameAllow`; only CAMERA_GAMES get a camera), so
+// startup (webcam/mic support). The host iframe grants no camera/microphone (`frameAllow`; only a game that declares it gets a camera), so
 // WebKit logs "Permission policy 'Camera'|'Microphone' check failed for document with origin '…'" and "Not allowed
 // to call enumerateDevices." as console errors; Unity catches the call. Playwright's WebKit backend reports every
 // console error with source "javascript" as a pageerror, split at the first ':' (hence the truncated
@@ -21,13 +21,13 @@ const WEBKIT_MEDIA_POLICY_NOISE = /^(Permission policy '(Camera|Microphone)' che
 // sometimes logs that refusal as a pageerror. The probe itself still asserts that the request was blocked.
 const WEBKIT_PROBE_NOISE = /\/api\/family\/household due to access control checks\.$/;
 
-// Software-rendered 3D / wasm engines can starve the main thread on a CI box; load + one click is the honest check there.
-const HEAVY = new Set(["hide-and-seek", "reverse-zelda", "battle-royale", "nexus", "ragdoll-siege", "grand-theft-marshall", "lava-run"]); // ragdoll-siege hung once when the box was busy; grand-theft-marshall (v0.16+: 40 cars, full-size houses) and lava-run (v3, animated rigs) time out screenshotting on software GL
+// Software-rendered 3D / wasm engines can starve the main thread on a CI box; load + one click is the honest check there. Such a game says
+// "checks": { "slow": true } in its game.json (ragdoll-siege hung once when the box was busy; grand-theft-marshall and lava-run time out screenshotting).
 
-for (const slug of arcadeSlugs()) {
+for (const { slug, file, checks } of arcadeEntries()) {
   test.describe(slug, () => {
     test("loads on the isolated origin, renders, survives input, stays inside its sandbox", async ({ page, browserName }) => {
-      test.setTimeout(HEAVY.has(slug) ? 180_000 : 90_000);
+      test.setTimeout(checks.slow ? 180_000 : 90_000);
       const errors: string[] = [];
       page.on("pageerror", (e) => {
         if (ENV_NOISE.test(e.message)) return;
@@ -38,8 +38,8 @@ for (const slug of arcadeSlugs()) {
       await blockRealtime(page);
       await page.goto(`/arcade/${slug}/play`);
       const frameEl = page.locator("#game-frame");
-      await expect(frameEl).toHaveAttribute("src", new RegExp(`^${ORIGINS.PLAY}/arcade/${slug}/index.html`), { timeout: 15_000 });
-      const frame = page.frames().find((f) => f.url().includes(`/arcade/${slug}/index.html`)) ?? await (async () => { await page.waitForEvent("framenavigated"); return page.frames().find((f) => f.url().includes(slug))!; })();
+      await expect(frameEl).toHaveAttribute("src", `${ORIGINS.PLAY}${file}`, { timeout: 15_000 });
+      const frame = await gameFrame(page, slug);
       // 1. isolation first, while the page is still responsive (a software-rendered 3D/wasm game can starve the main thread)
       const probe = await frame.evaluate(async (site) => {
         const st = async (u: string, o?: RequestInit) => { try { return (await fetch(u, o)).status; } catch { return "blocked"; } };
@@ -50,7 +50,7 @@ for (const slug of arcadeSlugs()) {
 
       await page.waitForTimeout(2500);
       const box = (await frameEl.boundingBox())!;
-      if (HEAVY.has(slug)) {
+      if (checks.slow) {
         // honest minimum for heavy engines: it started, nothing blew up while it ran for a while
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2).catch(() => {});
         await page.waitForTimeout(4000);

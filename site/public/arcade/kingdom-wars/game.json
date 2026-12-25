@@ -1,8 +1,21 @@
 {
-  "title": "Kingdom Wars",
-  "description": "Explore an isometric realm, gather gold, build mines and barracks, and lead your army to crush three rival kingdoms.",
-  "emoji": "⚔️",
-  "author": "Marshall",
-  "createdAt": "2026-06-23",
-  "tags": ["arcade", "strategy", "3d", "rts"]
+  "schema": 2,
+  "engine": "web",
+  "entries": [
+    {
+      "slug": "kingdom-wars",
+      "path": "index.html",
+      "title": "Kingdom Wars",
+      "short": "Gather gold, build a kingdom and lead your army.",
+      "description": "Explore an isometric realm, gather gold, build mines and barracks, and lead your army to crush three rival kingdoms.",
+      "emoji": "⚔️",
+      "author": "Marshall",
+      "createdAt": "2026-06-23",
+      "tags": ["arcade", "strategy", "3d", "rts"],
+      "shelf": "think",
+      "input": ["keys"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "no"
+    }
+  ]
 }

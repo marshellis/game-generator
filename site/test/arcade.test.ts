@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { validateManifest, loadArcadeGames, isNew, gameUrl, playUrl, ARCADE_DIR } from "../src/lib/arcade";
+import { loadArcadeGames, isNew, gameUrl, playUrl, ARCADE_DIR } from "../src/lib/arcade";
+import { parseManifest } from "../src/lib/arcade-manifest";
+
+const validateManifest = (raw: unknown, slug: string) => parseManifest(raw, slug).entries[0];
 
 /**
  * Astro builds a page route `/x` to the static file `x/index.html`. So the
@@ -22,7 +25,7 @@ const VALID = {
   createdAt: "2026-06-22",
 };
 
-describe("validateManifest", () => {
+describe("game.json version 1 (still valid: a game that asks for nothing)", () => {
   it("accepts a valid manifest and attaches the slug", () => {
     const g = validateManifest(VALID, "space-blaster");
     expect(g.slug).toBe("space-blaster");
@@ -118,7 +121,7 @@ describe("loadArcadeGames", () => {
 describe("play/game URL collision (regression: recursive iframe bug)", () => {
   it("the wrapper route never overwrites the raw game file on build", () => {
     for (const slug of ["minecraft-2d", "a", "space-blaster"]) {
-      const game = astroOutputPath(gameUrl(slug)); // arcade/<slug>/index.html
+      const game = astroOutputPath(gameUrl({ bundle: slug, path: "index.html" })); // arcade/<slug>/index.html
       const play = astroOutputPath(playUrl(slug)); // arcade/<slug>/play/index.html
       expect(play).not.toBe(game);
       // The game file must not be a build target of the wrapper route.
@@ -130,9 +133,9 @@ describe("play/game URL collision (regression: recursive iframe bug)", () => {
   it("the wrapper iframes the raw game, not itself", () => {
     // src === gameUrl, and gameUrl !== the wrapper's own URL → no recursion.
     const slug = "minecraft-2d";
-    expect(gameUrl(slug)).toBe("/arcade/minecraft-2d/index.html");
+    expect(gameUrl({ bundle: slug, path: "index.html" })).toBe("/arcade/minecraft-2d/index.html");
     expect(playUrl(slug)).toBe("/arcade/minecraft-2d/play");
-    expect(astroOutputPath(playUrl(slug))).not.toBe(astroOutputPath(gameUrl(slug)));
+    expect(astroOutputPath(playUrl(slug))).not.toBe(astroOutputPath(gameUrl({ bundle: slug, path: "index.html" })));
   });
 });
 
@@ -157,7 +160,7 @@ describe("shipped arcade games", () => {
   it("the _template is itself a valid game (the worked example)", () => {
     const manifestPath = path.join(ARCADE_DIR, "_template", "game.json");
     const raw = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-    expect(() => validateManifest(raw, "_template")).not.toThrow();
+    expect(() => validateManifest(raw, "my-game")).not.toThrow();
     expect(fs.existsSync(path.join(ARCADE_DIR, "_template", "index.html"))).toBe(true);
   });
 });

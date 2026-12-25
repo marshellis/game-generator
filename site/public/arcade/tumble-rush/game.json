@@ -1,8 +1,24 @@
 {
-  "title": "Tumble Rush",
-  "description": "A wobbly party game in the sky. First mode, Hop Deck: jump the spinning bar and the sliding blocks on a floating platform. Outlast 7 rivals in Classic, or see how long you last in Infinite and climb the global leaderboard.",
-  "emoji": "🤸",
-  "author": "Marshall",
-  "createdAt": "2026-11-25",
-  "tags": ["arcade", "3d", "party", "survival", "leaderboard"]
+  "schema": 2,
+  "engine": "web",
+  "entries": [
+    {
+      "slug": "tumble-rush",
+      "path": "index.html",
+      "title": "Tumble Rush",
+      "short": "Jump the spinning bar and stay on the wobbly deck.",
+      "description": "A wobbly party game in the sky. First mode, Hop Deck: jump the spinning bar and the sliding blocks on a floating platform. Outlast 7 rivals in Classic, or see how long you last in Infinite and climb the global leaderboard.",
+      "emoji": "🤸",
+      "author": "Marshall",
+      "createdAt": "2026-11-25",
+      "tags": ["arcade", "3d", "party", "survival", "leaderboard"],
+      "shelf": "party",
+      "input": ["keys", "tap"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes",
+      "boards": [
+        { "id": "tumble-rush" }
+      ]
+    }
+  ]
 }

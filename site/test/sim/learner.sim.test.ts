@@ -213,7 +213,7 @@ describe("on screen", () => {
     const items: Item[] = [], host = openTab(x.w, x.kid.b, { url: `${SITE_ORIGIN}/arcade/x/play` }); tabs.push(host);
     const real = host.w.fetch; host.w.fetch = async (u: string, i: any) => { const r = await real(u, i), j = await r.json(); items.push(...structuredClone(j?.items ?? [])); return { ...r, json: async () => j }; };
     const game = openTab(x.w, x.w.browser(), { url: `${ARCADE_ORIGIN}/arcade/x/index.html`, parent: host, crossOrigin: true }); tabs.push(game);
-    const mg = host.sdk({ game: "flappy", host: true, frame: game.frame }); await mg.ready; await flush(10);
+    const mg = host.sdk({ game: "flappy", boards: ["flappy"], host: true, frame: game.frame }); await mg.ready; await flush(10);
     const heard: unknown[] = []; game.w.addEventListener("message", (e: any) => heard.push(e.data));
     const relay = (path: string, method = "GET") => new Promise<any>((res) => { game.w.addEventListener("message", (e: any) => { if (e.data?.id === path) res(e.data); }); game.w.parent.postMessage({ mg: 1, id: path, type: "api", method, path }); });
     for (const p of ["/api/family/me/learner", "/api/family/me/goals", "/api/family/profiles/ava/learner"]) expect((await relay(p)).status).toBe(403);

@@ -1,8 +1,29 @@
 {
-  "title": "Battle Royale",
-  "description": "A battle royale shooting game. Drop in, loot up, and kill the enemies to beat the levels.",
-  "emoji": "🔫",
-  "author": "Ellis",
-  "createdAt": "2026-07-17",
-  "tags": ["arcade", "shooter", "3d", "battle-royale"]
+  "schema": 2,
+  "engine": "web",
+  "capabilities": {
+    "connect": ["wss://battle-royale-server.fly.dev", "https://battle-royale-server.fly.dev"],
+    "rooms": ["battle-royale"]
+  },
+  "entries": [
+    {
+      "slug": "battle-royale",
+      "path": "index.html",
+      "title": "Battle Royale",
+      "short": "Drop in, find gear and be the last one standing.",
+      "description": "A battle royale shooting game. Drop in, loot up, and kill the enemies to beat the levels.",
+      "emoji": "🔫",
+      "author": "Ellis",
+      "createdAt": "2026-07-17",
+      "tags": ["arcade", "shooter", "3d", "battle-royale"],
+      "shelf": "battle",
+      "input": ["keys"],
+      "players": { "min": 1, "online": true },
+      "phone": "no",
+      "notes": ["Shooting"]
+    }
+  ],
+  "checks": {
+    "slow": true
+  }
 }

@@ -18,18 +18,52 @@ site/public/arcade/<slug>/
 - Folders starting with `_` (`_sdk`, `_template`) are not games. `_template/` is a complete working example - copy it.
 - **Where it runs:** on the isolated origin (`play.marshellis.com`), inside a sandboxed iframe on the wrapper page. The game has **no
   cookies and cannot call the site's API directly**; the wrapper relays an allowlist. `localStorage` works (per origin).
-- **No camera or microphone** by default. A game that plays with the camera is listed in `CAMERA_GAMES` (`site/src/lib/arcade.ts`);
-  `hand-wizard` is the example: pictures are read on the device and never sent (its CSP blocks other sites).
+- **No camera or microphone** by default. A game that plays with the camera says `"camera": true` in its `game.json`; `hand-wizard` is the
+  example: pictures are read on the device and never sent.
 - **Nothing in your game controls time limits.** The wrapper page meters play time, shows the time-up screen and brain breaks over the
   game and unloads it at the limit - for every game, whether or not it cooperates.
 
 ## `game.json`
 
+Everything the site knows about your game is in this one file: there is no list anywhere else to edit. A key it does not know is an error, and
+**what you do not ask for you do not get** (`site/src/lib/arcade-manifest.ts` is the full definition).
+
 ```jsonc
-{ "title": "Space Blaster", "description": "Dodge the asteroids", "emoji": "🚀", "author": "Theo",
-  "createdAt": "2026-06-22",            // YYYY-MM-DD, drives the NEW badge
-  "tags": ["arcade", "shooter"] }       // optional
+{
+  "schema": 2,
+  "engine": "web",                         // web, unity or godot
+  "capabilities": {                        // leave out what you don't need
+    "camera": true,                        // may ask the player for the camera. Nobody gets the microphone
+    "connect": ["wss://my-server.fly.dev"],// your own server: the host, nothing after it
+    "rooms": ["my-room"],                  // rooms you ask a game pass for
+    "peer": true                           // plays straight between two browsers (PeerJS, WebRTC)
+  },
+  "entries": [{                            // one per game: one card, one page (/arcade/<slug>/play)
+    "slug": "space-blaster",               // the first one is always the folder's name
+    "path": "index.html",
+    "title": "Space Blaster",
+    "short": "Dodge the asteroids.",       // the line on the card, 60 characters or fewer
+    "description": "Dodge the asteroids for as long as you can. The longer you last, the faster they come.",
+    "emoji": "🚀", "author": "Theo",
+    "createdAt": "2026-06-22",             // YYYY-MM-DD, drives the NEW badge
+    "shelf": "jump",                       // move, sports, racing, jump, party, adventure, think or battle
+    "input": ["keys", "tap"],              // camera, keys (keyboard or mouse), tap, pencil
+    "players": { "min": 1, "max": 4, "online": true },   // or "sameDevice": true; leave max out if you don't know
+    "phone": "yes",                        // yes, no or unsure
+    "tags": ["shooter"], "minAge": 7,      // optional. minAge: 3, 5, 7, 10 or 13
+    "notes": ["Scary"],                    // optional: what a parent wants to know first
+    "controls": "Arrows to move.",         // optional
+    "cover": "cover.webp",                 // optional: a picture in this folder
+    "boards": [{ "id": "space-blaster" }]  // optional: see "scores" below
+  }]
+}
 ```
+
+**Several games in one folder?** Give each its own entry (`hand-wizard` has ten, and a collection page): each gets its own card, page and boards.
+Other keys: `retiredBoards` (a removed game's boards), `sharesBuildWith` (another folder whose files you use), `rewards`
+(`{ "random": true }` if there are chests or spins; nothing random may be bought) and `checks` (known exceptions for the tests).
+A `game.json` without `"schema"` is the old short form (`title`, `description`, `emoji`, `author`, `createdAt`, `tags`). It still works, for a game
+that needs nothing from the site.
 
 ## Required: join the learning loop (2 script tags + 1 call)
 
@@ -78,8 +112,9 @@ questions left today, less than 10 s since the last one).
 never in the way. **Guests are metered too** (default 15 min/day, then a free profile is offered), so do not build a login wall and do not treat a
 guest as "unlimited". The "Who's playing?" picker lives on the wrapper page, not in your game (a game cannot switch profiles).
 
-To post scores add the slug to `SCORE_GAMES` in `site/src/lib/profile/scores.ts` (a game may only touch boards named `<slug>` or
-`<slug>-<name>`). Lowest-wins boards (race times): also `LOWER_IS_BETTER`, integer values > 0. Scores are client-trusted (friendly boards).
+To post scores, list the board in `game.json`: `"boards": [{ "id": "<folder>" }, { "id": "<folder>-race", "order": "lower" }]`. A game can only touch
+boards it lists, and their names start with its folder's name. `"order": "lower"` is for race times (whole numbers > 0). Scores are client-trusted
+(friendly boards).
 
 ### Games that call the API themselves (legacy)
 Load `<script src="/arcade/_sdk/compat.js"></script>` **first** in `<head>`. It relays same-origin `/api/...` fetches (`/api/me`, `/api/scores`,

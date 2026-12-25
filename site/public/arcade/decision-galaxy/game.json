@@ -1,12 +1,21 @@
 {
-  "title": "Decision Galaxy",
-  "description": "Pick your story (kid, grown-up, jail or video game) and make choices in space: one good, one bad, one weird. The story never ends.",
-  "emoji": "🌌",
-  "author": "Marshall",
-  "createdAt": "2026-12-02",
-  "tags": [
-    "arcade",
-    "choices",
-    "story"
+  "schema": 2,
+  "engine": "web",
+  "entries": [
+    {
+      "slug": "decision-galaxy",
+      "path": "index.html",
+      "title": "Decision Galaxy",
+      "short": "Pick a story and make choices in space.",
+      "description": "Pick your story (kid, grown-up, jail or video game) and make choices in space: one good, one bad, one weird. The story never ends.",
+      "emoji": "🌌",
+      "author": "Marshall",
+      "createdAt": "2026-12-02",
+      "tags": ["arcade", "choices", "story"],
+      "shelf": "think",
+      "input": ["keys", "tap"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes"
+    }
   ]
 }

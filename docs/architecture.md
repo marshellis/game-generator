@@ -33,7 +33,7 @@ and `site/` (the Astro app). Game servers live in their own repos under the `mar
 
 1. **Games are untrusted code** (kids, AI, outside publishers). They run on `play.marshellis.com`, a different origin from the
    site, so they have no cookies and cannot call the family API. They talk to the platform only through the wrapper page, which relays
-   an allowlist (`RELAY` + `relayAllowed` in `_sdk/marshellis.js`): identity, scores/board for *their own slug*, the play clock,
+   an allowlist (`RELAY` + `relayAllowed` in `_sdk/marshellis.js`): identity, scores for *the boards their game.json lists*, the play clock,
    learning questions, and a game pass for a well-formed room. Parent, billing, profile-management and store routes are never relayed.
 2. **The wrapper page enforces limits, not the game.** It meters play time while a game is on screen, shows the time-up screen and brain
    breaks over the frame and unloads the game at the limit. A game that ignores the SDK entirely is still limited. (Round-based breaks
@@ -139,7 +139,7 @@ The site renders each game (component + client island + play/print/answer routes
 | Accounts/scores (legacy) | `site/src/lib/profile/*`, `src/pages/api/{auth,scores,leaderboard,me,completions}` |
 | Browser platform code | `site/public/arcade/_sdk/{marshellis,compat,rounds,host-bridge}.js` |
 | Logs, error and usage reports | `site/src/lib/report/*`, `src/middleware.ts`, `src/pages/api/{beacon,admin/canopy-report}.ts` |
-| Arcade discovery + wrapper | `site/src/lib/arcade.ts`, `src/pages/arcade/[slug]/play.astro` |
+| Arcade discovery + wrapper | `site/src/lib/arcade-manifest.ts` (game.json, the one place a game is described), `site/src/lib/arcade.ts`, `src/pages/arcade/[slug]/play.astro` |
 | Ops endpoints | `src/pages/api/health.ts`, `src/pages/api/admin/backup.ts`, `src/lib/{health,backup.mjs,origin,e2e}.ts` |
 | Tests | `site/test` (unit + `sim/`), `site/e2e` (Playwright, incl. `multiplayer/`), `generator/test` |
 | CI | `.github/workflows/`: `deploy.yml` (test + build + deploy), `e2e.yml`, `e2e-multiplayer.yml`, `live-smoke.yml`, `health.yml`, `backup.yml` |

@@ -1,8 +1,33 @@
 {
-  "title": "Ragdoll Siege",
-  "description": "Slingshot-style archery duels between floppy ragdolls. Drag back, release, and watch bodies crumple — headshots hit 3×, arrows stick where they land. Earn skulls, buy upgrades, shoot apples to survive. Solo or co-op with a friend by room code.",
-  "emoji": "🏹",
-  "author": "Marshall",
-  "createdAt": "2026-07-01",
-  "tags": ["arcade", "action", "physics", "multiplayer", "leaderboard"]
+  "schema": 2,
+  "engine": "web",
+  "capabilities": {
+    "connect": ["wss://0.peerjs.com", "https://0.peerjs.com"],
+    "peer": true
+  },
+  "entries": [
+    {
+      "slug": "ragdoll-siege",
+      "path": "index.html",
+      "title": "Ragdoll Siege",
+      "short": "Archery duels between floppy ragdolls.",
+      "description": "Slingshot-style archery duels between floppy ragdolls. Drag back, release, and watch bodies crumple — headshots hit 3×, arrows stick where they land. Earn skulls, buy upgrades, shoot apples to survive. Solo or co-op with a friend by room code.",
+      "emoji": "🏹",
+      "author": "Marshall",
+      "createdAt": "2026-07-01",
+      "tags": ["arcade", "action", "physics", "multiplayer", "leaderboard"],
+      "shelf": "battle",
+      "input": ["keys", "tap"],
+      "players": { "min": 1, "max": 2, "online": true },
+      "phone": "yes",
+      "notes": ["Fighting"],
+      "boards": [
+        { "id": "ragdoll-siege" },
+        { "id": "ragdoll-siege-coop", "pairs": true }
+      ]
+    }
+  ],
+  "checks": {
+    "slow": true
+  }
 }

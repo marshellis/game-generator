@@ -1,8 +1,21 @@
 {
-  "title": "Bonk Arena",
-  "description": "You're a bouncy ball on a floating arena in the sky. Bonk-dash the bots off the edge before they knock YOU off! Dodge their charges (they flash white first), grab MEGA, BOOM and TURBO power-ups, chain knockouts for combos, and beat the golden King every 5th wave while the arena shrinks. Arrows/WASD or hold the mouse to roll, Space to BONK.",
-  "emoji": "💥",
-  "author": "Bailey, for Ellis",
-  "createdAt": "2026-12-13",
-  "tags": ["arcade", "3d", "action", "unity"]
+  "schema": 2,
+  "engine": "unity",
+  "entries": [
+    {
+      "slug": "bonk-arena",
+      "path": "index.html",
+      "title": "Bonk Arena",
+      "short": "Bonk the other balls off a floating arena.",
+      "description": "You're a bouncy ball on a floating arena in the sky. Bonk-dash the bots off the edge before they knock YOU off! Dodge their charges (they flash white first), grab MEGA, BOOM and TURBO power-ups, chain knockouts for combos, and beat the golden King every 5th wave while the arena shrinks. Arrows/WASD or hold the mouse to roll, Space to BONK.",
+      "emoji": "💥",
+      "author": "Bailey, for Ellis",
+      "createdAt": "2026-12-13",
+      "tags": ["arcade", "3d", "action", "unity"],
+      "shelf": "jump",
+      "input": ["keys"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "unsure"
+    }
+  ]
 }

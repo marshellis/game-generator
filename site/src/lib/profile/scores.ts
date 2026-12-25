@@ -1,14 +1,14 @@
-// Arcade high-score leaderboards. Arcade games are discovered dynamically, but
-// only games on this allowlist may post to the shared leaderboard — so a random
-// or hostile slug can't create unbounded Redis keys. Add a slug here when a new
-// arcade game should keep a global leaderboard.
-// "hand-wizard-pong" (Ping Pong Smash) is gone since 2026-12-25. Its name stays so that deleting a profile still deletes its scores.
-export const SCORE_GAMES = new Set<string>(["flappy", "snowball-arena", "bounce", "net-rally", "ragdoll-siege", "ragdoll-soccer", "glass-bridge", "hex-collapse", "nexus-stairs", "nexus-race", "tumble-rush", "laser-hop", "laser-hop-survive", "checkout", "hand-wizard", "hand-wizard-temple", "hand-wizard-racer", "hand-wizard-blade", "hand-wizard-wings", "hand-wizard-goalie", "hand-wizard-ski", "hand-wizard-tower", "hand-wizard-stick", "hand-wizard-pong", "hand-wizard-pong-tower"]);
+// Arcade high-score leaderboards. A board exists because a game's game.json declares it (lib/arcade-manifest.ts); the list is put in at build
+// time (vite.shared.mjs). Only these may hold scores, so a random or hostile name can't create unbounded Redis keys. A retired board belongs
+// to a game that is gone: it stays here so that deleting a profile still deletes its scores.
+import type { BoardRow } from "../arcade-manifest";
+declare const __ARCADE_BOARDS__: BoardRow[];
+const BOARDS: BoardRow[] = __ARCADE_BOARDS__;
+export const SCORE_GAMES = new Set<string>(BOARDS.filter((b) => !b.pairs).map((b) => b.id));
 
-// Boards where the LOWEST value wins (race times). Every other board ranks highest first. A slug here must
-// also be in SCORE_GAMES (or COOP_SCORE_GAMES). Values are integers; "nexus-race" is the finish time in
-// centiseconds. A lower-is-better value must be > 0: 0 is also the "no entry" answer of Store.userBest.
-export const LOWER_IS_BETTER = new Set<string>(["nexus-race", "checkout"]);
+// Boards where the LOWEST value wins (race times). Every other board ranks highest first. Values are integers; "nexus-race" is the finish time
+// in centiseconds. A lower-is-better value must be > 0: 0 is also the "no entry" answer of Store.userBest.
+export const LOWER_IS_BETTER = new Set<string>(BOARDS.filter((b) => b.order === "lower").map((b) => b.id));
 
 export type ScoreDirection = "higher" | "lower";
 
@@ -26,9 +26,9 @@ export function scoreGameAllowed(game: string): boolean {
 }
 
 // Co-op leaderboards are keyed by a *pair* of players, not a single user. A
-// separate allowlist keeps these slugs distinct from the solo boards so a pair
+// separate list (`"pairs": true`) keeps these slugs distinct from the solo boards so a pair
 // score can never be posted to (or read from) a single-player board.
-export const COOP_SCORE_GAMES = new Set<string>(["net-rally-duo", "ragdoll-siege-coop"]);
+export const COOP_SCORE_GAMES = new Set<string>(BOARDS.filter((b) => b.pairs).map((b) => b.id));
 
 export function coopScoreGameAllowed(game: string): boolean {
   return COOP_SCORE_GAMES.has(game);

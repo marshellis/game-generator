@@ -1,11 +1,6 @@
 // Guests are first-class: every game plays with no account, no sign-in wall, no learning gate, nothing to create.
 import { test, expect, type Page } from "@playwright/test";
-import { arcadeSlugs } from "./helpers";
-
-async function gameFrame(page: Page, slug: string) {
-  for (let i = 0; i < 60; i++) { const f = page.frames().find((x) => x.url().includes(`/arcade/${slug}/index.html`)); if (f) return f; await page.waitForTimeout(250); }
-  throw new Error(`no frame for ${slug}`);
-}
+import { arcadeEntries, gameFrame } from "./helpers";
 
 test("a brand-new visitor can play Flappy as a guest: no overlay, says Guest, sign-up is one tap away", async ({ page }) => {
   await page.goto("/arcade/flappy/play");
@@ -30,10 +25,10 @@ test("the site 'Sign in' dialog tells guests they don't need one and lets them b
   await expect(dialog).toHaveCount(0);
 });
 
-for (const slug of arcadeSlugs()) {
+for (const { slug, file } of arcadeEntries()) {
   test(`${slug}: loads for a guest with no sign-in wall`, async ({ page }) => {
     await page.goto(`/arcade/${slug}/play`);
-    await expect(page.locator("#game-frame")).toHaveAttribute("src", new RegExp(`/arcade/${slug}/index.html`), { timeout: 15_000 });
+    await expect(page.locator("#game-frame")).toHaveAttribute("src", new RegExp(`${file}$`), { timeout: 15_000 });
     await expect(page.locator(".mg-ov")).toHaveCount(0); // a guest is never gated or blocked
   });
 }

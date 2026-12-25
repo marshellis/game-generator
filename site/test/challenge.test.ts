@@ -33,7 +33,7 @@ describe("the score to beat", () => {
     const host = openTab(w, b, { url: `${SITE_ORIGIN}/arcade/flappy/play` }); tabs.push(host);
     const game = openTab(w, w.browser(), { url: `${ARCADE_ORIGIN}/arcade/flappy/index.html`, parent: host, crossOrigin: true }); tabs.push(game);
     const got: unknown[] = [];
-    await host.sdk({ game: "flappy", host: true, frame: game.frame, onScore: (n: number) => got.push(n) }).ready;
+    await host.sdk({ game: "flappy", boards: ["flappy"], host: true, frame: game.frame, onScore: (n: number) => got.push(n) }).ready;
     const mg = game.sdk({ game: "flappy" }); await mg.ready;
     expect(await mg.submitScore(17)).toBeNull(); // still a no-op for a guest
     await mg.submitScore(99, "flappy-race"); await mg.submitScore(50, "bounce");

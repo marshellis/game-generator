@@ -1,13 +1,21 @@
 {
-  "title": "Hoop Heat",
-  "description": "3D 1-on-1 streetball in a packed arena. With the ball: J crossover, K pump fake, L spin, I step-back, hold SPACE and let go at the top to shoot. On defense: J swat, K steal. Bots read the floor. First to 15.",
-  "emoji": "\ud83c\udfc0",
-  "author": "Marshall",
-  "createdAt": "2026-12-05",
-  "tags": [
-    "arcade",
-    "sports",
-    "basketball",
-    "3d"
+  "schema": 2,
+  "engine": "web",
+  "entries": [
+    {
+      "slug": "hoop-heat",
+      "path": "index.html",
+      "title": "Hoop Heat",
+      "short": "3D one-on-one streetball. First to 15 wins.",
+      "description": "3D 1-on-1 streetball in a packed arena. With the ball: J crossover, K pump fake, L spin, I step-back, hold SPACE and let go at the top to shoot. On defense: J swat, K steal. Bots read the floor. First to 15.",
+      "emoji": "🏀",
+      "author": "Marshall",
+      "createdAt": "2026-12-05",
+      "tags": ["arcade", "sports", "basketball", "3d"],
+      "shelf": "sports",
+      "input": ["keys", "tap"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes"
+    }
   ]
 }
