@@ -3,9 +3,10 @@ import { asksNothing, find, readAsk, writeAsk, type Ask, type Findable } from ".
 import { forget, recent, who } from "./recent";
 import { arrive } from "./way-back";
 import { me } from "./me";
+import { inApp } from "./in-app";
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
-const games: Findable[] = JSON.parse($("#find-list").textContent || "[]");
+const games = (JSON.parse($("#find-list").textContent || "[]") as Findable[]).filter((g) => !(g.camera && inApp()));
 const results = $("#results"), title = $("#results-title"), q = $<HTMLInputElement>("#q"), kind = $<HTMLSelectElement>("#kind"), only = [...document.querySelectorAll<HTMLButtonElement>("[data-only]")];
 /** A copy of a game's cartridge, wherever on the shelves it stands. */
 function cartridge(id: string): HTMLLIElement | null {

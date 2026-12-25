@@ -10,6 +10,7 @@ interface Props { game: CatalogueGame }
 const { game: g } = Astro.props;
 const art = await wideCover(g.id);
 ---
+{g.input === "camera" && <div class="app-note app-only"><p>This game watches you move with a camera, so it is not in the app yet.</p><p>You can play it on a computer, at games.marshellis.com.</p><p><a href="/">Pick another game</a></p></div>}
 <div class={`stage in-${g.input}`} id="stage">
   <button type="button" id="play-now" class:list={["stage-cover", { plain: !art }]} aria-label={`Play ${g.title}`}>
     {art ? <img src={art.src} srcset={art.srcset} sizes="(max-width: 1220px) 100vw, 1180px" width="960" height="528" alt="" fetchpriority="high" decoding="async" /> : <span class="cart-emoji" aria-hidden="true">{g.emoji}</span>}
@@ -19,10 +20,11 @@ const art = await wideCover(g.id);
   <slot />
 </div>
 <script>
+  import { inApp } from "../lib/in-app";
   // Play here, or "Play" on the front page (#play): both are somebody pressing Play.
   const stage = document.getElementById("stage")!, button = document.getElementById("play-now")!;
   function play(): void {
-    if (stage.classList.contains("on")) return;
+    if (stage.classList.contains("on") || (inApp() && stage.classList.contains("in-camera"))) return;
     stage.classList.add("on"); button.hidden = true; document.dispatchEvent(new Event("mg:play"));
     const frame = stage.querySelector("iframe"); frame?.focus({ preventScroll: true });
     if (frame && frame.getBoundingClientRect().bottom > innerHeight) stage.scrollIntoView({ block: "start" });

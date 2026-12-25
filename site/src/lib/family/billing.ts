@@ -8,6 +8,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FamilyDeps, FamilyResult } from "./accounts";
 import { householdKey, parentFrom, confirmPassword } from "./accounts";
+import { isApp } from "../in-app";
 import { locked } from "./lock";
 import { bestOf, getEntitlement, isLive, isRenewing, PLANS, putSubscription, subscriptions, type Entitlement } from "./plans";
 import { register, type Req } from "./router";
@@ -51,6 +52,7 @@ export async function subscription(r: Req, d: FamilyDeps): Promise<FamilyResult>
 export async function checkout(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const p = await parentFrom(r.tokens, d);
   if (!p) return err(401, "parent-required");
+  if (isApp(r.headers?.["user-agent"])) return err(403, "buy-in-app"); // the stores' rule: inside the app, only their own purchase
   if (!configured()) return err(503, "billing-not-configured");
   const interval = r.body.interval === "year" ? "year" : "month";
   const price = interval === "year" ? env("STRIPE_PRICE_FAMILY_YEARLY") : env("STRIPE_PRICE_FAMILY_MONTHLY");

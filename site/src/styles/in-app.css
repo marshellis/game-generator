@@ -1,0 +1,10 @@
+/* Only inside our phone app (lib/in-app.ts). Every rule here starts with .in-app, or hides what only the app shows. */
+html:not(.in-app) .app-only { display: none !important; }
+.in-app .web-only { display: none !important; }
+
+/* Camera games are not in the app yet. */
+.in-app .row > li:has(> .cart.in-camera), .in-app .feature.in-camera, .in-app [data-shelf="move"], .in-app [data-only="camera"], .in-app #kind option[value="move"] { display: none !important; }
+.in-app .feature-row:has(> .feature.big.in-camera) { grid-template-columns: 1fr 1fr; grid-template-rows: none; }
+.in-app .stage.in-camera, .in-app .stage.in-camera ~ .stage-bar { display: none !important; }
+.app-note { max-width: 40rem; padding: 20px; background: var(--cart); color: #fff; border-radius: 14px 14px 6px 6px; font-size: 18px; }
+.app-note a { color: var(--yellow); }
