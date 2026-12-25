@@ -80,6 +80,9 @@ One list for each family (`purchases.ts`), wherever it was bought.
 | The same thing bought in two stores | Both are kept. The parent sees it and can stop one. If one ends, the other still counts |
 | The family is deleted | The list goes too. Renewing subscriptions must be cancelled first |
 
+**A game's own app** is made in the private repo `marshellis/game-apps`. Its build for the stores stops unless it sells exactly what this file has on sale for that game. Turning something
+off here does not reach an app that is already out: also take it out of the current offering in RevenueCat.
+
 **A game's own app has no accounts.** What is bought there belongs to the Apple or Google account, on every device with that account, and "Restore purchases" brings it back.
 We hear nothing about who bought it and store nothing. It does not reach the family's list, and the family's purchases do not reach that app. Joining them would need a parent's login in that app.
 
