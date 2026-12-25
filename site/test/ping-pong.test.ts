@@ -2,6 +2,8 @@
 import { describe, it, expect } from "vitest";
 // @ts-expect-error plain JS module served to the browser
 import * as P from "../public/arcade/hand-wizard/pong/rules.js";
+// @ts-expect-error plain JS module served to the browser
+import * as A from "../public/arcade/hand-wizard/pong/powers.js";
 const dice = (a: number) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const LEVELS = ["easy", "normal", "hard"];
 /** Play a ball to the end and list what it touches. */
@@ -26,4 +28,13 @@ describe("your swing", () => {
 describe("rivals and matches", () => {
   it("each rival gets fewer balls wrong than the first, and nobody is perfect", () => { const wrong = (k: number) => { const r = dice(9), v = P.rival(k, "normal"); let n = 0; for (let i = 0; i < 3000; i++) { const a = P.reply(v, { x: (r() - 0.5) * 1.2, y: 1, t: 0.75 }, 0, { kind: "topspin", power: 0.5, top: 0.6, side: 0, timing: "" }, r, "normal"); if (!a.reach || a.wrong) n++; } return n / 3000; }; expect(wrong(0)).toBeGreaterThan(wrong(3)); expect(wrong(3)).toBeGreaterThan(wrong(7)); expect(wrong(7)).toBeGreaterThan(0.02); });
   it("first to 7, two ahead, and 11 always ends it; two serves each", () => { expect(P.winner(7, 5)).toBe(1); expect(P.winner(7, 6)).toBe(0); expect(P.winner(8, 10)).toBe(-1); expect(P.winner(11, 10)).toBe(1); expect([0, 1, 2, 3, 4].map(P.server)).toEqual([1, 1, -1, -1, 1]); });
+});
+
+describe("abilities", () => {
+  const all = [...A.ATTACKS, ...A.DEFENCES];
+  it("you start with one of each, and every rival beaten unlocks exactly one more", () => { expect(all.filter((q: any) => q.need === 0).length).toBe(2); expect(A.chosen("attack", "", 0).need).toBe(0); for (let n = 1; n <= P.RIVALS.length; n++) expect(A.unlocked(n).length).toBe(1); expect(A.unlocked(0)).toEqual([]); expect(new Set(all.map((q: any) => q.id)).size).toBe(all.length); });
+  it("a locked ability can't be picked", () => { expect(A.chosen("attack", "triple", 7).id).toBe("fire"); expect(A.chosen("attack", "triple", 8).id).toBe("triple"); expect(A.chosen("defence", "nonsense", 8).id).toBe("wall"); });
+  it("every attack lands on the table and wins more points than the same swing without it, but not always", () => { for (const k of [0, 7]) { const wins = (a: any) => { const r = dice(11), v = P.rival(k, "normal"); let n = 0; for (let i = 0; i < 2500; i++) { const s = { kind: "topspin", power: 0.7, x: (r() - 0.5) * 0.9, top: 0.5, side: 0, timing: "", risk: 0 }, q = P.answer({ x: (r() - 0.5) * 1.6, y: 0.88 + r() * 0.6, z: 1.6 }, s, a?.id); expect(q.at).toBeTruthy(); if (i < 60) expect(touches(q.ball)[0]).toBe("theirs"); const w = P.reply(v, q.at, (r() - 0.5) * 0.6, s, r, "normal", 3, a || {}); if (!w.reach || w.wrong) n++; } return n / 2500; }, plain = wins(null); for (const a of A.ATTACKS) { expect(wins(a)).toBeGreaterThan(plain + 0.15); expect(wins(a)).toBeLessThan(0.99); } } });
+  it("meters fill in a handful of good hits, attack faster by swinging, defence faster by blocking", () => { const swing = A.charge({ kind: "topspin", power: 0.6, timing: "" }), block = A.charge({ kind: "block", power: 0, timing: "" }); expect(1 / swing.attack).toBeGreaterThan(4); expect(1 / swing.attack).toBeLessThan(9); expect(block.defence).toBeGreaterThan(swing.defence); expect(swing.attack).toBeGreaterThan(block.attack); });
+  it("a bigger paddle reaches further", () => { const s = swing(-0.2, 1.1, 0, 0); expect(P.read(s, 0.4, 1.1, 1.3, "normal")).toBe(null); expect(P.read(s, 0.4, 1.1, 1.3, "normal", 2.6)).toBeTruthy(); });
 });

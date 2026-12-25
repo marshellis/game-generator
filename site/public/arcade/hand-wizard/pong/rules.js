@@ -78,15 +78,16 @@ export class Swing {
 }
 export const HIGH = 1.28, SWING = 2.6, LATE = 0.08; // slower than this is just holding the paddle there; how long after the ball arrives we look at your swing
 /** What did your swing do to a ball that arrived at (x, y) at time t0? Returns null when the paddle was not there. */
-export function read(swing, x, y, t0, level) {
-  const L = LEVELS[level], far = swing.near(x, y, t0 - 0.26); if (far > L.reach + R) return null;
+export function read(swing, x, y, t0, level, bigger = 1) {
+  const L = LEVELS[level], far = swing.near(x, y, t0 - 0.26); if (far > L.reach * bigger + R) return null;
   const m = swing.best(t0 - 0.3), high = y > HIGH; if (m.v < SWING) return { kind: "block", power: 0, x: 0, top: 0, side: 0, timing: "", risk: 0 };
   const power = clamp((m.v - SWING) / 8.5, 0.08, 1), off = m.t - t0, timing = Math.abs(off + 0.02) < 0.085 ? "perfect" : off < 0 ? "early" : "late", up = clamp(m.vy / Math.max(4, m.v), -1, 1), top = up > 0.35 ? up : up < -0.35 && !high ? up * 0.9 : 0;
   const kind = high && power > 0.35 ? "smash" : top > 0 ? "topspin" : top < 0 ? "slice" : "drive", risk = kind === "drive" ? power - 0.45 - L.forgive * 0.6 - (timing === "perfect" ? 0.35 : 0) - Math.max(0, y - 1) : 0;
   return { kind, power, x: clamp(m.vx / 9, -1, 1) * 0.62, top: kind === "smash" ? 0.2 : top, side: Math.abs(m.vx) > 6 ? clamp(-m.vx / 16, -0.7, 0.7) : 0, timing, risk };
 }
 /** Turn that swing into a flying ball. */
-export function answer(from, s) {
+export function answer(from, s, power = "") {
+  if (power === "fire") return shot(from, 1, { x: s.x, deep: 1, T: 0.27, top: 0.5 }); if (power === "curve") { const to = s.x < 0 ? -1 : 1; return shot(from, 1, { x: to * 0.35, deep: 0.9, T: 0.5, top: 0.3, side: to * 1.7 }); }
   if (s.risk > 0) return { ball: miss(from, 1, "long", s.x), at: null, out: true };
   const T = s.kind === "block" ? 0.8 : s.kind === "slice" ? 0.78 : s.kind === "smash" ? 0.4 - s.power * 0.13 : 0.68 - s.power * 0.27 - (s.timing === "perfect" ? 0.04 : 0);
   return shot(from, 1, { x: s.x, deep: s.kind === "block" ? 0.7 : s.kind === "slice" ? 0.62 : 0.95, T, top: s.top, side: s.side });
@@ -94,9 +95,10 @@ export function answer(from, s) {
 
 // ---------- the rival ----------
 /** Can they reach it, and what do they send back? at = where your shot arrives, rx = where they stand, q = your swing. */
-export function reply(r, at, rx, q, rand, level, long = 0) {
-  const walk = 1 + r.legs * 2.2, react = 0.28 - r.legs * 0.16, need = Math.abs(at.x - rx) - 0.2, can = Math.max(0, at.t - react) * walk, stretch = clamp(need / Math.max(0.05, can), 0, 2), hard = (q.kind === "smash" ? 0.4 : q.power * 0.16) + Math.abs(q.top) * 0.1 + Math.abs(q.side) * 0.1 + (q.timing === "perfect" ? 0.06 : 0);
-  if (stretch > 1) return { reach: false }; const slip = clamp(0.13 - r.brain * 0.1 + hard * (0.95 - r.brain * 0.55) + Math.max(0, stretch - 0.5) * 0.3 + long * 0.01, 0.02, 0.85); // long rallies make everybody tired
+export function reply(r, at, rx, q, rand, level, long = 0, trick = {}) {
+  if (rand() < (trick.fool || 0)) return { reach: false, fooled: true };
+  const walk = 1 + r.legs * 2.2, react = 0.28 - r.legs * 0.16, need = Math.abs(at.x - rx) - 0.2, can = Math.max(0, at.t - react - (trick.late || 0)) * walk, stretch = clamp(need / Math.max(0.05, can), 0, 2), hard = (q.kind === "smash" ? 0.4 : q.power * 0.16) + Math.abs(q.top) * 0.1 + Math.abs(q.side) * 0.1 + (q.timing === "perfect" ? 0.06 : 0);
+  if (stretch > 1) return { reach: false }; const slip = clamp(0.13 - r.brain * 0.1 + hard * (0.95 - r.brain * 0.55) + Math.max(0, stretch - 0.5) * 0.3 + long * 0.01 + (trick.slip || 0), 0.02, 0.85); // long rallies make everybody tired
   if (rand() < slip) return { reach: true, wrong: rand() < 0.5 ? "net" : "long" };
   return { reach: true, plan: plan(r, rand, level, at.y > 1.12 && q.kind === "block") };
 }
