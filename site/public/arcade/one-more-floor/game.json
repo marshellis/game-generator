@@ -1,0 +1,25 @@
+{
+  "schema": 2,
+  "engine": "web",
+  "isolated": true,
+  "rewards": { "random": true },
+  "entries": [
+    {
+      "slug": "one-more-floor",
+      "path": "index.html",
+      "title": "One More Floor",
+      "short": "Stack the tower. Lose? Answer 4 and keep going.",
+      "description": "Drop blocks from the crane and build the tallest tower you can. Blocks shrink and the swing speeds up. When you lose, answer 4 questions to keep playing. Earn Block Bucks to open packs, and try 10 more little games.",
+      "emoji": "🏗️",
+      "author": "Marshall",
+      "createdAt": "2026-12-25",
+      "tags": ["arcade", "stacking", "learning"],
+      "shelf": "jump",
+      "input": ["tap", "keys"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes",
+      "minAge": 5,
+      "controls": "Tap, click or press space to drop the block."
+    }
+  ]
+}
