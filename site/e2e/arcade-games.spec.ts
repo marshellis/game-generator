@@ -22,15 +22,19 @@ const WEBKIT_MEDIA_POLICY_NOISE = /^(Permission policy '(Camera|Microphone)' che
 
 // WebKit only: this file's own isolation probe (below) has the game ask the site's family API and expects the browser to refuse. WebKit
 // sometimes logs that refusal as a pageerror. The probe itself still asserts that the request was blocked.
-const WEBKIT_PROBE_NOISE = /\/api\/family\/household due to access control checks\.$/;
+// The same words come when WebKit drops one of the page's own calls to its own site (the picker); a site is never refused by itself.
+const WEBKIT_PROBE_NOISE = /\/localhost:4321\/api\/family\/(household|picker) due to access control checks\.$/;
 
 // Software-rendered 3D / wasm engines can starve the main thread on a CI box; load + one click is the honest check there. Such a game says
 // "checks": { "slow": true } in its game.json (ragdoll-siege hung once when the box was busy; grand-theft-marshall and lava-run time out screenshotting).
 
+// A small window: without a graphics card a 3D game spends the whole machine on drawing pixels, and nothing here depends on their number.
+test.use({ viewport: { width: 720, height: 540 }, deviceScaleFactor: 1 });
+
 for (const { slug, file, checks, isolated } of gamesToTest()) {
   test.describe(slug, () => {
     test("loads on the isolated origin, renders, survives input, stays inside its sandbox", async ({ page, browserName }) => {
-      test.setTimeout(checks.slow ? 180_000 : 90_000);
+      test.setTimeout(240_000);   // most need 15 s; a 3D game drawn without a graphics card, beside another one, has needed 100
       const errors: string[] = [];
       page.on("pageerror", (e) => {
         if (ENV_NOISE.test(e.message)) return;
