@@ -82,11 +82,17 @@
   // A game that throws on the isolated origin tells its host page "it crashed", once per load and nothing more: the page counts
   // crashes per game. Never what the error said.
   function reportCrash() {
-    var told = false;
+    var told = false, blocked = false;
     root.addEventListener("error", function (ev) {
       if (told || !ev || !ev.error || /ResizeObserver/.test(String(ev.message))) return;
       told = true;
       try { root.parent.postMessage({ mg: 1, type: "crash" }, "*"); } catch (e) { /* nobody to tell */ }
+    });
+    // The same for something its game.json does not allow (an outside address): that it happened, never what it was.
+    root.document.addEventListener("securitypolicyviolation", function () {
+      if (blocked) return;
+      blocked = true;
+      try { root.parent.postMessage({ mg: 1, type: "blocked" }, "*"); } catch (e) { /* nobody to tell */ }
     });
   }
   try { if (root.document && root.parent && root.parent !== root) reportCrash(); } catch (e) { /* not a window */ }
@@ -525,7 +531,7 @@
     /** One number for the site's own counts: this game crashed, was opened, is still being played. The game's name, never the player's. */
     function tell(what) { var b = {}; b[what] = game; if (!root.navigator.webdriver) safe(api("/api/beacon", { method: "POST", body: JSON.stringify(b) })); }
     function installProxy(frame) {
-      var crashes = 0, from = new URL((frame.dataset && frame.dataset.src) || frame.src, root.location.href).origin;   // the one origin the game is served from
+      var crashes = 0, refused = 0, from = new URL((frame.dataset && frame.dataset.src) || frame.src, root.location.href).origin;   // the one origin the game is served from
       root.addEventListener("message", function (ev) {
         var m = ev.data;
         if (!frame.contentWindow || ev.source !== frame.contentWindow || ev.origin !== from || !m || m.mg !== 1) return;
@@ -543,6 +549,7 @@
           return;
         }
         if (m.type === "account") return account(true).then(function (who) { reply({ ok: true, data: publicMe(who) }); });
+        if (m.type === "blocked") { if (++refused <= 1) tell("blocked"); return; }
         if (m.type === "gate") return gate().then(function (ok) { reply({ ok: true, data: ok }); });
         if (m.type === "score") return hostScore(m.score, m.board);
         if (m.type === "ask") return askQuestion({ subject: m.subject }).then(function (a) { reply({ ok: true, data: a }); });

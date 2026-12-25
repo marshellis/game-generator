@@ -23,6 +23,14 @@ export async function gameFrame(page: Page, slug: string) {
   throw new Error(`no frame for ${slug}`);
 }
 
+/** Everything a game does that its content policy (src/lib/arcade-policy.ts) does not allow, as "directive address". */
+export async function watchPolicy(page: Page): Promise<string[]> {
+  const seen: string[] = [];
+  page.on("console", (m) => { if (m.text().startsWith("MG-POLICY ")) seen.push(m.text().slice(10)); });
+  await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => console.log(`MG-POLICY ${e.effectiveDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}`)));
+  return seen;
+}
+
 let n = 0;
 /** A name no other test uses: one in-memory server is shared by the whole run. */
 export const uniq = (p: string) => `${p}${Date.now().toString(36).slice(-4)}${(n++).toString(36)}`.toLowerCase().slice(0, 18);

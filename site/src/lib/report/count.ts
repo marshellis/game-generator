@@ -47,21 +47,22 @@ export async function count(x: Seen, nowMs: number, store: ReportStore): Promise
   await store.write(ops);
 }
 
-// ---- per game: how often it was opened, and how often somebody was still there after three minutes. Two numbers a week and nothing about who.
+// ---- per game: how often it was opened, how often somebody was still there after three minutes, and how often it tried something its
+// game.json does not allow. Three numbers a week and nothing about who.
 // canopy's report has no place for them yet (its numbers are per area, from a closed list), so they are read with GET /api/admin/counts.
-export type Play = "opened" | "stayed";
+export type Play = "opened" | "stayed" | "blocked";
 const GAMES_TTL = 26 * 7 * 86400, gamesKey = (week: string) => `rep:g:${week}`;
 export async function countPlay(slug: string, what: Play, nowMs: number, store: ReportStore): Promise<void> {
   const k = gamesKey(weekOf(nowMs));
   await store.write([["hincrby", k, `${slug}|${what}`, 1], ["expire", k, GAMES_TTL]]);
 }
-export type GameWeek = { week: string; games: Record<string, { opened: number; stayed: number }> };
+export type GameWeek = { week: string; games: Record<string, Record<Play, number>> };
 /** The last `weeks` weeks, this one first. Only games that were opened are in it. */
 export async function gameCounts(weeks: number, nowMs: number, store: ReportStore): Promise<GameWeek[]> {
   return Promise.all(Array.from({ length: weeks }, async (_, i) => {
     const week = weekOf(nowMs - i * 7 * 86400_000), games: GameWeek["games"] = {};
     for (const [f, v] of Object.entries(await store.hgetall(gamesKey(week)))) {
-      const [slug, what] = f.split("|"); (games[slug] ??= { opened: 0, stayed: 0 })[what as Play] = Number(v) || 0;
+      const [slug, what] = f.split("|"); (games[slug] ??= { opened: 0, stayed: 0, blocked: 0 })[what as Play] = Number(v) || 0;
     }
     return { week, games };
   }));

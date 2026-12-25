@@ -117,6 +117,11 @@ To post scores, list the board in `game.json`: `"boards": [{ "id": "<folder>" },
 boards it lists, and their names start with its folder's name. `"order": "lower"` is for race times (whole numbers > 0). Scores are client-trusted
 (friendly boards).
 
+### Your game's own server
+Name it: `"capabilities": { "connect": ["wss://my-game-server.fly.dev"] }`, then run `npm run policy` (it writes the game's line in `vercel.json`; a test
+fails if you forget). The browser lets a game load its own files and talk to its own servers, nothing else: put libraries and fonts in the game's folder, with
+their licence. A game without a server needs none of this.
+
 ### Games that call the API themselves (legacy)
 Load `<script src="/arcade/_sdk/compat.js"></script>` **first** in `<head>`. It relays same-origin `/api/...` fetches (`/api/me`, `/api/scores`,
 `/api/leaderboard`, `/api/family/pass`) through the wrapper's allowlist so the game keeps working on the isolated origin. Anything not on the

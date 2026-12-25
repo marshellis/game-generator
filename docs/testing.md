@@ -13,6 +13,9 @@ production credentials.
 | 5 | Multiplayer e2e | `site/e2e/multiplayer/` (`npm run e2e:mp`) | PRs touching games/platform, nightly | the REAL game servers + kids on separate devices + scripted players |
 | 6 | Live smoke | `site/e2e/live-smoke.mjs` | daily, on demand | the deployed site: isolation, relay, CSP, in Chromium/WebKit/Firefox (read-only, guest) |
 
+`node e2e/policy-sweep.mjs [https://games.marshellis.com]` opens all games for a few seconds each and lists what their content policies refuse (about two
+minutes). Run it after changing `src/lib/arcade-policy.ts`.
+
 Plus ops monitors that are tests of production: `health.yml` (every 30 min) and the nightly `backup.yml`.
 
 ## 1. Unit tests

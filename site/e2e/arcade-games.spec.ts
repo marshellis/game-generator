@@ -2,7 +2,7 @@
 // code) but does catch the failures that matter most: game won't load, throws on start, renders nothing, dies on
 // input, escapes its sandbox, or ignores the parent's time limit.
 import { test, expect, type Page } from "@playwright/test";
-import { arcadeEntries, becomeKid, gameFrame, makeFamily } from "./helpers";
+import { arcadeEntries, becomeKid, gameFrame, makeFamily, watchPolicy } from "./helpers";
 import { ORIGINS } from "../playwright.config";
 
 // Multiplayer servers live on the public internet; a test must never create rooms on them. The game has to cope.
@@ -35,6 +35,7 @@ for (const { slug, file, checks } of arcadeEntries()) {
         if (browserName === "webkit" && WEBKIT_PROBE_NOISE.test(e.message)) return;
         errors.push(e.message.slice(0, 160));
       });
+      const refused = await watchPolicy(page);
       await blockRealtime(page);
       await page.goto(`/arcade/${slug}/play`);
       const frameEl = page.locator("#game-frame");
@@ -69,6 +70,8 @@ for (const { slug, file, checks } of arcadeEntries()) {
       }
 
       expect(errors, `uncaught errors in ${slug}`).toEqual([]);
+      if (browserName === "chromium") expect(refused.some((r) => r.includes(ORIGINS.SITE)), "the policy did not see our own probe").toBe(true);
+      expect(refused.filter((r) => !r.includes(ORIGINS.SITE)), `${slug} uses something its game.json does not allow`).toEqual([]);   // (the probe above is ours)
     });
 
     test("a child with no play time left never gets the game (host enforces, game can't opt out)", async ({ page, context }) => {
