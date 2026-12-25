@@ -185,6 +185,13 @@ describe("one family, every shop", () => {
     await stripeSays("charge.dispute.closed", { status: "won", charge: "ch-pi-2" }); expect(can(await mine()).reports).toBe(true);
     await stripeSays("charge.dispute.closed", { status: "lost", charge: "ch-pi-2" }); expect(can(await mine()).reports).toBe(false);
   });
+  it("Stripe's messages from one second, in any order, and a card that never works again", async () => {
+    sell("subscription"); const sub = (status: string) => ({ id: "sub-1", customer: "cus", status, current_period_end: (d.now + 30 * DAY) / 1000, metadata: { household: hid, product: "family-month" }, items: { data: [] } });
+    for (const s of ["active", "incomplete"]) await stripeSays("customer.subscription.updated", sub(s)); expect(can(await mine()).reports).toBe(true);
+    at(d.now + DAY); await stripeSays("customer.subscription.updated", sub("past_due")); expect(can(await mine()).reports).toBe(true); // still trying
+    at(d.now + DAY); await stripeSays("customer.subscription.updated", sub("unpaid")); at(d.now + 1000); expect(can(await mine()).reports).toBe(false);
+    at(d.now + DAY); await stripeSays("customer.subscription.updated", sub("active")); expect(can(await mine()).reports).toBe(true); // they paid after all
+  });
   it("a product we do not know is never the Family plan, and the shop is told to try again", async () => {
     sell("subscription");
     expect((await storeSays("INITIAL_PURCHASE", "somebody.elses", { expiration_at_ms: T + 30 * DAY })).status).toBe(503);

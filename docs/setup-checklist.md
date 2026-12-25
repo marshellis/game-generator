@@ -42,13 +42,13 @@ Vercel `REVENUECAT_WEBHOOK_SECRET`; the app user id is the household id. What th
 - `TRANSFER` (Restore while signed in to another family) moves what was bought in that store. RevenueCat's setting: "Transfer to new App User ID".
 
 ## 4. App store (outside publishers) - NOT OPEN YET (`docs/publishing.md`)
-Vercel env: `STORE_PUBLISHER_EMAILS` (comma list of parent emails allowed to submit; publishing also needs the Family plan),
+Vercel env: `STORE_PUBLISHER_EMAILS` (comma list of parent emails allowed to submit; when `publishing` is for sale they also need to have bought it),
 `STORE_ADMIN_EMAILS` (who reviews at `GET/POST /api/family/store/queue|review`). Leave `STORE_INVITE_ONLY` unset (= on).
 
 ## 5. Before any of this is public
 - `/privacy` and `/terms` are live and `/family` is linked from every page (2026-12-25). Still the owner's: the postal address, the phone and the email
   sender in [runbook.md](runbook.md), before inviting families we do not know.
-- Decide free vs paid in `site/src/lib/family/plans.ts` (Ellis and Marshall's research).
+- Decide what is free and what is paid: `site/src/config/money.json` ([money.md](money.md)).
 
 
 ## 6. Guest play limit

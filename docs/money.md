@@ -52,6 +52,7 @@ A whole example, one game sold in its own app and on the website:
 that opens something inside an app must also be `in` that app.
 
 **Before the first real sale:** the shop accounts and products ([setup-checklist.md](setup-checklist.md)), and the privacy change that names the companies involved.
+Then turn the product on, log in at `/family`, and check that it is offered with the right price: a product that is on here but missing in the shop locks its things with nothing to press.
 
 **Turning a subscription off** stops new sales. Families who have it go on paying until they cancel, and can always cancel on `/family` or in the store.
 If the thing becomes free for everybody, tell them, or stop their subscriptions.

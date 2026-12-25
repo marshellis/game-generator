@@ -188,10 +188,12 @@ class UnknownProduct extends Error {}
 
 async function stripeSub(sub: any, hid: string, at: number, d: FamilyDeps): Promise<void> {
   const item = sub.items?.data?.[0], price = item?.price, end = sub.current_period_end ?? item?.current_period_end; // newer Stripe versions keep it with the item
-  const status = ({ active: "active", trialing: "trialing", past_due: "past_due", unpaid: "past_due", canceled: "canceled" } as Record<string, Purchase["status"]>)[sub.status] ?? "none";
+  // "unpaid": Stripe has stopped trying. If they pay after all, it says "active" again.
+  const status = ({ active: "active", trialing: "trialing", past_due: "past_due", unpaid: "canceled", canceled: "canceled" } as Record<string, Purchase["status"]>)[sub.status] ?? "none";
   const id = sub.metadata?.product ?? productFor("stripe", price?.lookup_key)?.[0];
   await note(hid, sub.id, at, d, (prev) => {
-    if (prev?.status === "canceled" && prev.eventAt === at) return "older"; // the same second: an ended one never starts again
+    // Stripe counts in seconds. In the same second: an ended one never starts again, and "not paid yet" comes before "paid".
+    if (prev && prev.eventAt === at && (prev.status === "canceled" || status === "none")) return "older";
     const what = given(id, strategy().products[id], prev);
     if (!what) throw new UnknownProduct();
     return {
