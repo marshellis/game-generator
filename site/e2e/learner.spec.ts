@@ -30,7 +30,7 @@ test("parent turns on the learning profile and sets a goal; the child sees it, p
   await expect(mine.locator('[data-pick="wants"][aria-pressed="true"]')).toHaveCount(1);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/profile.png`, fullPage: true });
 
-  await page.goto("/arcade/flappy/play");
+  await page.goto("/arcade/flappy/play#play");
   await expect(page.locator(".mg-pickone button").first()).toContainText("your goal");
   await page.locator(".mg-pickone button").first().click();
   await expect(page.locator(".mg-goal", { hasText: "For your goal" })).toBeVisible();

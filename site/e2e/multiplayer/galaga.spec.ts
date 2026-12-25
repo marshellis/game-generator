@@ -4,7 +4,7 @@ import { test, expect, joinAsKid, gameFrame, colyseusRooms, virtualKid, colyseus
 const PORT = 2567;
 async function open(kid: Kid) {
   await kid.page.setViewportSize({ width: 800, height: 1000 });   // tall enough that the game canvas is on screen to receive keystrokes
-  await kid.page.goto("/arcade/galaga/play");
+  await kid.page.goto("/arcade/galaga/play#play");
   const f = await gameFrame(kid.page, "galaga");
   await kid.page.waitForTimeout(6000);                     // Phaser boots and shows the menu
   await kid.page.locator("#game-frame").scrollIntoViewIfNeeded();
@@ -70,7 +70,7 @@ test("galaga: the room empties when the last kid leaves, and a no-time child nev
   await expect.poll(async () => (await colyseusRooms(PORT, "galaga")).filter((r) => !before.includes(r.roomId)).length, { timeout: 60_000, intervals: [1000] }).toBe(0);
 
   const none = await joinAsKid(browser, { allowance: { freePlayMin: 0, maxPlayMin: 0 }, enforcement: "hard" });
-  await none.page.goto("/arcade/galaga/play");
+  await none.page.goto("/arcade/galaga/play#play");
   await expect(none.page.locator(".mg-ov")).toContainText(/all the play time for today/i, { timeout: 30_000 });
   expect(none.net.sockets.length).toBe(0);
   await none.context.close();

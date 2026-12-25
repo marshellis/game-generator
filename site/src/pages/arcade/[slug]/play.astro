@@ -1,6 +1,10 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import GameHeader from "../../../components/GameHeader.astro";
+import Crumbs from "../../../components/Crumbs.astro";
+import ChallengeFriend from "../../../components/ChallengeFriend.astro";
+import GameStage from "../../../components/GameStage.astro";
+import GameFacts from "../../../components/GameFacts.astro";
+import { byId, card } from "../../../lib/catalogue";
 import { ARCADE_DIR, gameUrl, frameAllow, frameSources, hostGrants } from "../../../lib/arcade";
 import { loadBundles } from "../../../lib/arcade-manifest";
 
@@ -16,20 +20,17 @@ const { game, bundle } = Astro.props;
 // holds no cookies and cannot reach the family API; the SDK relays what a game may do through this page.
 // Unset = same-origin (the original behaviour), so this can ship before the DNS exists.
 const arcadeOrigin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/, "");
-const src = arcadeOrigin + gameUrl(game);
+const src = arcadeOrigin + gameUrl(game), shown = byId(game.slug) ?? card(game);
 ---
-<Base title={`${game.title} · Arcade`}>
+<Base title={`${game.title} · Marshellis Games`} night>
   <meta slot="head" http-equiv="Content-Security-Policy" content={frameSources(game.bundle, arcadeOrigin)} />
-  <GameHeader
-    crumbs={[{ label: "Home", href: "/" }, { label: "Arcade", href: "/arcade" }, { label: game.title }]}
-    title={`${game.emoji} ${game.title}`}
-    blurb={game.description}
-    showCheck={false}
-    showClear={false}
-  />
+  <Crumbs crumbs={[{ label: "Back to games", href: "/" }]} />
+  <h1 class="home-title">{game.title}</h1>
+  <p class="game-short">{game.short}</p>
+  {game.notes.length > 0 && <p class="cart-notes game-signs">{game.notes.map((n) => <span>{n}</span>)}</p>}
 
   <div id="mg-picker" class="mt-4"></div>
-  <div class="mt-5">
+  <GameStage game={shown}>
     {/* The game runs in a sandboxed iframe so its code can't touch the site
         chrome. allow-same-origin is kept so games can use localStorage.
         allow-pointer-lock / pointer-lock added for reverse-zelda (needs
@@ -41,15 +42,16 @@ const src = arcadeOrigin + gameUrl(game);
       title={game.title}
       sandbox="allow-scripts allow-same-origin allow-pointer-lock"
       allow={frameAllow(bundle)}
-      class="h-[78vh] w-full rounded-2xl border border-slate-200 bg-white shadow-sm"
+      class="stage-frame"
       loading="lazy"
     ></iframe>
-    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
-      <button id="full-on" type="button" class="inline-flex min-h-11 items-center rounded-xl bg-slate-900 px-4 text-base font-bold text-white hover:bg-slate-700">Full screen</button>
-      <span>Made by {game.author}</span>
-    </div>
     <button id="full-off" type="button" hidden>Exit full screen</button>
+  </GameStage>
+  <div class="stage-bar">
+    <button id="full-on" type="button" class="btn-line">Full screen</button>
+    <ChallengeFriend />
   </div>
+  <GameFacts game={shown} description={game.description} />
   <style is:global>
     /* Full screen enlarges THIS page, never the bare game: the clock, breaks and sandbox stay. The same layout fills the window where a
        browser has no full screen for pages (iPhone). The SDK's own screens sit above it (z-index 99999). */
@@ -98,14 +100,17 @@ const src = arcadeOrigin + gameUrl(game);
           if (how && how.joined) { mg.gate().then(function (ok) { if (!ok) { frame.src = "about:blank"; leave(); } }); return; }
           frame.src = "about:blank"; mg.gate().then(load);
         }, onLimit: function () { frame.src = "about:blank"; mg.gate().then(load); } });
+      // Nothing of the game is loaded, and no time is counted, until somebody presses Play (components/GameStage.astro).
+      document.addEventListener("mg:play", function () {
       // Fail open if the platform API is unreachable for 6s: a dead network cannot be metered anyway.
       // (Only until the platform answers: once it has, the gate decides, and a learning break can take as long as it likes.)
       var failOpen = setTimeout(function () { if (!frame.src || frame.src === "about:blank") frame.src = frame.dataset.src; }, 6000);
       mg.ready.then(function () { clearTimeout(failOpen); return mg.gate(); }).then(function (ok) {
         started = true;
         load(ok);
-        if (!ok) frame.insertAdjacentHTML("afterend", '<p class="mt-3 text-sm text-slate-500">That is all the play time for today. See you tomorrow!</p>');
+        if (!ok) frame.insertAdjacentHTML("afterend", '<p class="mt-3">That is all the play time for today. See you tomorrow!</p>');
       });
+      }, { once: true });
     })();
   </script>
 </Base>

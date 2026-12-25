@@ -17,7 +17,7 @@ for (const { slug, checks } of arcadeEntries().filter((e) => e.checks.rounds ===
     await becomeKid(context, fam);
     const ticks: { round?: boolean }[] = [];
     page.on("request", (r) => { if (r.url().includes("/api/family/play/tick") && r.method() === "POST") { try { ticks.push(JSON.parse(r.postData() ?? "{}")); } catch { /* ignore */ } } });
-    await page.goto(`/arcade/${slug}/play`);
+    await page.goto(`/arcade/${slug}/play#play`);
     const frame = await frameOf(page, slug);
     await frame.waitForFunction(() => !!(window as any).MGRounds, null, { timeout: 30_000 });   // the game loaded the helper
     await expect(page.locator(".mg-ov")).toHaveCount(0);                                         // nothing yet: no round has ended
@@ -34,7 +34,7 @@ for (const { slug, checks } of arcadeEntries().filter((e) => e.checks.rounds ===
 }
 
 test("a guest's finished round is counted but never interrupts them with a brain break", async ({ page }) => {
-  await page.goto("/arcade/bounce/play");
+  await page.goto("/arcade/bounce/play#play");
   const frame = await frameOf(page, "bounce");
   await frame.waitForFunction(() => !!(window as any).MGRounds, null, { timeout: 30_000 });
   await frame.evaluate(() => (window as any).MGRounds.end());
@@ -47,7 +47,7 @@ test("rounds are not double counted: a burst of end() calls is one round", async
   await becomeKid(context, fam);
   const rounds: boolean[] = [];
   page.on("request", (r) => { if (r.url().includes("/play/tick") && r.method() === "POST") { try { if (JSON.parse(r.postData() ?? "{}").round) rounds.push(true); } catch { /* */ } } });
-  await page.goto("/arcade/bounce/play");
+  await page.goto("/arcade/bounce/play#play");
   const frame = await frameOf(page, "bounce");
   await frame.waitForFunction(() => !!(window as any).MGRounds);
   await frame.evaluate(() => { for (let i = 0; i < 10; i++) (window as any).MGRounds.end(); });

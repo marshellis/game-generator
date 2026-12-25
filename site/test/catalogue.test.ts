@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { JSDOM } from "jsdom";
 import fs from "node:fs";
 import path from "node:path";
-import { catalogue, makers, newest, onShelf, playersText, SHELVES, type ShelfId } from "../src/lib/catalogue";
+import { catalogue, makers, newest, onShelf, playersText, related, howToPlay, SHELVES, type ShelfId } from "../src/lib/catalogue";
 import { find, readAsk, writeAsk, asksNothing, type Findable } from "../src/lib/find";
 import { forget, played, recent, who } from "../src/lib/recent";
 import { gameOf } from "../src/lib/play-client";
@@ -43,6 +43,23 @@ describe("the catalogue", () => {
   });
   it("a game made for somebody is on their page, with the credit as written", () => {
     expect(makers().find((m) => m.slug === "ellis")!.games.some((g) => g.author === "Bailey, for Ellis")).toBe(true);
+  });
+});
+
+describe("a game's own page", () => {
+  it("offers three other games, never with a sign this game does not have, never a computer game after a phone game", () => {
+    for (const g of all) {
+      const more = related(g);
+      expect(more, g.title).toHaveLength(3);
+      expect(more).not.toContain(g);
+      for (const x of more) { expect(x.notes.filter((n) => !g.notes.includes(n)), `${g.title} -> ${x.title}`).toEqual([]); if (g.phone) expect(x.phone).toBe(true); }
+    }
+  });
+  it("says how to play in words", () => expect(howToPlay(all.find((g) => g.id === "flappy")!)).toBe("Keys or a mouse, or your finger"));
+  it("loads nothing of the game before Play", () => {
+    const page = fs.readFileSync(path.join(import.meta.dirname, "../src/pages/arcade/[slug]/play.astro"), "utf8"), frame = page.slice(page.indexOf("<iframe"), page.indexOf("</iframe>"));
+    expect(frame).toContain("data-src={src}"); expect(frame).not.toMatch(/\ssrc=/);
+    expect(page.indexOf("mg.ready.then")).toBeGreaterThan(page.indexOf('addEventListener("mg:play"'));
   });
 });
 

@@ -1,0 +1,39 @@
+---
+/**
+ * The top of a game's page: its cover with one Play button, and the game in the same place once it is pressed. Until then no game file is
+ * loaded. The page around it (play.astro) owns the frame, which is the slot; it starts the game on the "mg:play" event.
+ */
+import Icon from "./Icon.astro";
+import { wideCover } from "../lib/covers";
+import { INPUT_LABEL, type CatalogueGame } from "../lib/catalogue";
+interface Props { game: CatalogueGame }
+const { game: g } = Astro.props;
+const art = await wideCover(g.id);
+---
+<div class={`stage in-${g.input}`} id="stage">
+  <button type="button" id="play-now" class:list={["stage-cover", { plain: !art }]} aria-label={`Play ${g.title}`}>
+    {art ? <img src={art.src} srcset={art.srcset} sizes="(max-width: 1220px) 100vw, 1180px" width="960" height="528" alt="" fetchpriority="high" decoding="async" /> : <span class="cart-emoji" aria-hidden="true">{g.emoji}</span>}
+    <span class="cart-how"><Icon name={g.input} size={18} />{INPUT_LABEL[g.input]}</span>
+    <span class="feature-play"><Icon name="play" size={26} />Play</span>
+  </button>
+  <slot />
+</div>
+<script>
+  // Play here, or "Play" on the front page (#play): both are somebody pressing Play.
+  const stage = document.getElementById("stage")!, button = document.getElementById("play-now")!;
+  function play(): void {
+    if (stage.classList.contains("on")) return;
+    stage.classList.add("on"); button.hidden = true; document.dispatchEvent(new Event("mg:play"));
+    const frame = stage.querySelector("iframe"); frame?.focus({ preventScroll: true });
+    if (frame && frame.getBoundingClientRect().bottom > innerHeight) stage.scrollIntoView({ block: "start" });
+  }
+  button.addEventListener("click", play);
+  document.getElementById("full-on")?.addEventListener("click", play);
+  const asked = () => {
+    if (location.hash !== "#play") return;
+    // The page first, then the game: started any earlier, the whole game counts as this page still loading.
+    if (document.readyState === "complete") return play();
+    addEventListener("load", () => setTimeout(play)); setTimeout(play, 1500);
+  };
+  addEventListener("hashchange", asked); asked();
+</script>

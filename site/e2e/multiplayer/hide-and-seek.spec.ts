@@ -2,7 +2,7 @@ import { test, expect, joinAsKid, gameFrame, passClaims } from "./harness";
 
 test("hide-and-seek: two kids on separate devices meet in one real room, with real passes", async ({ browser }) => {
   const a = await joinAsKid(browser), b = await joinAsKid(browser);
-  for (const k of [a, b]) await k.page.goto("/arcade/hide-and-seek/play");
+  for (const k of [a, b]) await k.page.goto("/arcade/hide-and-seek/play#play");
   const [fa, fb] = [await gameFrame(a.page, "hide-and-seek"), await gameFrame(b.page, "hide-and-seek")];
 
   // both connect to the (local, real) server with a signed pass
@@ -26,7 +26,7 @@ test("hide-and-seek: two kids on separate devices meet in one real room, with re
 
 test("hide-and-seek: when a kid leaves, the other sees them go", async ({ browser }) => {
   const a = await joinAsKid(browser), b = await joinAsKid(browser);
-  for (const k of [a, b]) await k.page.goto("/arcade/hide-and-seek/play");
+  for (const k of [a, b]) await k.page.goto("/arcade/hide-and-seek/play#play");
   const [fa, fb] = [await gameFrame(a.page, "hide-and-seek"), await gameFrame(b.page, "hide-and-seek")];
   for (const f of [fa, fb]) await f.waitForFunction("typeof Net !== 'undefined' && Net.lobby.players.length >= 2", null, { timeout: 90_000, polling: 500 });
   await b.context.close();                                   // kid B closes the tab / loses connection
@@ -38,7 +38,7 @@ test("hide-and-seek: when a kid leaves, the other sees them go", async ({ browse
 test("hide-and-seek: a parent's time limit reaches the room - the server drops the child when their pass runs out", async ({ browser }) => {
   test.setTimeout(240_000);
   const kid = await joinAsKid(browser, { allowance: { freePlayMin: 1, maxPlayMin: 1 }, enforcement: "hard" });
-  await kid.page.goto("/arcade/hide-and-seek/play");
+  await kid.page.goto("/arcade/hide-and-seek/play#play");
   const f = await gameFrame(kid.page, "hide-and-seek");
   await f.waitForFunction("typeof Net !== 'undefined' && Net.connected === true", null, { timeout: 90_000, polling: 500 });
   const sock = kid.net.sockets.find((s) => s.host.startsWith("hide-and-seek"))!;

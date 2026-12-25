@@ -7,7 +7,7 @@ interface Props { game: CatalogueGame; big?: boolean }
 const { game: g, big = false } = Astro.props;
 const art = await wideCover(g.id);
 ---
-<a href={g.url} class:list={["feature", `in-${g.input}`, { big }]} data-game-link={g.id}>
+<a href={g.url.endsWith("/play") ? `${g.url}#play` : g.url} class:list={["feature", `in-${g.input}`, { big }]} data-game-link={g.id}>
   {art ? <img src={art.src} srcset={art.srcset} sizes={big ? "(max-width: 640px) 100vw, 780px" : "380px"} width="960" height="528" alt="" fetchpriority={big ? "high" : undefined} loading={big ? "eager" : "lazy"} decoding="async" />
     : <span class="cart-emoji" aria-hidden="true">{g.emoji}</span>}
   <span class="feature-text">

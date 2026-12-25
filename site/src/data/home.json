@@ -3,5 +3,5 @@
   "featured": ["ping-pong-tower", "laser-hop", "ragdoll-soccer"],
   "order": ["keep", "move", "new", "puzzles", "racing", "sports", "jump", "party", "adventure", "think", "battle"],
   "camera": "both",
-  "newest": 10
+  "newest": 5
 }

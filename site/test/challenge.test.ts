@@ -22,7 +22,7 @@ describe("a challenge link", () => {
   });
   it("is on every game page", () => {
     const pages = ["arcade/[slug]/play", "puzzle/[id]", "maze/[id]", "sudoku/[id]", "kenken/[id]", "word-search/[id]", "packet/[id]"];
-    for (const p of pages) expect(fs.readFileSync(path.resolve(__dirname, `../src/pages/${p}.astro`), "utf8"), p).toContain("<GameHeader");
+    for (const p of pages) expect(fs.readFileSync(path.resolve(__dirname, `../src/pages/${p}.astro`), "utf8"), p).toMatch(/<(GameHeader|ChallengeFriend)/);
     expect(fs.readFileSync(path.resolve(__dirname, "../src/components/GameHeader.astro"), "utf8")).toContain("<ChallengeFriend />");
   });
 });
