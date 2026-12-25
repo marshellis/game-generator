@@ -15,10 +15,13 @@ export const SHELVES = {
 } as const;
 export type ShelfId = keyof typeof SHELVES;
 export const SHELF_NOTE: Partial<Record<ShelfId, string>> = {
-  move: "Needs a camera. No camera? Each one has another way to play.",
+  move: "Needs a camera. Your picture stays on this device. Nothing is recorded. No camera? Each one has another way to play.",
   puzzles: "Play on the screen, or print them.",
   battle: "For older players. The signs on each game say what is in it.",
 };
+/** What a camera game does with the picture. True because e2e/camera-privacy.mjs checks every one of them (docs/testing.md); run it before adding a camera game. */
+export const cameraWords = (g: Pick<CatalogueGame, "inputs" | "friends">) => !g.inputs.includes("camera") ? ""
+  : `Your picture stays on this device. Nothing is recorded.${g.friends ? " Friends' games get your moves, never your picture." : ""}`;
 export interface CatalogueGame {
   id: string; url: string; title: string; short: string; emoji: string; author: string; makers: string[]; createdAt: string; isNew: boolean;
   /** `input` is the one sign on the card; `inputs` is everything it can be played with. */

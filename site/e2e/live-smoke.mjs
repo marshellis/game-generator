@@ -84,8 +84,9 @@ if (process.env.EXPECT_ISOLATED !== "0") {
   const turn = await fetch(`${origin}/api/turn`, { redirect: "manual" });
   check(turn.status === 200 && Array.isArray((await turn.json().catch(() => ({}))).iceServers), "the arcade origin answers /api/turn itself", `status ${turn.status}`);
 }
-const hdr = (await page.goto(`${BASE}/`)).headers();
-check(/frame-ancestors 'self'/.test(hdr["content-security-policy"] ?? ""), "site sends frame-ancestors 'self'");
+await page.goto(`${BASE}/`);
+const hdr = (await fetch(`${BASE}/`, { headers: { "user-agent": UA } })).headers; // asked for directly: a browser may answer from its cache, without the headers
+check(/frame-ancestors 'self'/.test(hdr.get("content-security-policy") ?? ""), "site sends frame-ancestors 'self'");
 await browser.close();
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

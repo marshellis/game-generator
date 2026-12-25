@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { JSDOM } from "jsdom";
 import fs from "node:fs";
 import path from "node:path";
-import { catalogue, makers, newest, onShelf, playersText, related, howToPlay, SHELVES, type ShelfId } from "../src/lib/catalogue";
+import { cameraWords, catalogue, makers, newest, onShelf, playersText, related, howToPlay, SHELVES, type ShelfId } from "../src/lib/catalogue";
 import { find, readAsk, writeAsk, asksNothing, type Findable } from "../src/lib/find";
 import { forget, played, recent, who } from "../src/lib/recent";
 import { gameOf } from "../src/lib/play-client";
@@ -123,4 +123,11 @@ it("the site loads nothing from outside and moves nothing by itself", () => {
     expect(s, f).not.toMatch(/fonts\.(googleapis|gstatic)|googletagmanager|<script[^>]+src="https?:|url\(["']?https?:/);
   }
   expect(fs.readFileSync(path.join(src, "styles/shelf.css"), "utf8")).not.toMatch(/animation:/);
+});
+it("a camera game says what happens to the picture, and the privacy check covers as many games as say it", () => {
+  const camera = all.filter((g) => g.inputs.includes("camera"));
+  const checked = fs.readFileSync(path.join(import.meta.dirname, "../e2e/camera-privacy.mjs"), "utf8").match(/\["\w*", "(body|hands|face)", "#/g) ?? [];
+  expect(checked.length).toBe(camera.length);
+  for (const g of all) expect(/Your picture stays on this device\. Nothing is recorded\./.test(cameraWords(g)), g.id).toBe(g.inputs.includes("camera"));
+  expect(camera.filter((g) => /never your picture/.test(cameraWords(g))).map((g) => g.id).sort()).toEqual(["hand-wizard-game", "ping-pong-tower", "real-stick"]);
 });
