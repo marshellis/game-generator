@@ -13,7 +13,9 @@ concurrency:
   # main deploy (they previously shared one group, cancelling each other).
   # main pushes still serialize against each other (one prod deploy at a time).
   group: deploy-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push replaces a run on a pull request. On main a deploy that has started always finishes (only the newest
+  # one waits behind it): with several merges an hour, cancelling meant nothing went live until they stopped.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
