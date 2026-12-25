@@ -6,7 +6,8 @@ import type { Household, ProfileRecord } from "./types";
 import { register, type Req } from "./router";
 import { SUBJECTS } from "./settings";
 import { WARMUP } from "./level";
-import { ctx, err, levelKey, learnerFacts, loadLearner, loadLevels, locked, saveLearner, weekStats, type Ctx } from "./play";
+import { ctx, err, levelKey, learnerFacts, loadLearner, loadLevels, saveLearner, weekStats, type Ctx } from "./play";
+import { locked } from "./lock";
 import * as L from "./learner";
 import * as W from "./wallet";
 

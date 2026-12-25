@@ -17,6 +17,7 @@ Operating games.marshellis.com. Architecture first: [architecture.md](architectu
 | `QSTASH_URL`, `QSTASH_TOKEN` | for reporting | The five-minute report and the daily clean-up (set by the Upstash QStash integration). |
 | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_FAMILY_MONTHLY`, `STRIPE_PRICE_FAMILY_YEARLY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL`, `PRICE_LABEL_MONTHLY`, `PRICE_LABEL_YEARLY` | billing | See [setup-checklist.md](setup-checklist.md). Unset = billing answers 503, everyone is on Free. |
 | `REVENUECAT_WEBHOOK_SECRET` | app-store billing | Authorization header secret for the RevenueCat webhook. |
+| `REVENUECAT_TEST_HOUSEHOLDS` | app-store billing | Comma list of household ids whose TEST (sandbox) purchases count: ours, and the account a store's reviewer signs in with. Everybody else's test purchase is ignored. |
 | `STORE_OPEN` | app store | The store is closed unless this is exactly `on`. Leave it unset: `docs/publishing.md` says what has to be true first. |
 | `STORE_PUBLISHER_EMAILS`, `STORE_ADMIN_EMAILS`, `STORE_INVITE_ONLY` | app store | Who may submit / review third-party games. |
 | `EMAIL_SENDER`, `RESEND_API_KEY`, `EMAIL_FROM` | for email | `resend`, its key, and a sender such as `Marshellis Games <hello@marshellis.com>` (needs Resend's DNS records). All three set = parents say yes by email, and unused families can be written to. Unset = nothing is sent; the ticked statement stays. |

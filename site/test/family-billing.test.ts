@@ -77,6 +77,16 @@ describe("checkout + webhooks", () => {
   });
 });
 
+it("a Stripe event whose work failed is done when Stripe sends it again", async () => {
+  const raw = stripeEvent("checkout.session.completed", { subscription: "sub_1", client_reference_id: hid }, "evt_again"), send = () => call("POST", "billing/webhook/stripe", {}, { raw, headers: signed(raw) });
+  const sub = { id: "sub_1", customer: "cus_1", status: "active", current_period_end: 1_900_000_000, items: { data: [] } };
+  setFetch((async () => { throw new Error("network"); }) as never);
+  await expect(send()).rejects.toThrow("network");
+  setFetch((async () => ({ ok: true, json: async () => sub })) as never);
+  expect((await send()).json).toEqual({ ok: true });
+  expect(effectivePlan(await getEntitlement(d.kv, hid), d.now)).toBe("family");
+});
+
 describe("cancel + resume", () => {
   beforeEach(async () => { await d.kv.set(entKey(hid), { plan: "family", status: "active", source: "stripe", stripeSubscriptionId: "sub_1", currentPeriodEnd: Date.UTC(2026, 10, 30), updatedAt: 0 }); });
   it("one call cancels at period end and keeps access until then", async () => {
@@ -104,16 +114,167 @@ describe("cancel + resume", () => {
 });
 
 describe("RevenueCat (Apple + Google)", () => {
-  const rc = (event: object, auth = "Bearer rc") => call("POST", "billing/webhook/revenuecat", { event }, { headers: { authorization: auth } });
-  it("requires the shared secret", async () => { expect((await rc({ type: "RENEWAL", app_user_id: hid }, "Bearer nope")).status).toBe(401); });
-  it("purchase -> active, cancellation -> paid through period, expiration -> canceled", async () => {
-    await rc({ type: "INITIAL_PURCHASE", app_user_id: hid, store: "APP_STORE", expiration_at_ms: d.now + 1e9 });
-    expect(await getEntitlement(d.kv, hid)).toMatchObject({ status: "active", source: "apple" });
-    await rc({ type: "CANCELLATION", app_user_id: hid, store: "APP_STORE", expiration_at_ms: d.now + 1e9 });
-    expect(effectivePlan(await getEntitlement(d.kv, hid), d.now)).toBe("family");
-    expect((await getEntitlement(d.kv, hid))!.cancelAtPeriodEnd).toBe(true);
-    await rc({ type: "EXPIRATION", app_user_id: hid, store: "PLAY_STORE", expiration_at_ms: d.now - 1 });
-    expect(effectivePlan(await getEntitlement(d.kv, hid), d.now)).toBe("free");
+  const DAY = 86400e3;
+  let n = 0;
+  const post = (event: object, auth = "Bearer rc") => call("POST", "billing/webhook/revenuecat", { event }, { headers: { authorization: auth } }) as Promise<{ status: number; json: any }>;
+  /** One event as RevenueCat sends it, `at` ms after the start of the test. */
+  const ev = (type: string, at: number, over: object = {}) => ({ id: `ev-${++n}`, type, event_timestamp_ms: T + at, app_user_id: hid, store: "APP_STORE", environment: "PRODUCTION", expiration_at_ms: T + 30 * DAY, ...over });
+  const rc = (type: string, at: number, over: object = {}) => post(ev(type, at, over));
+  const ent = () => getEntitlement(d.kv, hid);
+  const plan = async (at = d.now) => effectivePlan(await ent(), at);
+  const T = Date.UTC(2026, 9, 30);
+  const secondFamily = async () => ((await A.signupParent({ email: `n${++n}@x.com`, password: "correct horse battery", consent: true }, d)).json as any).household.id as string;
+  beforeEach(() => { delete process.env.REVENUECAT_TEST_HOUSEHOLDS; });
+
+  it("requires the shared secret, and an unset secret lets nobody in", async () => {
+    expect((await post(ev("RENEWAL", 0), "Bearer nope")).status).toBe(401);
+    delete process.env.REVENUECAT_WEBHOOK_SECRET;
+    expect((await post(ev("RENEWAL", 0), "Bearer ")).status).toBe(401);
+    expect(await ent()).toBeNull();
+  });
+  it("purchase -> active, cancellation -> paid through period, expiration -> free", async () => {
+    await rc("INITIAL_PURCHASE", 0);
+    expect(await ent()).toMatchObject({ status: "active", source: "apple", cancelAtPeriodEnd: false });
+    await rc("CANCELLATION", 1000, { cancel_reason: "UNSUBSCRIBE" });
+    expect(await plan()).toBe("family");
+    expect((await ent())!.cancelAtPeriodEnd).toBe(true);
+    await rc("EXPIRATION", 30 * DAY + 1000);
+    expect(await plan(T + 30 * DAY + 2000)).toBe("free");
+  });
+  it("a renewal moves the end; without one the plan stops at the end by itself", async () => {
+    await rc("INITIAL_PURCHASE", 0);
+    expect(await plan(T + 31 * DAY)).toBe("free");
+    await rc("RENEWAL", 30 * DAY, { expiration_at_ms: T + 60 * DAY });
+    expect(await plan(T + 31 * DAY)).toBe("family");
+  });
+  it("the same event twice changes nothing the second time, even after a newer one", async () => {
+    const buy = ev("INITIAL_PURCHASE", 0);
+    await post(buy); await rc("CANCELLATION", 0, { cancel_reason: "UNSUBSCRIBE" }); // the same millisecond: only the id tells them apart
+    expect((await post(buy)).json).toEqual({ duplicate: true });
+    expect((await ent())!.cancelAtPeriodEnd).toBe(true);
+  });
+  it("a late event cannot undo a newer one", async () => {
+    await rc("RENEWAL", 30 * DAY, { expiration_at_ms: T + 60 * DAY });
+    expect((await rc("EXPIRATION", 29 * DAY)).json).toEqual({ ignored: "older" });
+    expect(await plan(T + 31 * DAY)).toBe("family");
+    await rc("EXPIRATION", 61 * DAY);
+    expect((await rc("CANCELLATION", 40 * DAY)).json).toEqual({ ignored: "older" });
+    expect(await plan(T + 62 * DAY)).toBe("free");
+  });
+  it("an event that failed half way is done when it comes again", async () => {
+    const buy = ev("INITIAL_PURCHASE", 0), set = d.kv.set;
+    d.kv.set = async (k, v, o) => { if (k.startsWith("ent:")) throw new Error("storage down"); return set(k, v, o); };
+    await expect(post(buy)).rejects.toThrow("storage down");
+    d.kv.set = set;
+    expect((await post(buy)).json).toEqual({ ok: true });
+    expect(await plan()).toBe("family");
+  });
+  it("a failed charge keeps the plan for the store's grace period and no longer", async () => {
+    await rc("INITIAL_PURCHASE", 0);
+    const at = 30 * DAY;
+    // They come together, in either order.
+    for (const order of [["BILLING_ISSUE", "CANCELLATION"], ["CANCELLATION", "BILLING_ISSUE"]]) {
+      await d.kv.del(entKey(hid));
+      for (const type of order) await rc(type, at, type === "BILLING_ISSUE" ? { grace_period_expiration_at_ms: T + 46 * DAY } : { cancel_reason: "BILLING_ERROR" });
+      expect(await plan(T + 40 * DAY), order.join()).toBe("family");
+      expect(await plan(T + 47 * DAY), order.join()).toBe("free");
+    }
+    await d.kv.del(entKey(hid));
+    await rc("BILLING_ISSUE", at, { grace_period_expiration_at_ms: null });
+    expect(await plan(T + 31 * DAY)).toBe("free");
+  });
+  it("a refund ends the plan now", async () => {
+    await rc("INITIAL_PURCHASE", 0);
+    await rc("CANCELLATION", 5 * DAY, { cancel_reason: "CUSTOMER_SUPPORT", expiration_at_ms: T + 5 * DAY - 1 });
+    expect(await plan(T + 5 * DAY)).toBe("free");
+  });
+  it("a test purchase gives nothing, except to a family on the list", async () => {
+    expect((await rc("INITIAL_PURCHASE", 0, { environment: "SANDBOX" })).json).toEqual({ ignored: "sandbox" });
+    expect((await rc("INITIAL_PURCHASE", 0, { store: "TEST_STORE" })).json).toEqual({ ignored: "store" });
+    expect(await ent()).toBeNull();
+    process.env.REVENUECAT_TEST_HOUSEHOLDS = ` other , ${hid}`;
+    await rc("INITIAL_PURCHASE", 1, { environment: "SANDBOX" });
+    expect(await plan()).toBe("family");
+  });
+  it("keeps nothing about a family that does not exist, or that was deleted", async () => {
+    for (const id of ["$RCAnonymousID:abc", "nobody", ""]) expect((await rc("INITIAL_PURCHASE", 0, { app_user_id: id })).json).toEqual({ ignored: "unknown-household" });
+    await rc("INITIAL_PURCHASE", 0); await rc("CANCELLATION", 1);
+    expect((await call("DELETE", "household", { password: "correct horse battery" })).status).toBe(200);
+    await rc("EXPIRATION", 31 * DAY);
+    expect(await d.kv.keys("ent:")).toEqual([]);
+  });
+  it("never makes a subscription without an end, and does not use event types it does not know", async () => {
+    expect((await rc("INITIAL_PURCHASE", 0, { expiration_at_ms: null })).json).toEqual({ ignored: "no-end" });
+    await rc("INITIAL_PURCHASE", 1);
+    expect((await rc("SUBSCRIPTION_PAUSED", 2)).json).toEqual({ ignored: "type" });
+    expect(await plan()).toBe("family");
+  });
+
+  it("a restore in another family moves the subscription there, and only there", async () => {
+    const other = await secondFamily();
+    await rc("INITIAL_PURCHASE", 0);
+    const move = { ...ev("TRANSFER", 1000), app_user_id: undefined, expiration_at_ms: undefined, transferred_from: ["$RCAnonymousID:x", hid], transferred_to: [other] };
+    expect((await post(move)).json).toEqual({ ok: true });
+    expect(await plan()).toBe("free");
+    expect(await getEntitlement(d.kv, other)).toMatchObject({ status: "active", source: "apple", currentPeriodEnd: T + 30 * DAY });
+    // a purchase event from before the move arrives late: it does not give the first family the plan back
+    expect((await rc("RENEWAL", 500)).json).toEqual({ ignored: "older" });
+    expect(await plan()).toBe("free");
+  });
+  it("a move that failed half way is finished when it comes again", async () => {
+    const other = await secondFamily(), set = d.kv.set;
+    await rc("INITIAL_PURCHASE", 0);
+    const move = { ...ev("TRANSFER", 1000), transferred_from: [hid], transferred_to: [other] };
+    for (const broken of [other, hid]) {
+      d.kv.set = async (k, v, o) => { if (k === entKey(broken)) throw new Error("storage down"); return set(k, v, o); };
+      await expect(post(move)).rejects.toThrow("storage down");
+    }
+    d.kv.set = set;
+    await post(move);
+    expect(await plan()).toBe("free");
+    expect(effectivePlan(await getEntitlement(d.kv, other), d.now)).toBe("family");
+  });
+  it("a moved test purchase does not become a real one", async () => {
+    const other = await secondFamily();
+    process.env.REVENUECAT_TEST_HOUSEHOLDS = hid;
+    await rc("INITIAL_PURCHASE", 0, { environment: "SANDBOX" });
+    await post({ ...ev("TRANSFER", 1, { environment: "SANDBOX" }), transferred_from: [hid], transferred_to: [other] });
+    expect(await getEntitlement(d.kv, other)).toBeNull();
+  });
+
+  describe("next to a subscription bought on the website", () => {
+    const web = { plan: "family", status: "active", source: "stripe", stripeCustomerId: "cus_1", stripeSubscriptionId: "sub_1", currentPeriodEnd: T + 20 * DAY, updatedAt: 0 } as const;
+    beforeEach(async () => { await d.kv.set(entKey(hid), web); });
+    it("the store's events never touch it", async () => {
+      await rc("INITIAL_PURCHASE", 0); await rc("EXPIRATION", 1000);
+      expect(await ent()).toMatchObject({ source: "stripe", status: "active", stripeSubscriptionId: "sub_1" });
+      expect(await plan()).toBe("family");
+    });
+    it("when the website's ends, the store's still counts, and the other way round", async () => {
+      await rc("INITIAL_PURCHASE", 0);
+      const raw = stripeEvent("customer.subscription.deleted", { id: "sub_1", customer: "cus_1", status: "canceled", current_period_end: 1, metadata: { household: hid }, items: { data: [] } });
+      await call("POST", "billing/webhook/stripe", {}, { raw, headers: signed(raw) });
+      expect(await ent()).toMatchObject({ source: "apple" });
+      expect(await plan()).toBe("family");
+      expect(await plan(T + 31 * DAY)).toBe("free");
+    });
+    it("a parent who pays twice is told, can stop the website's here, and cannot delete the family while either will charge again", async () => {
+      await rc("INITIAL_PURCHASE", 0);
+      expect(((await call("GET", "billing/subscription")).json as any)).toMatchObject({ active: true, entitlement: { source: "apple" }, alsoPaying: ["stripe"] });
+      const password = "correct horse battery";
+      expect((await call("DELETE", "household", { password })).json).toEqual({ error: "cancel-first" });
+      expect((await call("POST", "billing/cancel", { password })).status).toBe(200);
+      expect(((await call("GET", "billing/subscription")).json as any).alsoPaying).toEqual([]);
+      expect((await call("DELETE", "household", { password })).json).toEqual({ error: "cancel-first" });
+      await rc("CANCELLATION", 1000);
+      expect((await call("DELETE", "household", { password })).status).toBe(200);
+    });
+  });
+  it("the website does not sell a second plan to a family that pays a store", async () => {
+    await rc("INITIAL_PURCHASE", 0);
+    expect((await call("POST", "billing/checkout")).json).toEqual({ error: "already-subscribed" });
+    await rc("CANCELLATION", 1);
+    expect((await call("POST", "billing/checkout")).status).toBe(200);
   });
 });
 

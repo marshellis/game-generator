@@ -6,7 +6,7 @@ import * as A from "./accounts";
 import type { Consent, Household, ParentRecord, ProfileRecord } from "./types";
 import { mailer } from "../mail";
 import { deletePlayer, exportPlayer } from "../profile/records";
-import { effectivePlan, entKey, getEntitlement } from "./plans";
+import { entKey, getEntitlement, isRenewing, subscriptions } from "./plans";
 import { signToken, verifyToken } from "./token";
 
 /** Change it when WHAT WE KEEP about a child, or who gets it, changes. Every parent is then shown the new text and agrees again before adding a child. */
@@ -118,8 +118,8 @@ export async function deleteFamily(p: ParentRecord, hh: Household, d: FamilyDeps
 export async function withdraw(t: Tokens, input: { password?: unknown }, d: FamilyDeps): Promise<FamilyResult> {
   const denied = await A.confirmPassword(t, input.password, d);
   if (denied) return denied;
-  const w = (await whole(t, d))!, ent = await getEntitlement(d.kv, w.hh.id);
-  if (ent && effectivePlan(ent, d.now) !== "free" && ent.source !== "manual" && !ent.cancelAtPeriodEnd && ent.status !== "canceled") return err(409, "cancel-first"); // or it would go on charging
+  const w = (await whole(t, d))!;
+  if (subscriptions(await getEntitlement(d.kv, w.hh.id)).some((e) => isRenewing(e, d.now))) return err(409, "cancel-first"); // or it would go on charging
   await deleteFamily(w.p, w.hh, d);
   const gone: CookieOp[] = [A.PARENT_COOKIE, A.HOUSEHOLD_COOKIE, "mg_session"].map((name) => ({ name, clear: true }));
   return { status: 200, json: { ok: true }, cookies: gone };

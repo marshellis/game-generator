@@ -3,6 +3,7 @@ import type { FamilyDeps, FamilyResult } from "./accounts";
 import { dataKey, householdKey, profileKey, GUEST_COOKIE, GUEST_MAX_AGE, parentFrom } from "./accounts";
 import type { Household, ProfileRecord } from "./types";
 import { verifySession } from "../profile/session";
+import { locked } from "./lock";
 import { featuresFor } from "./plans";
 import { gradeFor, SUBJECTS } from "./settings";
 import { SKILL_BY_ID, SKILL_FOR_GAME, SKILLS } from "./skills";
@@ -45,20 +46,6 @@ export async function ctx(r: Req, d: FamilyDeps): Promise<Ctx | "unmanaged" | "o
   const hh = await d.kv.get<Household>(householdKey(profile.householdId));
   if (!hh) return "orphaned"; // a profile whose household is gone (partial delete): refuse rather than guess its rules
   return { username: s.username, profile, hh, day: W.dayKey(d.now, hh.timezone) };
-}
-/**
- * Serialise read-modify-write on one child's data. The KV has no compare-and-set, so without this two requests
- * in flight (a game that fires answers/ticks in parallel) both read the same day and the last writer wins:
- * earned time silently vanishes. A short-lived `nx` key is the lock; it expires on its own if a request dies.
- */
-export async function locked<T>(key: string, d: FamilyDeps, fn: () => Promise<T>): Promise<T> {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if (await d.kv.set(key, 1, { nx: true, ttlSec: 10 })) {
-      try { return await fn(); } finally { await d.kv.del(key); }
-    }
-    await new Promise((r) => setTimeout(r, 5 + Math.floor(Math.random() * 15)));
-  }
-  return fn(); // never wedge a child's session on a stuck lock; the lock TTL bounds the damage window
 }
 // ---- guests: no account, one flat daily allowance, tracked by a signed cookie ---------------------------------------
 // A guest identity is just a random id in a signed cookie. Clearing cookies or using a private window gives a fresh
