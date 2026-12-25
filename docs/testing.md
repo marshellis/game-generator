@@ -78,3 +78,10 @@ same-origin build). Read-only.
 - Real touchscreens and throttled background tabs (WebKit/Chromium in CI are engines, not devices): play-test on a real phone.
 - Real Upstash/Stripe/Vercel behaviour (faked in tests; `health.yml` and live smoke watch production).
 - Tamper-proof scores (client-trusted by design) and anything about a pass-less guest on a realtime server (see the runbook's known limits).
+
+## Camera games send nothing about the picture
+`node site/e2e/camera-privacy.mjs <folder with body.jpg hands.jpg face.jpg>` opens each of the ten camera games on the live site with a pretend
+camera that shows a person, and lists everything the page sends. It fails on any request, socket, WebRTC or recording that is not the game's
+own files or the calls every game makes (who is playing, the board, the play clock). Last run on the live site: 2026-12-25, all ten pass.
+Run it again after a change to `site/public/arcade/hand-wizard/`. It plays alone; in Hand Wizard's online mode a friend is also sent where
+your wizard's hands are and their shape (three numbers a hand, `o.tick` in `online.js`), never a picture.
