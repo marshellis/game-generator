@@ -56,7 +56,7 @@ curl -s -H "$H" -H 'content-type: application/json' -d '{"action":"live","game":
 
 ## Backups
 Nightly `backup.yml` stores an encrypted dump as a 30-day artifact. Restore steps and key custody: [backup-restore.md](backup-restore.md).
-**The private key lives in Bailey's vault (`BACKUP_PRIVATE_KEY`); until that entry exists it is only on Bailey's runner.** A backup run that fails or is "suspiciously small" means the database is empty/lost: investigate first.
+**The private key belongs in Bailey's vault (`BACKUP_PRIVATE_KEY`) and nowhere else.** A backup run that fails or is "suspiciously small" means the database is empty/lost: investigate first.
 
 ## DNS / domains
 `marshellis.com` is on Cloudflare; `games.` and `play.` are DNS-only CNAMEs to `cname.vercel-dns.com`, both attached to the Vercel project.
@@ -82,7 +82,7 @@ Details and cutover/rollback: [arcade-origin.md](arcade-origin.md).
 | Online game connects as "Player 7" instead of the child's name | The game could not get a pass (relay timeout / 403 no time) or the server lacks the same `GAME_PASS_SECRET`. |
 | Multiplayer room won't form | The game's server `/health`; Net Rally, Ragdoll Siege, Snowball Arena and Glass Bridge's fallback use `rocket-arena-server` (`/peer`). |
 | Guest says time is up too early | `GUEST_PLAY_MIN`; guests share one allowance per browser per UTC day across all games. |
-| Backup run red | `backup.yml` log: 401 = token mismatch, 500 `empty-database` = DB is empty. |
+| Backup run red | `backup.yml` log: 401 = token mismatch, 500 `empty-database` = DB is empty. Only the `drill` job red = the backup is fine, but a restore drill is due. |
 
 ## Known limits
 Scores are client-trusted (friendly boards). Clearing cookies or a private window resets a guest's allowance. A kid can make a free standalone profile (unlimited).

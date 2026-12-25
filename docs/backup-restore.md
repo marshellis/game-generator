@@ -7,20 +7,35 @@ dumps its own Redis, encrypts the dump to `BACKUP_PUBLIC_KEY` (RSA-OAEP + AES-25
 stores it as a 30-day artifact. Ephemeral keys (lockouts, replay guards, health pings) are skipped. An empty database
 is refused, so a lost DB shows up as a failed run instead of a "successful" empty backup.
 
-**Keys:** the private key is the only way to read a backup. Its home is **Bailey's Canopy vault** (name `BACKUP_PRIVATE_KEY`; `BACKUP_TOKEN` too),
-read with `canopy`/`bin/_env.py`-style vault access like every other secret - not a password manager, not the repo, not GitHub. Until the vault name is
-declared and populated, a working copy sits at `~/.bailey/backup-private.pem` on Bailey's runner (mode 600): if the vault entry does not exist yet, that file is
-the ONLY copy, so finish the move first. Lose the key and backups are unreadable; leak it and every backup (children's names, birth years, progress) is
-readable by whoever also has an artifact.
+**Last drill:** none recorded. (Write the date here as `2027-01-31` after each drill. The nightly workflow has a second job that goes red when there is no
+date or it is more than 100 days old. It never stops the backup itself.)
 
-## Restore drill
+**Keys:** the private key is the only way to read a backup. Its one home is **Bailey's Canopy vault**, name `BACKUP_PRIVATE_KEY`: not a file on a machine, not
+the repo, not GitHub. Lose it and the backups are unreadable; leak it and every backup (children's nicknames, birth years, progress) is readable by whoever
+also has an artifact.
+
+**Can the older backups be read? No, as far as we know.** The first key pair (2026-11-01) was kept only as a file on one of Bailey's machines, which has since
+been retired, and was never put in the vault. On 2026-12-25 it was not in the vault, nor on the two machines that could be searched. So treat every backup made
+with that pair as unreadable. Nothing was lost by it: the live database is healthy. A new pair replaces it; backups count from the first one made with the new key.
+
+## New key pair
+1. Make the pair (RSA 4096) in memory. **Put the private key in the vault first**; an admin approves that. Nothing else happens until it can be read back from there.
+2. Set `BACKUP_PUBLIC_KEY` in Vercel and redeploy.
+3. Run `backup.yml` by hand, then do the drill below on that backup, with the key from the vault.
+4. Keep the old private key, under another name, for the 30 days its backups exist.
+
+## Restore drill (every 100 days, and after a new key)
 ```
 cd site
 gh run download -R marshellis/game-generator -n games-backup           # newest artifact
-# write the vault's BACKUP_PRIVATE_KEY to a temp file (mode 600) and point at it; delete it afterwards
-export BACKUP_PRIVATE_KEY_FILE=/path/to/private.pem
-node scripts/restore.mjs games-backup-YYYY-MM-DD.enc                   # dry run: shows time + key counts
+# BACKUP_PRIVATE_KEY comes from the vault as an environment variable: never type it, print it or write it to a file
+node scripts/restore.mjs games-backup-YYYY-MM-DD.enc                   # dry run: shows time + key counts, writes nothing
+```
+Compare the time and the number of keys with the `x-backup` lines in that run's log, delete the downloaded file, and write the date in "Last drill" above.
+
+## A real restore
+```
 KV_REST_API_URL=... KV_REST_API_TOKEN=... node scripts/restore.mjs games-backup-YYYY-MM-DD.enc --apply
 ```
-`--apply` keeps keys that already exist; add `--overwrite` to replace them. After restoring, `GET /api/health` must say ok.
-Rotate the keypair by generating a new one, updating `BACKUP_PUBLIC_KEY` in Vercel, and keeping the old private key for old backups.
+`--apply` keeps keys that already exist; add `--overwrite` to replace them. After restoring, `GET /api/health` must say ok, and follow
+[data-retention.md](data-retention.md) for accounts that were deleted since the backup.

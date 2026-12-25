@@ -26,3 +26,16 @@ jobs:
           name: games-backup
           path: games-backup-*.enc
           retention-days: 30
+
+  # On its own, so an overdue drill never stops the backup. A backup nobody has opened is not known to be a backup.
+  drill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Somebody opened a backup in the last 100 days
+        run: |
+          last=$(sed -n 's/^\*\*Last drill:\*\* \(20[0-9-]*\).*/\1/p' docs/backup-restore.md)
+          [ -n "$last" ] || { echo "::error::No restore drill is recorded in docs/backup-restore.md"; exit 1; }
+          days=$(( ($(date -u +%s) - $(date -u -d "$last" +%s)) / 86400 ))
+          echo "last drill $last, $days days ago"
+          [ "$days" -le 100 ] || { echo "::error::The last restore drill was $days days ago. Do one: docs/backup-restore.md"; exit 1; }
