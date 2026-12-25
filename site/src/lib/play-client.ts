@@ -8,6 +8,7 @@ const PUZZLE: Record<string, string> = { puzzle: "logic-grid", packet: "math", m
 export function gameOf(pathname: string): string | null {
   const p = pathname.split("/").filter(Boolean);
   if (p[0] === "arcade" && p.at(-1) === "play" && p.length > 2) return p.at(-2)!;
+  if (p[0] === "typing" && p.length > 1) return "typing";
   return p.length === 2 && p[1] !== "grade" ? PUZZLE[p[0]!] ?? null : null;
 }
 export function playPage(): void {

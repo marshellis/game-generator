@@ -91,6 +91,8 @@ describe("Keep playing", () => {
     expect(gameOf("/arcade/flappy/play")).toBe("flappy");
     expect(gameOf("/arcade/hand-wizard/temple/play/")).toBe("temple");
     expect(gameOf("/packet/x")).toBe("math");
+    expect(gameOf("/typing/play/race")).toBe("typing");
+    expect(gameOf("/typing")).toBeNull();
     expect(gameOf("/sudoku/grade/g3")).toBeNull();
     expect(gameOf("/sudoku/grade")).toBeNull();
     expect(gameOf("/")).toBeNull();

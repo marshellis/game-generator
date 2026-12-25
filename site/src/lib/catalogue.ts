@@ -4,6 +4,8 @@
  */
 import { loadArcadeGames, isNew, playUrl, type ArcadeGame, type Players } from "./arcade";
 import home from "../data/home.json";
+import fs from "node:fs";
+import path from "node:path";
 
 export type Input = "camera" | "keys" | "tap" | "pencil";
 export const INPUT_LABEL: Record<Input, string> = { camera: "Camera", keys: "Keys", tap: "Tap", pencil: "Puzzle" };
@@ -32,6 +34,12 @@ const PUZZLES: [id: string, title: string, emoji: string, short: string, words: 
   ["kenken", "KenKen", "✖️", "Sudoku with sums. Make every cage add up.", ["maths", "numbers"]],
 ];
 
+/** A game made in the site itself, neither a folder nor a printed puzzle: on the shelf as soon as its page is there. */
+const PAGES: [id: string, title: string, emoji: string, short: string, words: string[]][] = [
+  ["typing", "Typing", "⌨️", "Type without looking, then blast, race and battle.", ["keyboard", "letters", "learn", "words"]],
+];
+const pageThere = (id: string) => fs.existsSync(path.resolve(process.cwd(), `src/pages/${id}/index.astro`));
+
 /** "Bailey, for Ellis" was made for Ellis: it belongs on their page. The credit itself is shown as written. */
 export const makersOf = (author: string): string[] => author.replace(/^Bailey, for /, "").split(/ and |, |&/).map((s) => s.trim()).filter(Boolean);
 export const makerSlug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -50,11 +58,16 @@ const card = (g: ArcadeGame, now: Date): CatalogueGame => ({
   shelf: g.shelf ?? "adventure", input: sign(g.input), inputs: g.input, players: playersText(g.players), friends: !!(g.players?.online || g.players?.sameDevice), phone: g.phone === "yes", notes: g.notes, words: g.tags, controls: g.controls,
 });
 
+const page = ([id, title, emoji, short, words]: (typeof PUZZLES)[number]): CatalogueGame => ({
+  id, url: `/${id}`, title, short, emoji, author: "", makers: [], createdAt: "2026-06-01", isNew: false, shelf: "puzzles", input: "keys", inputs: ["keys"], players: "1 player", friends: false, phone: true, notes: [], words,
+});
+
 let made: CatalogueGame[] | undefined;
 export function catalogue(now = new Date()): CatalogueGame[] {
   return (made ??= [
     ...loadArcadeGames().filter((g) => !g.collection).map((g) => card(g, now)),
-    ...PUZZLES.map(([id, title, emoji, short, words]): CatalogueGame => ({ id, url: `/${id}`, title, short, emoji, author: "", makers: [], createdAt: "2026-06-01", isNew: false, shelf: "puzzles", input: "pencil", inputs: ["tap", "keys", "pencil"], players: "1 player", friends: false, phone: true, notes: [], words: ["puzzle", "print", ...words] })),
+    ...PUZZLES.map((p) => ({ ...page(p), input: "pencil" as const, inputs: ["tap", "keys", "pencil"] as Input[], words: ["puzzle", "print", ...p[4]] })),
+    ...PAGES.filter(([id]) => pageThere(id)).map(page),
   ]);
 }
 
@@ -66,7 +79,7 @@ export function onShelf(shelf: ShelfId): CatalogueGame[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 /** "New from the kids": the latest, one shelf's games not repeated from the camera shelf, and never the Battle shelf. */
-export const newest = (n: number = home.newest): CatalogueGame[] => catalogue().filter((g) => g.input !== "camera" && g.input !== "pencil" && g.shelf !== "battle").sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, n);
+export const newest = (n: number = home.newest): CatalogueGame[] => catalogue().filter((g) => g.input !== "camera" && g.shelf !== "puzzles" && g.shelf !== "battle").sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, n);
 export const makers = (): { name: string; slug: string; games: CatalogueGame[] }[] => {
   const by = new Map<string, CatalogueGame[]>();
   for (const g of catalogue()) for (const m of g.makers) by.set(m, [...(by.get(m) ?? []), g]);
