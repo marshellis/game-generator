@@ -29,13 +29,13 @@ export function swing({ vx = 0, vy = 0, off = 0, tap = false, y = 0.4, late = 0 
   return { power: smash ? Math.min(1, power + 0.2) : power, aim: clamp(clamp(vx * 0.15, -0.95, 0.95) + off * 0.55, -1, 1), curve: clamp(-vx * 0.11, -0.8, 0.8), spin: smash ? 0 : vy > 1.6 ? 1 : vy < -1 && power < 0.55 ? -1 : 0, kind: smash ? "smash" : power > 0.5 ? "drive" : power > 0.12 ? "hit" : "block", perfect: Math.abs(late) < 0.055 && Math.abs(off) < 0.45 };
 }
 
-export const WORLDS = ["Garage", "Sunny Beach", "Arcade", "Ice Rink", "Volcano", "Moon Base"], HEADS = ["cat", "robot", "frog", "ninja", "bull", "alien"];
+export const WORLDS = ["Garage", "Sunny Beach", "Arcade", "Ice Rink", "Volcano", "Moon Base"], HEADS = ["kid", "cat", "robot", "kid", "frog", "ninja", "bull", "kid", "alien"];
 const FIRST = ["Spinny", "Zippy", "Wobbly", "Turbo", "Sneaky", "Bouncy", "Captain", "Dizzy", "Flash", "Lucky", "Sir", "Noodle"], LAST = ["Pickles", "Waffles", "Bandit", "Socks", "Pong", "Biscuit", "Nacho", "Comet", "Pepper", "Gizmo", "Mango", "Zoom"], BOSS = ["The Garage King", "Captain Coconut", "Lord Joystick", "Queen Blizzard", "Magma Max", "Professor Orbit"];
 /** Who waits on floor n (from 1). skill = how hard a ball they still get back, power = how hard they hit, wide = how far into the corners they aim. */
 export function rival(n, level = "normal") {
   const k = LEVELS[level].foe, boss = n % 5 === 0, world = Math.floor((n - 1) / 5) % 6, lap = Math.floor((n - 1) / 30), up = 1 - 0.93 ** (n - 1); let a = (n * 2654435761) >>> 0; const pick = (m) => { a = (Math.imul(a ^ (a >>> 15), 2246822519) + 7) >>> 0; return a % m; };
   const known = Math.min(TRICKS.length, n < 3 ? 0 : 1 + Math.floor((n - 3) / 3)), tricks = TRICKS.slice(1, known).concat(n >= 8 ? ["fire"] : []);
-  return { n, boss, world, name: boss ? BOSS[world] + (lap ? " " + "I".repeat(Math.min(3, lap + 1)) : "") : `${FIRST[(n * 5 + lap) % 12]} ${LAST[(n * 7 + Math.floor(n / 12)) % 12]}`, head: boss ? "crown" : HEADS[(n + pick(2)) % 6], hue: pick(360) / 360, size: boss ? 1.4 : 0.95 + pick(14) / 100, need: boss ? 5 : 3, skill: clamp((0.4 + up * 0.62 + (boss ? 0.06 : 0)) * (0.7 + 0.3 * k), 0.2, 1.05), power: clamp((0.08 + up * 0.75) * k, 0.05, 0.95), wide: clamp((0.3 + up * 0.65) * (0.6 + 0.4 * k), 0, 1), tricks, trick: tricks.length ? clamp(0.1 + up * 0.3 + (boss ? 0.15 : 0), 0, 0.5) : 0 };
+  return { n, boss, world, name: boss ? BOSS[world] + (lap ? " " + "I".repeat(Math.min(3, lap + 1)) : "") : `${FIRST[(n * 5 + lap) % 12]} ${LAST[(n * 7 + Math.floor(n / 12)) % 12]}`, head: boss ? "crown" : HEADS[(n * 2 + Math.floor(n / 9) + pick(2)) % 9], hue: pick(360) / 360, size: boss ? 1.24 : 0.95 + pick(14) / 100, need: boss ? 5 : 3, skill: clamp((0.4 + up * 0.62 + (boss ? 0.06 : 0)) * (0.7 + 0.3 * k), 0.2, 1.05), power: clamp((0.08 + up * 0.75) * k, 0.05, 0.95), wide: clamp((0.3 + up * 0.65) * (0.6 + 0.4 * k), 0, 1), tricks, trick: tricks.length ? clamp(0.1 + up * 0.3 + (boss ? 0.15 : 0), 0, 0.5) : 0 };
 }
 /** How likely a rival misses this ball. bx = where they stand. */
 export function missing(r, s, bx = 0) {
