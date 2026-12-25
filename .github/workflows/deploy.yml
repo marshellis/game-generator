@@ -91,4 +91,5 @@ jobs:
 
       - name: Deploy to production
         if: steps.check.outputs.ready == 'true'
-        run: vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}"
+        # One archive instead of a file at a time: the plan allows 5000 uploaded files a day, and a busy day used them up.
+        run: vercel deploy --prebuilt --prod --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}"
