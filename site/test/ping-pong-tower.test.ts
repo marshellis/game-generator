@@ -8,6 +8,8 @@ import { CARDS, HOP, L, LEVELS, NET, PLANE, TRICKS, W, WIDE, deal, fresh, hit, m
 import { Match, clean } from "../public/arcade/hand-wizard/pongtower/match.js";
 // @ts-expect-error plain JS module served to the browser
 import { KEYS, PARTS, START, lucky, open, outline, tidy } from "../public/arcade/hand-wizard/pongtower/looks.js";
+// @ts-expect-error plain JS module served to the browser
+import { ATTACKS, DEFENCES, POWERS, chosen, guard, opened } from "../public/arcade/hand-wizard/pongtower/powers.js";
 import { SCORE_GAMES } from "../src/lib/profile/scores";
 
 const DIR = path.resolve(__dirname, "../public/arcade/hand-wizard"), read = (f: string) => fs.readFileSync(path.join(DIR, f), "utf8");
@@ -17,7 +19,7 @@ type Msg = { k: string; [key: string]: unknown }; const quiet = { rally() {}, hi
 describe("the ball", () => {
   it("whatever you do, it clears the net, bounces on the table and can be reached", () => {
     const r = dice(1); for (let i = 0; i < 4000; i++) {
-      const s = hit({ x: (r() * 2 - 1) * 1.6, y: r() * 1.4, aim: r() * 3 - 1.5, power: r() * 1.4, curve: r() * 3 - 1.5, spin: Math.floor(r() * 3) - 1, trick: ["", ...TRICKS][Math.floor(r() * 6)], rally: Math.floor(r() * 80), slow: 0.9 + r() * 0.6 });
+      const s = hit({ x: (r() * 2 - 1) * 1.6, y: r() * 1.4, aim: r() * 3 - 1.5, power: r() * 1.4, curve: r() * 3 - 1.5, spin: Math.floor(r() * 3) - 1, trick: ["", ...TRICKS][Math.floor(r() * (TRICKS.length + 1))], rally: Math.floor(r() * 80), slow: 0.9 + r() * 0.6 });
       const b = where(s, s.T * HOP), n = where(s, s.T / 2), e = where(s, s.T); expect(Math.abs(b.x)).toBeLessThanOrEqual(W + 0.03); expect(b.z).toBeLessThan(0); expect(b.z).toBeGreaterThan(-L); expect(n.z).toBeCloseTo(0); expect(n.y).toBeGreaterThan(NET);
       expect(Math.abs(e.x)).toBeLessThanOrEqual(WIDE); expect(e.y).toBeGreaterThan(0.05); expect(e.y).toBeLessThan(1.25); expect(e.z).toBeCloseTo(-PLANE); expect(s.T).toBeGreaterThanOrEqual(0.46);
     }
@@ -30,6 +32,16 @@ describe("the tower", () => {
   it("even the best rival can be beaten, and a fast ball is harder to get", () => { const q = rival(300, "hard"); expect(missing(q, hit({ power: 1, aim: 1 }), 1)).toBeGreaterThan(0.1); expect(missing(q, hit({ power: 1, aim: 1 }), 1)).toBeGreaterThan(missing(q, hit({ power: 0 }), 0)); });
   it("deals three different power-ups, and never one you have too often", () => { const r = dice(3); for (let i = 0; i < 300; i++) { const c = deal({ save: 3, curve: 3 }, r); expect(new Set(c.map((q: { id: string }) => q.id)).size).toBe(3); expect(c.some((q: { id: string }) => q.id === "save" || q.id === "curve")).toBe(false); } const all = Object.fromEntries(CARDS.map((c: { id: string; max: number }) => [c.id, c.id === "heart" ? 0 : c.max])); expect(deal(all, r).length).toBeGreaterThan(0); });
   it("every power-up that is not a heart changes something", () => { for (const c of CARDS) { const q = fresh(); c.do(q); expect(JSON.stringify(q) !== JSON.stringify(fresh())).toBe(!c.heart); } });
+});
+
+describe("abilities", () => {
+  type Power = { id: string; need: number };
+  it("everybody starts with one of each, and every other one opens on its own floor", () => { for (const l of Object.values(POWERS) as Power[][]) { expect(l.length).toBe(5); expect(l[0].need).toBe(0); expect(l.filter((q) => q.need === 0).length).toBe(1); for (const q of l.slice(1)) expect(opened(q.need).map((w: Power) => w.id)).toContain(q.id); } expect(opened(0)).toEqual([]); expect(opened(7)).toEqual([]); });
+  it("a locked or made-up ability becomes the first one", () => { expect(chosen("attack", "twins", 7).id).toBe("fire"); expect(chosen("attack", "twins", 8).id).toBe("twins"); expect(chosen("defence", "<b>", 99).id).toBe("wall"); expect(chosen("defence", "back", 10).id).toBe("back"); });
+  it("every attack is a trick the ball knows, and is harder for a robot than a plain ball", () => { const q = rival(20); for (const a of ATTACKS as Power[]) { expect(TRICKS).toContain(a.id); expect(missing(q, hit({ power: 0.6, trick: a.id }))).toBeGreaterThan(missing(q, hit({ power: 0.6 })) + 0.1); } });
+  it("a banana bends far out but comes back to the table", () => { for (const curve of [-0.5, 0, 0.5]) { const s = hit({ trick: "banana", curve }), mid = where(s, s.T * HOP * 0.5), end = where(s, s.T * HOP); expect(Math.abs(mid.x)).toBeGreaterThan(0.6); expect(Math.abs(end.x)).toBeLessThan(W); } });
+  it("tower rivals keep to their own five tricks", () => { for (let n = 1; n < 200; n++) for (const t of rival(n).tricks) expect(["banana", "thunder"]).not.toContain(t); });
+  it("the defence fills in 7 to 10 hits, and works in one of two ways", () => { for (const k of ["block", "hit", "drive", "smash"]) { expect(1 / guard(k)).toBeGreaterThan(6); expect(1 / guard(k)).toBeLessThan(11); } for (const d of DEFENCES as { save?: boolean; early?: number }[]) expect(!!d.save).toBe(!d.early); });
 });
 
 describe("taking turns", () => {
@@ -70,7 +82,7 @@ describe("the paddle maker", () => {
 
 describe("the promises", () => {
   it("talks only to its own site and the game server, and never sends or keeps a picture", () => {
-    expect(read("pongtower/index.html")).toMatch(/connect-src 'self' blob: data: wss:\/\/hand-wizard-server\.fly\.dev"/); for (const f of ["main.js", "net.js", "match.js", "arena.js", "rules.js", "worlds.js", "people.js", "bat.js", "looks.js"]) expect(read("pongtower/" + f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|captureStream|getImageData|RTCPeer|sendBeacon/);
+    expect(read("pongtower/index.html")).toMatch(/connect-src 'self' blob: data: wss:\/\/hand-wizard-server\.fly\.dev"/); for (const f of ["main.js", "net.js", "match.js", "arena.js", "rules.js", "worlds.js", "people.js", "bat.js", "looks.js", "powers.js"]) expect(read("pongtower/" + f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|captureStream|getImageData|RTCPeer|sendBeacon/);
   });
   it("has its card and its leaderboard", () => { expect(read("index.html")).toContain('href="./pongtower/index.html"'); expect(SCORE_GAMES.has("hand-wizard-pong-tower")).toBe(true); });
 });
