@@ -7,7 +7,7 @@ const code = () => "TST" + Math.floor(Math.random() * 9000 + 1000);
 
 async function enter(kid: Kid, mode: string, partyCode: string) {
   await kid.page.setViewportSize({ width: 900, height: 800 });
-  await kid.page.goto("/arcade/snowball-arena/play");
+  await kid.page.goto("/arcade/snowball-arena/play#play");
   const f = await gameFrame(kid.page, "snowball-arena");
   await f.waitForSelector("#startBtn", { timeout: 60_000 });
   await f.evaluate(`document.querySelector('.mode[data-mode="${mode}"]').click(); document.getElementById('codeInput').value = ${JSON.stringify(partyCode)}; document.getElementById('startBtn').click()`);
@@ -48,7 +48,7 @@ test("snowball-arena: a 2v2 team room waits for the second teammate, and a third
 
 test("snowball-arena: a no-time child never reaches the relay", async ({ browser }) => {
   const kid = await joinAsKid(browser, { allowance: { freePlayMin: 0, maxPlayMin: 0 }, enforcement: "hard" });
-  await kid.page.goto("/arcade/snowball-arena/play");
+  await kid.page.goto("/arcade/snowball-arena/play#play");
   await expect(kid.page.locator(".mg-ov")).toContainText(/all the play time for today/i, { timeout: 30_000 });
   expect(kid.net.sockets.filter((s) => s.host === "rocket-arena-server.fly.dev")).toHaveLength(0);
   await kid.context.close();

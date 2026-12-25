@@ -36,7 +36,7 @@ for (const { slug, file, checks } of arcadeEntries()) {
         errors.push(e.message.slice(0, 160));
       });
       await blockRealtime(page);
-      await page.goto(`/arcade/${slug}/play`);
+      await page.goto(`/arcade/${slug}/play#play`);
       const frameEl = page.locator("#game-frame");
       await expect(frameEl).toHaveAttribute("src", `${ORIGINS.PLAY}${file}`, { timeout: 15_000 });
       const frame = await gameFrame(page, slug);
@@ -75,7 +75,7 @@ for (const { slug, file, checks } of arcadeEntries()) {
       const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 0, maxPlayMin: 0 }, enforcement: "hard" } });
       await becomeKid(context, fam);
       await blockRealtime(page);
-      await page.goto(`/arcade/${slug}/play`);
+      await page.goto(`/arcade/${slug}/play#play`);
       await expect(page.locator(".mg-ov")).toContainText(/all the play time for today/i, { timeout: 15_000 });
       const src = await page.locator("#game-frame").getAttribute("src");
       expect(src === null || src === "" || src === "about:blank", `game loaded anyway: ${src}`).toBe(true);
@@ -85,12 +85,12 @@ for (const { slug, file, checks } of arcadeEntries()) {
 
 test("the play page frames its own game and nothing else", async ({ page }) => {
   await blockRealtime(page);
-  await page.goto("/arcade/flappy/play");
+  await page.goto("/arcade/flappy/play#play");
   await expect(page.locator("#game-frame")).toHaveAttribute("src", /flappy/);
   const inFrame = () => page.frames().filter((f) => f !== page.mainFrame()).map((f) => f.url());
   await expect.poll(inFrame).toEqual([`${ORIGINS.PLAY}/arcade/flappy/index.html`]);
   for (const to of [`${ORIGINS.SITE}/family`, `${ORIGINS.PLAY}/arcade/bounce/index.html`, "https://example.com/"]) {
-    await page.goto("/arcade/flappy/play");
+    await page.goto("/arcade/flappy/play#play");
     await expect.poll(inFrame).toEqual([`${ORIGINS.PLAY}/arcade/flappy/index.html`]);
     await page.frames().find((f) => f.url().includes("/flappy/"))!.evaluate((u) => { setTimeout(() => { location.href = u; }, 0); }, to);
     await page.waitForTimeout(1500);

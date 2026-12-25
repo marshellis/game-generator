@@ -52,7 +52,7 @@ export function playersText(p: Players | undefined): string {
   if (!p.max) return p.online ? "Alone or online" : `${p.min} or more players`;
   return `${p.min === p.max ? p.min : `${p.min} to ${p.max}`} players${p.online ? " online" : p.sameDevice ? ", same screen" : ""}`;
 }
-const card = (g: ArcadeGame, now: Date): CatalogueGame => ({
+export const card = (g: ArcadeGame, now = new Date()): CatalogueGame => ({
   id: g.slug, url: playUrl(g.slug), title: g.title, short: g.short, emoji: g.emoji, author: g.author, makers: makersOf(g.author), createdAt: g.createdAt, isNew: isNew(g.createdAt, now),
   // A game somebody just added shows up at once, before anyone has chosen its shelf.
   shelf: g.shelf ?? "adventure", input: sign(g.input), inputs: g.input, players: playersText(g.players), friends: !!(g.players?.online || g.players?.sameDevice), phone: g.phone === "yes", notes: g.notes, words: g.tags, controls: g.controls,
@@ -85,3 +85,15 @@ export const makers = (): { name: string; slug: string; games: CatalogueGame[] }
   for (const g of catalogue()) for (const m of g.makers) by.set(m, [...(by.get(m) ?? []), g]);
   return [...by].map(([name, games]) => ({ name, slug: makerSlug(name), games: games.sort((a, b) => b.createdAt.localeCompare(a.createdAt)) })).sort((a, b) => b.games.length - a.games.length);
 };
+
+const WITH: Record<Input, string> = { camera: "a camera", keys: "keys or a mouse", tap: "your finger", pencil: "a pencil" };
+/** "A camera, keys or a mouse, or your finger". */
+export function howToPlay(g: CatalogueGame): string {
+  const all = g.inputs.map((i) => WITH[i]), s = all.length > 1 ? `${all.slice(0, -1).join(", ")}, or ${all.at(-1)}` : all[0] ?? WITH.keys;
+  return s[0]!.toUpperCase() + s.slice(1);
+}
+/** Games to try next: the same shelf first, then the newest. Never one with a sign ("Scary", "Shooting") that this game does not have, and never one that needs a computer after one that works on a phone. */
+export function related(g: CatalogueGame, n = 3): CatalogueGame[] {
+  const fits = (x: CatalogueGame) => x.id !== g.id && x.shelf !== "puzzles" && x.notes.every((s) => g.notes.includes(s)) && (x.phone || !g.phone);
+  return [...new Set([...onShelf(g.input === "camera" ? "move" : g.shelf), ...newest(100)])].filter(fits).slice(0, n);
+}

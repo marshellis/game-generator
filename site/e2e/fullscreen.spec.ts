@@ -8,7 +8,7 @@ const FULL = [0, 0, true, true];
 for (const api of [true, false]) {
   test(`${api ? "with" : "without (iPhone)"} the browser's own full screen: the frame fills the window, in the same sandbox, and comes back`, async ({ page }) => {
     if (!api) await page.addInitScript(() => { for (const k of ["requestFullscreen", "webkitRequestFullscreen"]) (Element.prototype as any)[k] = undefined; });
-    await page.goto("/arcade/bounce/play");
+    await page.goto("/arcade/bounce/play#play");
     const frame = await gameFrame(page, "bounce"), before = await page.locator("#game-frame").getAttribute("sandbox");
     await expect(page.getByRole("link", { name: /full ?screen/i })).toHaveCount(0);          // no link to the bare game
     await page.getByRole("button", { name: "Full screen", exact: true }).click();
@@ -25,7 +25,7 @@ for (const api of [true, false]) {
 test("in full screen a brain break is drawn over the game", async ({ page, context }) => {
   const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 30, maxPlayMin: 90 }, mix: { preset: "balanced", breakEveryRounds: 1, dailyLearningTarget: 50, questionsPerBreak: 2 } } });
   await becomeKid(context, fam);
-  await page.goto("/arcade/bounce/play");
+  await page.goto("/arcade/bounce/play#play");
   const frame = await gameFrame(page, "bounce");
   await frame.waitForFunction(() => !!(window as any).MGRounds);
   await page.getByRole("button", { name: "Full screen", exact: true }).click();
@@ -39,7 +39,7 @@ test("in full screen a brain break is drawn over the game", async ({ page, conte
 test("a game that puts its own frame in full screen cannot hide a break behind it", async ({ page, context }) => {
   const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 30, maxPlayMin: 90 }, mix: { preset: "balanced", breakEveryRounds: 1, dailyLearningTarget: 50, questionsPerBreak: 2 } } });
   await becomeKid(context, fam);
-  await page.goto("/arcade/bounce/play");
+  await page.goto("/arcade/bounce/play#play");
   const frame = await gameFrame(page, "bounce");
   await frame.waitForFunction(() => !!(window as any).MGRounds);
   await frame.evaluate(() => addEventListener("pointerdown", () => { void document.documentElement.requestFullscreen(); }, { once: true }));
