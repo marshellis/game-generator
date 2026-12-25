@@ -28,8 +28,17 @@ test("lose, answer 2, keep playing; saved after a reload; nothing for sale", asy
   await f.locator("#arcX").click();
   expect(await f.evaluate("window.__omf.rec.arcade.gate.best")).toBe(9);
   await page.waitForTimeout(500);
+  // losing and closing the page during the questions: the next game just starts
+  await f.locator("[data-game=gate]").click();
+  await f.locator("#ac").click({ position: { x: 200, y: 400 } });
+  await f.evaluate(() => { const s = (window as any).__omf.arcade.s; s.score = 4; s.over = true; });
+  await expect(f.locator("#quiz")).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(500);
   await page.reload(); f = await open(page);
   expect(await f.evaluate("window.__omf.rec.arcade.gate.best")).toBe(9);
   expect(await f.evaluate("window.__omf.rec.grade")).toBe(3);
+  await f.locator("#play").click();
+  expect(await f.evaluate("window.__omf.mode")).toBe("play");
+  await expect(f.locator("#quiz")).toBeHidden();
   expect(errors.filter((e) => !/WebGL|GPU/i.test(e))).toEqual([]);
 });
