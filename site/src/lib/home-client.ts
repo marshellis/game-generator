@@ -6,7 +6,7 @@ import { me } from "./me";
 import { inApp } from "./in-app";
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
-const games = (JSON.parse($("#find-list").textContent || "[]") as Findable[]).filter((g) => !(g.camera && inApp()));
+const games = (JSON.parse($("#find-list").textContent || "[]") as Findable[]).filter((g) => !((g.camera || !g.phone) && inApp()));
 const results = $("#results"), title = $("#results-title"), q = $<HTMLInputElement>("#q"), kind = $<HTMLSelectElement>("#kind"), only = [...document.querySelectorAll<HTMLButtonElement>("[data-only]")];
 /** A copy of a game's cartridge, wherever on the shelves it stands. */
 function cartridge(id: string): HTMLLIElement | null {
