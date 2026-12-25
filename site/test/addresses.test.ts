@@ -10,9 +10,9 @@ const conf = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../vercel.json"
 const { routes, error } = getTransformedRoutes({ redirects: conf.redirects });
 
 /** Where a redirect sends host + path, or null when the file (or function) itself answers. */
-function go(host: string, p: string): string | null {
+function go(host: string, p: string, headers: Record<string, string> = {}): string | null {
   for (const r of routes as any[]) {
-    if (!r.has.every((h: any) => h.type === "host" && h.value === host)) continue;
+    if (!r.has.every((h: any) => (h.type === "host" ? h.value === host : h.type === "header" && h.value === headers[h.key]))) continue;
     const m = new RegExp(r.src).exec(p);
     if (m) return r.headers.Location.replace(/\$(\d)/g, (_: string, n: string) => m[Number(n)] ?? "");
   }
@@ -46,6 +46,14 @@ describe("addresses", () => {
     expect(go(SITE, "/arcade/")).toMatch(/\/arcade$/);
     expect(go(PLAY, "/arcade/")).toBe(`https://${SITE}/arcade`);
     for (const p of ["/arcade/flappy/play", "/arcade/flappy/play/", "/arcade/flappy/play/index.html"]) expect(go(PLAY, p), p).toBe(`https://${SITE}/arcade/flappy/play`);
+  });
+
+  it("a game file opened as a page of its own goes to its play page, where the clock is; inside a frame, or fetched, it answers", () => {
+    for (const p of ["index.html", "", "blade/index.html"]) {
+      expect(go(PLAY, `/arcade/hand-wizard/${p}`, { "sec-fetch-dest": "document" }), p).toBe(`https://${SITE}/arcade/hand-wizard/play`);
+      for (const d of ["iframe", "script", "empty", "image", "worker"]) expect(go(PLAY, `/arcade/hand-wizard/${p}`, { "sec-fetch-dest": d }), d).toBeNull();
+    }
+    expect(go(PLAY, "/arcade/_sdk/marshellis.js", { "sec-fetch-dest": "document" })).toBeNull();
   });
 
   it("no built page or asset has an address the site's host would refuse, and the kit holds scripts only", () => {
