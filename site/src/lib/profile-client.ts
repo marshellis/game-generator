@@ -7,6 +7,7 @@ import { deriveBadges, earnedBadgeIds, currentStreak, type Badge } from "./profi
 import { AVATARS, AVATAR_COLORS, DEFAULT_AVATAR, DEFAULT_COLOR, sanitizeAvatar, sanitizeColor } from "./profile/avatars";
 import { nickname } from "./profile/nicknames";
 import type { Completion } from "./profile/types";
+import { moveSaved } from "../games/typing/saved";
 import { renderLearner } from "./learner-client";
 import { me, type Me } from "./me";
 
@@ -25,6 +26,7 @@ const GAME_META: Record<string, { label: string; emoji: string; path: string }> 
   "sudoku": { label: "Sudoku", emoji: "⭐", path: "/sudoku" },
   "word-search": { label: "Word Search", emoji: "🔎", path: "/word-search" },
   "kenken": { label: "KenKen", emoji: "✖️", path: "/kenken" },
+  "typing": { label: "Typing", emoji: "⌨️", path: "/typing" },
 };
 
 const MASTERY_NEED = 5;
@@ -556,7 +558,7 @@ async function renderOwnAccount(me: NonNullable<Me>): Promise<void> {
       e.preventDefault();
       const r = await fetch("/api/me", { method: rename ? "PATCH" : "DELETE", credentials: "same-origin", headers: { "content-type": "application/json" },
         body: JSON.stringify({ pin: pin.value.trim(), nickname: form.querySelector("[data-nick]")?.textContent }) }).catch(() => null);
-      if (r?.ok) { if (rename) location.reload(); else { try { localStorage.removeItem(SEEN_KEY); } catch { /* ignore */ } location.href = "/"; } return; }
+      if (r?.ok) { moveSaved(localStorage, me.username, rename ? form.querySelector("[data-nick]")!.textContent : null); if (rename) location.reload(); else { try { localStorage.removeItem(SEEN_KEY); } catch { /* ignore */ } location.href = "/"; } return; }
       form.querySelector("[role=alert]")!.textContent = r?.status === 403 ? "That is not your PIN." : r?.status === 429 ? "Too many tries. Wait 15 minutes." : r?.status === 409 ? "Somebody has that nickname already. Pick another one." : "That did not work. Try again.";
     };
   }));

@@ -11,8 +11,8 @@ areas:
     code: [site/public/arcade/**, site/src/lib/arcade.ts, site/src/pages/arcade/**]
   - key: puzzles
     name: Daily puzzles
-    description: Logic grids, sudoku, KenKen, mazes, word search and maths worksheets, on screen or printed.
-    routes: [/puzzle/*, /sudoku, /sudoku/*, /kenken, /kenken/*, /maze, /maze/*, /word-search, /word-search/*, /math, /math/*, /logic-grid, /logic-grid/*, /packet/*, /api/completions, /api/me/completions, /api/family/learn/report]
+    description: Logic grids, sudoku, KenKen, mazes, word search and maths worksheets, on screen or printed, and learning to type.
+    routes: [/puzzle/*, /sudoku, /sudoku/*, /kenken, /kenken/*, /maze, /maze/*, /word-search, /word-search/*, /math, /math/*, /logic-grid, /logic-grid/*, /packet/*, /typing, /typing/*, /api/completions, /api/me/completions, /api/family/learn/report]
     code: [generator/src/**, site/src/games/**, site/src/components/**]
   - key: brain-breaks
     name: Brain breaks

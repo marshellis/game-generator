@@ -60,8 +60,11 @@ const MASTERY: Array<{ game: string; emoji: string; label: string }> = [
   { game: "sudoku", emoji: "⭐", label: "Sudoku Star" },
   { game: "word-search", emoji: "🔎", label: "Word Hunter" },
   { game: "kenken", emoji: "✖️", label: "KenKen King" },
+  { game: "typing", emoji: "⌨️", label: "Typing Ace" },
 ];
 const MASTERY_NEED = 5;
+/** Stays at six as games are added, so nobody loses a Sampler badge they already have. */
+const SAMPLER_NEED = 6;
 
 const STREAKS: Array<{ id: string; emoji: string; label: string; need: number }> = [
   { id: "streak3", emoji: "🔥", label: "On Fire", need: 3 },
@@ -102,8 +105,8 @@ export function deriveBadges(cs: Completion[], now: number): Badge[] {
   }
 
   out.push(
-    mk({ id: "sampler", emoji: "🎲", label: "Sampler", need: MASTERY.length }, "variety", gamesPlayed,
-      "Played every game", `Play all ${MASTERY.length} games`),
+    mk({ id: "sampler", emoji: "🎲", label: "Sampler", need: SAMPLER_NEED }, "variety", gamesPlayed,
+      `Played ${SAMPLER_NEED} different games`, `Play ${SAMPLER_NEED} different games`),
   );
 
   for (const m of MASTERY) {

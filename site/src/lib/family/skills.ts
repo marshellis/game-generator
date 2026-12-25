@@ -33,6 +33,7 @@ export const SKILLS: Skill[] = [
   { id: "language.vocab", subject: "language", label: "Vocabulary", grades: [1, 8], prereqs: [], ask: true },
   { id: "science.facts", subject: "science", label: "Science", grades: [1, 8], prereqs: [], ask: true },
   { id: "language.wordsearch", subject: "language", label: "Word search", grades: [1, 8], prereqs: [], ask: false, game: "word-search" },
+  { id: "language.typing", subject: "language", label: "Typing", grades: [1, 8], prereqs: [], ask: false, game: "typing" },
   { id: "spatial.turns", subject: "spatial", label: "Turns and directions", grades: [1, 8], prereqs: [], ask: true },
   { id: "spatial.shapes", subject: "spatial", label: "Shapes and space", grades: [1, 8], prereqs: [], ask: true },
   { id: "spatial.maze", subject: "spatial", label: "Mazes", grades: [1, 8], prereqs: [], ask: false, game: "maze" },
