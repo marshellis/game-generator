@@ -3,6 +3,14 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-25: A child's scores are private until a parent shares them (Jonathan and Ada, with Bailey)
+
+- **New children in a family are on no leaderboard.** Their bests are kept for them and their parent. The parent's switch moves those bests to the
+  boards and back. A team score needs a yes for both names.
+- **An account being brought into a family** comes off the boards unless the parent ticks the box on that screen. Its bests are kept.
+- **One list of everything kept about a player** (`profile/records.ts`) answers a download, a delete and the switch, so the three cannot disagree.
+- **Limits per internet connection** (`profile/place.ts`) hold a keyed fingerprint that changes daily and expires, never an address.
+
 ## 2026-12-24: A parent can bring in an account a child already has (Ada, with Bailey)
 
 - **`/family` says what changes before the button that does it**: what the child keeps, the default limits (read from `settings.ts`, so the page

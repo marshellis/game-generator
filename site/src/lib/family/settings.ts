@@ -13,7 +13,8 @@ export function defaultSettings(): ProfileSettings {
     enforcement: "soft",
     subjects: Object.fromEntries(SUBJECTS.map((s) => [s, true])),
     gradeOffset: 0,
-    leaderboard: true,
+    // Private until a parent says otherwise: nobody outside the family sees this child's nickname or scores.
+    leaderboard: false,
   };
 }
 

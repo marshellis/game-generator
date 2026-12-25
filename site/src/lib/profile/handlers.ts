@@ -5,6 +5,8 @@ import { signSession, verifySession, SESSION_MAX_AGE_SEC } from "./session";
 import { limited, MAX_TRIES, TRIES_TTL_SEC, type Tries } from "./tries";
 import { parseCompletions, groupByGame, completionField } from "./completions";
 import { sanitizeAvatar, sanitizeColor } from "./avatars";
+import { placeTries, newFromPlace } from "./place";
+import { dropPrivateBest, keepPrivateBest, privateBests, scoresArePublic } from "./records";
 import { SCORE_GAMES, scoreGameAllowed, coopScoreGameAllowed, canonicalPair, validateScore, validateScoreFor, beats, clampLimit } from "./scores";
 
 // Derived from the generator registry (see generator/src/manifest.ts) so a new game can't be forgotten here.
@@ -29,7 +31,11 @@ export async function signup(
   if (!validateUsername(username) || !validatePin(pin)) return { status: 400, json: { error: "invalid" } };
   const avatar = sanitizeAvatar(input.avatar);
   const avatarColor = sanitizeColor(input.avatarColor);
-  const created = await deps.store.createUser(username, { pinHash: hashPin(pin), createdAt: deps.now, avatar, avatarColor });
+  const created = await newFromPlace(deps.place, deps.kv, async () => {
+    const made = await deps.store.createUser(username, { pinHash: hashPin(pin), createdAt: deps.now, avatar, avatarColor });
+    return { made, result: made };
+  });
+  if (created === "too-many") return { status: 429, json: { error: "too-many-new" } };
   if (!created) return { status: 409, json: { error: "taken" } };
   return { status: 201, json: { username, avatar, avatarColor }, cookie: sessionCookie(username, deps) };
 }
@@ -47,7 +53,7 @@ export async function login(input: { username?: string; pin?: string }, deps: De
   const pin = String(input.pin ?? "").trim();
   if (!validateUsername(username) || !validatePin(pin)) return { status: 400, json: { error: "invalid" } };
   const user = await deps.store.getUser(username);
-  const tried = await limited([pinTries(username, deps.store)], () => !!user && verifyPin(pin, user.pinHash));
+  const tried = await limited([pinTries(username, deps.store), ...placeTries(deps.place, deps.kv)], () => !!user && verifyPin(pin, user.pinHash));
   if (tried === "locked") return { status: 429, json: { error: "locked" } };
   if (!user || tried === "wrong") return { status: 401, json: { error: "bad-credentials" } };
   return {
@@ -77,13 +83,14 @@ export async function listCompletions(token: string | undefined, deps: Deps): Pr
   return { status: 200, json: { completions, groups: groupByGame(completions), total: completions.length } };
 }
 
+// Writes also need the account to exist: a device still signed in to a deleted account must not bring any of it back.
 export async function recordCompletion(
   token: string | undefined,
   input: { game?: string; puzzleId?: string; grade?: string },
   deps: Deps,
 ): Promise<HandlerResult> {
   const username = authed(token, deps);
-  if (!username) return { status: 401, json: { error: "unauthenticated" } };
+  if (!username || !(await deps.store.getUser(username))) return { status: 401, json: { error: "unauthenticated" } };
   const game = String(input.game ?? "");
   const puzzleId = String(input.puzzleId ?? "");
   const grade = String(input.grade ?? "");
@@ -98,10 +105,14 @@ export async function submitScore(
   deps: Deps,
 ): Promise<HandlerResult> {
   const username = authed(token, deps);
-  if (!username) return { status: 401, json: { error: "unauthenticated" } };
+  if (!username || !(await deps.store.getUser(username))) return { status: 401, json: { error: "unauthenticated" } };
   const game = String(input.game ?? "");
   if (!scoreGameAllowed(game) || !validateScoreFor(game, input.score)) {
     return { status: 400, json: { error: "invalid" } };
+  }
+  if (deps.kv && !(await scoresArePublic(username, deps.kv))) {
+    const own = await keepPrivateBest(game, username, input.score, deps.kv);
+    return { status: 200, json: { game, score: input.score, ...own, private: true } };
   }
   const prev = await deps.store.userBest(game, username);
   const best = await deps.store.bumpScore(game, username, input.score);
@@ -124,6 +135,7 @@ export async function deleteScore(
   const game = String(input.game ?? "");
   if (!scoreGameAllowed(game)) return { status: 400, json: { error: "invalid" } };
   await deps.store.removeScore(game, username);
+  if (deps.kv) await dropPrivateBest(game, username, deps.kv);
   return { status: 200, json: { ok: true, game } };
 }
 
@@ -139,7 +151,7 @@ export async function submitPairScore(
   deps: Deps,
 ): Promise<HandlerResult> {
   const username = authed(token, deps);
-  if (!username) return { status: 401, json: { error: "unauthenticated" } };
+  if (!username || !(await deps.store.getUser(username))) return { status: 401, json: { error: "unauthenticated" } };
   const game = String(input.game ?? "");
   if (!coopScoreGameAllowed(game) || !validateScore(input.score)) {
     return { status: 400, json: { error: "invalid" } };
@@ -148,6 +160,10 @@ export async function submitPairScore(
   if (!validateUsername(partner) || partner === username) return { status: 400, json: { error: "invalid-partner" } };
   if (!(await deps.store.getUser(partner))) return { status: 400, json: { error: "no-partner" } };
   const pair = canonicalPair(username, partner);
+  // A team score names both players, so both must be allowed on a board.
+  if (deps.kv && !(await Promise.all([username, partner].map((u) => scoresArePublic(u, deps.kv!)))).every(Boolean)) {
+    return { status: 200, json: { game, pair, score: input.score, best: input.score, improved: false, private: true } };
+  }
   const prev = await deps.store.userBest(game, pair);
   const best = await deps.store.bumpScore(game, pair, input.score);
   return { status: 200, json: { game, pair, score: input.score, best, improved: input.score > prev } };
@@ -165,6 +181,8 @@ export interface TrophyRow {
   first: boolean;
   /** Who to beat. Null when the caller is already first. */
   leader: { username: string; score: number } | null;
+  /** Not on any leaderboard: only the player and their parent see it. */
+  private?: true;
 }
 
 /**
@@ -195,6 +213,9 @@ export async function myTrophies(token: string | undefined, deps: Deps): Promise
       return { game, score, rank: first ? 1 : rank, total, first, leader: first ? null : best };
     }),
   );
+
+  // Scores kept off the boards: the player still sees their own best, against nobody.
+  if (deps.kv) for (const [game, score] of Object.entries(await privateBests(username, deps.kv))) rows.push({ game, score, rank: 1, total: 1, first: false, leader: null, private: true });
 
   // Trophies first, then the near-misses by how close they are to the top.
   const games = (rows.filter(Boolean) as TrophyRow[]).sort(

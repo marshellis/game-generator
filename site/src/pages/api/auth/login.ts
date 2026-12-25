@@ -5,9 +5,9 @@ import { deps, readBody, applyCookie, toResponse } from "../../../lib/profile/ro
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request, cookies, url }) => {
+export const POST: APIRoute = async ({ request, cookies, url, clientAddress }) => {
   if (!originAllowed(request.method, request.headers.get("origin"), selfOrigins(request, url))) return forbidden();
-  const res = await login(await readBody(request), deps());
+  const res = await login(await readBody(request), deps(clientAddress));
   applyCookie(cookies, res);
   return toResponse(res);
 };
