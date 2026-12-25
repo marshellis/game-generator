@@ -3,8 +3,7 @@
   "engine": "web",
   "capabilities": {
     "connect": ["wss://rocket-arena-server.fly.dev"],
-    "rooms": ["rocket-arena"],
-    "load": ["https://cdn.jsdelivr.net", "https://fonts.googleapis.com", "https://fonts.gstatic.com"]
+    "rooms": ["rocket-arena"]
   },
   "entries": [
     {
