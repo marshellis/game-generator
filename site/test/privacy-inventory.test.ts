@@ -54,12 +54,12 @@ describe("what is stored", () => {
       if (named[0].ttl) { expect(ttl.get(k), `${k} needs a timer`).toBeGreaterThan(0); expect(ttl.get(k), `${k} is kept longer than the policy says`).toBeLessThanOrEqual(named[0].ttl); }
     }
     // Every line about accounts, guests and families was really exercised, so the check above cannot pass by being empty.
-    for (const s of STORED.filter((x) => !/ent|store|rep|leaderboard|completions|plock\|slock/.test(x.keys.source))) expect([...kept.keys()].some((k) => s.keys.test(k)), `nothing tested ${s.keys}`).toBe(true);
+    for (const s of STORED.filter((x) => !/ent|gift|store|rep|leaderboard|completions|plock\|slock/.test(x.keys.source))) expect([...kept.keys()].some((k) => s.keys.test(k)), `nothing tested ${s.keys}`).toBe(true);
     for (const c of cookies) expect(COOKIES.map((x) => x.name)).toContain(c);
   });
   it("records with typed-out fields have them all on the list", () => {
     const fieldsOf = (file: string, name: string) => { const t = source.find((s) => s.f === file)!.t, body = new RegExp(`export interface ${name} \\{([\\s\\S]*?)\\n\\}`).exec(t)![1]; return [...body.matchAll(/^  ([a-zA-Z]+)\??:/gm)].map((m) => m[1]); };
-    for (const [file, name, key] of [["src/lib/profile/types.ts", "UserRecord", "user:x"], ["src/lib/family/types.ts", "ParentRecord", "parentid:x"], ["src/lib/family/types.ts", "Household", "hh:x"], ["src/lib/family/types.ts", "ProfileRecord", "profile:x"], ["src/lib/family/plans.ts", "Entitlement", "ent:x"]] as const) {
+    for (const [file, name, key] of [["src/lib/profile/types.ts", "UserRecord", "user:x"], ["src/lib/family/types.ts", "ParentRecord", "parentid:x"], ["src/lib/family/types.ts", "Household", "hh:x"], ["src/lib/family/types.ts", "ProfileRecord", "profile:x"], ["src/lib/family/purchases.ts", "Purchase", "ent:x"]] as const) {
       expect([...STORED.find((s) => s.keys.test(key))!.fields!].sort(), name).toEqual(fieldsOf(file, name).sort());
     }
   });
@@ -114,6 +114,6 @@ describe("the policy text", () => {
     // If this fails you changed the list or the notice. Did WHAT is kept about a child, or who gets it, change? Then raise CONSENT_VERSION
     // (every parent is asked again) and the policy's date. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-25", "9497967881d6"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-25", "e571edf8a619"]);
   });
 });

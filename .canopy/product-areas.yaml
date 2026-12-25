@@ -32,8 +32,8 @@ areas:
   - key: family-controls
     name: Family page
     description: Parents set up children, time limits and the learning mix.
-    routes: [/family, /api/family/household, /api/family/household/export, /api/family/notice, /api/family/profiles, /api/family/profiles/*, /api/family/billing/*]
-    code: [site/src/pages/family.astro, site/src/lib/family/settings.ts, site/src/lib/family/consent.ts, site/src/lib/family/billing.ts]
+    routes: [/family, /api/family/household, /api/family/household/export, /api/family/notice, /api/family/profiles, /api/family/profiles/*, /api/family/access, /api/family/shop, /api/family/billing/*]
+    code: [site/src/pages/family.astro, site/src/lib/family/settings.ts, site/src/lib/family/consent.ts, site/src/lib/family/billing.ts, site/src/lib/family/money.ts, site/src/lib/family/purchases.ts, site/src/lib/family/gifts.ts, site/src/config/money.json]
   - key: leaderboards
     name: Scores and leaderboards
     description: Save a score and compare it with others.

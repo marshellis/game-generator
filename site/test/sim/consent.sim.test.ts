@@ -4,7 +4,7 @@ import { createWorld, type World } from "./world";
 import { Kid, Parent, PASSWORD } from "./actors";
 import { mailer, setMailer, type Mail } from "../../src/lib/mail";
 import { CONSENT_VERSION, NOTICE } from "../../src/lib/family/consent";
-import { entKey } from "../../src/lib/family/plans";
+import { entKey } from "../../src/lib/family/purchases";
 
 const F = "/api/family/", who = "mum@example.com";
 const signup = { email: who, password: PASSWORD, consent: true, version: CONSENT_VERSION };

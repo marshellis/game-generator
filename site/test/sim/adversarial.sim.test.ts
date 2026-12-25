@@ -1,6 +1,6 @@
 // Red-team suite: one test per way a kid (or a page running on our origin) could cheat or break in.
 // Each encodes a finding from the 2026-10-31 review. If you add a feature, add its attacker here.
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, beforeEach } from "vitest";
 import { createHmac } from "node:crypto";
 import { createWorld, DEFAULT_START } from "./world";
 import { Parent, Cheater, PASSWORD } from "./actors";
@@ -8,6 +8,9 @@ import { openTab, flush } from "./dom";
 import { verifyStripeSignature } from "../../src/lib/family/billing";
 import { checkAnswer } from "../../src/lib/family/questions";
 import { PUZZLE_DAILY_CAP } from "../../src/lib/family/wallet";
+import { sell } from "../strategies";
+
+beforeEach(() => sell("subscription")); // limits are only there when something that lifts them is for sale
 
 const forge = (user: string, secret: string, iat: number) => {
   const payload = `${user}.${iat}`;

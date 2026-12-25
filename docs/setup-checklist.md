@@ -24,12 +24,12 @@ Make one random secret (32+ chars) and set the SAME value in four places. Never 
 Optional: `GAME_PASS_REQUIRED=1` on a Fly app refuses anyone without a valid pass (default: no/invalid pass = an anonymous "Player N"; a forged pass can never claim a name). Trade-off: required = every online player is a named profile with an enforced limit, but guests cannot play online. See `docs/runbook.md`.
 
 ## 2. Subscriptions via the website (Stripe)
-1. Create a Stripe account; make a product "Family" with a monthly and a yearly recurring price.
-2. Vercel env: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_FAMILY_MONTHLY`, `STRIPE_PRICE_FAMILY_YEARLY`,
-   `SITE_URL=https://games.marshellis.com`, optional display labels `PRICE_LABEL_MONTHLY` / `PRICE_LABEL_YEARLY`.
-3. Stripe -> Developers -> Webhooks -> add endpoint `https://games.marshellis.com/api/family/billing/webhook/stripe`
-   with events `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`;
-   copy its signing secret to Vercel `STRIPE_WEBHOOK_SECRET`.
+1. Create a Stripe account. For each product in `site/src/config/money.json` that is sold on `web`, make a product and a price with the **lookup key** written there
+   (`family-month`, `family-year`). A subscription's price must renew as often as the file says, or it is not offered.
+2. Vercel env: `STRIPE_SECRET_KEY`, `SITE_URL=https://games.marshellis.com`.
+3. Stripe -> Developers -> Webhooks -> add endpoint `https://games.marshellis.com/api/family/billing/webhook/stripe` with events `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`,
+   `charge.dispute.closed`; copy its signing secret to Vercel `STRIPE_WEBHOOK_SECRET`. The shop is closed until both keys are there.
 4. Test with Stripe test mode first (a test card, then cancel from /family and watch the date message).
 
 ## 3. Subscriptions on iPhone / Android (RevenueCat)
@@ -37,18 +37,18 @@ The app is `marshellis/marshellis-games-app` (its `docs/store/` has every step).
 `https://games.marshellis.com/api/family/billing/webhook/revenuecat` with Authorization header `Bearer <secret>`, the same secret in
 Vercel `REVENUECAT_WEBHOOK_SECRET`; the app user id is the household id. What the webhook does (`billing.ts`, tests in
 `family-billing.test.ts`):
-- One family can have a subscription from each place (website, Apple, Google). Each place only writes its own; the family has the plan while any is live.
+- Every purchase is one record with what it gave; the shop's product name says which product it is ([money.md](money.md)). A name we do not know is refused, so RevenueCat repeats it.
 - Doubles, late events and test purchases are handled; test purchases count only for `REVENUECAT_TEST_HOUSEHOLDS`.
-- `TRANSFER` (Restore while signed in to another family) moves the plan. RevenueCat's setting: "Transfer to new App User ID".
+- `TRANSFER` (Restore while signed in to another family) moves what was bought in that store. RevenueCat's setting: "Transfer to new App User ID".
 
 ## 4. App store (outside publishers) - NOT OPEN YET (`docs/publishing.md`)
-Vercel env: `STORE_PUBLISHER_EMAILS` (comma list of parent emails allowed to submit; publishing also needs the Family plan),
+Vercel env: `STORE_PUBLISHER_EMAILS` (comma list of parent emails allowed to submit; when `publishing` is for sale they also need to have bought it),
 `STORE_ADMIN_EMAILS` (who reviews at `GET/POST /api/family/store/queue|review`). Leave `STORE_INVITE_ONLY` unset (= on).
 
 ## 5. Before any of this is public
 - `/privacy` and `/terms` are live and `/family` is linked from every page (2026-12-25). Still the owner's: the postal address, the phone and the email
   sender in [runbook.md](runbook.md), before inviting families we do not know.
-- Decide free vs paid in `site/src/lib/family/plans.ts` (Ellis and Marshall's research).
+- Decide what is free and what is paid: `site/src/config/money.json` ([money.md](money.md)).
 
 
 ## 6. Guest play limit

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createWorld, type World } from "./sim/world";
 import { Parent } from "./sim/actors";
 import { forgetNoted, noteSeen, retention, seenKey, STARTED } from "../src/lib/privacy/retention";
-import { entKey } from "../src/lib/family/plans";
+import { entKey } from "../src/lib/family/purchases";
 import type { Mail } from "../src/lib/mail";
 
 const DAY = 86400e3, at = (iso: string) => Date.parse(iso);

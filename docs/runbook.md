@@ -13,9 +13,9 @@ Operating games.marshellis.com. Architecture first: [architecture.md](architectu
 | `GUEST_PLAY_MIN` | optional | Guest daily allowance in minutes (default 15; `off` = unlimited). |
 | `BACKUP_TOKEN`, `BACKUP_PUBLIC_KEY` | for backups | Bearer token for `/api/admin/backup`; RSA public key the dump is encrypted to. The private key is NOT on the server. |
 | `CANOPY_SIGNING_KEY` | for reporting | Ed25519 private key (PKCS#8 DER, base64) the site signs its canopy reports with. Unset = nothing is sent. [logging.md](logging.md) |
-| `REPORT_TOKEN` | for reporting | Bearer token (32+ chars) for `/api/admin/canopy-report`, `/api/admin/counts`, `/api/admin/retention` and `/api/admin/games` (stops a game). After changing it, call `?schedule=1` again. |
+| `REPORT_TOKEN` | for reporting | Bearer token (32+ chars) for `/api/admin/canopy-report`, `/api/admin/counts`, `/api/admin/retention` `/api/admin/games` (stops a game) and `/api/admin/gifts` (makes a gift code). After changing it, call `?schedule=1` again. |
 | `QSTASH_URL`, `QSTASH_TOKEN` | for reporting | The five-minute report and the daily clean-up (set by the Upstash QStash integration). |
-| `STRIPE_SECRET_KEY`, `STRIPE_PRICE_FAMILY_MONTHLY`, `STRIPE_PRICE_FAMILY_YEARLY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL`, `PRICE_LABEL_MONTHLY`, `PRICE_LABEL_YEARLY` | billing | See [setup-checklist.md](setup-checklist.md). Unset = billing answers 503, everyone is on Free. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL` | billing | See [setup-checklist.md](setup-checklist.md). Unset = the website sells nothing. What is sold is [money.md](money.md); prices are in Stripe. |
 | `REVENUECAT_WEBHOOK_SECRET` | app-store billing | Authorization header secret for the RevenueCat webhook. |
 | `REVENUECAT_TEST_HOUSEHOLDS` | app-store billing | Comma list of household ids whose TEST (sandbox) purchases count: ours, and the account a store's reviewer signs in with. Everybody else's test purchase is ignored. |
 | `STORE_OPEN` | app store | The store is closed unless this is exactly `on`. Leave it unset: `docs/publishing.md` says what has to be true first. |

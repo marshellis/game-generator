@@ -1,10 +1,13 @@
 // Learning profiles and goals: consent first, closed lists only, progress that only real answers can move, and who may change what.
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, beforeEach } from "vitest";
 import { createWorld, SITE_ORIGIN, ARCADE_ORIGIN } from "./world";
 import { Parent, PASSWORD, type Kid } from "./actors";
 import { openTab, flush } from "./dom";
 import { checkAnswer, type Item } from "../../src/lib/family/questions";
 import * as L from "../../src/lib/family/learner";
+import { sell } from "../strategies";
+
+beforeEach(() => sell("subscription")); // limits are only there when something that lifts them is for sale
 
 const tabs: ReturnType<typeof openTab>[] = [];
 afterEach(() => { tabs.splice(0).forEach((t) => t.close()); });

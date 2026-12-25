@@ -4,7 +4,8 @@ import { dataKey, householdKey, profileKey, GUEST_COOKIE, GUEST_MAX_AGE, parentF
 import type { Household, ProfileRecord } from "./types";
 import { verifySession } from "../profile/session";
 import { locked } from "./lock";
-import { featuresFor } from "./plans";
+import { limit, may } from "./money";
+import { purchases } from "./purchases";
 import { gradeFor, SUBJECTS } from "./settings";
 import { SKILL_BY_ID, SKILL_FOR_GAME, SKILLS } from "./skills";
 import { askableSkills, dueReview, record, selectNext, tracing, type Mastery } from "./mastery";
@@ -139,7 +140,7 @@ function serve(q: Quiz, b: Built, now: number, extra: Pick<Open, "game" | "again
 
 /** Why no question can be served right now, or null when one can. The one rule for learn/next and for what `status` promises. */
 async function noQuestions(c: Ctx, day: W.Day, d: FamilyDeps): Promise<"daily-limit" | "no-content" | null> {
-  if ((day.asked ?? 0) >= (await featuresFor(d.kv, c.hh.id, d.now)).dailyQuestions) return "daily-limit";
+  if ((day.asked ?? 0) >= limit(await purchases(d.kv, c.hh.id, d.now), "questions", d.now)) return "daily-limit";
   // Every subject has something to ask at every level, so the level does not matter here.
   return askableSkills(1, c.profile.settings.subjects).length ? null : "no-content";
 }
@@ -350,6 +351,6 @@ setProgressRoute(async (r, u, d) => {
   if (!parent) return err(401, "parent-required");
   const p = await d.kv.get<ProfileRecord>(profileKey(u));
   if (!p || p.householdId !== parent.householdId) return err(404, "not-found");
-  if (!(await featuresFor(d.kv, parent.householdId, d.now)).progressReports) return err(402, "plan-required");
+  if (!may(await purchases(d.kv, parent.householdId, d.now), "reports", d.now)) return err(402, "plan-required");
   return progressFor(u, d);
 });

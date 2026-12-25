@@ -6,7 +6,7 @@ import * as A from "./accounts";
 import type { Consent, Household, ParentRecord, ProfileRecord } from "./types";
 import { mailer } from "../mail";
 import { deletePlayer, exportPlayer } from "../profile/records";
-import { entKey, getEntitlement, isRenewing, subscriptions } from "./plans";
+import { entKey, isRenewing, purchases } from "./purchases";
 import { signToken, verifyToken } from "./token";
 
 /** Change it when WHAT WE KEEP about a child, or who gets it, changes. Every parent is then shown the new text and agrees again before adding a child. */
@@ -99,7 +99,7 @@ export async function exportFamily(t: Tokens, d: FamilyDeps): Promise<FamilyResu
     const prof = await d.kv.get<ProfileRecord>(A.profileKey(u));
     children[u] = { profile: prof && { ...prof, pinHash: prof.pinHash ? "(set)" : undefined }, ...(await exportPlayer(u, d)) };
   }
-  return { status: 200, json: { parent, household: w.hh, plan: await getEntitlement(d.kv, w.hh.id), games: await submissions(w.hh.id, d), children } };
+  return { status: 200, json: { parent, household: w.hh, bought: await purchases(d.kv, w.hh.id, d.now), games: await submissions(w.hh.id, d), children } };
 }
 async function submissions(householdId: string, d: FamilyDeps) {
   const all = await Promise.all((await d.kv.keys("store:sub:")).map((k) => d.kv.get<{ id: string; publisherHousehold: string }>(k)));
@@ -119,7 +119,7 @@ export async function withdraw(t: Tokens, input: { password?: unknown }, d: Fami
   const denied = await A.confirmPassword(t, input.password, d);
   if (denied) return denied;
   const w = (await whole(t, d))!;
-  if (subscriptions(await getEntitlement(d.kv, w.hh.id)).some((e) => isRenewing(e, d.now))) return err(409, "cancel-first"); // or it would go on charging
+  if ((await purchases(d.kv, w.hh.id, d.now)).some((e) => isRenewing(e, d.now))) return err(409, "cancel-first"); // or it would go on charging
   await deleteFamily(w.p, w.hh, d);
   const gone: CookieOp[] = [A.PARENT_COOKIE, A.HOUSEHOLD_COOKIE, "mg_session"].map((name) => ({ name, clear: true }));
   return { status: 200, json: { ok: true }, cookies: gone };
