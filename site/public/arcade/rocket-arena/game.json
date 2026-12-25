@@ -1,8 +1,26 @@
 {
-  "title": "Rocket Arena",
-  "description": "Rocket-powered car soccer in a huge outdoor arena. 31 cars, 3 maps, bots, training, and online 1v1 with a map vote.",
-  "emoji": "🏎️",
-  "author": "Marshall",
-  "createdAt": "2026-11-15",
-  "tags": ["arcade", "multiplayer", "3d", "sports"]
+  "schema": 2,
+  "engine": "web",
+  "capabilities": {
+    "connect": ["wss://rocket-arena-server.fly.dev"],
+    "rooms": ["rocket-arena"],
+    "load": ["https://cdn.jsdelivr.net", "https://fonts.googleapis.com", "https://fonts.gstatic.com"]
+  },
+  "entries": [
+    {
+      "slug": "rocket-arena",
+      "path": "index.html",
+      "title": "Rocket Arena",
+      "short": "Soccer with rocket cars in a huge arena.",
+      "description": "Rocket-powered car soccer in a huge outdoor arena. 31 cars, 3 maps, bots, training, and online 1v1 with a map vote.",
+      "emoji": "🏎️",
+      "author": "Marshall",
+      "createdAt": "2026-11-15",
+      "tags": ["arcade", "multiplayer", "3d", "sports"],
+      "shelf": "sports",
+      "input": ["keys"],
+      "players": { "min": 1, "max": 2, "online": true },
+      "phone": "no"
+    }
+  ]
 }

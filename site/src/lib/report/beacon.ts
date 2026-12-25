@@ -6,7 +6,7 @@ import { log } from "./log";
 import { isRobot } from "./observe";
 import type { ReportStore } from "./store";
 
-/** The games there are: folder names, put in at build time (vite.shared.mjs). */
+/** The games there are: the slugs in every game.json, put in at build time (vite.shared.mjs). */
 declare const __ARCADE_SLUGS__: string[];
 const SLUGS = new Set<string>(__ARCADE_SLUGS__);
 // Per caller and per process, in memory, under a key made when the process starts: an address is never stored or logged.

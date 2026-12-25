@@ -112,7 +112,7 @@ describe("on screen", () => {
     const real = host.w.fetch;
     host.w.fetch = async (u: string, i: any) => { const r = await real(u, i), j = await r.json(); items.push(...(j?.items ?? []), ...(j?.again ? [j.again] : [])); return { ...r, json: async () => j }; };
     const game = openTab(x.w, x.w.browser(), { url: `${ARCADE_ORIGIN}/arcade/x/index.html`, parent: host, crossOrigin: true }); tabs.push(game);
-    const mg = host.sdk({ game: "flappy", host: true, frame: game.frame });
+    const mg = host.sdk({ game: "flappy", boards: ["flappy"], host: true, frame: game.frame });
     await mg.ready; await flush(10);
     const inGame = game.sdk({ game: "flappy" }); await inGame.ready;
     const right = (yes: boolean) => { const p = $(host, ".mg-q")!.textContent, it = items.find((i) => i.prompt === p)!; return choiceFor(x.kid, it, yes); };

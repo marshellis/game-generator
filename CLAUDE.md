@@ -60,6 +60,8 @@ The generated games above are grade-calibrated puzzle content. **Arcade games** 
 `site/public/arcade/README.md`; `_template/` is a working example.
 
 What every arcade change must respect (all enforced by tests):
+- **Everything about a game is in its own folder's `game.json`** (`site/src/lib/arcade-manifest.ts`): cards, pages, boards, camera, servers, rooms, test
+  exceptions. There is no list elsewhere to edit; an unknown key fails; what a game does not declare it does not get.
 - Games run on the **isolated origin** (`play.marshellis.com`) in a sandboxed iframe: no cookies, no direct site/API access. The wrapper page
   (`src/pages/arcade/[slug]/play.astro`) is the host: it owns the play clock, the time-up screen, brain breaks and the "Who's playing?" picker, and
   relays an allowlist (`_sdk/marshellis.js`). Never widen the relay without a test in `site/test/sim/isolation.sim.test.ts`.

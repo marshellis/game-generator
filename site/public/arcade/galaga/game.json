@@ -1,8 +1,26 @@
 {
-  "title": "Galaga",
-  "description": "Classic space shooter — solo or multiplayer with up to 8 players. Five cooperative and competitive modes.",
-  "emoji": "🚀",
-  "author": "Ellis",
-  "createdAt": "2026-07-06",
-  "tags": ["arcade", "shooter", "multiplayer"]
+  "schema": 2,
+  "engine": "web",
+  "capabilities": {
+    "connect": ["wss://galaga-server.fly.dev", "https://galaga-server.fly.dev"],
+    "rooms": ["galaga"]
+  },
+  "entries": [
+    {
+      "slug": "galaga",
+      "path": "index.html",
+      "title": "Galaga",
+      "short": "The space shooter, alone or with up to 8 players.",
+      "description": "Classic space shooter — solo or multiplayer with up to 8 players. Five cooperative and competitive modes.",
+      "emoji": "🚀",
+      "author": "Ellis",
+      "createdAt": "2026-07-06",
+      "tags": ["arcade", "shooter", "multiplayer"],
+      "shelf": "battle",
+      "input": ["keys"],
+      "players": { "min": 1, "max": 8, "online": true },
+      "phone": "unsure",
+      "notes": ["Shooting"]
+    }
+  ]
 }

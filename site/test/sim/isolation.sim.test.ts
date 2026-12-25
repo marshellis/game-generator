@@ -18,7 +18,7 @@ async function setup(settings: object = { allowance: { freePlayMin: 10, maxPlayM
   // The game: its own origin, so its own (empty) cookie jar. It never sees the kid's cookies.
   const gameBrowser = w.browser(ARCADE_ORIGIN);
   const game = openTab(w, gameBrowser, { url: `${ARCADE_ORIGIN}/arcade/x/index.html`, parent: host, crossOrigin: true }); tabs.push(game);
-  const mg = host.sdk({ game: "flappy", host: true, frame: game.frame });
+  const mg = host.sdk({ game: "flappy", boards: ["flappy"], rooms: ["nexus"], host: true, frame: game.frame });
   await flush(30);
   const gsdk = game.sdk({ game: "flappy" });
   await flush(30);
@@ -78,7 +78,7 @@ describe("a game on the isolated origin", () => {
     expect(p.pass).toBeTruthy();
     const claims = verifyPass(p.pass, "sim-pass-secret", Math.floor(w.now / 1000));
     expect(claims).toMatchObject({ u: "ava", room: "nexus", exp: p.exp });
-    expect(await gsdk.getPass("BAD ROOM")).toBeNull(); // the relay refuses a malformed room
+    for (const room of ["BAD ROOM", "galaga", "nexus-2", ""]) expect(await gsdk.getPass(room), room).toBeNull(); // only the rooms its game.json names
     delete process.env.GAME_PASS_SECRET;
   });
   it("getPass is null for a guest game (no session on the isolated origin)", async () => {
@@ -86,7 +86,7 @@ describe("a game on the isolated origin", () => {
     const w = createWorld();
     const host = openTab(w, w.browser(SITE_ORIGIN), { url: `${SITE_ORIGIN}/arcade/x/play` }); tabs.push(host);
     const game = openTab(w, w.browser(ARCADE_ORIGIN), { url: `${ARCADE_ORIGIN}/arcade/x/index.html`, parent: host, crossOrigin: true }); tabs.push(game);
-    host.sdk({ game: "flappy", host: true, frame: game.frame }); await flush(30);
+    host.sdk({ game: "flappy", boards: ["flappy"], rooms: ["nexus"], host: true, frame: game.frame }); await flush(30);
     const gsdk = game.sdk({ game: "flappy" }); await flush(30);
     expect(await gsdk.getPass("nexus")).toBeNull();
     delete process.env.GAME_PASS_SECRET;
@@ -144,13 +144,13 @@ describe("a game on the isolated origin", () => {
 });
 
 describe("legacy games through compat.js (they call fetch('/api/...') directly)", () => {
-  async function legacy(slug = "bounce") {
+  async function legacy(slug = "bounce", grants: { boards?: string[]; rooms?: string[] } = { boards: [slug], rooms: ["battle-1"] }) {
     const w = createWorld();
     const mum = await Parent.signup(w);
     const kid = await mum.addChild("ava", 2017, { leaderboard: true, allowance: { freePlayMin: 30, maxPlayMin: 60 } });
     const host = openTab(w, kid.b, { url: `${SITE_ORIGIN}/arcade/x/play` }); tabs.push(host);
     const game = openTab(w, w.browser(ARCADE_ORIGIN), { url: `${ARCADE_ORIGIN}/arcade/x/index.html`, parent: host, crossOrigin: true, compat: true }); tabs.push(game);
-    host.sdk({ game: slug, host: true, frame: game.frame });
+    host.sdk({ game: slug, ...grants, host: true, frame: game.frame });
     await flush(30);
     return { w, game };
   }
@@ -165,18 +165,24 @@ describe("legacy games through compat.js (they call fetch('/api/...') directly)"
     expect(board.top[0]).toMatchObject({ username: "ava", score: 33 });
     expect((await game.w.fetch("/api/scores", { method: "DELETE", body: JSON.stringify({ game: "bounce" }) })).status).toBe(200); // glass-bridge penalty
   });
-  it("a framed game can only write and read boards under its own slug", async () => {
-    const { w, game } = await legacy("nexus"); // host embeds "nexus"
+  it("a framed game can only write and read the boards its game.json declares", async () => {
+    const { w, game } = await legacy("nexus", { boards: ["nexus-stairs", "nexus-race"] }); // what play.astro reads from its game.json
     const post = async (g: string) => (await game.w.fetch("/api/scores", { method: "POST", body: JSON.stringify({ game: g, score: 5 }) })).status;
     expect(await post("nexus-race")).toBe(200);
     expect(w.store.boards.get("nexus-race")?.get("ava")).toBe(5);
-    for (const g of ["flappy", "nexusx", "nexus_", "nexus_race", "Nexus-race", "bounce"]) {
+    for (const g of ["nexus", "nexus-other", "flappy", "nexusx", "nexus_", "nexus_race", "Nexus-race", "bounce"]) {
       expect(await post(g), `POST ${g}`).toBe(403);
       expect((await game.w.fetch(`/api/leaderboard?game=${g}&limit=10`)).status, `GET ${g}`).toBe(403);
       expect((await game.w.fetch("/api/scores", { method: "DELETE", body: JSON.stringify({ game: g }) })).status, `DELETE ${g}`).toBe(403);
     }
     expect(w.store.boards.get("flappy")?.get("ava")).toBeUndefined();
     expect((await game.w.fetch("/api/leaderboard?game=nexus-race&limit=10")).status).toBe(200);
+  });
+  it("a page that forgets to say what its game declares relays no board and no room", async () => {
+    const { game } = await legacy("bounce", {});
+    expect((await game.w.fetch("/api/scores", { method: "POST", body: JSON.stringify({ game: "bounce", score: 5 }) })).status).toBe(403);
+    expect((await game.w.fetch("/api/leaderboard?game=bounce&limit=10")).status).toBe(403);
+    expect((await game.w.fetch("/api/family/pass", { method: "POST", body: JSON.stringify({ room: "bounce" }) })).status).toBe(403);
   });
   it("the same shim still cannot reach anything dangerous", async () => {
     const { w, game } = await legacy();

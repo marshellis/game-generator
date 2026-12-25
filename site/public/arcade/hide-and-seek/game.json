@@ -1,8 +1,28 @@
 {
-  "title": "Hide & Seek",
-  "description": "Hide or seek with a water gun in a giant house and backyard — play online with friends, bots fill empty spots.",
-  "emoji": "🔫",
-  "author": "Marshall",
-  "createdAt": "2026-10-26",
-  "tags": ["arcade", "multiplayer", "3d"]
+  "schema": 2,
+  "engine": "web",
+  "capabilities": {
+    "connect": ["wss://hide-and-seek-server.fly.dev"],
+    "rooms": ["hide-and-seek"]
+  },
+  "entries": [
+    {
+      "slug": "hide-and-seek",
+      "path": "index.html",
+      "title": "Hide & Seek",
+      "short": "Hide or seek in a giant house, with water guns.",
+      "description": "Hide or seek with a water gun in a giant house and backyard — play online with friends, bots fill empty spots.",
+      "emoji": "🔫",
+      "author": "Marshall",
+      "createdAt": "2026-10-26",
+      "tags": ["arcade", "multiplayer", "3d"],
+      "shelf": "party",
+      "input": ["keys"],
+      "players": { "min": 1, "max": 7, "online": true },
+      "phone": "unsure"
+    }
+  ],
+  "checks": {
+    "slow": true
+  }
 }

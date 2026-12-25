@@ -4,9 +4,11 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { loadBundles } from "../src/lib/arcade-manifest";
 
 const ROOT = path.resolve(__dirname, "../public/arcade");
-const LEGACY = ["reverse-zelda"]; // Godot export: no JS to integrate until its project calls MGRounds.end() (see the learning-loop test)
+const BUNDLES = new Map(loadBundles(ROOT).map((b) => [b.id, b]));
+const LEGACY = ["reverse-zelda"]; // Godot export: no JS to integrate until its project calls MGRounds.end() (its game.json says "rounds": "none")
 
 function files(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -36,10 +38,10 @@ describe("arcade integration ratchet", () => {
     expect(bad, "add <script src=\"/arcade/_sdk/compat.js\"> as the first thing in <head>").toEqual([]);
   });
   it("no single arcade file is huge (a repeated engine/build artifact belongs in shared hosting, not N copies)", () => {
-    // reverse-zelda's Godot engine wasm is a known exception; a second copy of it would trip this.
-    // timberline (Unity, URP) ships its own engine wasm and a 39 MB data file of the game's own terrain,
-    // models and textures: game content, not a repeated engine.
-    const ALLOWED = new Set(["reverse-zelda/index.wasm", "timberline/Build/WebGL.wasm.unityweb", "timberline/Build/WebGL.data.unityweb"]);
+    // A game whose own content is this big says so in its game.json ("checks": { "bigFiles": [...] }): reverse-zelda's Godot engine and
+    // timberline's terrain and models. The list below may only shrink, so a new game splits its files instead.
+    const ALLOWED = new Set([...BUNDLES.values()].flatMap((b) => b.checks.bigFiles.map((f) => `${b.id}/${f}`)));
+    expect([...ALLOWED].sort()).toEqual(["reverse-zelda/index.wasm", "timberline/Build/WebGL.data.unityweb", "timberline/Build/WebGL.wasm.unityweb"]);
     const big: string[] = [];
     const walk = (dir: string) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
       const f = path.join(dir, e.name);
@@ -53,13 +55,14 @@ describe("arcade integration ratchet", () => {
   it("the learning loop is wired in: every game loads the SDK + rounds.js and reports finished rounds (or is a documented exception)", () => {
     // flappy and nexus use the SDK directly (mg.roundEnded). reverse-zelda is a Godot export: its end-of-round lives inside
     // compiled GDScript in another repo, so it can only be time-limited by the wrapper until that project calls MGRounds.end().
-    const DIRECT_SDK = new Set(["flappy", "nexus"]), NO_ROUND_HOOK = new Set(["reverse-zelda"]);
+    // Each says which in its game.json ("checks": { "rounds": "sdk" | "none" }).
+    expect(games.filter((g) => BUNDLES.get(g)!.checks.rounds === "none")).toEqual(LEGACY);
     const missing: string[] = [];
     for (const g of games) {
-      if (NO_ROUND_HOOK.has(g)) continue;
+      if (BUNDLES.get(g)!.checks.rounds === "none") continue;
       // (no size cap here: a built game bundle is large and is exactly where the call lives)
       const text = filesAnySize(path.join(ROOT, g)).map((f) => fs.readFileSync(f, "utf8")).join("\n");
-      if (DIRECT_SDK.has(g)) { if (!/roundEnded\(/.test(text)) missing.push(`${g}: no mg.roundEnded() call`); continue; }
+      if (BUNDLES.get(g)!.checks.rounds === "sdk") { if (!/roundEnded\(/.test(text)) missing.push(`${g}: no mg.roundEnded() call`); continue; }
       if (!/_sdk\/rounds\.js/.test(text)) missing.push(`${g}: does not load /arcade/_sdk/rounds.js`);
       if (!/MGRounds\s*&&\s*MGRounds\.end\(\)|MGRounds\?\.end\(\)|\.MGRounds\)\s*==\s*null\s*\|\|\s*\w+\.end\(\)/.test(text)) missing.push(`${g}: never calls MGRounds.end()`);
     }

@@ -1,8 +1,24 @@
 {
-  "title": "Ragdoll Soccer",
-  "description": "Side-view 1v1 soccer — run, jump, header and volley the ball into the other goal. First to 5 wins. Play the bot solo or grab a friend on one keyboard.",
-  "emoji": "⚽",
-  "author": "Marshall",
-  "createdAt": "2026-07-09",
-  "tags": ["arcade", "sports", "physics", "2-players", "leaderboard"]
+  "schema": 2,
+  "engine": "web",
+  "entries": [
+    {
+      "slug": "ragdoll-soccer",
+      "path": "index.html",
+      "title": "Ragdoll Soccer",
+      "short": "Wobbly one-on-one soccer. First to 5 goals wins.",
+      "description": "Side-view 1v1 soccer — run, jump, header and volley the ball into the other goal. First to 5 wins. Play the bot solo or grab a friend on one keyboard.",
+      "emoji": "⚽",
+      "author": "Marshall",
+      "createdAt": "2026-07-09",
+      "tags": ["arcade", "sports", "physics", "2-players", "leaderboard"],
+      "shelf": "sports",
+      "input": ["keys", "tap"],
+      "players": { "min": 1, "max": 2, "sameDevice": true },
+      "phone": "yes",
+      "boards": [
+        { "id": "ragdoll-soccer" }
+      ]
+    }
+  ]
 }

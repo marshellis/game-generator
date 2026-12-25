@@ -1,8 +1,22 @@
 {
-  "title": "Dungeon Crawler",
-  "description": "Fight through rooms of enemies with abilities and powerups!",
-  "emoji": "⚔️",
-  "author": "Marshall",
-  "createdAt": "2026-06-10",
-  "tags": ["arcade", "rpg", "action"]
+  "schema": 2,
+  "engine": "web",
+  "entries": [
+    {
+      "slug": "dungeon-crawler",
+      "path": "index.html",
+      "title": "Dungeon Crawler",
+      "short": "Fight through rooms of enemies and grab powerups.",
+      "description": "Fight through rooms of enemies with abilities and powerups!",
+      "emoji": "⚔️",
+      "author": "Marshall",
+      "createdAt": "2026-06-10",
+      "tags": ["arcade", "rpg", "action"],
+      "shelf": "adventure",
+      "input": ["keys", "tap"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "yes",
+      "notes": ["Fighting"]
+    }
+  ]
 }

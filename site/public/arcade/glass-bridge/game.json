@@ -1,8 +1,28 @@
 {
-  "title": "Glass Bridge",
-  "description": "Jump across the glass bridge — one panel holds, one shatters. Broken panels stay broken. How far can you get?",
-  "emoji": "🌉",
-  "author": "Marshall",
-  "createdAt": "2026-07-16",
-  "tags": ["arcade", "reflex", "leaderboard"]
+  "schema": 2,
+  "engine": "web",
+  "capabilities": {
+    "connect": ["wss://galaga-server.fly.dev", "https://galaga-server.fly.dev", "wss://0.peerjs.com", "https://0.peerjs.com"],
+    "peer": true
+  },
+  "entries": [
+    {
+      "slug": "glass-bridge",
+      "path": "index.html",
+      "title": "Glass Bridge",
+      "short": "One panel holds, one shatters. Pick your jump.",
+      "description": "Jump across the glass bridge — one panel holds, one shatters. Broken panels stay broken. How far can you get?",
+      "emoji": "🌉",
+      "author": "Marshall",
+      "createdAt": "2026-07-16",
+      "tags": ["arcade", "reflex", "leaderboard"],
+      "shelf": "jump",
+      "input": ["keys", "tap"],
+      "players": { "min": 1, "online": true },
+      "phone": "yes",
+      "boards": [
+        { "id": "glass-bridge" }
+      ]
+    }
+  ]
 }

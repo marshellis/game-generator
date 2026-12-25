@@ -1,15 +1,24 @@
 {
-  "title": "Top Shelf",
-  "description": "Realistic first-person lacrosse. Play real matches (1 v 1 up to 10 v 10) against the computer or online with friends using a 4-letter code: faceoffs, ground balls, passing, checks, two halves and sudden-victory overtime, and you can play goalie. Or practice your shot against a goalie who reads your eyes. Best with a mouse and keyboard.",
-  "emoji": "\ud83e\udd4d",
-  "author": "Ellis",
-  "createdAt": "2026-12-13",
-  "tags": [
-    "arcade",
-    "3d",
-    "sports",
-    "lacrosse",
-    "unity",
-    "multiplayer"
+  "schema": 2,
+  "engine": "unity",
+  "capabilities": {
+    "connect": ["wss://top-shelf-server.fly.dev"]
+  },
+  "entries": [
+    {
+      "slug": "top-shelf",
+      "path": "index.html",
+      "title": "Top Shelf",
+      "short": "First-person lacrosse: shoot, pass and check for your team.",
+      "description": "Realistic first-person lacrosse. Play real matches (1 v 1 up to 10 v 10) against the computer or online with friends using a 4-letter code: faceoffs, ground balls, passing, checks, two halves and sudden-victory overtime, and you can play goalie. Or practice your shot against a goalie who reads your eyes. Best with a mouse and keyboard.",
+      "emoji": "🥍",
+      "author": "Ellis",
+      "createdAt": "2026-12-13",
+      "tags": ["arcade", "3d", "sports", "lacrosse", "unity", "multiplayer"],
+      "shelf": "sports",
+      "input": ["keys"],
+      "players": { "min": 1, "max": 20, "online": true },
+      "phone": "no"
+    }
   ]
 }

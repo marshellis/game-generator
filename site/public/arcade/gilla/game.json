@@ -1,15 +1,22 @@
 {
-  "title": "Gilla",
-  "description": "First-person horror in a Christmas backrooms: huge open yellow rooms with tall ceilings, twinkling Christmas lights and snow drifting against the walls, and something tall and starving that hunts monkeys. You're a legless monkey who gets about on your arms, in bright fur you pick yourself. Real recorded sounds throughout. Four modes: Escape (you and 10 monkey bots find 6 power cells and run for the EXIT), 5 vs 5 (five monkeys against five monsters, pick your side), Infection (anyone caught turns into a monster, you too; survive 3 minutes) and Hunter (you are the monster against all 10 monkeys). As a monster, pick one of 16 weapons (chainsaw, needle, machete, axe, scythe, frying pan and more), click to swing it at monkeys in front of you, or right click / E to pick one up, then swing the mouse to hit it (hard hits knock off limbs) or grip an arm or the tail and drag to pull it off. Blood can be switched off on the menu. Keys: W/A/S/D move, Space jump, mouse look, Shift run, C crouch, F headlamp, click attack and right click / E pick up (monster), mouse wheel change weapon, right click, Q or G drop (move to throw), Esc pause.",
-  "emoji": "🐒",
-  "author": "Marshall",
-  "createdAt": "2026-12-12",
-  "tags": [
-    "arcade",
-    "3d",
-    "horror",
-    "first-person",
-    "bots",
-    "unity"
+  "schema": 2,
+  "engine": "unity",
+  "entries": [
+    {
+      "slug": "gilla",
+      "path": "index.html",
+      "title": "Gilla",
+      "short": "Something is loose in the endless yellow rooms.",
+      "description": "First-person horror in a Christmas backrooms: huge open yellow rooms with tall ceilings, twinkling Christmas lights and snow drifting against the walls, and something tall and starving that hunts monkeys. You're a legless monkey who gets about on your arms, in bright fur you pick yourself. Real recorded sounds throughout. Four modes: Escape (you and 10 monkey bots find 6 power cells and run for the EXIT), 5 vs 5 (five monkeys against five monsters, pick your side), Infection (anyone caught turns into a monster, you too; survive 3 minutes) and Hunter (you are the monster against all 10 monkeys). As a monster, pick one of 16 weapons (chainsaw, needle, machete, axe, scythe, frying pan and more), click to swing it at monkeys in front of you, or right click / E to pick one up, then swing the mouse to hit it (hard hits knock off limbs) or grip an arm or the tail and drag to pull it off. Blood can be switched off on the menu. Keys: W/A/S/D move, Space jump, mouse look, Shift run, C crouch, F headlamp, click attack and right click / E pick up (monster), mouse wheel change weapon, right click, Q or G drop (move to throw), Esc pause.",
+      "emoji": "🐒",
+      "author": "Marshall",
+      "createdAt": "2026-12-12",
+      "tags": ["arcade", "3d", "horror", "first-person", "bots", "unity"],
+      "shelf": "battle",
+      "input": ["keys"],
+      "players": { "min": 1, "max": 1 },
+      "phone": "no",
+      "notes": ["Scary"]
+    }
   ]
 }
