@@ -29,6 +29,10 @@ describe("arcade integration ratchet", () => {
     for (const g of LEGACY) expect(games, `${g} not found`).toContain(g);
     for (const g of LEGACY) expect(integrates(g), `${g} integrates now: delete it from LEGACY`).toBe(false);
   });
+  it("no game has a sign-in of its own: the page draws it (mg.account())", () => {
+    const bad = games.filter((g) => filesAnySize(path.join(ROOT, g)).some((f) => { const t = fs.readFileSync(f, "utf8"); return /\/api\/auth\//.test(t) || (f.endsWith(".html") && /type=["']password/.test(t)); }));
+    expect(bad).toEqual([]);
+  });
   it("every game that calls the platform API directly loads compat.js or the SDK, so it survives the isolated origin", () => {
     const bad = games.filter((g) => {
       const text = files(path.join(ROOT, g)).map((f) => fs.readFileSync(f, "utf8")).join("\n");

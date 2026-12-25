@@ -25,12 +25,9 @@
   #overlay.hidden { display: none; }
   #account { margin-top: 14px; font-size: 14px; max-width: 360px; }
   #account .atitle { opacity: .85; margin-bottom: 8px; }
-  #account input { font: inherit; padding: 8px 10px; margin: 0 3px 6px; border-radius: 8px; border: 2px solid #ffb347; background: rgba(0,0,0,.45); color: #fff; width: 150px; text-align: center; }
   #account button { font: inherit; padding: 8px 14px; margin: 0 3px; border: 0; border-radius: 8px; cursor: pointer; background: #ffb347; color: #2a1305; font-weight: 700; }
   #account button.alt { background: #4a3a2c; color: #fff; }
   #account button:disabled { opacity: .5; }
-  #amsg { min-height: 18px; margin-top: 6px; font-size: 13px; }
-  #amsg.err { color: #ff8a7a; } #amsg.ok { color: #8fe388; }
   #board { margin-top: 18px; min-width: 260px; font-size: 14px; text-align: left; background: rgba(0,0,0,.4); border: 1px solid rgba(255,179,71,.4); border-radius: 10px; padding: 10px 16px; }
   #board h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: 2px; color: #ffb347; text-align: center; }
   #board .row { display: flex; gap: 10px; padding: 2px 0; }
@@ -51,10 +48,8 @@
   <div id="account">
     <div id="chip" hidden>Playing as <b id="who"></b> <button id="logout" class="alt">Log out</button></div>
     <div id="loginBox">
-      <div class="atitle">Playing as a guest — log in or make a profile to join the leaderboard</div>
-      <input id="u" maxlength="20" placeholder="Username" autocomplete="off" autocapitalize="off"><input id="p" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (4–8 digits)" autocomplete="off">
-      <div><button id="loginBtn" class="alt">Log in</button><button id="createBtn">Create account</button></div>
-      <div id="amsg"></div>
+      <div class="atitle">Playing as a guest. Sign in to join the leaderboard</div>
+      <button id="loginBtn">Sign in</button>
     </div>
   </div>
   <div id="board"><h3>WORLD TOP 10</h3><div class="msg">Loading…</div></div>
@@ -528,49 +523,21 @@ overlay.addEventListener('click', (e) => { if (e.target.closest('#account, #boar
 
 // ---------- global leaderboard: the Arcade's shared, account-backed boards (/api/me, /api/scores, /api/leaderboard) ----------
 const GAME = 'hex-collapse';
-const USER_RE = /^[a-z0-9_-]{3,20}$/, PIN_RE = /^[0-9]{4,8}$/;
 const $ = (id) => document.getElementById(id);
 let me = null, worldTop = [];
 async function api(path, opts) {
   try { return await fetch(path, Object.assign({ credentials: 'same-origin', headers: opts && opts.body ? { 'content-type': 'application/json' } : undefined }, opts)); }
   catch (e) { return null; }
 }
-function setMsg(t, k) { $('amsg').textContent = t || ''; $('amsg').className = k || ''; }
-function busy(on) { $('loginBtn').disabled = on; $('createBtn').disabled = on; }
 function renderAuthed() {
   $('chip').hidden = !me; $('loginBox').hidden = !!me;
   if (me) $('who').textContent = me.username;
 }
 async function loadMe() { const r = await api('/api/me'); me = r && r.ok ? await r.json() : null; renderAuthed(); }
-function validate() {
-  const u = $('u').value.trim().toLowerCase(), pin = $('p').value.trim();
-  if (!USER_RE.test(u)) { setMsg('Username: 3–20 letters, numbers, - or _.', 'err'); return null; }
-  if (!PIN_RE.test(pin)) { setMsg('PIN must be 4–8 digits.', 'err'); return null; }
-  return { u, pin };
-}
-function finishAuth() { busy(false); $('u').value = ''; $('p').value = ''; setMsg('', ''); renderAuthed(); refreshBoard(); }
-async function createAccount() {
-  const v = validate(); if (!v) return;
-  busy(true); setMsg('Creating account…', '');
-  const r = await api('/api/auth/signup', { method: 'POST', body: JSON.stringify({ username: v.u, pin: v.pin, avatar: '🦊', avatarColor: '#fde68a' }) });
-  if (!r) { setMsg('Network error, try again.', 'err'); busy(false); return; }
-  if (r.status === 409) { setMsg('Username taken. Log in or pick another.', 'err'); busy(false); return; }
-  if (!r.ok) { setMsg('Make your profile on the page around this game, then come back.', 'err'); busy(false); return; }
-  me = await r.json(); finishAuth();
-}
-async function login() {
-  const v = validate(); if (!v) return;
-  busy(true); setMsg('Logging in…', '');
-  const r = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: v.u, pin: v.pin }) });
-  if (!r) { setMsg('Network error, try again.', 'err'); busy(false); return; }
-  if (r.status === 429) { setMsg('Too many tries. Wait a few minutes.', 'err'); busy(false); return; }
-  if (!r.ok) { setMsg('Wrong username or PIN.', 'err'); busy(false); return; }
-  me = await r.json(); finishAuth();
-}
-async function logout() { await api('/api/auth/logout', { method: 'POST' }); me = null; renderAuthed(); refreshBoard(); }
-$('loginBtn').onclick = login; $('createBtn').onclick = createAccount; $('logout').onclick = logout;
-$('u').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('p').focus(); });
-$('p').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+// The page around the game draws the sign-in screen (and "Log out"); this only opens it.
+let sdk = null;
+async function account() { sdk = sdk || window.Marshellis.init({ game: GAME }); me = await sdk.account(); renderAuthed(); refreshBoard(); }
+$('loginBtn').onclick = $('logout').onclick = account;
 
 const boardEl = $('board');
 function renderBoard() {

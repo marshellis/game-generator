@@ -1,7 +1,8 @@
-// A page says "one view of <area>", "a challenge link was shared" or "opened", and the wrapper says "this game crashed". Nothing else can be said: both come from closed lists.
+// A page says "one view of <area>", "a challenge link was shared" or "opened", and the wrapper says "this
+// game crashed", "was opened" or "is still being played after three minutes". Nothing else can be said: all of it comes from closed lists.
 import { createHash, randomBytes } from "node:crypto";
 import { AREA_KEYS } from "./areas";
-import { count } from "./count";
+import { count, countPlay } from "./count";
 import { log } from "./log";
 import { isRobot } from "./observe";
 import type { ReportStore } from "./store";
@@ -30,6 +31,12 @@ export async function beacon(x: BeaconInput, nowMs: number, store: ReportStore):
     if (isRobot(x.userAgent)) return { status: 204 };
     log({ event: "game_crash", level: "warning", game: b.crash });
     await count({ area: "arcade", metrics: ["errors"] }, nowMs, store); // a count only: a game is untrusted, so this never becomes a canopy problem
+    return { status: 204 };
+  }
+  for (const what of ["opened", "stayed"] as const) {
+    if (b[what] === undefined) continue;
+    if (typeof b[what] !== "string" || !SLUGS.has(b[what])) return { status: 400, error: "invalid" };
+    if (!isRobot(x.userAgent)) await countPlay(b[what], what, nowMs, store);
     return { status: 204 };
   }
   if (b.share !== undefined) { // counted as one number each: not which game, not who

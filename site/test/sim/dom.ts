@@ -12,8 +12,8 @@ export const flush = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
 export interface Tab {
   w: any; doc: Document; fire(sec: number): Promise<void>; sdk(opts: object): any; close(): void;
-  /** What the host's iframe element looks like to the SDK (`opts.frame`): only contentWindow matters. */
-  frame: { contentWindow: any };
+  /** What the host's iframe element looks like to the SDK (`opts.frame`): its window and its address. */
+  frame: { contentWindow: any; src: string };
 }
 
 export function openTab(world: World, browser: Browser, o: { html?: string; url?: string; parent?: Tab; crossOrigin?: boolean; compat?: boolean } = {}): Tab {
@@ -30,14 +30,15 @@ export function openTab(world: World, browser: Browser, o: { html?: string; url?
   };
   w.prompt = () => null; w.alert = () => {};
   // The window handle the OTHER side sees for this tab (an iframe's contentWindow / its parent proxy).
-  const handle: any = { postMessage: (data: unknown) => deliver(w, data, handle.peer) };
-  function deliver(target: any, data: unknown, source: any) {
-    const ev = new target.Event("message"); Object.assign(ev, { data, source });
+  // `to` is honoured as a browser does: a message for another origin is dropped.
+  const handle: any = { postMessage: (data: unknown, to: string) => { if (to === "*" || to === w.location.origin) deliver(w, data, handle.peer, o.parent!.w.location.origin); } };
+  function deliver(target: any, data: unknown, source: any, origin: string) {
+    const ev = new target.Event("message"); Object.assign(ev, { data, source, origin });
     target.dispatchEvent(ev);
   }
   if (o.parent) {
     // Child: its `parent` is a stub whose postMessage lands on the host window, with the child as `source`.
-    const parentStub: any = { location: o.parent.w.location, postMessage: (data: unknown) => deliver(o.parent!.w, data, handle) };
+    const parentStub: any = { location: o.parent.w.location, postMessage: (data: unknown) => deliver(o.parent!.w, data, handle, w.location.origin) };
     handle.peer = parentStub;
     Object.defineProperty(w, "parent", { value: o.crossOrigin ? parentStub : o.parent.w });
     if (o.crossOrigin) Object.defineProperty(parentStub, "__mgHost", { get() { throw new Error("SecurityError: cross-origin"); } });
@@ -46,7 +47,7 @@ export function openTab(world: World, browser: Browser, o: { html?: string; url?
   w.eval(sdkSrc);
   if (o.compat) w.eval(compatSrc);
   return {
-    w, doc: w.document, frame: { contentWindow: handle },
+    w, doc: w.document, frame: { contentWindow: handle, src: w.location.href },
     sdk: (opts: object) => w.Marshellis.init(opts),
     async fire(sec: number) {
       const end = world.now + sec * 1000;

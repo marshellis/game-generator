@@ -216,8 +216,7 @@ describe("on screen", () => {
     const mg = host.sdk({ game: "flappy", boards: ["flappy"], host: true, frame: game.frame }); await mg.ready; await flush(10);
     const heard: unknown[] = []; game.w.addEventListener("message", (e: any) => heard.push(e.data));
     const relay = (path: string, method = "GET") => new Promise<any>((res) => { game.w.addEventListener("message", (e: any) => { if (e.data?.id === path) res(e.data); }); game.w.parent.postMessage({ mg: 1, id: path, type: "api", method, path }); });
-    for (const p of ["/api/family/me/learner", "/api/family/me/goals", "/api/family/profiles/ava/learner"]) expect((await relay(p)).status).toBe(403);
-    expect((await relay("/api/family/learn/next?count=1")).json.items[0]).not.toHaveProperty("goal");
+    for (const p of ["/api/family/me/learner", "/api/family/me/goals", "/api/family/profiles/ava/learner", "/api/family/learn/next?count=1"]) expect((await relay(p)).status).toBe(403);
 
     await x.kid.roundEnded();
     void mg.gate(); await flush(40);

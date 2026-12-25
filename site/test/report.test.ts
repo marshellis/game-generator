@@ -1,4 +1,5 @@
 // Reporting to canopy: what is counted, what is sent, and above all what never is (docs/logging.md).
+import { gameCounts } from "../src/lib/report/count";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createPublicKey, generateKeyPairSync, verify } from "node:crypto";
 import fs from "node:fs";
@@ -216,6 +217,14 @@ describe("the signed request", () => {
 
 describe("the page beacon", () => {
   const b = (body: unknown, over = {}, now = MON) => beacon({ body, caller: "c1", sameOrigin: true, userAgent: UA, who: "guest:1", ...over }, now, store);
+  it("counts how often each game was opened and still played after three minutes: two numbers a week, no player", async () => {
+    for (const x of [{ opened: "flappy" }, { opened: "flappy" }, { stayed: "flappy" }, { opened: "blade-storm" }]) expect(await b(x)).toEqual({ status: 204 });
+    await b({ opened: "flappy" }, { userAgent: "MarshellisRobot/1" });                                                      // our own robots do not play
+    for (const bad of [{ opened: "zed" }, { opened: 1 }, { stayed: null }, { stayed: "flappy|x" }]) expect((await b(bad)).status).toBe(400);
+    const [now, before] = await gameCounts(2, MON, store);
+    expect(now.games).toEqual({ flappy: { opened: 2, stayed: 1 }, "blade-storm": { opened: 1, stayed: 0 } }); expect(before.games).toEqual({});
+    expect(JSON.stringify(store.dump())).not.toContain("guest:1");
+  });
   it("takes an area or a real game's name, from our own pages only", async () => {
     expect(await b({ area: "arcade" })).toEqual({ status: 204 }); expect(await b({ crash: "flappy" })).toEqual({ status: 204 });
     for (const bad of [{ area: "zed" }, { crash: "zed" }, { crash: 7 }, null, "x", {}]) expect((await b(bad)).status).toBe(400);
