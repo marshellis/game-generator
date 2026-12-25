@@ -1,0 +1,13 @@
+---
+import Base from "../layouts/Base.astro";
+import Cartridge from "../components/Cartridge.astro";
+import { catalogue } from "../lib/catalogue";
+const all = catalogue();
+---
+<Base title="Look" noindex night>
+  <section class="shelf"><div class="shelf-head"><h2>Move to play</h2><a href="#">See all 10</a></div>
+    <p class="shelf-note">Needs a camera. Your picture stays on this device. Nothing is recorded.</p>
+    <ul class="row">{all.slice(0, 10).map((g) => <li><Cartridge game={g} /></li>)}</ul></section>
+  <section class="shelf"><div class="shelf-head"><h2>Mixed</h2></div>
+    <ul class="row">{all.slice(10).map((g) => <li><Cartridge game={g} /></li>)}</ul></section>
+</Base>

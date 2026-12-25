@@ -1,8 +1,11 @@
 ---
 import "../styles/global.css";
+import "../styles/shelf.css";
+import title800 from "../fonts/grandstander-800.woff2?url";
+import text from "../fonts/atkinson-next.woff2?url";
 import { areaFor } from "../lib/report/areas";
-interface Props { title: string; noindex?: boolean; }
-const { title, noindex = false } = Astro.props;
+interface Props { title: string; noindex?: boolean; /** The dark shelf look, for pages that show games. Puzzles and parents get paper. */ night?: boolean; }
+const { title, noindex = false, night = false } = Astro.props;
 const here = Astro.url.pathname.replace(/\/$/, "") || "/";
 ---
 <!doctype html>
@@ -11,10 +14,12 @@ const here = Astro.url.pathname.replace(/\/$/, "") || "/";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    <link rel="preload" href={title800} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={text} as="font" type="font/woff2" crossorigin />
     {noindex && <meta name="robots" content="noindex,nofollow" />}
     <slot name="head" />
   </head>
-  <body data-area={areaFor(Astro.url.pathname)} class="min-h-full bg-slate-50 text-slate-900 antialiased">
+  <body data-area={areaFor(Astro.url.pathname)} class:list={["min-h-full antialiased", night ? "night" : "paper"]}>
     <a href="#main" class="skip">Skip to the page</a>
     <header class="site-head print:hidden">
       <div class="site-bar">
@@ -27,7 +32,7 @@ const here = Astro.url.pathname.replace(/\/$/, "") || "/";
         <span id="profile-chip"></span>
       </div>
     </header>
-    <main id="main" tabindex="-1" class="mx-auto max-w-5xl px-5 py-8">
+    <main id="main" tabindex="-1" class:list={[night ? "main-night" : "mx-auto max-w-5xl px-5 py-8"]}>
       <slot />
     </main>
     <footer class="site-foot print:hidden">
