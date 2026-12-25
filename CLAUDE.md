@@ -9,8 +9,9 @@ leave PRs open pending approval.
 
 - After opening a PR, **merge it yourself immediately** once CI is green. There is no human
   review gate.
-- Prefer: `gh pr create ...` then `gh pr merge <n> --squash --auto --delete-branch`
-  (`--auto` adds the PR to the merge queue; it merges the moment the `test` check passes).
+- Prefer: `gh pr create ...` then `gh pr merge <n> -R marshellis/game-generator`, adding `--auto` if checks are still
+  running. That puts the PR in the merge queue; it merges the moment the `test` check passes. Leave out `--squash` and
+  `--delete-branch`: the queue sets the strategy, and `--delete-branch` is refused and leaves the PR unqueued.
 - `main` is a **protected, squash-only merge queue** — direct pushes are blocked and
   `--merge` commits are rejected. Everything goes through a PR. See `AGENTS.md` for the
   full concurrent-merge norms (rebase-first, watch for merge-queue cancellations).
