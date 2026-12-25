@@ -1,4 +1,5 @@
 ---
+import Crumbs from "../components/Crumbs.astro";
 import Base from "../layouts/Base.astro";
 import { loadArcadeGames, playUrl } from "../lib/arcade";
 // For "games you might like": matched to a child's interests in the browser, by the games' own tags. Shooters, war and horror are never suggested.
@@ -6,13 +7,9 @@ const games = loadArcadeGames().filter((g) => !g.slug.startsWith("_") && !g.tags
   .map((g) => ({ title: g.title, emoji: g.emoji, url: playUrl(g.slug), tags: g.tags }));
 ---
 <Base title="My Profile — Marshellis Games">
-  <nav class="mb-4 text-sm text-slate-500">
-    <a href="/" class="text-slate-500 no-underline hover:underline">All games</a>
-    <span class="px-1">/</span>
-    <span class="text-slate-700">My Profile</span>
-  </nav>
+  <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "My Profile" }]} />
   <h1 class="text-3xl font-extrabold tracking-tight">My Profile</h1>
-  <p class="mt-2 text-slate-500">Everything you've solved so far.</p>
+  <p class="mt-2 text-slate-600">Everything you've solved so far.</p>
   <div id="learner-root" class="mt-8" data-games={JSON.stringify(games)}></div>
   <div id="profile-root" class="mt-8 text-slate-700">Loading…</div>
 </Base>

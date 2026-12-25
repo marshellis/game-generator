@@ -12,10 +12,10 @@ interface Props {
 const { options, answer, mode } = Astro.props;
 ---
 {mode === "play" ? (
-  <span class="js-choice inline-flex select-none overflow-hidden rounded-lg border-2 border-slate-300 align-middle" data-answer={answer}>
+  <span role="group" aria-label="Pick the sign" class="js-choice inline-flex select-none overflow-hidden rounded-lg border-2 border-slate-300 align-middle" data-answer={answer}>
     {options.map((v) => (
       <button type="button" data-val={v}
-              class="seg grid h-9 w-9 place-items-center text-lg font-bold leading-none text-slate-500 transition hover:bg-slate-100">{v}</button>
+              class="seg grid h-11 w-11 place-items-center text-lg font-bold leading-none text-slate-600 transition hover:bg-slate-100">{v}</button>
     ))}
   </span>
 ) : (

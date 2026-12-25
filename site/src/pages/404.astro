@@ -1,0 +1,17 @@
+---
+import Base from "../layouts/Base.astro";
+import { loadArcadeGames, playUrl } from "../lib/arcade";
+const picks = ["flappy", "cop-chase", "hoop-heat"];
+const games = loadArcadeGames().filter((g) => picks.includes(g.slug));
+---
+<Base title="Page not found · Marshellis Games" noindex>
+  <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">This page isn't here</h1>
+  <p class="mt-2 text-lg text-slate-700">The link may be old or have a typing mistake. Try one of these games.</p>
+  <ul class="mt-6 grid gap-4 sm:grid-cols-3">
+    {games.map((g) => (
+      <li><a href={playUrl(g.slug)} class="flex min-h-24 items-center gap-4 rounded-xl bg-white p-4 text-lg font-bold text-slate-900 no-underline ring-1 ring-slate-300 hover:ring-2 hover:ring-slate-900">
+        <span class="text-4xl" aria-hidden="true">{g.emoji}</span>{g.title}</a></li>
+    ))}
+  </ul>
+  <p class="mt-6"><a href="/" class="inline-flex min-h-11 items-center font-bold text-slate-900 underline underline-offset-4">See all games</a></p>
+</Base>

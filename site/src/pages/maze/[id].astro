@@ -16,7 +16,7 @@ const m = entry!.data;
   <script type="application/json" id="puzzle-meta" set:html={JSON.stringify({ game: m.gameType, puzzleId: m.id, grade: m.difficulty })} />
   <GameHeader
     crumbs={[
-      { label: "All games", href: "/" },
+      { label: "Games", href: "/" },
       { label: "Mazes", href: "/maze" },
       { label: m.gradeLabel, href: `/maze/grade/${m.difficulty}` },
     ]}
@@ -35,7 +35,7 @@ const m = entry!.data;
           decoyStarts={m.decoyStarts} theme={m.theme} solution={m.solution} interactive={true} />
   </div>
 
-  <p class="mt-4 text-xs text-slate-400">Tip: drag from {m.theme.startIcon} to {m.theme.endIcon}. Drag back to undo.</p>
+  <p class="mt-4 text-base text-slate-600">Tip: drag from {m.theme.startIcon} to {m.theme.endIcon}. Drag back to undo.</p>
 
   <script type="application/json" id="maze-data" set:html={JSON.stringify({ id: m.id, cols: m.cols, rows: m.rows, open: m.open, start: m.start, end: m.end, decoyStarts: m.decoyStarts, solution: m.solution })} />
   <script>

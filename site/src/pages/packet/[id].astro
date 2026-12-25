@@ -17,7 +17,7 @@ const packet = entry!.data;
   <script type="application/json" id="puzzle-meta" set:html={JSON.stringify({ game: packet.gameType, puzzleId: packet.id, grade: packet.difficulty })} />
   <GameHeader
     crumbs={[
-      { label: "All games", href: "/" },
+      { label: "Games", href: "/" },
       { label: "Math Worksheets", href: "/math" },
       { label: packet.gradeLabel, href: `/math/grade/${packet.difficulty}` },
     ]}
@@ -33,7 +33,7 @@ const packet = entry!.data;
     <MathPacket packet={packet} mode="play" />
   </div>
 
-  <p class="mt-6 text-xs text-slate-400">Tip: tap a number to circle it, type answers in the boxes, and tap the symbol buttons (&lt; = &gt; or + − ×). Then hit Check!</p>
+  <p class="mt-6 text-base text-slate-600">Tip: tap a number to circle it, type answers in the boxes, and tap the symbol buttons (&lt; = &gt; or + − ×). Then hit Check!</p>
 
   <script>
     import { initPacket } from "../../games/math-packet/player.ts";

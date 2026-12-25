@@ -35,7 +35,7 @@ export function initWordSearch(data: WordSearchData): void {
   const paintWord = (i: number) => {
     for (const p of wordCells(words[i]!)) paintCell(at(p));
     const el = wordEls.find((e) => e.dataset.word === words[i]!.word);
-    el?.classList.add("line-through", "text-slate-400");
+    el?.classList.add("line-through", "text-slate-600");
   };
 
   // `ring` is a box-shadow; without lifting the cell, neighbouring grid cells paint
@@ -118,7 +118,7 @@ export function initWordSearch(data: WordSearchData): void {
     found.clear();
     localStorage.removeItem(storageKey(data.id));
     for (const el of cellEls) unpaintCell(el);
-    for (const el of wordEls) el.classList.remove("line-through", "text-slate-400");
+    for (const el of wordEls) el.classList.remove("line-through", "text-slate-600");
     clearSelection();
     if (result) result.textContent = "";
   });
@@ -132,7 +132,7 @@ export function initWordSearch(data: WordSearchData): void {
       if (result) result.textContent = "Showing every word.";
     } else {
       for (const el of cellEls) unpaintCell(el);
-      for (const el of wordEls) el.classList.remove("line-through", "text-slate-400");
+      for (const el of wordEls) el.classList.remove("line-through", "text-slate-600");
       for (const i of found) paintWord(i);
       status();
     }

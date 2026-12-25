@@ -14,7 +14,7 @@ const s = (await getEntry("wordsearches", id!))!.data;
   <script type="application/json" id="puzzle-meta" set:html={JSON.stringify({ game: s.gameType, puzzleId: s.id, grade: s.difficulty })} />
   <GameHeader
     crumbs={[
-      { label: "All games", href: "/" },
+      { label: "Games", href: "/" },
       { label: "Word Search", href: "/word-search" },
       { label: s.gradeLabel, href: `/word-search/grade/${s.difficulty}` },
     ]}

@@ -20,7 +20,7 @@ const rowCats = Array.from({ length: N - 1 }, (_, i) => N - 1 - i);   // N-1 .. 
     <table class="lg">
       <thead>
         <tr>
-          <th class="corner" colspan="2" rowspan="2"></th>
+          <td class="corner" colspan="2" rowspan="2"></td>
           {colCats.map((c) => <th class="cat-top" colspan={M}>{cats[c]!.name}</th>)}
         </tr>
         <tr>
@@ -97,7 +97,7 @@ const rowCats = Array.from({ length: N - 1 }, (_, i) => N - 1 - i);   // N-1 .. 
   table.lg th, table.lg td { border: 1px solid #cbd5e1; }
 
   /* category labels */
-  th.corner { background: #fff; border: none; }
+  td.corner { background: #fff; border: none; }
   th.cat-top { background: #1e293b; color: #fff; font-size: 12px; font-weight: 700;
                padding: 6px 4px; letter-spacing: .02em; }
   th.cat-left { background: #1e293b; color: #fff; font-size: 12px; font-weight: 700; }

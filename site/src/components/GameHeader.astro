@@ -6,6 +6,7 @@
  *   #check  #clear  #reveal  #result
  * Buttons are opt-in via props so a game only shows what it supports.
  */
+import Crumbs from "./Crumbs.astro";
 import { dayLabel } from "../lib/day";
 import ChallengeFriend from "./ChallengeFriend.astro";
 interface Crumb { label: string; href?: string }
@@ -27,20 +28,11 @@ const {
 } = Astro.props;
 ---
 <header>
-  <nav class="mb-4 text-sm text-slate-500">
-    {crumbs.map((c, i) => (
-      <>
-        {i > 0 && <span class="px-1">/</span>}
-        {c.href
-          ? <a href={c.href} class="capitalize text-slate-500 no-underline hover:underline">{c.label}</a>
-          : <span class="capitalize text-slate-700">{c.label}</span>}
-      </>
-    ))}
-  </nav>
+  <Crumbs crumbs={crumbs} />
 
   <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
   {date && <p class="mt-1 text-sm font-semibold text-brand-600">📅 {dayLabel(date)}</p>}
-  {blurb && <p class="mt-1 max-w-2xl text-slate-500">{blurb}</p>}
+  {blurb && <p class="mt-1 max-w-2xl text-slate-600">{blurb}</p>}
   <ChallengeFriend />
 
   {/* Two groups: "setup" (print / answer key) stays at the top of the page; the
@@ -51,22 +43,22 @@ const {
   <div class="gh-toolbar mt-5 flex flex-wrap items-center gap-3">
     <div class="gh-setup flex flex-wrap items-center gap-3">
       {printHref && (
-        <a href={printHref} class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 no-underline transition hover:bg-slate-50">Print</a>
+        <a href={printHref} class="rounded-lg border border-slate-300 bg-white min-h-11 px-4 py-2 text-sm font-semibold text-slate-700 no-underline transition hover:bg-slate-50">Print</a>
       )}
       {answerHref && (
-        <a href={answerHref} class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 no-underline transition hover:bg-slate-50">Print answer key</a>
+        <a href={answerHref} class="rounded-lg border border-slate-300 bg-white min-h-11 px-4 py-2 text-sm font-semibold text-slate-700 no-underline transition hover:bg-slate-50">Print answer key</a>
       )}
     </div>
     <div class="gh-play flex flex-wrap items-center gap-3">
       {showCheck && (
-        <button id="check" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">Check</button>
+        <button id="check" class="rounded-lg bg-brand-600 min-h-11 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">Check</button>
       )}
       {showClear && (
-        <button id="clear" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Clear</button>
+        <button id="clear" class="rounded-lg border border-slate-300 bg-white min-h-11 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Clear</button>
       )}
       {revealNoun && (
         <button id="reveal" aria-pressed="false" data-noun={revealNoun}
-                class="gh-reveal rounded-lg border border-amber-400 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-800 transition hover:bg-amber-100">
+                class="gh-reveal rounded-lg border border-amber-400 bg-amber-50 min-h-11 px-4 py-2 text-sm font-semibold text-amber-800 transition hover:bg-amber-100">
           👁 Reveal {revealNoun}
         </button>
       )}
