@@ -1,6 +1,8 @@
 ---
 import "../styles/global.css";
 import "../styles/shelf.css";
+import "../styles/in-app.css";
+import { APP_NAME } from "../lib/in-app";
 import title800 from "../fonts/grandstander-800.woff2?url";
 import text from "../fonts/atkinson-next.woff2?url";
 import { areaFor } from "../lib/report/areas";
@@ -14,6 +16,7 @@ const here = Astro.url.pathname.replace(/\/$/, "") || "/";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    <script is:inline define:vars={{ APP_NAME }}>if (navigator.userAgent.includes(APP_NAME + "/")) document.documentElement.classList.add("in-app");</script>
     <link rel="preload" href={title800} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={text} as="font" type="font/woff2" crossorigin />
     {noindex && <meta name="robots" content="noindex,nofollow" />}
