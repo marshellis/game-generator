@@ -61,6 +61,8 @@ The REAL site (`astro dev`, in-memory storage via `E2E_MEMORY=1` - never active 
 
 - `arcade-games.spec.ts` - EVERY arcade game: loads on the isolated origin, renders, survives generic input, no uncaught errors, no cookies, no site
   access; a child with no time left never gets the game. Heavy 3D/wasm games get a lighter check (software GL is slow). (Found a real dungeon-crawler crash.)
+- `hostile.spec.ts` - a game that means harm really runs in an isolated frame and tries everything: storage, cookies, the network, the camera, moving the
+  page, the routes the page does not relay. Every answer must be no.
 - `test/learning.test.ts` - question banks, and simulated children who prove mastery, reviews and levels; `sim/teaching.sim.test.ts` - a break end to end.
 - `sim/learner.sim.test.ts` - learning profiles: consent, closed lists, goals over weeks; `e2e/learner.spec.ts` - the same through /family and /profile.
 - `e2e/claim.spec.ts` - a parent brings in an account a child already has: told what changes first, clear errors, scores and puzzles kept.
