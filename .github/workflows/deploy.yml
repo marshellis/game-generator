@@ -23,6 +23,7 @@ jobs:
     # time of one build instead of two.
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # it takes 2; a runner that hangs must not hold the merge queue for an hour
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
