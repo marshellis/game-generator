@@ -42,7 +42,7 @@ Mix them: one real kid plus three scripted friends is a full room.
 - Galaga's join screen (typing a code into the Phaser canvas) is unreliable under software rendering: use `colyseusJoin` for the second player.
 
 ## Relay games
-snowball-arena, net-rally, ragdoll-siege and glass-bridge play through `_sdk/peer-relay.js` and `relay.js` in rocket-arena-server, never browser
+snowball-arena, net-rally, ragdoll-siege, trollfight and glass-bridge play through `_sdk/peer-relay.js` and `relay.js` in rocket-arena-server, never browser
 to browser (that would show one player's network address to the other). `expectRelayed` fails if a page makes a WebRTC connection.
 
 ## Not yet
