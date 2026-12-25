@@ -26,6 +26,7 @@ describe("today's lists, read from the games' folders", () => {
     const slugs = new Set(games.map((g) => g.slug));
     for (const f of fs.readdirSync(ARCADE_DIR, { withFileTypes: true })) if (f.isDirectory() && !f.name.startsWith("_")) expect(slugs.has(f.name), f.name).toBe(true);
     const pages = boardPages(games);
+    expect(fs.readFileSync(new URL("../src/components/TrophyCase.astro", import.meta.url), "utf8")).toContain("boardPages(loadArcadeGames())"); // a trophy links to the game its board belongs to
     for (const b of allBoards(bundles)) if (!b.retired) expect(slugs.has(/^\/arcade\/(.+)\/play$/.exec(pages[b.id].url)![1]), b.id).toBe(true);
     expect(pages["nexus-race"].url).toBe("/arcade/nexus/play");
     expect(pages["hand-wizard-blade"]).toMatchObject({ title: "Blade Storm", url: "/arcade/blade-storm/play" });
