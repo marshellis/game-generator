@@ -18,8 +18,8 @@ export const LOCAL_SERVERS: Record<string, { port: number; name: string }> = {
   "hide-and-seek-server.fly.dev": { port: 8083, name: "hide-and-seek" },
   "nexus-server.fly.dev": { port: 8081, name: "nexus" },
   "galaga-server.fly.dev": { port: 2567, name: "galaga" },
-  // the public PeerJS signalling broker the WebRTC games use by default; players then connect directly to each other
-  "0.peerjs.com": { port: 9000, name: "peerjs" },
+  // also the relay (/peer) of the two-player games
+  "rocket-arena-server.fly.dev": { port: 8787, name: "rocket-arena" },
 };
 
 export interface WsRecord { host: string; path: string; query: URLSearchParams; toServer: number; toPage: number; open: boolean; closeCode?: number; lastToPage?: string[] }
@@ -39,7 +39,7 @@ export async function redirectToLocal(context: BrowserContext, obs: NetObserver 
     const u = new URL(ws.url());
     const rec: WsRecord = { host: u.hostname, path: u.pathname, query: u.searchParams, toServer: 0, toPage: 0, open: false, lastToPage: [] };
     obs.sockets.push(rec);
-    const local = new WebSocket(`ws://127.0.0.1:${LOCAL_SERVERS[u.hostname]!.port}${u.pathname}${u.search}`);
+    const local = new WebSocket(`ws://127.0.0.1:${LOCAL_SERVERS[u.hostname]!.port}${u.pathname}${u.search}`, { origin: "https://play.marshellis.com" });
     const pending: (string | Buffer)[] = [];
     local.on("open", () => { rec.open = true; for (const m of pending.splice(0)) local.send(m); });
     local.on("message", (d, isBinary) => { rec.toPage++; if (!isBinary) { rec.lastToPage!.push(d.toString().slice(0, 200)); if (rec.lastToPage!.length > 20) rec.lastToPage!.shift(); } ws.send(isBinary ? (d as Buffer) : d.toString()); });
@@ -64,18 +64,27 @@ export function observeDirectSockets(page: Page, obs: NetObserver) {
   });
 }
 
-export interface Kid { context: BrowserContext; page: Page; fam: Family; net: NetObserver }
+/** The two-player games go through our relay and never connect one browser to another: no WebRTC, and no host but our own. */
+export function expectRelayed(...kids: Kid[]) {
+  for (const k of kids) {
+    expect(k.net.sockets.some((s) => s.host === "rocket-arena-server.fly.dev" && s.path === "/peer"), "connected to the relay").toBe(true);
+    expect(k.rtc, "made a direct connection").toEqual([]);
+  }
+}
+export interface Kid { context: BrowserContext; page: Page; fam: Family; net: NetObserver; /** Pages that made an RTCPeerConnection. */ rtc: string[] }
 
 /** A separate device: its own context, its own family and signed-in child, all game-server traffic redirected local and observed. */
 export async function joinAsKid(browser: Browser, settings: object = { allowance: { freePlayMin: 60, maxPlayMin: 120 } }): Promise<Kid> {
   // Small window on purpose: several software-rendered 3D games at once would otherwise starve each other's network calls on a CI box.
   const context = await browser.newContext({ viewport: { width: 420, height: 300 } });
-  const net = await redirectToLocal(context);
+  const net = await redirectToLocal(context), rtc: string[] = [];
+  await context.exposeBinding("__rtc", ({ frame }) => { rtc.push(frame.url()); });
+  await context.addInitScript(() => { const R = window.RTCPeerConnection; if (R) window.RTCPeerConnection = new Proxy(R, { construct(t, a) { (window as any).__rtc(); return new t(...(a as [])); } }); });
   const fam = await makeFamily(context, { settings });
   await becomeKid(context, fam);
   const page = await context.newPage();
   observeDirectSockets(page, net);
-  return { context, page, fam, net };
+  return { context, page, fam, net, rtc };
 }
 
 export async function gameFrame(page: Page, slug: string) {

@@ -1,5 +1,5 @@
-// WebRTC co-op with a host-authoritative simulation: the host runs the world, the guest streams aim/fire and renders the host's state.
-import { test, expect, joinAsKid, gameFrame, type Kid } from "./harness";
+// Co-op through the relay, with a host-authoritative simulation: the host runs the world, the guest streams aim/fire and renders the host's state.
+import { test, expect, joinAsKid, gameFrame, expectRelayed, type Kid } from "./harness";
 
 const until = (f: import("@playwright/test").Frame, expr: string, timeout = 120_000) => f.waitForFunction(expr, null, { timeout, polling: 500 });
 const click = (f: import("@playwright/test").Frame, id: string) => f.evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
@@ -24,15 +24,15 @@ test("ragdoll-siege: one kid hosts a room, a friend joins by code, both are in t
   // the lobby closes on both sides when the world starts
   await until(fa, "document.getElementById('lobby').hidden === true");
   await until(fb, "document.getElementById('lobby').hidden === true");
-  // both are on the signalling broker; the world itself is exchanged directly between the two browsers
-  for (const k of [a, b]) expect(k.net.sockets.some((s) => s.host === "0.peerjs.com")).toBe(true);
+  // everything is exchanged through the relay
+  expectRelayed(a, b);
   await a.context.close(); await b.context.close();
 });
 
-test("ragdoll-siege: a no-time child never reaches the broker", async ({ browser }) => {
+test("ragdoll-siege: a no-time child never reaches the relay", async ({ browser }) => {
   const kid = await joinAsKid(browser, { allowance: { freePlayMin: 0, maxPlayMin: 0 }, enforcement: "hard" });
   await kid.page.goto("/arcade/ragdoll-siege/play");
   await expect(kid.page.locator(".mg-ov")).toContainText(/all the play time for today/i, { timeout: 30_000 });
-  expect(kid.net.sockets.filter((s) => s.host === "0.peerjs.com")).toHaveLength(0);
+  expect(kid.net.sockets.filter((s) => s.host === "rocket-arena-server.fly.dev")).toHaveLength(0);
   await kid.context.close();
 });

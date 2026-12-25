@@ -1,7 +1,7 @@
 /*
  * game.js — Snowball Arena
  * 2.5D side-view snowball brawler. Modes: Duel (1v1), Teams (2v2), Free-for-all
- * (up to 8). N-player authoritative sim with teams + bots. Online is WebRTC P2P
+ * (up to 8). N-player authoritative sim with teams + bots. Online goes through our relay
  * (net.js): the host runs the sim for everyone, guests send inputs & render.
  */
 (function () {
@@ -772,7 +772,7 @@
     els.codeInput.addEventListener("keydown", (e) => { if (e.key === "Enter") els.startBtn.click(); });
     els.startBtn.addEventListener("click", () => { if (els.codeInput.value && window.SnowNet.online()) joinOnline(selMode); else startOffline(selMode); });
 
-    if (!window.SnowNet.online()) { els.codeInput.disabled = true; els.diceBtn.disabled = true; els.onlineHint.textContent = "Online needs WebRTC — playing vs bots."; }
+    if (!window.SnowNet.online()) { els.codeInput.disabled = true; els.diceBtn.disabled = true; els.onlineHint.textContent = "Online play is not working right now. You can play against bots."; }
     else els.onlineHint.textContent = "Same code = same arena. Friends + bots fill the slots.";
     refreshMode();
   }

@@ -1,5 +1,5 @@
 /*
- * p2p.js — Glass Bridge public lobby, peer-to-peer fallback (PeerJS / WebRTC)
+ * p2p.js — Glass Bridge public lobby, fallback without the game's own server
  * ----------------------------------------------------------------------------
  * Used when the dedicated Colyseus room (galaga-server.fly.dev) isn't
  * available. One well-known peer id acts as the public room: the first player
@@ -19,8 +19,8 @@
  * bridge's revealed state survives migrations (unrevealed rows are re-rolled —
  * nobody knew them anyway).
  *
- * ICE comes from /api/turn (STUN fallback). STUN alone only connects peers on
- * the same network — see net-rally's net.js for the TURN story.
+ * Players are never connected to each other: messages go through our relay server
+ * (_sdk/peer-relay.js).
  * ----------------------------------------------------------------------------
  */
 window.GBP2P = (function () {
@@ -28,27 +28,9 @@ window.GBP2P = (function () {
 
   // ?p2proom=<name> joins an alternate room — used for testing without
   // disturbing the real public room. Players never see this.
-  const ROOM_ID = (new URLSearchParams(location.search).get("p2proom") || "mg-glassbridge-pub-v1").slice(0, 40);
+  const ROOM_ID = (new URLSearchParams(location.search).get("p2proom") || "mg-glassbridge-pub-v2").slice(0, 40);
   const MAX_PLAYERS = 12;
   const MAX_ROW = 5000;
-  const STUN_FALLBACK = [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-  ];
-
-  let iceCache = null;
-  async function getIce() {
-    if (iceCache) return iceCache;
-    try {
-      const r = await fetch("/api/turn");
-      if (r.ok) {
-        const j = await r.json();
-        if (j && Array.isArray(j.iceServers) && j.iceServers.length) { iceCache = j.iceServers; return iceCache; }
-      }
-    } catch (e) {}
-    iceCache = STUN_FALLBACK;
-    return iceCache;
-  }
 
   // ---- authoritative shared bridge (mirror of the server's GlassBridge) ----
   function makeBridge() {
@@ -254,9 +236,9 @@ window.GBP2P = (function () {
     };
   }
 
-  function tryHost(cfg) {
+  function tryHost() {
     return new Promise(function (resolve) {
-      const p = new Peer(ROOM_ID, cfg);
+      const p = new Peer(ROOM_ID);
       let settled = false;
       const to = setTimeout(function () { if (!settled) { settled = true; try { p.destroy(); } catch (e) {} resolve(null); } }, 7000);
       p.on("open", function () { if (!settled) { settled = true; clearTimeout(to); resolve(p); } });
@@ -270,9 +252,9 @@ window.GBP2P = (function () {
     });
   }
 
-  function tryJoin(cfg, timeoutMs) {
+  function tryJoin(timeoutMs) {
     return new Promise(function (resolve, reject) {
-      const p = new Peer(cfg);
+      const p = new Peer();
       let settled = false;
       function fail(why) { if (!settled) { settled = true; clearTimeout(to); try { p.destroy(); } catch (e) {} reject(new Error(why)); } }
       const to = setTimeout(function () { fail("connect timeout"); }, timeoutMs || 9000);
@@ -290,17 +272,15 @@ window.GBP2P = (function () {
   // Guest-FIRST: probing for an existing host before claiming the room id
   // narrows the double-host race window on the shared public broker.
   async function join(opts) {
-    const ice = await getIce();
-    const cfg = { debug: 1, config: { iceServers: ice } };
     try {
-      const g = await tryJoin(cfg, 6500);
+      const g = await tryJoin(6500);
       return guestRun(g.peer, g.conn, opts);
     } catch (e) { /* nobody home (or unreachable) — try to host */ }
-    const hostPeer = await tryHost(cfg);
+    const hostPeer = await tryHost();
     if (hostPeer && hostPeer !== "taken") return hostRun(hostPeer, opts);
     if (hostPeer === null) throw new Error("broker unreachable");
     // claim raced — someone else just became host; join them
-    const g2 = await tryJoin(cfg, 9000);
+    const g2 = await tryJoin(9000);
     return guestRun(g2.peer, g2.conn, opts);
   }
 

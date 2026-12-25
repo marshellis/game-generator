@@ -1,25 +1,24 @@
 /*
- * net.js — Snowball Arena networking (WebRTC peer-to-peer via PeerJS)
+ * net.js — Snowball Arena networking (through our relay server)
  * ----------------------------------------------------------------------------
- * No server to deploy. Players who type the SAME party code connect:
- *   - The FIRST to enter a code claims it as a peer id -> becomes HOST.
+ * Players who type the SAME party code connect:
+ *   - The FIRST to enter a code claims it on the relay -> becomes HOST.
  *   - Everyone after connects to the host -> GUESTS (up to 7, for 8-player FFA).
  * The HOST runs the authoritative match and streams snapshots to every guest;
  * guests send their inputs. Star topology (host = hub). (See game.js.)
  *
- * Data-channel messages:
+ * Messages:
  *   guest -> host: { t:"join", name, team } | { t:"input", input:{...} }
  *   host -> guest: { t:"welcome", id, mode, ... } | { t:"start", roster, mode }
  *                  | { t:"state", players, balls, frags, teamScore, events }
  *
- * Signaling uses PeerJS's free public broker just to introduce peers; game
- * traffic is direct P2P. The peerjs library is vendored locally.
+ * Everything goes through our own relay server (_sdk/peer-relay.js), never browser to browser.
  * ----------------------------------------------------------------------------
  */
 (function () {
   "use strict";
 
-  const ID_PREFIX = "snowarena-v2-"; // namespaces our codes on the shared broker
+  const ID_PREFIX = "snowarena-v2-"; // namespaces our codes on the relay
 
   function online() { return typeof window.Peer === "function"; }
 
@@ -91,7 +90,7 @@
 
     // ---- guest: single connection to the host ----
     function becomeGuest() {
-      const gp = new window.Peer({ debug: 1 });
+      const gp = new window.Peer();
       ctrl.peer = gp;
       ctrl.role = "guest";
       h.onRole && h.onRole("guest");
@@ -109,7 +108,7 @@
 
     h.onStatus && h.onStatus("connecting");
     let peer;
-    try { peer = new window.Peer(hostId, { debug: 1 }); }
+    try { peer = new window.Peer(hostId); }
     catch (_) { h.onStatus && h.onStatus("error"); return ctrl; }
     ctrl.peer = peer;
 

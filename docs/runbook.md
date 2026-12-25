@@ -19,7 +19,6 @@ Operating games.marshellis.com. Architecture first: [architecture.md](architectu
 | `REVENUECAT_WEBHOOK_SECRET` | app-store billing | Authorization header secret for the RevenueCat webhook. |
 | `STORE_OPEN` | app store | The store is closed unless this is exactly `on`. Leave it unset: `docs/publishing.md` says what has to be true first. |
 | `STORE_PUBLISHER_EMAILS`, `STORE_ADMIN_EMAILS`, `STORE_INVITE_ONLY` | app store | Who may submit / review third-party games. |
-| `NETRALLY_ICE_SERVERS` | optional | JSON `iceServers` (TURN) for the WebRTC games; STUN-only without it. |
 | `E2E_MEMORY` | **never in production** | Test mode (in-memory storage). Ignored whenever `VERCEL` is set. |
 
 Fly game servers: `GAME_PASS_SECRET` (same value), optional `GAME_PASS_REQUIRED=1` (refuse guests). GitHub Actions secrets: `VERCEL_TOKEN`,
@@ -65,7 +64,7 @@ Details and cutover/rollback: [arcade-origin.md](arcade-origin.md).
 | A game won't load / blank | Browser console on the play page: CSP `frame-ancestors`, `play.` DNS, `PUBLIC_ARCADE_ORIGIN`. Run `live-smoke`. |
 | "No play time left" for a child who has time | Household timezone/day rollover, `play/status` in the Network tab; the parent's settings. |
 | Online game connects as "Player 7" instead of the child's name | The game could not get a pass (relay timeout / 403 no time) or the server lacks the same `GAME_PASS_SECRET`. |
-| Multiplayer room won't form | The game's server `/health`; for p2p games the PeerJS broker and TURN (`NETRALLY_ICE_SERVERS`). |
+| Multiplayer room won't form | The game's server `/health`; Net Rally, Ragdoll Siege, Snowball Arena and Glass Bridge's fallback use `rocket-arena-server` (`/peer`). |
 | Guest says time is up too early | `GUEST_PLAY_MIN`; guests share one allowance per browser per UTC day across all games. |
 | Backup run red | `backup.yml` log: 401 = token mismatch, 500 `empty-database` = DB is empty. |
 
