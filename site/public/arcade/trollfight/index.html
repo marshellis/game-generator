@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script src="/arcade/_sdk/marshellis.js"></script>
+    <script src="/arcade/_sdk/rounds.js" data-game="trollfight"></script>
+    <script src="/arcade/_sdk/peer-relay.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Trollfight</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #6fc3ff; font-family: system-ui, sans-serif; color: #1b1330; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+      [hidden] { display: none !important; }
+      .loud { font-family: Impact, "Arial Black", "Haettenschweiler", sans-serif; letter-spacing: 0.02em; color: #fff; -webkit-text-stroke: 0.09em #1b1330; paint-order: stroke fill; }
+      #hud { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+      #score { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; font-size: 34px; }
+      #score b { min-width: 58px; text-align: center; border: 4px solid #1b1330; border-radius: 12px; padding: 0 10px; font-weight: 400; }
+      #score .me { background: #2e8bff; } #score .foe { background: #ff7a2e; } #score span { font-size: 19px; }
+      #cross { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; }
+      #cross::before, #cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 0 1.5px #1b1330; }
+      #cross::before { left: 12px; top: 0; width: 2px; height: 26px; } #cross::after { top: 12px; left: 0; height: 2px; width: 26px; }
+      #cross.hit { transform: rotate(45deg) scale(1.5); } #cross.hit::before, #cross.hit::after { background: #ff2e63; }
+      #ammo { position: absolute; right: 20px; bottom: 18px; display: flex; gap: 5px; align-items: flex-end; }
+      #ammo i { width: 9px; height: 26px; border-radius: 4px 4px 2px 2px; background: #ffd32a; border: 2px solid #1b1330; } #ammo i.out { opacity: 0.25; }
+      #big { position: absolute; top: 31%; width: 100%; text-align: center; font-size: 88px; }
+      #troll { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+      #troll::before, #troll::after { content: ""; position: absolute; left: 0; right: 0; height: 7%; background: #1b1330; } #troll::before { top: 0; } #troll::after { bottom: 0; }
+      #tt { position: absolute; top: max(62px, 11%); width: 100%; text-align: center; font-size: min(13vw, 15vh, 110px); line-height: 1; animation: slam 0.35s cubic-bezier(0.2, 2, 0.4, 1) both; }
+      #ts { position: absolute; bottom: 9%; width: 100%; text-align: center; font-size: min(6vw, 7vh, 40px); animation: slam 0.35s 0.35s cubic-bezier(0.2, 2, 0.4, 1) both; }
+      @keyframes slam { from { transform: scale(3) rotate(-9deg); opacity: 0; } to { transform: none; opacity: 1; } }
+      #scr { position: absolute; inset: 0; }
+      #scr.rays { background: repeating-conic-gradient(from 0deg at 50% 45%, rgba(255, 211, 42, 0.28) 0 9deg, transparent 9deg 18deg); }
+      .err { position: absolute; width: 270px; max-width: 72vw; background: #ece9f5; border: 3px solid #1b1330; border-radius: 8px; box-shadow: 5px 5px 0 rgba(27, 19, 48, 0.5); font-size: 15px; overflow: hidden; }
+      .err b { display: flex; justify-content: space-between; background: #3563e9; color: #fff; padding: 4px 10px; } .err i { font-style: normal; }
+      .err p { display: flex; gap: 10px; align-items: center; margin: 12px; } .err em { font-style: normal; color: #fff; background: #e5304c; border-radius: 50%; min-width: 30px; height: 30px; display: grid; place-items: center; }
+      .err u { display: block; width: 80px; margin: 0 auto 10px; text-align: center; text-decoration: none; background: #fff; border: 2px solid #1b1330; border-radius: 6px; }
+      #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+      .panel { z-index: 2; position: fixed; inset: 0; overflow: auto; display: flex; background: rgba(27, 19, 48, 0.45); }
+      .card { margin: auto; width: min(430px, 92vw); text-align: center; padding: 14px 8px; }
+      .card h1 { font-weight: 400; font-size: min(17vw, 78px); margin: 0; line-height: 1; transform: rotate(-3deg); } .card h2 { font-weight: 400; font-size: 46px; margin: 0 0 8px; }
+      .card p { color: #fff; font-weight: 600; font-size: 17px; line-height: 1.45; margin: 12px 0; text-shadow: 0 2px 0 rgba(27, 19, 48, 0.6); }
+      button { font: inherit; font-size: 19px; font-weight: 800; min-height: 50px; padding: 8px 18px; color: #1b1330; background: #ffd32a; border: 4px solid #1b1330; border-radius: 14px; box-shadow: 0 5px 0 #1b1330; cursor: pointer; touch-action: manipulation; }
+      button:active { transform: translateY(4px); box-shadow: 0 1px 0 #1b1330; } button:focus-visible, input:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+      button.blue { background: #7cc4ff; } button.plain { background: #fff; }
+      .row { display: flex; gap: 10px; margin: 12px 0; } .row > * { flex: 1; min-width: 0; }
+      #levels button { font-size: 17px; background: #fff; } #levels button[aria-pressed="true"] { background: #8edb5a; }
+      input { font: inherit; font-size: 24px; font-weight: 800; text-transform: uppercase; text-align: center; letter-spacing: 0.2em; border: 4px solid #1b1330; border-radius: 14px; min-height: 54px; user-select: text; -webkit-user-select: text; } input::placeholder { letter-spacing: 0; text-transform: none; color: #6d6681; font-size: 18px; }
+      #code { font-size: 84px; letter-spacing: 0.1em; }
+      #mute { z-index: 3; position: fixed; right: 12px; top: 10px; min-height: 44px; width: 48px; padding: 0; background: #fff; font-size: 20px; }
+      #touch { z-index: 1; position: fixed; inset: 0; pointer-events: none; } #touch button { position: absolute; pointer-events: auto; border-radius: 50%; padding: 0; opacity: 0.85; touch-action: none; }
+      #fire { right: 26px; bottom: 74px; width: 96px; height: 96px; background: #ff5c7c; } #jump { right: 134px; bottom: 44px; width: 70px; height: 70px; font-size: 15px; } #reload { right: 40px; bottom: 184px; width: 62px; height: 62px; background: #fff; font-size: 13px; }
+      #stick { position: absolute; width: 116px; height: 116px; margin: -58px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, 0.8); background: rgba(27, 19, 48, 0.25); left: 100px; bottom: 45px; top: auto; } #stick i { position: absolute; left: 29px; top: 29px; width: 50px; height: 50px; border-radius: 50%; background: #fff; }
+      @media (max-height: 460px) { .card h1 { font-size: 46px; } .card p { margin: 6px 0; font-size: 15px; } #big { font-size: 58px; } #tt { font-size: 66px; } #code { font-size: 56px; } button { min-height: 44px; } .row { margin: 8px 0; } }
+      @media (prefers-reduced-motion: reduce) { #tt, #ts { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+    <div id="hud" hidden>
+      <div id="score" class="loud"><span>YOU</span><b class="me" id="sMe">0</b><b class="foe" id="sFoe">0</b><span id="foeName">BOT</span></div>
+      <div id="cross"></div><div id="ammo"></div><div id="big" class="loud"></div>
+    </div>
+    <div id="touch" hidden><div id="stick"><i></i></div><button id="fire">FIRE</button><button id="jump">JUMP</button><button id="reload">RELOAD</button></div>
+    <div id="troll" hidden><div id="scr"></div><div id="tt" class="loud"></div><div id="ts" class="loud"></div></div>
+    <div id="flash"></div>
+
+    <div class="panel" id="menu"><div class="card">
+      <h1 class="loud">TROLLFIGHT</h1>
+      <p>One pistol each. Hit them and they get trolled. First to 7 wins.</p>
+      <div class="row" id="levels" role="group" aria-label="How good is the bot?"><button data-l="easy" aria-pressed="false">Easy</button><button data-l="normal" aria-pressed="true">Normal</button><button data-l="hard" aria-pressed="false">Hard</button></div>
+      <div class="row"><button id="solo">Fight the bot</button></div>
+      <div class="row"><button id="make" class="blue">Fight a friend</button></div>
+      <div class="row"><input id="joinCode" maxlength="4" placeholder="Friend's code" aria-label="Friend's code" autocomplete="off" autocapitalize="characters" spellcheck="false" /><button id="join" class="blue">Join</button></div>
+      <p id="note" role="status"></p>
+      <p id="keys">WASD to move, mouse to aim, click to shoot, Space to jump, R to reload</p>
+    </div></div>
+    <div class="panel" id="wait" hidden><div class="card"><h2 class="loud" id="waitHead">Your code</h2><div id="code" class="loud"></div><p id="waitText" role="status"></p><button id="cancel" class="plain">Cancel</button></div></div>
+    <div class="panel" id="pause" hidden><div class="card"><h2 class="loud">Paused</h2><div class="row"><button id="resume">Keep playing</button><button id="quit" class="plain">Menu</button></div></div></div>
+    <div class="panel" id="over" hidden><div class="card"><h2 class="loud" id="overHead"></h2><p id="overText"></p><div class="row"><button id="again">Play again</button><button id="leave" class="plain">Menu</button></div><p id="overNote" role="status"></p></div></div>
+    <button id="mute" aria-label="Sound">🔊</button>
+
+    <script src="./three.min.js"></script>
+    <script src="./logic.js"></script>
+    <script src="./sound.js"></script>
+    <script src="./memes.js"></script>
+    <script src="./game.js"></script>
+  </body>
+</html>

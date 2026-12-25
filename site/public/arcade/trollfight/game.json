@@ -1,0 +1,26 @@
+{
+  "schema": 2,
+  "engine": "web",
+  "capabilities": {
+    "connect": ["wss://rocket-arena-server.fly.dev"]
+  },
+  "entries": [
+    {
+      "slug": "trollfight",
+      "path": "index.html",
+      "title": "Trollfight",
+      "short": "1v1 pistols. Get hit, get trolled.",
+      "description": "A 1v1 pistol duel where nobody gets hurt, they get trolled. Land a shot and your rival is bonked, flushed, yeeted, turned into a chicken or worse. First to 7 wins. Fight the bot or a friend with a code.",
+      "emoji": "🤪",
+      "author": "Ellis",
+      "createdAt": "2026-12-25",
+      "tags": ["shooter", "1v1", "multiplayer", "funny"],
+      "shelf": "battle",
+      "input": ["keys", "tap"],
+      "players": { "min": 1, "max": 2, "online": true },
+      "phone": "yes",
+      "minAge": 7,
+      "controls": "WASD to move, mouse to aim, click to shoot, Space to jump, R to reload. On a phone: left thumb moves, right thumb aims."
+    }
+  ]
+}
