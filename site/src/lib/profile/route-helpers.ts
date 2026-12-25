@@ -1,12 +1,19 @@
 import type { AstroCookies } from "astro";
 import { SESSION_COOKIE } from "./session";
 import { upstashStore } from "./store";
-import { cookieSecure } from "../e2e";
+import { cookieSecure, e2eMemory } from "../e2e";
+import { upstashKV } from "../family/kv";
+import { placeOf } from "./place";
 import type { Deps, HandlerResult } from "./types";
 
-export function deps(): Deps {
+/** Tests all come from one machine, so there is no place in them. */
+export const placeFor = (address?: string) => (e2eMemory() ? undefined : placeOf(address, process.env.SESSION_SECRET ?? "", Date.now()));
+
+export function deps(address?: string): Deps {
   return {
     store: upstashStore(),
+    kv: upstashKV(),
+    place: placeFor(address),
     secret: process.env.SESSION_SECRET ?? "",
     now: Date.now(),
   };

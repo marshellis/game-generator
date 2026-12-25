@@ -5,12 +5,13 @@ import { upstashKV } from "../../../lib/family/kv";
 import { upstashStore } from "../../../lib/profile/store";
 import { PARENT_COOKIE, HOUSEHOLD_COOKIE, GUEST_COOKIE } from "../../../lib/family/accounts";
 import { SESSION_COOKIE } from "../../../lib/profile/session";
+import { placeFor } from "../../../lib/profile/route-helpers";
 import { cookieSecure } from "../../../lib/e2e";
 import { originAllowed, selfOrigins, forbidden } from "../../../lib/origin";
 
 export const prerender = false;
 
-const run: APIRoute = async ({ request, params, cookies, url }) => {
+const run: APIRoute = async ({ request, params, cookies, url, clientAddress }) => {
   if (!originAllowed(request.method, request.headers.get("origin"), selfOrigins(request, url))) return forbidden();
   let body: Record<string, unknown> = {};
   let raw = "";
@@ -25,7 +26,7 @@ const run: APIRoute = async ({ request, params, cookies, url }) => {
       childToken: cookies.get(SESSION_COOKIE)?.value,
       query: Object.fromEntries(url.searchParams), headers: Object.fromEntries(request.headers),
     },
-    { kv: upstashKV(), store: upstashStore(), secret: process.env.SESSION_SECRET ?? "", now: Date.now() },
+    { kv: upstashKV(), store: upstashStore(), secret: process.env.SESSION_SECRET ?? "", now: Date.now(), place: placeFor(clientAddress) },
   );
   for (const c of res.cookies ?? []) {
     if (c.clear) cookies.delete(c.name, { path: "/" });

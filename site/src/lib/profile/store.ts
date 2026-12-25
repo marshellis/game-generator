@@ -83,6 +83,11 @@ export function upstashStore(): Store {
     async removeScore(game, u) {
       await client().zrem(`leaderboard:${game}`, u);
     },
+    async pairsWith(game, u) {
+      const flat = (await client().zrange(`leaderboard:${game}`, 0, -1, { withScores: true })) as (string | number)[], out: ScoreEntry[] = [];
+      for (let i = 0; i < flat.length; i += 2) if (String(flat[i]).split("&").includes(u)) out.push({ username: String(flat[i]), score: Number(flat[i + 1]) });
+      return out;
+    },
     async deleteUser(u) {
       await client().del(`user:${u}`, `completions:${u}`, `lockout:${u}`);
     },

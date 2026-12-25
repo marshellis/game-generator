@@ -27,7 +27,7 @@ test("a parent brings in an account their child already has", async ({ page, con
   await expect(box).toContainText("20 minutes of free play a day");
   await expect(box).toContainText("up to 90 minutes a day");
   await expect(box).toContainText("3 questions after every 3 rounds");
-  await expect(box).toContainText("Their scores and trophies");
+  await expect(box).toContainText("Their best scores");
   if (process.env.SHOTS) await box.screenshot({ path: `${process.env.SHOTS}/claim-confirm.png` });
   expect(await status(kidCtx)).toMatchObject({ unmanaged: true }); // reading it changes nothing
   await box.getByRole("button", { name: "Yes, bring in" }).click();
@@ -35,6 +35,8 @@ test("a parent brings in an account their child already has", async ({ page, con
   await expect(box.getByLabel("Username")).toHaveValue(name); // nothing to type again
   if (process.env.SHOTS) await box.screenshot({ path: `${process.env.SHOTS}/claim-error.png` });
   await next("7391");
+  await expect(box.getByRole("checkbox")).not.toBeChecked(); // scores are public only if the parent says so
+  await box.getByRole("checkbox").check();
   await box.getByRole("button", { name: "Yes, bring in" }).click();
   await expect(page.getByRole("status").filter({ hasText: name })).toContainText(`${name} is in your family now`);
   await expect(page.locator(`#p-${name}`)).toContainText("born 2016");

@@ -1,3 +1,5 @@
+import type { KV } from "../family/kv";
+
 export interface UserRecord {
   pinHash: string;
   createdAt: number; // epoch ms
@@ -60,6 +62,8 @@ export interface Store {
   playerCount(game: string): Promise<number>;
   /** Remove a player's leaderboard entry for a game (their own record only). */
   removeScore(game: string, username: string): Promise<void>;
+  /** A team board's rows this player is part of. Optional for fakes. */
+  pairsWith?(game: string, username: string): Promise<ScoreEntry[]>;
   /** Delete the account record, completions and lockout (parent deleting a child profile). Optional for fakes. */
   deleteUser?(username: string): Promise<void>;
 }
@@ -74,6 +78,10 @@ export interface HandlerResult {
 
 export interface Deps {
   store: Store;
+  /** Family records: whose scores may be public, and the limits per place. The routes always give it. */
+  kv?: KV;
+  /** Where the request came from, as a daily fingerprint (place.ts). */
+  place?: string;
   secret: string;
   now: number; // epoch ms
 }

@@ -59,6 +59,8 @@ export class Browser {
   private jar = new Map<string, { value: string; expires: number }>();
   /** The page origin this browser is "on": sent as Origin on writes, like a real browser. */
   origin = SITE_ORIGIN;
+  /** Which internet connection it is on (place.ts); none = not limited. */
+  place?: string;
   constructor(readonly world: World) {}
 
   cookie(name: string): string | undefined {
@@ -85,8 +87,8 @@ export class Browser {
       this.world.tap?.(method, url, denied);
       return denied;
     }
-    const deps = this.world.deps();
-    const pdeps = { store: this.world.store, secret: this.world.secret, now: this.world.now };
+    const deps = { ...this.world.deps(), place: this.place };
+    const pdeps = { store: this.world.store, secret: this.world.secret, now: this.world.now, kv: this.world.kv, place: this.place };
     const b = (body ?? {}) as Record<string, any>;
     const token = this.cookie(SESSION_COOKIE);
     let res: { status: number; json?: unknown; cookies?: any[]; cookie?: any };

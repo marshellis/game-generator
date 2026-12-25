@@ -8,7 +8,7 @@ import crypto from "node:crypto";
 import zlib from "node:zlib";
 
 // Ephemeral keys we deliberately do not back up: rate-limit counters, replay guards, locks, health pings.
-export const SKIP = [/^lockout:/, /^plock:/, /^slock:/, /^claimlock:/, /^stripe-ev:/, /^health:/, /^rep:/, /^data:[^:]+:(ans|lock):/, /^data:[^:]+:lock$/, /^data:[^:]+:done:/];
+export const SKIP = [/^lockout:/, /^plock:/, /^slock:/, /^claimlock:/, /^near:/, /^stripe-ev:/, /^health:/, /^rep:/, /^data:[^:]+:(ans|lock):/, /^data:[^:]+:lock$/, /^data:[^:]+:done:/];
 export const shouldSkip = (key) => SKIP.some((re) => re.test(key));
 
 /** client: { scan(cursor,{match,count}), type(k), get(k), hgetall(k), zrange(k,0,-1,{withScores}), pttl(k) } (Upstash shape). */

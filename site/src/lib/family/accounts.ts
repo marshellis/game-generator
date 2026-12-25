@@ -16,6 +16,8 @@ import { defaultSettings, sanitizeSettings } from "./settings";
 import { hashPin as hashSecret, verifyPin as verifySecret, normalizeUsername, validateUsername, validatePin } from "../profile/auth";
 import { limited, MAX_TRIES, TRIES_TTL_SEC, type Tries } from "../profile/tries";
 import { pinTries } from "../profile/handlers";
+import { placeTries, newFromPlace } from "../profile/place";
+import { deletePlayer, exportPlayer, putOnBoards, takeOffBoards } from "../profile/records";
 import { signSession, SESSION_MAX_AGE_SEC } from "../profile/session";
 import { sanitizeAvatar, sanitizeColor } from "../profile/avatars";
 import { signToken, verifyToken } from "./token";
@@ -27,7 +29,7 @@ export const HOUSEHOLD_COOKIE = "mg_household";
 export const PARENT_MAX_AGE = 30 * 60;
 export const HOUSEHOLD_MAX_AGE = 365 * 24 * 3600;
 
-export interface FamilyDeps { kv: KV; store: Store; secret: string; now: number; }
+export interface FamilyDeps { kv: KV; store: Store; secret: string; now: number; place?: string; }
 export type CookieOp = { name: string; value?: string; maxAgeSec?: number; clear?: true };
 export interface FamilyResult { status: number; json?: unknown; cookies?: CookieOp[]; }
 export interface Tokens { parent?: string; household?: string; guest?: string }
@@ -83,7 +85,9 @@ export async function signupParent(
     // Method upgrades to "card-check" once the Stripe setup-intent check is wired (see billing.ts).
     consent: { ts: d.now, textVersion: CONSENT_TEXT_VERSION, method: "attestation" },
   };
-  if (!(await d.kv.set(parentKey(email), id, { nx: true }))) return err(409, "email-taken");
+  const made = await newFromPlace(d.place, d.kv, async () => { const ok = await d.kv.set(parentKey(email), id, { nx: true }); return { made: ok, result: ok }; });
+  if (made === "too-many") return err(429, "too-many-new");
+  if (!made) return err(409, "email-taken");
   const tz = typeof input.timezone === "string" && validTz(input.timezone) ? input.timezone : "America/Denver";
   const hh: Household = {
     id: householdId, name: String(input.householdName ?? "").trim().slice(0, 40) || "Our family",
@@ -103,7 +107,7 @@ export async function loginParent(input: { email?: string; password?: string }, 
   if (!EMAIL_RE.test(email)) return err(400, "invalid");
   const id = await d.kv.get<string>(parentKey(email));
   const parent = id ? await d.kv.get<ParentRecord>(parentIdKey(id)) : null;
-  const tried = await limited([passwordTries(email, d)], () => !!parent && verifySecret(String(input.password ?? ""), parent.pwHash));
+  const tried = await limited([passwordTries(email, d), ...placeTries(d.place, d.kv)], () => !!parent && verifySecret(String(input.password ?? ""), parent.pwHash));
   if (tried === "locked") return err(429, "locked");
   if (!parent || tried === "wrong") return err(401, "bad-credentials");
   const hh = (await d.kv.get<Household>(householdKey(parent.householdId)))!;
@@ -209,7 +213,7 @@ export async function addProfile(
 }
 
 /** Adopt an existing standalone kid account (username + PIN) into this household. */
-export async function claimLegacy(t: Tokens, input: { username?: string; pin?: string; birthYear?: number }, d: FamilyDeps): Promise<FamilyResult> {
+export async function claimLegacy(t: Tokens, input: { username?: string; pin?: string; birthYear?: number; leaderboard?: boolean }, d: FamilyDeps): Promise<FamilyResult> {
   const parent = await parentFrom(t, d);
   if (!parent) return err(401, "parent-required");
   const username = normalizeUsername(String(input.username ?? "")), pin = String(input.pin ?? "").trim();
@@ -221,15 +225,16 @@ export async function claimLegacy(t: Tokens, input: { username?: string; pin?: s
   if (hh.profiles.length >= features.maxProfiles) return err(402, "profile-limit");
   const user = await d.store.getUser(username);
   const tried = await limited(
-    [pinTries(username, d.store), kvTries(`claimlock:${parent.id}`, d, CLAIM_TRIES_PER_PARENT)],
+    [pinTries(username, d.store), kvTries(`claimlock:${parent.id}`, d, CLAIM_TRIES_PER_PARENT), ...placeTries(d.place, d.kv)],
     () => !!user?.pinHash && verifySecret(pin, user.pinHash),
   );
   if (tried === "locked") return err(429, "locked");
   if (tried === "wrong") return err(401, "bad-credentials");
-  const profile: ProfileRecord = { username, householdId: hh.id, birthYear: year, createdAt: d.now, settings: defaultSettings() };
+  const profile: ProfileRecord = { username, householdId: hh.id, birthYear: year, createdAt: d.now, settings: { ...defaultSettings(), leaderboard: input.leaderboard === true } };
   if (!(await d.kv.set(profileKey(username), profile, { nx: true }))) return err(409, "already-claimed");
   hh.profiles.push(username);
   await d.kv.set(householdKey(hh.id), hh);
+  if (!profile.settings.leaderboard) await takeOffBoards(username, d);
   return { status: 201, json: { username } };
 }
 
@@ -243,6 +248,7 @@ export async function updateProfile(
   if (!parent) return err(401, "parent-required");
   const p = await d.kv.get<ProfileRecord>(profileKey(normalizeUsername(username)));
   if (!p || p.householdId !== parent.householdId) return err(404, "not-found");
+  const wasPublic = p.settings.leaderboard;
   if (patch.settings !== undefined) p.settings = sanitizeSettings(patch.settings, p.settings);
   if (patch.birthYear !== undefined) {
     const y = Number(patch.birthYear), thisYear = new Date(d.now).getUTCFullYear();
@@ -255,6 +261,8 @@ export async function updateProfile(
     p.pinHash = hashSecret(patch.pin);
   }
   await d.kv.set(profileKey(p.username), p);
+  // After saving, so a score sent at the same moment already follows the new choice.
+  if (wasPublic !== p.settings.leaderboard) await (p.settings.leaderboard ? putOnBoards : takeOffBoards)(p.username, d);
   return { status: 200, json: { username: p.username, birthYear: p.birthYear, locked: !!p.pinHash, settings: p.settings } };
 }
 
@@ -265,10 +273,7 @@ export async function exportProfile(t: Tokens, username: string, d: FamilyDeps):
   const u = normalizeUsername(username);
   const p = await d.kv.get<ProfileRecord>(profileKey(u));
   if (!p || p.householdId !== parent.householdId) return err(404, "not-found");
-  const data: Record<string, unknown> = { profile: { ...p, pinHash: p.pinHash ? "(set)" : undefined } };
-  for (const key of await d.kv.keys(`data:${u}:`)) data[key.slice(`data:${u}:`.length)] = await d.kv.get(key);
-  data.completions = await d.store.getCompletions(u);
-  return { status: 200, json: data };
+  return { status: 200, json: { profile: { ...p, pinHash: p.pinHash ? "(set)" : undefined }, ...(await exportPlayer(u, d)) } };
 }
 
 /** Real deletion: profile, learning data, completions and every leaderboard entry. */
@@ -278,10 +283,7 @@ export async function deleteProfile(t: Tokens, username: string, scoreGames: Ite
   const u = normalizeUsername(username);
   const p = await d.kv.get<ProfileRecord>(profileKey(u));
   if (!p || p.householdId !== parent.householdId) return err(404, "not-found");
-  for (const key of await d.kv.keys(`data:${u}:`)) await d.kv.del(key);
-  for (const g of scoreGames) await d.store.removeScore(g, u);
-  await d.store.deleteUser?.(u);
-  await d.kv.del(profileKey(u));
+  await deletePlayer(u, d, scoreGames);
   const hh = (await d.kv.get<Household>(householdKey(parent.householdId)))!;
   hh.profiles = hh.profiles.filter((x) => x !== u);
   await d.kv.set(householdKey(hh.id), hh);

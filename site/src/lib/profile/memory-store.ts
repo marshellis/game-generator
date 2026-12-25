@@ -26,6 +26,7 @@ export function memoryStore() {
     async userRank(g, u) { const i = sorted(g).findIndex(([m]) => m === u); return i < 0 ? null : i + 1; },
     async playerCount(g) { return board(g).size; },
     async removeScore(g, u) { board(g).delete(u); },
+    async pairsWith(g, u) { return sorted(g).filter(([m]) => m.split("&").includes(u)).map(([username, score]) => ({ username, score })); },
     async deleteUser(u) { users.delete(u); completions.delete(u); lockouts.delete(u); },
   };
   return store;

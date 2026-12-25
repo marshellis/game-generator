@@ -13,7 +13,7 @@ afterEach(() => { tabs.splice(0).forEach((t) => t.close()); });
 async function setup(settings: object = { allowance: { freePlayMin: 10, maxPlayMin: 10 }, enforcement: "hard" }) {
   const w = createWorld();
   const mum = await Parent.signup(w);
-  const kid = await mum.addChild("ava", 2017, settings);
+  const kid = await mum.addChild("ava", 2017, { leaderboard: true, ...settings });
   const host = openTab(w, kid.b, { url: `${SITE_ORIGIN}/arcade/x/play` }); tabs.push(host);
   // The game: its own origin, so its own (empty) cookie jar. It never sees the kid's cookies.
   const gameBrowser = w.browser(ARCADE_ORIGIN);
@@ -147,7 +147,7 @@ describe("legacy games through compat.js (they call fetch('/api/...') directly)"
   async function legacy(slug = "bounce") {
     const w = createWorld();
     const mum = await Parent.signup(w);
-    const kid = await mum.addChild("ava", 2017, { allowance: { freePlayMin: 30, maxPlayMin: 60 } });
+    const kid = await mum.addChild("ava", 2017, { leaderboard: true, allowance: { freePlayMin: 30, maxPlayMin: 60 } });
     const host = openTab(w, kid.b, { url: `${SITE_ORIGIN}/arcade/x/play` }); tabs.push(host);
     const game = openTab(w, w.browser(ARCADE_ORIGIN), { url: `${ARCADE_ORIGIN}/arcade/x/index.html`, parent: host, crossOrigin: true, compat: true }); tabs.push(game);
     host.sdk({ game: slug, host: true, frame: game.frame });
@@ -208,7 +208,7 @@ describe("legacy games through compat.js (they call fetch('/api/...') directly)"
 describe("SDK robustness", () => {
   it("a learning break whose answers all fail to reach the server asks again instead of crashing (gate never throws on a null status)", async () => {
     const w = createWorld(), mum = await Parent.signup(w);
-    const kid = await mum.addChild("ava", 2017, { allowance: { freePlayMin: 0, maxPlayMin: 90 }, mix: { preset: "balanced", questionsPerBreak: 1 } });
+    const kid = await mum.addChild("ava", 2017, { leaderboard: true, allowance: { freePlayMin: 0, maxPlayMin: 90 }, mix: { preset: "balanced", questionsPerBreak: 1 } });
     const tab = openTab(w, kid.b); tabs.push(tab);
     const mg = tab.sdk({ game: "x" });
     await flush(40);

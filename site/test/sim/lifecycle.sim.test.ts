@@ -56,8 +56,8 @@ describe("family lifecycle (simulated)", () => {
 
     const mum = await Parent.signup(w);
     expect((await mum.b.post("/api/family/profiles", { nickname: "solo", birthYear: 2016 })).json.error).toBe("taken");
-    expect((await mum.b.post("/api/family/profiles/claim", { username: "solo", pin: "7391", birthYear: 2016 })).status).toBe(201);
-    expect((await mum.household()).json.profiles).toMatchObject([{ username: "solo", birthYear: 2016, settings: defaultSettings() }]);
+    expect((await mum.b.post("/api/family/profiles/claim", { username: "solo", pin: "7391", birthYear: 2016, leaderboard: true })).status).toBe(201);
+    expect((await mum.household()).json.profiles).toMatchObject([{ username: "solo", birthYear: 2016, settings: { ...defaultSettings(), leaderboard: true } }]);
 
     // The tablet that was already signed in, a new sign-in with the old PIN, and the family's own device.
     const again = w.browser();
