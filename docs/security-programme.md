@@ -47,6 +47,8 @@ A company gets something only if it has put in writing that it keeps it confiden
 | Fly.io | Runs the game servers; nothing is saved | [Privacy statement](https://fly.io/legal/privacy-policy) names it a processor under its data processing agreement |
 | GitHub | The encrypted backups | Cannot read them: the key is ours |
 | Resend | Parents' email addresses, once email is switched on | Read its data processing agreement before switching it on |
+| RevenueCat | A random number per family, and purchases made in the phone app. Nothing about a child | [Terms](https://www.revenuecat.com/terms) section 4 bring in the [data processing addendum](https://www.revenuecat.com/dpa) (effective November 2026): confidentiality, security, 30 days' notice of a new sub-processor |
+| Apple, Google | The parent's own purchase | They sell to the parent under their own terms, not for us |
 
 A new company needs: that promise, a line in the inventory, and, if it receives something about a child, a new yes from every parent.
 
