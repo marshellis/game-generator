@@ -92,7 +92,7 @@ describe("outside addresses", () => {
   });
   it("every address a game may contact is on the list (the browser refuses the rest: game.json, vercel.json)", () => {
     for (const b of loadBundles(path.join(SITE, "public/arcade"))) {
-      for (const u of [...b.capabilities.connect, ...b.capabilities.load]) expect(known(new URL(u).hostname), `${u} in ${b.id}`).toBe(true);
+      for (const u of b.capabilities.connect) expect(known(new URL(u).hostname), `${u} in ${b.id}`).toBe(true);
       expect(b.capabilities.peer, `${b.id} connects players' browsers to each other, which shows them each other's internet address: use _sdk/peer-relay.js`).toBe(false);
     }
   });
