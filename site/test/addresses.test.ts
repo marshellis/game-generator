@@ -32,7 +32,7 @@ describe("addresses", () => {
   });
 
   it("the site's own pages, its API and the shared kit are untouched", () => {
-    for (const p of ["/", "/arcade", "/arcade/", "/arcade/flappy/play", "/arcade/flappy/play/", "/arcade/_sdk/marshellis.js", "/family", "/store", "/sudoku/abc", "/api/family/profiles/a%20b", "/_astro/x.js"]) expect(go(SITE, p), p).toBeNull();
+    for (const p of ["/", "/arcade", "/arcade/flappy/play", "/arcade/flappy/play/", "/arcade/_sdk/marshellis.js", "/family", "/store", "/sudoku/abc", "/api/family/profiles/a%20b", "/_astro/x.js"]) expect(go(SITE, p), p).toBeNull();
   });
 
   it("old links to a game still land on its play page", () => {
@@ -43,6 +43,7 @@ describe("addresses", () => {
     for (const p of ["/arcade/flappy/index.html", "/arcade/hand-wizard/blade/index.html", "/arcade/_sdk/compat.js", "/api/turn"]) expect(go(PLAY, p), p).toBeNull();
     for (const p of ["/", "/family", "/api/me", "/api/turnx", "/api/turn/x", "/api/scores", "/store"]) expect(go(PLAY, p), p).toBe(`https://${SITE}${p}`);
     expect(go(PLAY, "/arcade")).toBe(`https://${SITE}/arcade`);
+    expect(go(SITE, "/arcade/")).toMatch(/\/arcade$/);
     expect(go(PLAY, "/arcade/")).toBe(`https://${SITE}/arcade`);
     for (const p of ["/arcade/flappy/play", "/arcade/flappy/play/", "/arcade/flappy/play/index.html"]) expect(go(PLAY, p), p).toBe(`https://${SITE}/arcade/flappy/play`);
   });
