@@ -18,7 +18,7 @@ export interface HandedIn {
 }
 export type Who = { household: string; reviewer: boolean };
 type Answer = { ok: true; it: HandedIn } | { ok: false; error: string; refused?: Finding[] };
-const key = (bundle: string, release: string) => `bundle:${bundle}:${release}`, ownerKey = (bundle: string) => `bundle:${bundle}:maker`;
+const key = (bundle: string, release: string) => `store:bundle:${bundle}:${release}`, ownerKey = (bundle: string) => `store:bundle:${bundle}:maker`;
 const find = async (kv: KV, bundle: string, release: string) => (RELEASE.test(release) ? kv.get<HandedIn>(key(bundle, release)) : null);
 const no = (error: string, refused?: Finding[]): Answer => ({ ok: false, error, ...(refused && { refused }) });
 

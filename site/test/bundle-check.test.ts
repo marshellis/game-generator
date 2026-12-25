@@ -88,7 +88,7 @@ describe("who may say yes to what", () => {
 
   it("a refused bundle is not kept; a name belongs to who used it first, and never to one of our games", async () => {
     const { kv } = await start(), bad = withFiles(template(), { "a.js": "eval(1)" });
-    expect(await handIn(kv, bad, "my-game", maker, 1, taken)).toMatchObject({ ok: false, error: "check-failed", refused: [{ rule: "code-from-text" }] }); expect(await kv.get(`bundle:my-game:${releaseOf(bad)}`)).toBeNull();
+    expect(await handIn(kv, bad, "my-game", maker, 1, taken)).toMatchObject({ ok: false, error: "check-failed", refused: [{ rule: "code-from-text" }] }); expect(await kv.get(`store:bundle:my-game:${releaseOf(bad)}`)).toBeNull();
     expect(await error(handIn(kv, template(), "my-game", { household: "x", reviewer: false }, 1, taken))).toBe("name-taken"); expect(await error(handIn(kv, template(), "flappy", maker, 1, taken))).toBe("name-taken");
   });
   it("nothing is played before a yes; invited families come first, then everybody", async () => {
