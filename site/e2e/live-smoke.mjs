@@ -71,6 +71,17 @@ if (process.env.EXPECT_ISOLATED !== "0") for (const path of ["", "/", "/index.ht
   await page.goto(`${BASE}/arcade/${SLUGS[0]}${path}`);
   check(new URL(page.url()).pathname === `/arcade/${SLUGS[0]}/play`, `/arcade/${SLUGS[0]}${path} goes to the play page`, page.url());
 }
+// Game files are answered by the arcade origin only, however the address is written; the shared kit stays on both.
+if (process.env.EXPECT_ISOLATED !== "0") {
+  const where = async (path) => { const r = await fetch(BASE + path, { headers: { "user-agent": UA }, redirect: "manual" }); return { status: r.status, to: r.headers.get("location") ?? "" }; };
+  for (const path of ["/arcade/hand-wizard/blade/index.html", "/arcade/hand-wizard/blade/", "/arcade/hand-wizard/blade", "/arcade/_template/index.html", "/arcade/flappy/game.json", "/%61rcade/flappy/index.html", "/arcade/flappy/index%2ehtml"]) {
+    const r = await where(path); check(r.status >= 300, `${path} is not served by the site`, `${r.status} ${r.to}`);
+  }
+  check((await where("/arcade/_sdk/marshellis.js")).status === 200, "the shared kit is served by the site");
+  const origin = new URL(await page.goto(`${BASE}/arcade/flappy/play`).then(() => page.$eval("#game-frame", (f) => f.dataset.src))).origin;
+  const turn = await fetch(`${origin}/api/turn`, { redirect: "manual" });
+  check(turn.status === 200 && Array.isArray((await turn.json().catch(() => ({}))).iceServers), "the arcade origin answers /api/turn itself", `status ${turn.status}`);
+}
 const hdr = (await page.goto(`${BASE}/`)).headers();
 check(/frame-ancestors 'self'/.test(hdr["content-security-policy"] ?? ""), "site sends frame-ancestors 'self'");
 await browser.close();

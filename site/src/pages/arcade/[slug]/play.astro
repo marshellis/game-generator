@@ -1,7 +1,7 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import GameHeader from "../../../components/GameHeader.astro";
-import { loadArcadeGames, gameUrl, frameAllow } from "../../../lib/arcade";
+import { loadArcadeGames, gameUrl, frameAllow, frameSources } from "../../../lib/arcade";
 import { scoreDirection } from "../../../lib/profile/scores";
 
 export function getStaticPaths() {
@@ -22,6 +22,7 @@ const arcadeOrigin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/,
 const src = arcadeOrigin + gameUrl(game.slug);
 ---
 <Base title={`${game.title} · Arcade`}>
+  <meta slot="head" http-equiv="Content-Security-Policy" content={frameSources(game.slug, arcadeOrigin)} />
   <GameHeader
     crumbs={[{ label: "Home", href: "/" }, { label: "Arcade", href: "/arcade" }, { label: game.title }]}
     title={`${game.emoji} ${game.title}`}
