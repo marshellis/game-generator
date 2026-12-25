@@ -84,7 +84,7 @@ Four cookies, all ours. We use them to sign you in and to count play time, and f
 
 <!-- /cookies -->
 
-Games also keep things like levels and settings on your own device. We do not get those. Clearing the site's data in your browser removes them.
+Some things stay on your own device: the last few games you played, so the front page can show them again, and the levels and settings of a game. We do not get those. Clearing the site's data in your browser removes them.
 
 ## The camera
 
