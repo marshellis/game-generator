@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last changed: December 25, 2026
+Last changed: December 26, 2026
 
 ## The short version
 
@@ -50,7 +50,7 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | The month an account was last used | To delete accounts nobody uses | Until the account is deleted |
 | A parent's email address, password (scrambled, so we cannot read it), and which text they agreed to and when | To log in, and to prove a parent said yes | Until the account is deleted, or not used for 12 months |
 | A family's name on this site, its time zone, and which children are in it | To keep one family together and start each day at the right hour | Until the account is deleted, or not used for 12 months |
-| A family's plan, if they ever buy one (nothing is for sale today) | To give them what they paid for | Until the account is deleted, or not used for 12 months |
+| What a family has bought, if a parent buys something: where, until when, and whether it renews. Never a card number | To give them what they paid for | Until the account is deleted, or not used for 12 months |
 | Games that a grown-up sends in, with their email (not open today) | To review them | Until the account is deleted, or not used for 12 months |
 | How many wrong PINs or passwords were tried, per account and per internet connection. The connection is a scrambled code that changes every day, not its address | To stop somebody guessing | 15 minutes |
 | How many new accounts were made from one internet connection today (the same scrambled code) | To stop somebody making thousands | 1 day |
@@ -93,6 +93,15 @@ Some games use the camera to see your hands, your body or your eyes. The browser
 
 If you play Hand Wizard or Ping Pong Tower online with friends, their screens show where your hands or your bat are. That is a few numbers about a position in the game, not a picture.
 
+## The phone app
+
+Our app for iPhone, iPad and Android shows this same site, so everything above is true there too. What is different:
+
+- **The camera games are not in it**, and it never asks for the camera or the microphone.
+- **It adds no ads and no measuring of its own.** It does not read the phone's advertising number.
+- **Buying the Family plan is for grown-ups.** It is behind a question for grown-ups and the parent's password. Apple or Google takes the payment; we never see a card number. RevenueCat then tells us that the family has the plan. It is not contacted before a parent has logged in and opened "Family plan". From then until the app is closed, it may check by itself whether the plan is still running.
+- **Deleting your family here does not stop a subscription** at Apple or Google. Cancel it there first; we tell you if one is still running. Apple, Google and RevenueCat keep the record of a purchase, under the random number. Write to us and we will have RevenueCat delete theirs.
+
 ## What other people can see
 
 **Leaderboards** show a nickname, a picture (an animal from our list) and a score. For a child in a family they start switched off, and only the parent can switch them on. An account made without a grown-up is on them. Everything else works without them. Switching them off again takes the scores down at once.
@@ -115,6 +124,9 @@ These companies run computers for us. They may use what reaches them only to do 
 | GitHub (keeps our code and the nightly backup) | The backup, locked with a key GitHub does not have. It is deleted after 30 days |
 | Canopy (tells us when the site breaks) | Totals and errors. No names, and nothing about one person |
 | Resend (sends email to parents, once we switch it on) | The parent's email address and our message. Nothing about a child |
+| RevenueCat (tells us that a parent bought the Family plan in our phone app) | Only when a parent has logged in and opens "Family plan" in the app: a random number for the family, what was bought and when, the kind of phone, its language and country, and the internet address. No name, no email, nothing about a child |
+| Apple (sells the Family plan in the iPhone and iPad app) | The purchase, as in any app, from the parent's own Apple account. We pass on nothing about your family |
+| Google (sells the Family plan in the Android app) | The purchase, as in any app, from the parent's own Google account. We pass on nothing about your family |
 | Stripe (would take payments; nothing is for sale today) | Nothing today |
 
 <!-- /hosts -->
