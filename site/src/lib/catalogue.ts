@@ -74,6 +74,8 @@ export function catalogue(now = new Date()): CatalogueGame[] {
   ]);
 }
 
+/** Not in our phone app (lib/in-app.ts): it has no camera, and most people who use it have no keyboard. */
+export const outOfApp = (g: Pick<CatalogueGame, "input" | "phone">): boolean => g.input === "camera" || !g.phone;
 export const byId = (id: string): CatalogueGame | undefined => catalogue().find((g) => g.id === id);
 
 /** The games of one shelf, newest first. Camera games stand on "Move to play" and, if home.json says so, on their own shelf too. */

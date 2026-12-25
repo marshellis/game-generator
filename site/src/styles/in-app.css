@@ -2,9 +2,9 @@
 html:not(.in-app) .app-only { display: none !important; }
 .in-app .web-only { display: none !important; }
 
-/* Camera games are not in the app yet. */
-.in-app .row > li:has(> .cart.in-camera), .in-app .feature.in-camera, .in-app [data-shelf="move"], .in-app [data-only="camera"], .in-app #kind option[value="move"] { display: none !important; }
-.in-app .feature-row:has(> .feature.big.in-camera) { grid-template-columns: 1fr 1fr; grid-template-rows: none; }
-.in-app .stage.in-camera, .in-app .stage.in-camera ~ .stage-bar { display: none !important; }
+/* Games that need a camera or a keyboard are not in the app (catalogue.ts, outOfApp); nor is a shelf with nothing else on it. */
+.in-app .row > li:has(> .cart.out-of-app), .in-app .feature.out-of-app, .in-app [data-shelf]:not(:has(.cart:not(.out-of-app))), .in-app [data-only="camera"], .in-app [data-only="phone"], .in-app .cart-desk, .in-app #kind option[value="move"] { display: none !important; }
+.in-app .feature-row:has(> .feature.big.out-of-app) { grid-template-columns: 1fr 1fr; grid-template-rows: none; }
+.in-app .stage.out-of-app, .in-app .stage.out-of-app ~ .stage-bar { display: none !important; }
 .app-note { max-width: 40rem; padding: 20px; background: var(--cart); color: #fff; border-radius: 14px 14px 6px 6px; font-size: 18px; }
 .app-note a { color: var(--yellow); }

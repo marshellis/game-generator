@@ -5,12 +5,12 @@
  */
 import Icon from "./Icon.astro";
 import { cover } from "../lib/covers";
-import { INPUT_LABEL, type CatalogueGame } from "../lib/catalogue";
+import { INPUT_LABEL, outOfApp, type CatalogueGame } from "../lib/catalogue";
 interface Props { game: CatalogueGame; eager?: boolean; level?: "h2" | "h3" }
 const { game: g, eager = false, level: H = "h3" } = Astro.props;
 const art = await cover(g.id);
 ---
-<a href={g.url} class={`cart in-${g.input}`} data-id={g.id}>
+<a href={g.url} class:list={["cart", `in-${g.input}`, { "out-of-app": outOfApp(g) }]} data-id={g.id}>
   <span class="cart-label">
     {art
       ? <img src={art.src} srcset={art.srcset} sizes="(max-width: 640px) 42vw, 220px" width="480" height="576" alt="" loading={eager ? "eager" : "lazy"} decoding="async" />

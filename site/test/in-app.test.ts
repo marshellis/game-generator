@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createWorld } from "./sim/world";
 import { Parent } from "./sim/actors";
 import { APP_NAME, isApp } from "../src/lib/in-app";
+import { catalogue, outOfApp } from "../src/lib/catalogue";
+import { GET as links } from "../src/pages/.well-known/apple-app-site-association";
 import { handle } from "../src/lib/family/router";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
@@ -22,6 +24,18 @@ describe("inside the phone app", () => {
     const buy = (ua: string) => handle({ method: "POST", path: ["billing", "checkout"], body: {}, tokens, query: {}, headers: { "user-agent": ua } }, w.deps());
     expect(await buy(`${IPHONE} ${APP_NAME}/1.0.0`)).toMatchObject({ status: 403, json: { error: "buy-in-app" } });
     await expect(buy(IPHONE)).rejects.toThrow(); // it went on to Stripe, which these tests cannot reach with a made-up key
+  });
+  it("a game with shooting, blood or scares in it is never offered there (the app's age rating counts on it)", () => {
+    const there = catalogue().filter((g) => !outOfApp(g));
+    expect(there.length).toBeGreaterThan(15);
+    for (const g of there) expect(g.notes.filter((n) => /shoot|blood|scary|hunt/i.test(n)), `${g.id}: raise the age rating in both stores first (marshellis-games-app docs/store), or say phone: "no"`).toEqual([]);
+  });
+  it("a link to any game opens the app on an iPhone that has it; a parent's links stay in the browser (Apple 4.7.4)", async () => {
+    const { applinks } = await (links as unknown as () => Response)().json(), rules: { "/": string; "exclude"?: boolean }[] = applinks.details[0].components;
+    expect(applinks.details[0].appIDs).toEqual(["6GY92LKY29.com.marshellis.games"]);
+    const opens = (p: string) => rules.some((r) => new RegExp(`^${r["/"].replaceAll("*", ".*")}$`).test(p));
+    for (const g of catalogue()) expect(opens(g.url), g.url).toBe(true);
+    for (const p of ["/family", "/privacy", "/terms", "/store", "/api/family/household", "/arcade/flappy/index.html"]) expect(opens(p), p).toBe(false);
   });
   it("every style rule is for the app only", () => {
     const css = fs.readFileSync(path.join(__dirname, "../src/styles/in-app.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

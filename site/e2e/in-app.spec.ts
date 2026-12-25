@@ -9,7 +9,7 @@ const phone = (browser: Browser, app: boolean) => browser.newContext({
 });
 const shot = (name: string) => (process.env.SHOTS ? { path: `${process.env.SHOTS}/${name}.png` } : null);
 
-test("camera games are not offered in the app, and are everywhere else", async ({ browser }) => {
+test("camera and keyboard games are not offered in the app, and are everywhere else", async ({ browser }) => {
   for (const app of [true, false]) {
     const ctx = await phone(browser, app), page = await ctx.newPage();
     await page.goto("/");
@@ -17,12 +17,17 @@ test("camera games are not offered in the app, and are everywhere else", async (
     await expect(page.locator(".in-camera").filter({ visible: true })).toHaveCount(app ? 0 : await page.locator(".in-camera:not([hidden] *)").count());
     await expect(page.locator("[data-only=camera]")).toBeVisible({ visible: !app });
     const s = shot(`home-${app ? "app" : "web"}`); if (s) await page.screenshot(s);
+    await expect(page.locator('.cart[data-id="breachline"], .cart[data-id="galaga"]').filter({ visible: true })).toHaveCount(app ? 0 : await page.locator('.cart[data-id="breachline"], .cart[data-id="galaga"]').count());
+    await expect(page.locator('.cart[data-id="flappy"]').filter({ visible: true }).first()).toBeVisible();
+    await expect(page.locator("[data-shelf]").filter({ visible: true, hasNot: page.locator(".cart:visible") })).toHaveCount(0);
     await page.goto("/?q=eye"); // a camera game by name
     await expect(page.locator('#results .cart[data-id="eye-racer"]')).toHaveCount(app ? 0 : 1);
     await page.goto("/arcade/eye-racer/play#play");
-    await expect(page.getByText("so it is not in the app yet")).toBeVisible({ visible: app });
+    await expect(page.getByText("with a camera, so it is not in the app yet")).toBeVisible({ visible: app });
     if (app) { await page.waitForTimeout(2500); await expect(page.locator("#game-frame")).not.toHaveAttribute("src", /./); const c = shot("camera-app"); if (c) await page.screenshot(c); }
     else await expect(page.locator("#game-frame")).toHaveAttribute("src", /eye-racer|hand-wizard/, { timeout: 15_000 });
+    await page.goto("/arcade/reverse-zelda/play");
+    await expect(page.getByText("This game needs a keyboard, so it is not in the app yet")).toBeVisible({ visible: app });
     await ctx.close();
   }
 });
