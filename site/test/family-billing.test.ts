@@ -141,6 +141,13 @@ describe("RevenueCat (Apple + Google)", () => {
     await rc("EXPIRATION", 30 * DAY + 1000);
     expect(await plan(T + 30 * DAY + 2000)).toBe("free");
   });
+  it("something else bought in the same RevenueCat project is not the Family plan", async () => {
+    expect((await rc("INITIAL_PURCHASE", 0, { entitlement_ids: ["one-more-floor-premium"] })).json).toEqual({ ignored: "not-family" });
+    expect(await ent()).toBeNull();
+    await rc("INITIAL_PURCHASE", 1000, { entitlement_ids: ["family"] });
+    expect((await rc("EXPIRATION", 2000, { entitlement_ids: ["one-more-floor-premium"] })).json).toEqual({ ignored: "not-family" });
+    expect(await plan()).toBe("family");
+  });
   it("a renewal moves the end; without one the plan stops at the end by itself", async () => {
     await rc("INITIAL_PURCHASE", 0);
     expect(await plan(T + 31 * DAY)).toBe("free");

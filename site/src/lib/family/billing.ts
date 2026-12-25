@@ -184,6 +184,8 @@ const ofStore = async (hid: string, source: string, d: FamilyDeps) => subscripti
 
 /** One store event about one family. Returns why it was not used, or null. */
 async function fromStore(ev: any, hid: string, source: "apple" | "google", at: number, d: FamilyDeps): Promise<string | null> {
+  // Our games can also be apps of their own (marshellis/game-apps) and share this RevenueCat project. What they sell is not the Family plan.
+  if (Array.isArray(ev.entitlement_ids) && !ev.entitlement_ids.includes("family")) return "not-family";
   const prev = await ofStore(hid, source, d);
   if (prev?.eventAt && prev.eventAt > at) return "older";
   const end = Number(ev.expiration_at_ms) || prev?.currentPeriodEnd;
