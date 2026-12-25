@@ -17,7 +17,7 @@ const good = { slug: "cool-game", title: "Cool Game", description: "A very cool 
 
 beforeEach(async () => {
   users.clear(); process.env.GAME_PASS_SECRET = "passsec";
-  process.env.STORE_PUBLISHER_EMAILS = "pub@x.com"; process.env.STORE_ADMIN_EMAILS = "admin@x.com"; delete process.env.STORE_INVITE_ONLY;
+  process.env.STORE_PUBLISHER_EMAILS = "pub@x.com"; process.env.STORE_ADMIN_EMAILS = "admin@x.com"; delete process.env.STORE_INVITE_ONLY; process.env.STORE_OPEN = "on";
   d = { kv: memoryKV(), store, secret: "sec", now: Date.UTC(2026, 9, 30, 18) };
   const s = await A.signupParent({ email: "pub@x.com", password: "correct horse battery", consent: true }, d);
   pub = { parent: s.cookies![0].value, household: s.cookies![1].value }; hidPub = (s.json as any).household.id;
@@ -26,6 +26,19 @@ beforeEach(async () => {
   await d.kv.set(entKey(hidPub), { plan: "family", status: "active", source: "manual", updatedAt: 0 });
   await A.addProfile(pub, { nickname: "kida", birthYear: 2017 }, d);
   child = signSession("kida", "sec", Math.floor(d.now / 1000));
+});
+
+describe("store while it is not open", () => {
+  it("takes no games, shows no queue, lists nothing, whoever asks and whatever was approved before", async () => {
+    const id = ((await call("POST", "store/submit", good)) as any).json.id;
+    expect((await call("POST", "store/review", { id, decision: "approved" }, admin)).status).toBe(200);
+    for (const v of [undefined, "", "true", "ON"]) {
+      if (v === undefined) delete process.env.STORE_OPEN; else process.env.STORE_OPEN = v;
+      expect(await call("POST", "store/submit", { ...good, slug: "another" })).toMatchObject({ status: 403, json: { error: "not-open" } });
+      for (const [m, p] of [["GET", "store/mine"], ["GET", "store/queue"], ["POST", "store/review"]]) expect((await call(m, p, { id, decision: "approved" }, admin)).status, p).toBe(403);
+      expect(await call("GET", "store/games")).toMatchObject({ status: 200, json: { open: false, games: [] } });
+    }
+  });
 });
 
 describe("store", () => {

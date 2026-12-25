@@ -1,5 +1,8 @@
 // The app store: outside publishers submit games, a reviewer approves them, approved games are listed.
 //
+// NOT OPEN YET (docs/publishing.md). While STORE_OPEN is not "on", every route here answers 403 "not-open", the public list is empty and
+// both store pages say so. It opens only when docs/publishing.md says it is ready: a game must be hosted by us, not on its maker's address.
+//
 // Safety model (why this is safe to open up gradually):
 //  - Publishing needs a parent account on a plan with the `publishing` feature (Family).
 //  - Every game is reviewed before it is listed; nothing goes live on submit.
@@ -41,6 +44,10 @@ export function validateSubmission(b: Record<string, unknown>): { ok: true; v: P
   if (!categories.length) return { ok: false, error: "invalid-category" };
   return { ok: true, v: { slug, title, description, url: url.toString(), minAge, categories } };
 }
+
+export const storeOpen = () => env("STORE_OPEN") === "on";
+type Route = (r: Req, d: FamilyDeps) => Promise<FamilyResult>;
+const whenOpen = (f: Route): Route => async (r, d) => (storeOpen() ? f(r, d) : err(403, "not-open"));
 
 async function index(d: FamilyDeps): Promise<string[]> { return (await d.kv.get<string[]>(INDEX)) ?? []; }
 async function all(d: FamilyDeps): Promise<Submission[]> { return (await Promise.all((await index(d)).map((id) => d.kv.get<Submission>(subKey(id))))).filter(Boolean) as Submission[]; }
@@ -87,11 +94,12 @@ export async function review(r: Req, d: FamilyDeps): Promise<FamilyResult> {
 
 /** Public listing: approved games only, never the publisher's email. */
 export async function list(_r: Req, d: FamilyDeps): Promise<FamilyResult> {
+  if (!storeOpen()) return { status: 200, json: { open: false, games: [] } };
   const games = (await all(d)).filter((s) => s.status === "approved")
     .map(({ slug, title, description, url, minAge, categories }) => ({ slug, title, description, url, minAge, categories }));
-  return { status: 200, json: { games } };
+  return { status: 200, json: { open: true, games } };
 }
 
 register({
-  "POST store/submit": submit, "GET store/mine": mine, "GET store/queue": queue, "POST store/review": review, "GET store/games": list,
+  "POST store/submit": whenOpen(submit), "GET store/mine": whenOpen(mine), "GET store/queue": whenOpen(queue), "POST store/review": whenOpen(review), "GET store/games": list,
 });

@@ -1,8 +1,13 @@
 ---
 import Base from "../../layouts/Base.astro";
+import { storeOpen } from "../../lib/family/store";
+export const prerender = false;
+const open = storeOpen();
 ---
 <Base title="Game Store — Marshellis Games" noindex>
   <h1 class="text-3xl font-extrabold tracking-tight">Game Store</h1>
+  {!open && <p id="not-open" class="mt-2 text-slate-500">The store is not open yet. Until then, there are plenty of games in the <a href="/arcade" class="text-brand-600">arcade</a>.</p>}
+  {open && <Fragment>
   <p class="mt-2 text-slate-500">Games from other makers, reviewed by us. They run in a safe box and only see your nickname.</p>
   <div id="list" class="mt-6 grid gap-4 sm:grid-cols-2">Loading…</div>
   <script is:inline>
@@ -17,4 +22,5 @@ import Base from "../../layouts/Base.astro";
       } catch (e) { el.textContent = "Could not load the store."; }
     })();
   </script>
+  </Fragment>}
 </Base>

@@ -17,6 +17,7 @@ Operating games.marshellis.com. Architecture first: [architecture.md](architectu
 | `QSTASH_URL`, `QSTASH_TOKEN` | for reporting | The five-minute caller (set by the Upstash QStash integration). |
 | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_FAMILY_MONTHLY`, `STRIPE_PRICE_FAMILY_YEARLY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL`, `PRICE_LABEL_MONTHLY`, `PRICE_LABEL_YEARLY` | billing | See [setup-checklist.md](setup-checklist.md). Unset = billing answers 503, everyone is on Free. |
 | `REVENUECAT_WEBHOOK_SECRET` | app-store billing | Authorization header secret for the RevenueCat webhook. |
+| `STORE_OPEN` | app store | The store is closed unless this is exactly `on`. Leave it unset: `docs/publishing.md` says what has to be true first. |
 | `STORE_PUBLISHER_EMAILS`, `STORE_ADMIN_EMAILS`, `STORE_INVITE_ONLY` | app store | Who may submit / review third-party games. |
 | `NETRALLY_ICE_SERVERS` | optional | JSON `iceServers` (TURN) for the WebRTC games; STUN-only without it. |
 | `E2E_MEMORY` | **never in production** | Test mode (in-memory storage). Ignored whenever `VERCEL` is set. |

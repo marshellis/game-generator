@@ -1,6 +1,8 @@
 ---
 import Base from "../../layouts/Base.astro";
+import { storeOpen } from "../../lib/family/store";
 export const prerender = false;
+if (!storeOpen()) return Astro.redirect("/store");
 const { slug } = Astro.params;
 ---
 <Base title="Game Store — Marshellis Games" noindex>
