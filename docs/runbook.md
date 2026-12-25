@@ -13,7 +13,7 @@ Operating games.marshellis.com. Architecture first: [architecture.md](architectu
 | `GUEST_PLAY_MIN` | optional | Guest daily allowance in minutes (default 15; `off` = unlimited). |
 | `BACKUP_TOKEN`, `BACKUP_PUBLIC_KEY` | for backups | Bearer token for `/api/admin/backup`; RSA public key the dump is encrypted to. The private key is NOT on the server. |
 | `CANOPY_SIGNING_KEY` | for reporting | Ed25519 private key (PKCS#8 DER, base64) the site signs its canopy reports with. Unset = nothing is sent. [logging.md](logging.md) |
-| `REPORT_TOKEN` | for reporting | Bearer token (32+ chars) for `/api/admin/canopy-report`, `/api/admin/counts` and `/api/admin/retention`. After changing it, call `?schedule=1` again. |
+| `REPORT_TOKEN` | for reporting | Bearer token (32+ chars) for `/api/admin/canopy-report`, `/api/admin/counts`, `/api/admin/retention` and `/api/admin/games` (stops a game). After changing it, call `?schedule=1` again. |
 | `QSTASH_URL`, `QSTASH_TOKEN` | for reporting | The five-minute report and the daily clean-up (set by the Upstash QStash integration). |
 | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_FAMILY_MONTHLY`, `STRIPE_PRICE_FAMILY_YEARLY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL`, `PRICE_LABEL_MONTHLY`, `PRICE_LABEL_YEARLY` | billing | See [setup-checklist.md](setup-checklist.md). Unset = billing answers 503, everyone is on Free. |
 | `REVENUECAT_WEBHOOK_SECRET` | app-store billing | Authorization header secret for the RevenueCat webhook. |
@@ -34,6 +34,18 @@ Fly game servers: `GAME_PASS_SECRET` (same value), optional `GAME_PASS_REQUIRED=
 - **Rollback:** revert the PR on `main` (the merge queue deploys the revert), or promote the previous deployment in the Vercel dashboard.
 - **Roll back only the isolated origin:** delete `PUBLIC_ARCADE_ORIGIN` and merge any change; games load same-origin again.
 - Node: the build needs Node >= 22.23.4 (Astro 7). Locally use the same.
+
+## Stop a game, or go back a version (no deploy)
+Pages with the game open notice at the next tick of the play clock (15 s; the server's copy may be 10 s old). `T` is `REPORT_TOKEN`; read it into the
+variable without echoing it.
+```
+A=https://games.marshellis.com/api/admin/games; H="Authorization: Bearer $T"
+curl -s -H "$H" $A                                                        # every game: stopped? which release? which can it go back to?
+curl -s -H "$H" -H 'content-type: application/json' -d '{"action":"stop","game":"flappy"}' $A      # "start" undoes it
+curl -s -H "$H" -H 'content-type: application/json' -d '{"action":"live","game":"dungeon-crawler","release":"<64 hex>"}' $A   # "newest" goes back to normal
+```
+- **Stop** works for every game, by its address or its folder (a folder stops all its games). The player sees "This game is taking a rest".
+- **Go back** works for isolated games only ([arcade-origin.md](arcade-origin.md)). For any other game revert its PR.
 
 ## Is it healthy?
 - `GET /api/health` -> `{ok, checks:{storage, sessionSecret, passSecret}, version}`; 503 when storage is down or the session secret is missing.

@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 import { loadBundles } from "../src/lib/arcade-manifest";
+import { readFolder, releaseOf, releasePath } from "../src/lib/arcade-release";
 import { checkAnswer } from "../src/lib/family/questions";
 
 export const SESSION_SECRET = "e2e-session-secret-e2e-session-secret";
@@ -12,8 +13,10 @@ export const ARCADE_DIR = path.resolve(HERE, "../public/arcade");
 export const CONTENT_DIR = path.resolve(HERE, "../src/content");
 
 const BUNDLES = loadBundles(ARCADE_DIR);
+/** Where a game is served from: an isolated one from its release. */
+const folder = (b: (typeof BUNDLES)[number]) => (b.isolated ? releasePath(b.id, releaseOf(readFolder(path.join(ARCADE_DIR, b.id)))) : `/arcade/${b.id}`);
 /** Every thing to play, with what its folder says about it (game.json). `file` is the page its frame loads. */
-export const arcadeEntries = () => BUNDLES.flatMap((b) => b.entries.map((e) => ({ ...e, checks: b.checks, file: `/arcade/${b.id}/${e.path}` }))).sort((a, b) => a.slug.localeCompare(b.slug));
+export const arcadeEntries = () => BUNDLES.flatMap((b) => b.entries.map((e) => ({ ...e, checks: b.checks, isolated: b.isolated, file: `${folder(b)}/${e.path}` }))).sort((a, b) => a.slug.localeCompare(b.slug));
 /** The ones to run the once-per-game tests on: all of them, or (E2E_GAMES="flappy,hand-wizard", set by e2e/which.mjs) the folders a change touched. */
 const ONLY = process.env.E2E_GAMES && process.env.E2E_GAMES !== "all" ? process.env.E2E_GAMES.split(",") : null;
 export const gamesToTest = () => arcadeEntries().filter((e) => !ONLY || ONLY.includes(e.bundle));
@@ -22,7 +25,7 @@ export const arcadeSlugs = (): string[] => arcadeEntries().map((e) => e.slug);
 /** The frame a play page loaded its game into. */
 export async function gameFrame(page: Page, slug: string) {
   const file = arcadeEntry(slug).file.split("#")[0];
-  for (let i = 0; i < 80; i++) { const f = page.frames().find((x) => x !== page.mainFrame() && x.url().includes(file)); if (f) return f; await page.waitForTimeout(250); }
+  for (let i = 0; i < 80; i++) { const f = page.frames().find((x) => x !== page.mainFrame() && x.url().includes(file)); if (f) { await f.waitForLoadState("domcontentloaded"); return f; } await page.waitForTimeout(250); }
   throw new Error(`no frame for ${slug}`);
 }
 

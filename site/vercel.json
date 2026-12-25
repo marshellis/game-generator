@@ -5,6 +5,7 @@
     { "source": "/((?!arcade/|api/turn$).*)", "has": [{ "type": "host", "value": "play.marshellis.com" }], "destination": "https://games.marshellis.com/$1", "permanent": false },
     { "source": "/arcade/", "has": [{ "type": "host", "value": "play.marshellis.com" }], "destination": "https://games.marshellis.com/arcade", "permanent": false },
     { "source": "/arcade/:slug([^/.]+)/play/:rest(.*)?", "has": [{ "type": "host", "value": "play.marshellis.com" }], "destination": "https://games.marshellis.com/arcade/:slug/play", "permanent": false },
+    { "source": "/arcade/_r/:slug([^/.]+)/:rest(.*)", "has": [{ "type": "host", "value": "play.marshellis.com" }, { "type": "header", "key": "sec-fetch-dest", "value": "document" }], "destination": "https://games.marshellis.com/arcade/:slug/play", "permanent": false },
     { "source": "/arcade/:slug((?!_)[^/.]+)/:rest(.*)", "has": [{ "type": "host", "value": "play.marshellis.com" }, { "type": "header", "key": "sec-fetch-dest", "value": "document" }], "destination": "https://games.marshellis.com/arcade/:slug/play", "permanent": false },
     { "source": "/((?!api/).*[%\\\\].*)", "has": [{ "type": "host", "value": "games.marshellis.com" }], "destination": "/arcade", "permanent": false },
     { "source": "/arcade/", "has": [{ "type": "host", "value": "games.marshellis.com" }], "destination": "/arcade", "permanent": false },
@@ -31,6 +32,17 @@
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" }
       ]
+    },
+    {
+      "source": "/arcade/_r/:game/:release([a-f0-9]{64})/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    },
+    {
+      "source": "/arcade/:game(nexus|galaga)/assets/:name([A-Za-z0-9_]+-[A-Za-z0-9_-]{8}\\.[a-z0-9]+)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {"source":"/arcade/(.*)","has":[{"type":"host","value":"play.marshellis.com"}],"headers":[{"key":"Content-Security-Policy-Report-Only","value":"default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; manifest-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors https://games.marshellis.com"}]},
     {"source":"/arcade/battle-royale/(.*)","has":[{"type":"host","value":"play.marshellis.com"}],"headers":[{"key":"Content-Security-Policy-Report-Only","value":"default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://battle-royale-server.fly.dev https://battle-royale-server.fly.dev; manifest-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors https://games.marshellis.com"}]},

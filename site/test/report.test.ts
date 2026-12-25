@@ -41,7 +41,7 @@ describe("the list of areas", () => {
     }
   });
   it("every page and API route belongs to an area, or is on this short list", () => {
-    const none = ["/404", "/api/beacon", "/api/health", "/api/admin/backup", "/api/admin/canopy-report", "/api/admin/counts", "/api/admin/retention", "/api/e2e/guest-spend", "/.well-known/jwks.json"];
+    const none = ["/404", "/api/beacon", "/api/health", "/api/admin/backup", "/api/admin/canopy-report", "/api/admin/counts", "/api/admin/games", "/api/admin/retention", "/api/e2e/guest-spend", "/.well-known/jwks.json"];
     const pages = all(path.join(__dirname, "../src/pages")).map((f) => f.slice(path.join(__dirname, "../src/pages").length).replace(/\.(astro|ts)$/, "").replace(/\/index$/, "") || "/")
       .filter((p) => !p.startsWith("/api/family/")).map((p) => p.replace(/\[[^\]]+\]/g, "x"));
     for (const p of [...pages, ...ROUTES.filter((r) => r.startsWith("/api/family/"))]) if (!none.includes(p)) expect(areaFor(p.replace("*", "x")), p).toBeTruthy();

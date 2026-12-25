@@ -1,0 +1,59 @@
+// What the server says about a game while it is played: is it stopped, and which release is live. One small record, read on every tick of the
+// play clock, so that stopping a game reaches every open page within seconds and without a deploy. Written by /api/admin/games only.
+import type { FamilyDeps } from "./family/accounts";
+import type { KV } from "./family/kv";
+import type { Req, Route } from "./family/router";
+
+/** From the games' game.json files and the releases in this deployment (vite.shared.mjs). `releases`: newest first; none for a game that is not isolated. */
+declare const __ARCADE_LIVE__: { slug: string; bundle: string; releases: string[] }[];
+export type LiveGame = { slug: string; bundle: string; releases: string[] };
+export const GAMES: LiveGame[] = __ARCADE_LIVE__;
+
+export interface GameState {
+  /** By slug or bundle: stopped since when (ms). A stopped bundle stops everything in it. */
+  stopped: Record<string, number>;
+  /** By bundle: the release to serve, when it is not the newest. */
+  live: Record<string, string>;
+}
+const KEY = "games:state", EMPTY: GameState = { stopped: {}, live: {} }, FRESH_MS = 10_000;
+let held: { at: number; state: GameState; kv: KV } | null = null;
+export const forgetGameState = () => { held = null; };
+
+/** At most ten seconds old. If the store cannot be read the games go on as they were: the clock itself stops working then, and says so. */
+export async function gameState(kv: KV, now: number): Promise<GameState> {
+  if (held && held.kv === kv && now - held.at < FRESH_MS && now >= held.at) return held.state;
+  try { held = { at: now, kv, state: { ...EMPTY, ...(await kv.get<GameState>(KEY)) } }; } catch { return held?.kv === kv ? held.state : EMPTY; }
+  return held.state;
+}
+/** For the page around a game. `release` only when it is not the one the page was built with. */
+export function answerFor(slug: unknown, s: GameState, games = GAMES): { stopped?: true; release?: string } | null {
+  const g = games.find((x) => x.slug === slug);
+  if (!g) return null;
+  const live = s.live[g.bundle];
+  return { ...((s.stopped[g.slug] || s.stopped[g.bundle]) && { stopped: true as const }), ...(live && live !== g.releases[0] && g.releases.includes(live) && { release: live }) };
+}
+/** Adds `game` to the answer of the play clock's two calls. */
+export const withGame = (route: Route): Route => async (r: Req, d: FamilyDeps) => {
+  const [res, state] = await Promise.all([route(r, d), gameState(d.kv, d.now)]), game = answerFor(r.method === "GET" ? r.query.game : r.body.game, state);
+  return game && res.status === 200 ? { ...res, json: { ...(res.json as object), game } } : res;
+};
+
+export type Change = { action?: unknown; game?: unknown; release?: unknown };
+/** stop | start (a slug or a bundle), live (a bundle and one of its releases; "newest" goes back to normal). */
+export async function changeGame(c: Change, kv: KV, now: number, games = GAMES): Promise<{ status: number; json: object }> {
+  const no = (error: string) => ({ status: 400, json: { error } }), name = String(c.game ?? "");
+  if (!games.some((g) => g.slug === name || g.bundle === name)) return no("no-such-game");
+  const s: GameState = { ...EMPTY, ...(await kv.get<GameState>(KEY)) }, next: GameState = { stopped: { ...s.stopped }, live: { ...s.live } };
+  if (c.action === "stop") next.stopped[name] = now;
+  else if (c.action === "start") delete next.stopped[name];
+  else if (c.action === "live") {
+    const of = games.find((g) => g.bundle === name)?.releases ?? [];
+    if (c.release === "newest" || c.release === of[0]) delete next.live[name];
+    else if (typeof c.release === "string" && of.includes(c.release)) next.live[name] = c.release;
+    else return no("no-such-release");
+  } else return no("stop, start or live");
+  await kv.set(KEY, next); forgetGameState();
+  return { status: 200, json: next };
+}
+/** Every game's state, for whoever is about to change one. */
+export const listGames = (s: GameState, games = GAMES) => games.map((g) => ({ ...g, stopped: !!(s.stopped[g.slug] || s.stopped[g.bundle]), live: g.releases.includes(s.live[g.bundle]) ? s.live[g.bundle] : (g.releases[0] ?? null) }));

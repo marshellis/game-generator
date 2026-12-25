@@ -17,7 +17,10 @@ site/public/arcade/<slug>/
 - Use **relative** asset paths (`./sprite.png`). Everything the game needs lives in its folder (plus the platform scripts under `/arcade/_sdk/`).
 - Folders starting with `_` (`_sdk`, `_template`) are not games. `_template/` is a complete working example - copy it.
 - **Where it runs:** on the isolated origin (`play.marshellis.com`), inside a sandboxed iframe on the wrapper page. The game has **no
-  cookies and cannot call the site's API directly**; the wrapper relays an allowlist. `localStorage` works (per origin).
+  cookies and cannot call the site's API directly**; the wrapper relays an allowlist.
+- **Saving:** a new game says `"isolated": true` (the template does) and saves with `await mg.save({ level: 3 })` and `await mg.load()` (anything JSON, 64 KB
+  per game and player). An isolated game has no `localStorage`: touching it throws. A Unity or Godot build, or a game that uses the camera, cannot be isolated:
+  it leaves the key out and `localStorage` works. Do not add the key to a game that already has players' saves in `localStorage`.
 - **No camera or microphone** by default. A game that plays with the camera says `"camera": true` in its `game.json`; `hand-wizard` is the
   example: pictures are read on the device and never sent.
 - **Nothing in your game controls time limits.** The wrapper page meters play time, shows the time-up screen and brain breaks over the
@@ -32,6 +35,7 @@ Everything the site knows about your game is in this one file: there is no list 
 {
   "schema": 2,
   "engine": "web",                         // web, unity or godot
+  "isolated": true,                        // web games without a camera: see Saving above
   "capabilities": {                        // leave out what you don't need
     "camera": true,                        // may ask the player for the camera. Nobody gets the microphone
     "connect": ["wss://my-server.fly.dev"],// your own server: the host, nothing after it

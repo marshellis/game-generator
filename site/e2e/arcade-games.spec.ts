@@ -27,7 +27,7 @@ const WEBKIT_PROBE_NOISE = /\/api\/family\/household due to access control check
 // Software-rendered 3D / wasm engines can starve the main thread on a CI box; load + one click is the honest check there. Such a game says
 // "checks": { "slow": true } in its game.json (ragdoll-siege hung once when the box was busy; grand-theft-marshall and lava-run time out screenshotting).
 
-for (const { slug, file, checks } of gamesToTest()) {
+for (const { slug, file, checks, isolated } of gamesToTest()) {
   test.describe(slug, () => {
     test("loads on the isolated origin, renders, survives input, stays inside its sandbox", async ({ page, browserName }) => {
       test.setTimeout(checks.slow ? 180_000 : 90_000);
@@ -48,9 +48,10 @@ for (const { slug, file, checks } of gamesToTest()) {
       // 1. isolation first, while the page is still responsive (a software-rendered 3D/wasm game can starve the main thread)
       const probe = await frame.evaluate(async (site) => {
         const st = async (u: string, o?: RequestInit) => { try { return (await fetch(u, o)).status; } catch { return "blocked"; } };
-        return { cookie: document.cookie, cross: await st(site + "/api/family/household", { credentials: "include" }), away: await st("https://elsewhere.invalid/") };
+        const cookie = (() => { try { return document.cookie; } catch { return ""; } })();   // (a frame without an origin may not even ask)
+        return { cookie, origin: self.origin, cross: await st(site + "/api/family/household", { credentials: "include" }), away: await st("https://elsewhere.invalid/") };
       }, ORIGINS.SITE);
-      expect(probe.cookie).toBe("");
+      expect(probe.cookie).toBe(""); expect(probe.origin).toBe(isolated ? "null" : ORIGINS.PLAY);
       expect(probe.cross === "blocked" || probe.cross >= 400).toBe(true);
 
       await page.waitForTimeout(2500);

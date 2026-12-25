@@ -80,11 +80,12 @@
       const msgEl = document.getElementById("msg");
       const startBtn = document.getElementById("start");
 
-      // localStorage works because the wrapper iframe allows same-origin — use it
-      // for high scores, saved progress, settings, etc.
-      const BEST_KEY = "click-the-dot:best";
-      let best = Number(localStorage.getItem(BEST_KEY) || 0);
-      bestEl.textContent = best;
+      const mg = Marshellis.init({ game: "template" });
+
+      // Saving: mg.save(anything) and mg.load() keep a small notebook for this game and this player (best score, progress, settings).
+      // The game has no storage of its own in the browser: that is what "isolated" in game.json means.
+      let best = 0;
+      mg.load().then((saved) => { best = Math.max(best, (saved && saved.best) || 0); bestEl.textContent = best; });
 
       let score = 0, time = 15, timer = null, paused = false;
 
@@ -105,7 +106,6 @@
       // The platform draws the question, checks it and earns play time for it. We only hear how it went.
       // { asked: false } means nobody could be asked (a guest, no questions left today): give the power-up anyway.
       const powerBtn = document.getElementById("power");
-      const mg = Marshellis.init({ game: "template" });
       powerBtn.addEventListener("click", async () => {
         powerBtn.hidden = true;      // one per round
         paused = true;
@@ -124,7 +124,7 @@
         startBtn.disabled = false;
         if (score > best) {
           best = score;
-          localStorage.setItem(BEST_KEY, best);
+          mg.save({ best });
           bestEl.textContent = best;
           msgEl.textContent = "New best score! 🎉";
         } else {
