@@ -25,8 +25,8 @@ const here = Astro.url.pathname.replace(/\/$/, "") || "/";
       <div class="site-bar">
         <a href="/" class="site-logo"><span aria-hidden="true">M</span>Marshellis Games</a>
         <nav aria-label="Site" class="site-nav">
-          <a href="/" class="wide" aria-current={here === "/" ? "page" : undefined}>Games</a>
-          <a href="/arcade" aria-current={here === "/arcade" ? "page" : undefined}>Arcade</a>
+          <a href="/" aria-current={here === "/" ? "page" : undefined}>Games</a>
+          <a href="/#q">Search</a>
           <a href="/family" class="wide" aria-current={here === "/family" ? "page" : undefined}>For parents</a>
         </nav>
         <span id="profile-chip"></span>
@@ -40,7 +40,6 @@ const here = Astro.url.pathname.replace(/\/$/, "") || "/";
         <p>Games made by the Marshellis kids. No ads.</p>
         <nav aria-label="More" class="site-nav">
           <a href="/">Games</a>
-          <a href="/arcade">Arcade</a>
           <a href="/profile">My profile</a>
           <a href="/family">For parents</a>
           <slot name="footer-links" />
@@ -50,6 +49,8 @@ const here = Astro.url.pathname.replace(/\/$/, "") || "/";
     <script>
       import "../lib/profile-client.ts";
       import "../lib/beacon-client.ts";
+      import { playPage } from "../lib/play-client.ts";
+      playPage();
     </script>
   </body>
 </html>

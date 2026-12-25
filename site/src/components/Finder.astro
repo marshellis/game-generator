@@ -1,0 +1,33 @@
+---
+/** Search, the three filters and the shelves as buttons. The answer is made of the cartridges already on the page (lib/home-client.ts). */
+import Icon from "./Icon.astro";
+import { SHELVES, onShelf, type CatalogueGame, type ShelfId } from "../lib/catalogue";
+import type { Findable } from "../lib/find";
+interface Props { games: CatalogueGame[] }
+const { games } = Astro.props;
+const shelves = Object.keys(SHELVES) as ShelfId[];
+const on = new Map(shelves.map((s) => [s, new Set(onShelf(s).map((g) => g.id))]));
+const list: Findable[] = games.map((g) => ({ id: g.id, title: g.title, by: g.author, shelf: SHELVES[g.shelf], shelves: shelves.filter((s) => on.get(s)!.has(g.id)), camera: g.input === "camera", friends: g.friends, phone: g.phone, words: g.words }));
+---
+<search class="finder" id="finder">
+  <form role="search" action="/" class="find-box">
+    <label for="q" class="sr-only">Search games</label>
+    <Icon name="search" size={22} />
+    <input id="q" name="q" type="search" placeholder="Search games" autocomplete="off" enterkeyhint="search" maxlength="60" />
+  </form>
+  <div class="chips" role="group" aria-label="Show only">
+    <button type="button" class="chip" data-all aria-pressed="true">All games</button>
+    <button type="button" class="chip" data-only="camera" aria-pressed="false"><Icon name="camera" size={18} />Camera</button>
+    <button type="button" class="chip" data-only="friends" aria-pressed="false"><Icon name="friends" size={18} />With friends</button>
+    <button type="button" class="chip" data-only="phone" aria-pressed="false"><Icon name="phone" size={18} />Works on a phone</button>
+    <label class="chip pick"><span class="sr-only">Kind of game</span>
+      <select id="kind"><option value="">Every kind</option>{shelves.map((s) => <option value={s}>{SHELVES[s]}</option>)}</select>
+    </label>
+  </div>
+  <script type="application/json" id="find-list" set:html={JSON.stringify(list).replace(/</g, "\\u003c")} />
+  <p class="sr-only" role="status" id="find-said"></p>
+</search>
+<section id="results" class="shelf" aria-labelledby="results-title" hidden>
+  <div class="shelf-head"><h2 id="results-title"></h2><button type="button" class="link-btn" data-clear>Show all games</button></div>
+  <ul class="row wrap"></ul>
+</section>

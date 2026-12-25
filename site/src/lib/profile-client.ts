@@ -7,8 +7,8 @@ import { deriveBadges, earnedBadgeIds, currentStreak, type Badge } from "./profi
 import { AVATARS, AVATAR_COLORS, DEFAULT_AVATAR, DEFAULT_COLOR, sanitizeAvatar, sanitizeColor } from "./profile/avatars";
 import type { Completion } from "./profile/types";
 import { renderLearner } from "./learner-client";
+import { me, type Me } from "./me";
 
-type Me = { username: string; avatar?: string; avatarColor?: string } | null;
 type Meta = { game?: string; puzzleId?: string; grade?: string };
 
 /** A solid-color circle holding the avatar emoji — reused in chip, modal, profile. */
@@ -53,16 +53,6 @@ let pendingCompletion: Meta | null = null;
 
 const FONT =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
-
-async function fetchMe(): Promise<Me> {
-  try {
-    const r = await fetch("/api/me", { credentials: "same-origin" });
-    if (!r.ok) return null;
-    return (await r.json()) as Me;
-  } catch {
-    return null;
-  }
-}
 
 async function fetchCompletions(): Promise<Completion[]> {
   try {
@@ -532,7 +522,7 @@ declare global {
 async function init(): Promise<void> {
   window.mgSignIn = () => openAuthModal();
   wireSolveRecording();
-  currentMe = await fetchMe();
+  currentMe = await me();
   renderChip(currentMe);
   // Seed the "seen" set once so badges earned before this load never toast —
   // only genuinely new ones earned during this session pop.

@@ -20,9 +20,9 @@ const art = await cover(g.id);
   </span>
   <span class="cart-text">
     <H class="cart-title">{g.title}</H>
-    <span class="cart-by">by {g.author}</span>
+    {g.author && <span class="cart-by">by {g.author}</span>}
     <span class="cart-short">{g.short}</span>
-    {g.notes.length > 0 && <span class="cart-notes">{g.notes.map((n) => <span>{n}</span>)}</span>}
+    {(g.notes.length > 0 || !g.phone) && <span class="cart-notes">{g.notes.map((n) => <span>{n}</span>)}{!g.phone && <span class="cart-desk">Best on a computer</span>}</span>}
   </span>
   <span class="cart-pins" aria-hidden="true"></span>
 </a>

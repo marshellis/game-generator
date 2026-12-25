@@ -36,16 +36,22 @@ export const RECIPES = {
   "snowball-arena": async (h) => {  await h.wait(2500); for (let i = 0; i < 6; i++) { await h.hold("wdsa"[i % 4], 500); await h.at(400 + i * 80, 260); await h.shot(2, 200); } },
   "stickfigure-tower-defense": async (h) => { await h.wait(1500); await h.shot(2, 500); },
   "tower-of-anything": async (h) => { await h.click("#btnSolo"); await h.wait(3000); await h.shot(1); await h.type("a tornado of sharks\n"); await h.shot(16, 400); },
-  // The Unity games: first a look at their menus.
-  ...Object.fromEntries(["bedfire", "bonk-arena", "breachline", "checkout", "gilla", "glowbug", "grand-theft-marshall", "lava-run", "minigame-mayhem-unity", "ridge-rally", "timberline", "top-shelf", "warfront"].map((g) => [g, async (h) => { await h.wait(20000); await h.shot(1); await h.wait(10000); await h.shot(1); await h.key("Enter"); await h.wait(6000); await h.shot(1); await h.at(360, 198); await h.wait(8000); await h.shot(1); }])),
+  // The Unity games draw their menus on the canvas too: get past those first. Positions are parts of the window (0 to 1).
+  bedfire: async (h) => { await h.wait(24000); await h.at(0.17, 0.34); await h.wait(9000); await h.at(0.5, 0.5); await walk(h, ["w", "w", "a", "w", "d", "w"], 1500); },
+  "bonk-arena": async (h) => { await h.wait(14000); await h.key("Space"); await h.wait(2500); for (let i = 0; i < 9; i++) { await h.hold("wdsa"[i % 4], 600); await h.key("Space"); await h.shot(2, 400); } },
+  breachline: async (h) => { await h.wait(26000); await h.key("Enter"); await h.wait(9000); await h.at(0.5, 0.6); await h.wait(12000); await walk(h, ["w", "w", "a", "w", "d", "w"], 1600); },
+  checkout: async (h) => { await h.wait(18000); await h.key("Enter"); await h.at(0.5, 0.5); await walk(h, ["w", "w", "w"], 2000); },
+  gilla: async (h) => { await h.wait(24000); await h.at(0.29, 0.77); await h.at(0.5, 0.7); await h.wait(9000); await walk(h, ["w", "w", "a", "w", "w", "d", "w", "w"], 1500); },
+  glowbug: async (h) => { await h.wait(14000); await h.key("Space"); await h.wait(2500); for (let i = 0; i < 10; i++) { await h.hold("wdsa"[i % 4], 900); await h.shot(1); } },
+  ...Object.fromEntries(["grand-theft-marshall", "lava-run", "minigame-mayhem-unity", "ridge-rally", "timberline", "top-shelf", "warfront"].map((g) => [g, async (h) => { await h.wait(20000); await h.shot(1); await h.wait(10000); await h.shot(1); await h.key("Enter"); await h.wait(6000); await h.shot(1); await h.at(360, 198); await h.wait(8000); await h.shot(1); }])),
   "tumble-rush": async (h) => { await h.click("#playClassic"); await h.wait(3000); for (let i = 0; i < 9; i++) { await h.key("Space"); await h.wait(350); await h.shot(1); await h.hold("wasd"[i % 4], 250); } },
 };
 
 if (cmd === "shoot") {
   const { chromium } = await import("playwright-core"), out = rest[0], slugs = rest[1].split(","); fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
-  const play = async (slug) => {
-    const c = await b.newContext({ viewport: { width: +(process.env.VW ?? 1200), height: +(process.env.VH ?? 660) } }), p = await c.newPage(); let n = 0;
+  const VW = +(process.env.VW ?? 1200), VH = +(process.env.VH ?? 660), play = async (slug) => {
+    const c = await b.newContext({ viewport: { width: VW, height: VH } }), p = await c.newPage(); let n = 0;
     // Keep each drawn frame readable, and let a game that asks to hold the mouse think it has it.
     await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return g.call(this, t, /webgl/.test(t) ? { ...o, preserveDrawingBuffer: true } : o); }; });
     const read = () => p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => {
@@ -56,7 +62,7 @@ if (cmd === "shoot") {
     const h = {
       wait: (ms) => p.waitForTimeout(ms), key: (k) => p.keyboard.press(k === "Space" ? " " : k, { delay: 60 }), type: (t) => p.keyboard.type(t),
       hold: async (k, ms) => { await p.keyboard.down(k === "Space" ? " " : k); await p.waitForTimeout(ms); await p.keyboard.up(k === "Space" ? " " : k); },
-      at: (x, y) => p.mouse.click(x, y, { delay: 50 }), move: (x, y) => p.mouse.move(x, y, { steps: 3 }),
+      at: (x, y) => p.mouse.click(x <= 1 ? x * VW : x, y <= 1 ? y * VH : y, { delay: 50 }), move: (x, y) => p.mouse.move(x, y, { steps: 3 }),
       drag: async (x, y, x2, y2) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x2, y2, { steps: 8 }); await p.mouse.up(); },
       click: async (s) => { try { await p.locator(s).first().click({ timeout: 6000, force: true }); } catch { console.log(slug, "no", s); } }, page: p,
       shot: async (k = 1, every = 250) => { for (let i = 0; i < k; i++) { const d = await read(); if (d) fs.writeFileSync(path.join(out, `${slug}-${String(n++).padStart(2, "0")}.jpg`), Buffer.from(d.split(",")[1], "base64")); if (i < k - 1) await p.waitForTimeout(every); } },

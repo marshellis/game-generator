@@ -1,0 +1,7 @@
+{
+  "_": "What the front page shows and in which order. Change it here: no code needed. `featured`: one big game, then two smaller ones (game ids). `order`: shelves from top to bottom; `keep` is Keep playing, `new` is New from the kids. `camera`: \"shelf\" gives the camera games a shelf of their own, \"mixed\" leaves them on their home shelves, \"both\" does both.",
+  "featured": ["pongtower", "laser-hop", "ragdoll-soccer"],
+  "order": ["keep", "move", "new", "puzzles", "racing", "sports", "jump", "party", "adventure", "think", "battle"],
+  "camera": "both",
+  "newest": 10
+}

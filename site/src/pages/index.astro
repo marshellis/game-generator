@@ -1,126 +1,45 @@
 ---
 import Base from "../layouts/Base.astro";
-import { getCollection } from "astro:content";
-import { loadArcadeGames } from "../lib/arcade";
-
-const puzzles = await getCollection("puzzles");
-const logicCount = puzzles.filter((p) => p.data.gameType === "logic-grid").length;
-const packets = await getCollection("packets");
-const packetCount = packets.length;
-const packetGrades = new Set(packets.map((p) => p.data.difficulty)).size;
-const mazes = await getCollection("mazes");
-const mazeCount = mazes.length;
-const mazeGrades = Math.max(...mazes.map((m) => Number(m.data.difficulty.replace(/\D/g, ""))));
-const sudokus = await getCollection("sudokus");
-const sudokuCount = sudokus.length;
-const sudokuGrades = Math.max(...sudokus.map((s) => Number(s.data.difficulty.replace(/\D/g, ""))));
-const wordsearches = await getCollection("wordsearches");
-const wordSearchCount = wordsearches.length;
-const wordSearchGrades = Math.max(...wordsearches.map((s) => Number(s.data.difficulty.replace(/\D/g, ""))));
-const kenkens = await getCollection("kenkens");
-const kenkenCount = kenkens.length;
-const kenkenGrades = Math.max(...kenkens.map((k) => Number(k.data.difficulty.replace(/\D/g, ""))));
-const arcadeCount = loadArcadeGames().length;
+import Shelf from "../components/Shelf.astro";
+import Feature from "../components/Feature.astro";
+import Finder from "../components/Finder.astro";
+import TrophyCase from "../components/TrophyCase.astro";
+import { SHELVES, SHELF_NOTE, byId, catalogue, makers, newest, onShelf, type ShelfId } from "../lib/catalogue";
+import home from "../data/home.json";
+const featured = home.featured.map(byId).filter((g) => !!g);
+const kids = makers().filter((m) => m.games.length > 0);
 ---
-<Base title="Marshellis Games">
-  <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Marshellis Games</h1>
-  <p class="mt-2 text-slate-600">Pick a game to play or print.</p>
-  <p id="solved-count" hidden class="mt-3 inline-block rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-700"></p>
-
-  <ul class="mt-8 grid gap-5 sm:grid-cols-2">
-    <li>
-      <a href="/logic-grid"
-         class="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-md">
-        <div class="text-4xl">🧩</div>
-        <div class="mt-3 text-xl font-bold text-slate-900">Logic Grid Puzzles</div>
-        <p class="mt-1 text-sm text-slate-600">Read the clues, fill the grid with X and O, and deduce the one answer.</p>
-        <div class="mt-4 flex items-center gap-2 text-sm font-medium text-slate-600">
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">{logicCount} puzzles</span>
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">Grades 1–8</span>
-        </div>
-        <span class="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition-all group-hover:gap-2">
-          Play now <span aria-hidden="true">→</span>
-        </span>
-      </a>
-    </li>
-
-    <li>
-      <a href="/math"
-         class="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-md">
-        <div class="text-4xl">🔢</div>
-        <div class="mt-3 text-xl font-bold text-slate-900">Math Worksheets</div>
-        <p class="mt-1 text-sm text-slate-600">A daily mix of quick number puzzles — circle, fill, and solve. Play on screen or print.</p>
-        <div class="mt-4 flex items-center gap-2 text-sm font-medium text-slate-600">
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">{packetCount} days</span>
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">Grades 1–{packetGrades}</span>
-        </div>
-        <span class="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition-all group-hover:gap-2">
-          Play now <span aria-hidden="true">→</span>
-        </span>
-      </a>
-    </li>
-
-    <li>
-      <a href="/maze"
-         class="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-md">
-        <div class="text-4xl">🌀</div>
-        <div class="mt-3 text-xl font-bold text-slate-900">Mazes</div>
-        <p class="mt-1 text-sm text-slate-600">Drag your finger from start to finish. Play on screen or print.</p>
-        <div class="mt-4 flex items-center gap-2 text-sm font-medium text-slate-600">
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">{mazeCount} mazes</span>
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">Grades 1–{mazeGrades}</span>
-        </div>
-        <span class="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition-all group-hover:gap-2">Play now <span aria-hidden="true">→</span></span>
-      </a>
-    </li>
-
-    <li>
-      <a href="/sudoku" class="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-md">
-        <div class="text-4xl">#️⃣</div>
-        <div class="mt-3 text-xl font-bold text-slate-900">Sudoku</div>
-        <p class="mt-1 text-sm text-slate-600">Fill the grid with 1–N. Tap to play, or print it out.</p>
-        <div class="mt-4 flex items-center gap-2 text-sm font-medium text-slate-600">
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">{sudokuCount} puzzles</span>
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">Grades 1–{sudokuGrades}</span>
-        </div>
-        <span class="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition-all group-hover:gap-2">Play now <span aria-hidden="true">→</span></span>
-      </a>
-    </li>
-
-    <li>
-      <a href="/word-search" class="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-md">
-        <div class="text-4xl">🔎</div>
-        <div class="mt-3 text-xl font-bold text-slate-900">Word Search</div>
-        <p class="mt-1 text-sm text-slate-600">Hunt themed words in a letter grid. Tap to find on screen, or print it out.</p>
-        <div class="mt-4 flex items-center gap-2 text-sm font-medium text-slate-600">
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">{wordSearchCount} puzzles</span>
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">Grades 1–{wordSearchGrades}</span>
-        </div>
-        <span class="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition-all group-hover:gap-2">Play now <span aria-hidden="true">→</span></span>
-      </a>
-    </li>
-    <li>
-      <a href="/kenken" class="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-md">
-        <div class="text-4xl">✖️</div>
-        <div class="mt-3 text-xl font-bold text-slate-900">KenKen</div>
-        <p class="mt-1 text-sm text-slate-600">Math-meets-logic: fill the grid so every cage hits its target. Tap or print.</p>
-        <div class="mt-4 flex items-center gap-2 text-sm font-medium text-slate-600">
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">{kenkenCount} puzzles</span>
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">Grades 1–{kenkenGrades}</span>
-        </div>
-        <span class="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition-all group-hover:gap-2">Play now <span aria-hidden="true">→</span></span>
-      </a>
-    </li>
-    <li>
-      <a href="/arcade" class="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-md">
-        <div class="text-4xl">🕹️</div>
-        <div class="mt-3 text-xl font-bold text-slate-900">Arcade</div>
-        <p class="mt-1 text-sm text-slate-600">Free-play games made by the kids — click, dodge, and score. Just for fun.</p>
-        <div class="mt-4 flex items-center gap-2 text-sm font-medium text-slate-600">
-          <span class="rounded-full bg-slate-100 px-2 py-0.5">{arcadeCount} {arcadeCount === 1 ? "game" : "games"}</span>
-        </div>
-        <span class="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition-all group-hover:gap-2">Play now <span aria-hidden="true">→</span></span>
-      </a>
-    </li>
-  </ul>
+<Base title="Marshellis Games" night>
+  <h1 class="home-title">Games made by the Marshellis kids</h1>
+  <div id="front">
+    <div class="feature-row">{featured.map((g, i) => <Feature game={g} big={i === 0} />)}</div>
+  </div>
+  <Finder games={catalogue()} />
+  <div id="shelves">
+    {home.order.map((id) =>
+      id === "keep" ? <section id="keep" class="shelf" aria-labelledby="keep-title" hidden><div class="shelf-head"><h2 id="keep-title" tabindex="-1">Keep playing</h2></div><ul class="row"></ul></section>
+      : id === "new" ? <Shelf id="new" title="New from the kids" games={newest()} />
+      : <Shelf id={id} title={SHELVES[id as ShelfId]} note={SHELF_NOTE[id as ShelfId]} games={onShelf(id as ShelfId)} allHref={`/?shelf=${id}`} />)}
+  </div>
+  <div class="home-end">
+    <section aria-labelledby="makers-title">
+      <h2 id="makers-title">Meet the makers</h2>
+      <ul class="maker-list">{kids.map((m) => <li><a href={`/made-by/${m.slug}`}><b>{m.name}</b><span>{m.games.length} {m.games.length === 1 ? "game" : "games"}</span></a></li>)}</ul>
+    </section>
+    <section aria-labelledby="parents-title">
+      <h2 id="parents-title">For parents</h2>
+      <ul class="promise">
+        <li>No ads and nothing to buy.</li>
+        <li>Children can play as guests, without an account.</li>
+        <li>You can set how long they play each day.</li>
+      </ul>
+      <a class="btn-line" href="/family">Set up play time</a>
+    </section>
+    <section aria-labelledby="scores-title">
+      <h2 id="scores-title">High scores</h2>
+      <p>See every board you are on.</p>
+      <TrophyCase />
+    </section>
+  </div>
 </Base>
+<script>import "../lib/home-client";</script>

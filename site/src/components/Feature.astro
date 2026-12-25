@@ -1,0 +1,18 @@
+---
+/** The games at the very top: a wide picture and one button. */
+import Icon from "./Icon.astro";
+import { wideCover } from "../lib/covers";
+import { INPUT_LABEL, type CatalogueGame } from "../lib/catalogue";
+interface Props { game: CatalogueGame; big?: boolean }
+const { game: g, big = false } = Astro.props;
+const art = await wideCover(g.id);
+---
+<a href={g.url} class:list={["feature", `in-${g.input}`, { big }]} data-game-link={g.id}>
+  {art ? <img src={art.src} srcset={art.srcset} sizes={big ? "(max-width: 640px) 100vw, 780px" : "380px"} width="960" height="528" alt="" fetchpriority={big ? "high" : undefined} loading={big ? "eager" : "lazy"} decoding="async" />
+    : <span class="cart-emoji" aria-hidden="true">{g.emoji}</span>}
+  <span class="feature-text">
+    <span class="feature-name"><strong>{g.title}</strong><span>{g.short}</span></span>
+    <span class="feature-play"><Icon name="play" size={18} />Play</span>
+  </span>
+  <span class="cart-how"><Icon name={g.input} size={18} />{INPUT_LABEL[g.input]}</span>
+</a>

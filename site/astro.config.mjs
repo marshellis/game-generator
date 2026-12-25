@@ -7,6 +7,7 @@ export default defineConfig({
   site: "https://games.marshellis.com",
   output: "static", // Astro 5: static + per-route `prerender = false` is the old "hybrid"
   adapter: vercel(),
+  redirects: { "/arcade": { status: 302, destination: "/" } }, // one catalogue, at the front page; every /arcade/<game>/play stays where it was
   vite: {
     plugins: [tailwindcss(), { name: "server-source-maps", configEnvironment: (name) => (name === "ssr" ? { build: { sourcemap: "inline" } } : undefined) }],
     define,

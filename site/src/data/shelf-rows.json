@@ -1,0 +1,651 @@
+{
+ "hand-wizard/wizard": {
+  "title": "Hand Wizard",
+  "short": "Cast spells with your hands. Alone or with friends.",
+  "emoji": "🧙",
+  "author": "Marshall",
+  "createdAt": "2026-12-22",
+  "shelf": "move",
+  "input": "camera",
+  "players": "1-4 online",
+  "phone": true,
+  "words": [
+   "magic",
+   "spells",
+   "wizard",
+   "fire",
+   "dragon"
+  ]
+ },
+ "hand-wizard/temple": {
+  "title": "Temple Escape",
+  "short": "Run, jump and duck away from a stone guardian.",
+  "emoji": "🏃",
+  "author": "Marshall",
+  "createdAt": "2026-12-22",
+  "shelf": "move",
+  "input": "camera",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "run",
+   "jump",
+   "running",
+   "temple",
+   "exercise"
+  ]
+ },
+ "hand-wizard/racer": {
+  "title": "Eye Racer",
+  "short": "Look where you want to drive.",
+  "emoji": "🏎️",
+  "author": "Marshall",
+  "createdAt": "2026-12-22",
+  "shelf": "racing",
+  "input": "camera",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "car",
+   "racing",
+   "eyes",
+   "driving"
+  ]
+ },
+ "hand-wizard/blade": {
+  "title": "Blade Storm",
+  "short": "Slice flying fruit with sword hands.",
+  "emoji": "🍉",
+  "author": "Marshall",
+  "createdAt": "2026-12-22",
+  "shelf": "move",
+  "input": "camera",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "fruit",
+   "sword",
+   "ninja",
+   "slice"
+  ]
+ },
+ "hand-wizard/wings": {
+  "title": "Dragon Wings",
+  "short": "Flap your arms. You are the dragon.",
+  "emoji": "🐉",
+  "author": "Marshall",
+  "createdAt": "2026-12-22",
+  "shelf": "move",
+  "input": "camera",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "fly",
+   "dragon",
+   "flying"
+  ]
+ },
+ "hand-wizard/pongtower": {
+  "title": "Ping Pong Tower",
+  "short": "Your hand is the paddle. The tower never ends.",
+  "emoji": "🏓",
+  "author": "Marshall",
+  "createdAt": "2026-12-24",
+  "shelf": "sports",
+  "input": "camera",
+  "players": "1, or 1v1 and 2v2 online",
+  "phone": true,
+  "words": [
+   "table",
+   "tennis",
+   "ball",
+   "paddle"
+  ]
+ },
+ "hand-wizard/goalie": {
+  "title": "Super Goalie",
+  "short": "Stop the ball with your real hands.",
+  "emoji": "🧤",
+  "author": "Marshall",
+  "createdAt": "2026-12-22",
+  "shelf": "sports",
+  "input": "camera",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "soccer",
+   "football",
+   "goalkeeper",
+   "ball"
+  ]
+ },
+ "hand-wizard/tower": {
+  "title": "Infinity Tower",
+  "short": "Box your way up a tower that never ends.",
+  "emoji": "🥊",
+  "author": "Marshall",
+  "createdAt": "2026-12-23",
+  "shelf": "move",
+  "input": "camera",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "boxing",
+   "fight",
+   "punch"
+  ]
+ },
+ "hand-wizard/ski": {
+  "title": "Finger Ski",
+  "short": "Two fingers are your skis. Race and flip.",
+  "emoji": "⛷️",
+  "author": "Marshall",
+  "createdAt": "2026-12-23",
+  "shelf": "sports",
+  "input": "camera",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "snow",
+   "skiing",
+   "winter"
+  ]
+ },
+ "hand-wizard/stick": {
+  "title": "Top Shelf: Real Stick",
+  "short": "Lacrosse with your own real stick.",
+  "emoji": "🥍",
+  "author": "Marshall",
+  "createdAt": "2026-12-23",
+  "shelf": "sports",
+  "input": "camera",
+  "players": "1, or online",
+  "phone": false,
+  "words": [
+   "lacrosse",
+   "stick"
+  ]
+ },
+ "flappy": {
+  "title": "Flappy",
+  "short": "Tap to flap through the pipes.",
+  "emoji": "🐦",
+  "shelf": "jump",
+  "input": "tap",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "bird"
+  ]
+ },
+ "bounce": {
+  "title": "Bounce",
+  "short": "Keep the ball alive as long as you can.",
+  "emoji": "🟢",
+  "shelf": "jump",
+  "input": "tap",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "ball",
+   "paddle"
+  ]
+ },
+ "glass-bridge": {
+  "title": "Glass Bridge",
+  "short": "One panel holds, one shatters. Jump!",
+  "emoji": "🌉",
+  "shelf": "jump",
+  "input": "tap",
+  "players": "1, or online",
+  "phone": true
+ },
+ "hex-collapse": {
+  "title": "Hex Collapse",
+  "short": "The floor falls away. Be the last one standing.",
+  "emoji": "🌋",
+  "shelf": "jump",
+  "input": "keys",
+  "players": "1",
+  "phone": false
+ },
+ "laser-hop": {
+  "title": "Laser Hop",
+  "short": "Jump the blocks. Don't get shoved off the edge.",
+  "emoji": "⚡",
+  "shelf": "jump",
+  "input": "keys",
+  "players": "1",
+  "phone": true
+ },
+ "lava-run": {
+  "title": "Lava Run",
+  "short": "Run, flip and wall-run. The lava is rising!",
+  "emoji": "🌋",
+  "shelf": "jump",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "words": [
+   "volcano"
+  ]
+ },
+ "glowbug": {
+  "title": "Glowbug",
+  "short": "Catch sparks in the dark. Dodge the shades.",
+  "emoji": "🪲",
+  "shelf": "jump",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "words": [
+   "bug",
+   "light"
+  ]
+ },
+ "bonk-arena": {
+  "title": "Bonk Arena",
+  "short": "You're a bouncy ball. Bonk the bots off the edge.",
+  "emoji": "💥",
+  "shelf": "jump",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "words": [
+   "ball"
+  ]
+ },
+ "hoop-heat": {
+  "title": "Hoop Heat",
+  "short": "One-on-one streetball. First to 15.",
+  "emoji": "🏀",
+  "shelf": "sports",
+  "input": "keys",
+  "players": "1",
+  "phone": true
+ },
+ "ragdoll-soccer": {
+  "title": "Ragdoll Soccer",
+  "short": "Wobbly players, real goals. First to 5.",
+  "emoji": "⚽",
+  "shelf": "sports",
+  "input": "keys",
+  "players": "1-2, one keyboard",
+  "phone": true,
+  "words": [
+   "football",
+   "ball"
+  ]
+ },
+ "net-rally": {
+  "title": "Net Rally",
+  "short": "Keep the rally going. Alone or with a friend.",
+  "emoji": "🎾",
+  "shelf": "sports",
+  "input": "tap",
+  "players": "1-2 online",
+  "phone": true,
+  "words": [
+   "tennis",
+   "ball"
+  ]
+ },
+ "rocket-arena": {
+  "title": "Rocket Arena",
+  "short": "Soccer with rocket cars.",
+  "emoji": "🏎️",
+  "shelf": "sports",
+  "input": "keys",
+  "players": "1, or 1v1 online",
+  "phone": false,
+  "words": [
+   "car",
+   "football",
+   "ball"
+  ]
+ },
+ "top-shelf": {
+  "title": "Top Shelf",
+  "short": "Lacrosse matches from 1v1 up to 10v10.",
+  "emoji": "🥍",
+  "shelf": "sports",
+  "input": "keys",
+  "players": "1-20 online",
+  "phone": false
+ },
+ "ridge-rally": {
+  "title": "Ridge Rally",
+  "short": "Forest, snow and mountain. Beat the clock.",
+  "emoji": "🏎️",
+  "shelf": "racing",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "words": [
+   "car"
+  ]
+ },
+ "cop-chase": {
+  "title": "Cop Chase",
+  "short": "Outrun the cops through a neon city.",
+  "emoji": "🚔",
+  "shelf": "racing",
+  "input": "keys",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "car",
+   "police"
+  ]
+ },
+ "minigame-mayhem": {
+  "title": "Minigame Mayhem",
+  "short": "Spin the wheel. 50 minigames, one crown.",
+  "emoji": "🎡",
+  "shelf": "party",
+  "input": "keys",
+  "players": "1-4, one device",
+  "phone": false
+ },
+ "minigame-mayhem-unity": {
+  "title": "Minigame Mayhem: Unity Edition",
+  "short": "Party Plaza in 3D. More games arrive all the time.",
+  "emoji": "🎡",
+  "shelf": "party",
+  "input": "keys",
+  "players": "1-4, one keyboard",
+  "phone": false,
+  "notes": [
+   "Early version"
+  ]
+ },
+ "tumble-rush": {
+  "title": "Tumble Rush",
+  "short": "Jump the spinning bar. Outlast 7 rivals.",
+  "emoji": "🤸",
+  "shelf": "party",
+  "input": "keys",
+  "players": "1",
+  "phone": true
+ },
+ "hide-and-seek": {
+  "title": "Hide & Seek",
+  "short": "Hide in a giant house, or seek with a water gun.",
+  "emoji": "🔫",
+  "shelf": "party",
+  "input": "keys",
+  "players": "1-7 online",
+  "phone": false
+ },
+ "snowball-arena": {
+  "title": "Snowball Arena",
+  "short": "Duck, throw, freeze your friends.",
+  "emoji": "❄️",
+  "shelf": "party",
+  "input": "keys",
+  "players": "1, or online",
+  "phone": true,
+  "words": [
+   "winter",
+   "snow"
+  ]
+ },
+ "tower-of-anything": {
+  "title": "Tower of Anything",
+  "short": "Type any move you can think of. It happens.",
+  "emoji": "🗼",
+  "shelf": "party",
+  "input": "keys",
+  "players": "1, or online",
+  "phone": false,
+  "notes": [
+   "Fighting"
+  ],
+  "words": [
+   "typing",
+   "words"
+  ]
+ },
+ "minecraft-2d": {
+  "title": "Minecraft 2D",
+  "short": "Dig, build and get through the night.",
+  "emoji": "⛏️",
+  "shelf": "adventure",
+  "input": "keys",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "blocks",
+   "mining",
+   "building"
+  ]
+ },
+ "dungeon-crawler": {
+  "title": "Dungeon Crawler",
+  "short": "Fight through rooms and grab powerups.",
+  "emoji": "⚔️",
+  "shelf": "adventure",
+  "input": "keys",
+  "players": "1",
+  "phone": true,
+  "notes": [
+   "Fighting"
+  ]
+ },
+ "nexus": {
+  "title": "NEXUS",
+  "short": "One world, ten doors, ten games.",
+  "emoji": "🌀",
+  "shelf": "adventure",
+  "input": "keys",
+  "players": "1, or online",
+  "phone": false,
+  "notes": [
+   "Fighting"
+  ]
+ },
+ "reverse-zelda": {
+  "title": "Reverse Zelda",
+  "short": "You're the monster. The hero is coming.",
+  "emoji": "🗡️",
+  "shelf": "adventure",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "notes": [
+   "Fighting"
+  ]
+ },
+ "kingdom-wars": {
+  "title": "Kingdom Wars",
+  "short": "Build a kingdom and beat three rivals.",
+  "emoji": "⚔️",
+  "shelf": "think",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "notes": [
+   "Fighting"
+  ],
+  "words": [
+   "castle"
+  ]
+ },
+ "stickfigure-tower-defense": {
+  "title": "Stickfigure Tower Defense",
+  "short": "Place your team. Stop the waves.",
+  "emoji": "🗼",
+  "shelf": "think",
+  "input": "tap",
+  "players": "1",
+  "phone": true,
+  "notes": [
+   "Fighting"
+  ]
+ },
+ "checkout": {
+  "title": "Checkout",
+  "short": "Is this hallway normal? Look closely.",
+  "emoji": "🛎️",
+  "shelf": "think",
+  "input": "keys",
+  "players": "1",
+  "phone": true,
+  "notes": [
+   "A bit creepy"
+  ],
+  "words": [
+   "hotel"
+  ]
+ },
+ "decision-galaxy": {
+  "title": "Decision Galaxy",
+  "short": "One good choice, one bad, one weird.",
+  "emoji": "🌌",
+  "shelf": "think",
+  "input": "tap",
+  "players": "1",
+  "phone": true,
+  "words": [
+   "story",
+   "space"
+  ]
+ },
+ "galaga": {
+  "title": "Galaga",
+  "short": "Space waves, alone or with up to 8 players.",
+  "emoji": "🚀",
+  "shelf": "battle",
+  "input": "keys",
+  "players": "1-8 online",
+  "phone": false,
+  "notes": [
+   "Shooting"
+  ],
+  "words": [
+   "space"
+  ]
+ },
+ "battle-royale": {
+  "title": "Battle Royale",
+  "short": "Drop in, find gear, be the last one left.",
+  "emoji": "🔫",
+  "shelf": "battle",
+  "input": "keys",
+  "players": "1, or online",
+  "phone": false,
+  "notes": [
+   "Shooting"
+  ]
+ },
+ "bedfire": {
+  "title": "Bedfire",
+  "short": "Guard your bed. Break theirs.",
+  "emoji": "🛏️",
+  "shelf": "battle",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "notes": [
+   "Shooting"
+  ]
+ },
+ "breachline": {
+  "title": "Breachline",
+  "short": "5v5: plant the core, or stop it.",
+  "emoji": "💥",
+  "shelf": "battle",
+  "input": "keys",
+  "players": "1-10 online",
+  "phone": false,
+  "notes": [
+   "Shooting"
+  ]
+ },
+ "warfront": {
+  "title": "Warfront",
+  "short": "Tanks, helicopters and two huge armies.",
+  "emoji": "🪖",
+  "shelf": "battle",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "notes": [
+   "Shooting"
+  ]
+ },
+ "ragdoll-siege": {
+  "title": "Ragdoll Siege",
+  "short": "Floppy archers. Drag, aim, let go.",
+  "emoji": "🏹",
+  "shelf": "battle",
+  "input": "tap",
+  "players": "1-2 online",
+  "phone": true,
+  "notes": [
+   "Shooting"
+  ],
+  "words": [
+   "bow",
+   "arrow"
+  ]
+ },
+ "ragdoll-park": {
+  "title": "Ragdoll Park",
+  "short": "A giant park full of floppy dummies.",
+  "emoji": "🥊",
+  "shelf": "battle",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "notes": [
+   "Fighting",
+   "Blood"
+  ]
+ },
+ "grand-theft-marshall": {
+  "title": "Grand Theft Marshall",
+  "short": "A whole city, any car, and the police.",
+  "emoji": "🚓",
+  "shelf": "battle",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "notes": [
+   "Shooting"
+  ],
+  "words": [
+   "car",
+   "driving"
+  ]
+ },
+ "timberline": {
+  "title": "Timberline",
+  "short": "Track animals through a mountain valley.",
+  "emoji": "🦌",
+  "shelf": "battle",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "notes": [
+   "Hunting"
+  ]
+ },
+ "gilla": {
+  "title": "Gilla",
+  "short": "You're a monkey. Something hungry is near.",
+  "emoji": "🐒",
+  "shelf": "battle",
+  "input": "keys",
+  "players": "1",
+  "phone": false,
+  "notes": [
+   "Scary",
+   "Blood"
+  ],
+  "words": [
+   "monkey",
+   "christmas"
+  ]
+ }
+}
