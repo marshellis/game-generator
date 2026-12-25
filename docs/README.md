@@ -19,7 +19,9 @@ Start here. Each doc owns one topic; this page says which.
 | Understand the isolated game origin (`play.`) | [arcade-origin.md](arcade-origin.md) |
 | Logs, request ids, usage counts, what is reported to canopy, and what may never be logged | [logging.md](logging.md) |
 | Calibrate puzzle difficulty by grade | [grade-appropriateness.md](grade-appropriateness.md) |
-| Legal drafts (NOT live - need a lawyer) | [legal/](legal/README.md) |
+| The live privacy policy and terms, and how to change them | [legal/](legal/README.md) |
+| Keep what we know about people safe; what to do after an incident | [security-programme.md](security-programme.md) |
+| How long we keep things, and the daily clean-up | [data-retention.md](data-retention.md) |
 | History: design specs and plans | [superpowers/](superpowers/specs/) (point-in-time; the code and the docs above win if they disagree) |
 
 Also: `../CLAUDE.md` (guidance for AI agents working here), `../AGENTS.md` (concurrent-merge norms).

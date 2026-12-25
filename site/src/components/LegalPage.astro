@@ -1,0 +1,31 @@
+---
+// A page made from a file in docs/legal (the one source of these texts). privacy.astro and terms.astro use it.
+import Base from "../layouts/Base.astro";
+interface Props { title: string }
+---
+<Base title={`${Astro.props.title} | Marshellis Games`}>
+  <article class="legal"><slot /></article>
+</Base>
+<style is:global>
+  .legal { max-width: 46rem; margin: 0 auto; font-size: 17px; line-height: 1.65; }
+  .legal h1 { font-size: 2.25rem; line-height: 1.15; margin-bottom: 4px; color: var(--night); }
+  .legal h2 { font-size: 1.5rem; line-height: 1.25; margin: 2.25rem 0 .5rem; color: var(--night); }
+  .legal p, .legal ul, .legal ol { margin: .75rem 0; }
+  .legal ul { list-style: disc; padding-left: 1.4rem; }
+  .legal ol { list-style: decimal; padding-left: 1.6rem; }
+  .legal li { margin: .4rem 0; padding-left: .2rem; }
+  .legal a { color: var(--color-brand-700); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+  .legal blockquote { background: #fff; border: 3px solid var(--yellow); border-radius: 16px; padding: 12px 22px; margin: 1rem 0; font-size: 18px; }
+  .legal table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 16px; line-height: 1.45; background: #fff; }
+  .legal th, .legal td { text-align: left; vertical-align: top; padding: 10px 12px; border: 1px solid #c3cbe6; overflow-wrap: anywhere; }
+  .legal th { background: var(--night); color: #fff; font-weight: 600; }
+  .legal td { width: auto; }
+  @media (max-width: 640px) {
+    .legal thead { display: none; }
+    .legal table, .legal tbody, .legal tr, .legal td { display: block; border: 0; }
+    .legal table { background: none; }
+    .legal tr { background: #fff; border: 1px solid #c3cbe6; border-radius: 12px; padding: 8px 4px; margin: 10px 0; }
+    .legal td { padding: 4px 12px; }
+    .legal td:first-child { font-weight: 600; }
+  }
+</style>

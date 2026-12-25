@@ -27,16 +27,36 @@ Last changed: December 25, 2026
 
 ## Who we are
 
-The Jackson family makes and runs Marshellis Games: games.marshellis.com and play.marshellis.com. We are one family, not a company that sells data. Questions about privacy, or anything about your child: [privacy@marshellis.com](mailto:privacy@marshellis.com). A grown-up in our family answers.
-
-<!-- contact -->
-<!-- /contact -->
+The Jackson family makes and runs Marshellis Games: games.marshellis.com and play.marshellis.com. We are one family, not a company that sells data. Questions about privacy, or anything about your child: [privacy@marshellis.com](mailto:privacy@marshellis.com). Bailey, our family's AI assistant, reads that mailbox first and helps to answer; a grown-up in the family decides.
 
 ## What we keep, why, and how long
 
 This is the whole list. Our code is tested against it: if somebody adds something new to keep and does not add it here, the test fails and the change cannot go live.
 
 <!-- stored -->
+
+| What | Why | How long |
+| --- | --- | --- |
+| A player's nickname, picture, and PIN (scrambled, so we cannot read it), and when it was made | To sign in | Until the account is deleted, or not used for 12 months |
+| For a child in a family: birth year, and the time limits and settings the parent chose | To pick questions that fit and apply the parent's rules | Until the account is deleted, or not used for 12 months |
+| Puzzles finished, and when | To show what is done and give badges | Until the account is deleted, or not used for 12 months |
+| Best scores of players who are on a leaderboard | To show the leaderboard | Until the player leaves the leaderboard or the account is deleted |
+| Best scores that only the player and their parent see | To show their own best | Until the account is deleted, or not used for 12 months |
+| For a child in a family: how well each skill is going, worked out from their answers | To pick the next question | Until the account is deleted, or not used for 12 months |
+| Only if the parent turns it on: interests picked from our list, learning goals and badges | To pick questions and games they like | Until the parent turns it off, or as above |
+| For a child in a family: minutes played, questions answered and puzzles finished each day, and the last questions asked | To apply time limits, show the parent the week, and not repeat questions | 60 days |
+| For an account without a family: minutes played today | To apply the daily play time | 3 days |
+| For a guest: a random number and minutes played today | To apply the daily play time | 3 days |
+| The month an account was last used | To delete accounts nobody uses | Until the account is deleted |
+| A parent's email address, password (scrambled, so we cannot read it), and which text they agreed to and when | To log in, and to prove a parent said yes | Until the account is deleted, or not used for 12 months |
+| A family's name on this site, its time zone, and which children are in it | To keep one family together and start each day at the right hour | Until the account is deleted, or not used for 12 months |
+| A family's plan, if they ever buy one (nothing is for sale today) | To give them what they paid for | Until the account is deleted, or not used for 12 months |
+| Games that a grown-up sends in, with their email (not open today) | To review them | Until the account is deleted, or not used for 12 months |
+| How many wrong PINs or passwords were tried, per account and per internet connection. The connection is a scrambled code that changes every day, not its address | To stop somebody guessing | 15 minutes |
+| How many new accounts were made from one internet connection today (the same scrambled code) | To stop somebody making thousands | 1 day |
+| Notes the computers leave themselves so nothing is counted twice | To keep the site working | Up to 7 days, most a few seconds |
+| Weekly totals of how much each part of the site is used, and errors. No names | To see what works and what is broken | Up to 60 days |
+
 <!-- /stored -->
 
 Every night we make a backup in case something breaks. It is locked with a key that only our family has. We delete each backup after 30 days, so something you delete is gone from the backups 30 days later.
@@ -54,6 +74,14 @@ Someone can also make a small account alone, on the [profile page](/profile), to
 Four cookies, all ours. We use them to sign you in and to count play time, and for nothing else. No cookie follows you to another site, no other company can read them, and we do not use them to build a picture of anybody or to choose what to show them. Only one part of our code can set a cookie, and a test checks that.
 
 <!-- cookies -->
+
+| Cookie | What it does | How long |
+| --- | --- | --- |
+| `mg_session` | Keeps a player signed in | 90 days |
+| `mg_parent` | Keeps the family page open for a parent | 30 minutes |
+| `mg_household` | Remembers that this device belongs to a family, for "Who's playing?" | 1 year |
+| `mg_guest` | A random number for somebody who is not signed in, to count today's play time | 3 days |
+
 <!-- /cookies -->
 
 Games also keep things like levels and settings on your own device. We do not get those. Clearing the site's data in your browser removes them.
@@ -66,9 +94,9 @@ If you play Hand Wizard or Ping Pong Tower online with friends, their screens sh
 
 ## What other people can see
 
-**Leaderboards** show a nickname, a picture (an animal or a shape from our list) and a score. For a child in a family they start switched off, and only the parent can switch them on. Everything else works without them. Switching them off again takes the scores down at once.
+**Leaderboards** show a nickname, a picture (an animal from our list) and a score. For a child in a family they start switched off, and only the parent can switch them on. Everything else works without them. Switching them off again takes the scores down at once.
 
-**Playing online**, the others in the same game see the player's nickname, or something like "Player 12" for a guest. There is no chat with free words and no way to send a picture. In Tower of Anything players type a move, and the other player sees it. All online games go through our own servers, so players do not see each other's internet address.
+**Playing online**, the others in the same game see the player's nickname, or something like "Player 12" for a guest. There is no chat with free words and no way to send a picture. In Tower of Anything players type a move, and the other player is shown only the words the game knows, so a name or an address does not get through. All online games go through our own servers, so players do not see each other's internet address.
 
 Those are the only ways to show something to others here. We pick nicknames so that they do not say who somebody is.
 
@@ -77,6 +105,17 @@ Those are the only ways to show something to others here. We pick nicknames so t
 These companies run computers for us. They may use what reaches them only to do that work. We share nothing with anybody else, unless a law forces us to.
 
 <!-- hosts -->
+
+| Who | What reaches them |
+| --- | --- |
+| Vercel (runs this site) | Every page and request, as any web host does, including your internet address. Its request logs are deleted after 1 hour |
+| Upstash (keeps our database, and starts our daily clean-up) | Everything in the first table |
+| Fly.io (runs our online game servers) | Your internet address while you play online, your nickname for that match, and your moves. Our servers save nothing; Fly.io deletes their logs after 7 days |
+| GitHub (keeps our code and the nightly backup) | The backup, locked with a key GitHub does not have. It is deleted after 30 days |
+| Canopy (tells us when the site breaks) | Totals and errors. No names, and nothing about one person |
+| Resend (sends email to parents, once we switch it on) | The parent's email address and our message. Nothing about a child |
+| Stripe (would take payments; nothing is for sale today) | Nothing today |
+
 <!-- /hosts -->
 
 ## If you are the parent

@@ -7,4 +7,4 @@ export const TABLES: Record<string, string> = {
   hosts: table(["Who", "What reaches them"], HOSTS.map((h) => [h.who, h.sees])),
 };
 /** The policy with each `<!-- name -->…<!-- /name -->` part made new. */
-export const withTables = (md: string) => Object.entries(TABLES).reduce((t, [k, v]) => t.replace(new RegExp(`(<!-- ${k} -->\\n)[\\s\\S]*?(\\n<!-- /${k} -->)`), (_m, a, b) => a + "\n" + v + "\n" + b), md);
+export const withTables = (md: string) => Object.entries(TABLES).reduce((t, [k, v]) => t.replace(new RegExp(`(<!-- ${k} -->)[\\s\\S]*?(<!-- /${k} -->)`), (_m, a, b) => `${a}\n\n${v}\n\n${b}`), md);

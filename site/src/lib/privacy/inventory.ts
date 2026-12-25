@@ -44,6 +44,7 @@ export const HOSTS: { host: RegExp; who: string; sees: string }[] = [
   { host: /^(games|play)\.marshellis\.com$/, who: "Vercel (runs this site)", sees: "Every page and request, as any web host does, including your internet address. Its request logs are deleted after 1 hour" },
   { host: /\.upstash\.io$/, who: "Upstash (keeps our database, and starts our daily clean-up)", sees: "Everything in the first table" },
   { host: /^[a-z-]+-server\.fly\.dev$/, who: "Fly.io (runs our online game servers)", sees: "Your internet address while you play online, your nickname for that match, and your moves. Our servers save nothing; Fly.io deletes their logs after 7 days" },
+  { host: /^(api\.)?github\.com$/, who: "GitHub (keeps our code and the nightly backup)", sees: "The backup, locked with a key GitHub does not have. It is deleted after 30 days" },
   { host: /^canopy\.dimagi\.com$/, who: "Canopy (tells us when the site breaks)", sees: "Totals and errors. No names, and nothing about one person" },
   { host: /^api\.resend\.com$/, who: "Resend (sends email to parents, once we switch it on)", sees: "The parent's email address and our message. Nothing about a child" },
   { host: /^api\.stripe\.com$/, who: "Stripe (would take payments; nothing is for sale today)", sees: "Nothing today" },

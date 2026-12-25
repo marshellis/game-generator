@@ -119,6 +119,9 @@ Net Rally, Ragdoll Siege, Snowball Arena and Glass Bridge's fallback need no ser
 | `data:<child>:day:<date>`, `:mastery`, `:ans:*`, `:done:*`, `:lock` | per-child wallet day, mastery, answer/replay guards, write lock |
 | `guest:<id>:day:<date>` | a guest's spent time (written only for requests that already carry the cookie) |
 | `completions:<user>` (hash), `leaderboard:<game>` (zset) | puzzle completions, scores |
+| `data:<name>:bests`, `data:<name>:today:<date>` | scores that are not on a board; minutes today for an account without a family |
+| `seen:<who>` | the month an account was last used ([data-retention.md](data-retention.md)) |
+| `near:*` | tries and new accounts per connection, under a scrambled name that changes daily (`profile/place.ts`) |
 | `rep:*` | counts and error kinds waiting to be reported ([logging.md](logging.md)); no accounts, not backed up |
 | `lockout:*`, `plock:*`, `slock:*`, `claimlock:*` | brute-force counters (account PIN, parent password, profile switch, claims per parent); all go through `profile/tries.ts` |
 | `stripe-ev:*`, `store:*`, `health:ping` | webhook replay guard, app-store submissions, health probe |

@@ -192,7 +192,7 @@ function openAuthModal(start: "login" | "signup" = "login"): void {
         <div data-av-grid style="display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;"></div>
         <div data-col-row style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px;"></div>
       </div>
-      <p data-alone hidden style="margin:14px 0 0;font-size:16px;line-height:1.45;color:#475569;">You get the same play time as a guest. For more, <a href="/family" style="color:#4338ca;font-weight:600;">ask a grown-up to add you</a>.</p>
+      <p data-alone hidden style="margin:14px 0 0;font-size:16px;line-height:1.45;color:#475569;">You get the same play time as a guest. For more, <a href="/family" style="color:#4338ca;font-weight:600;">ask a grown-up to add you</a>. <a href="/privacy" target="_blank" style="color:#4338ca;font-weight:600;">What we keep about you</a></p>
       <p data-error role="alert" style="margin:10px 0 0;font-size:16px;color:#b91c1c;min-height:16px;"></p>
       <button data-submit style="${btn}background:#4f46e5;color:#fff;margin-top:8px;">Sign in</button>
       <button data-toggle style="background:none;border:none;margin-top:8px;min-height:44px;width:100%;font-size:16px;font-weight:600;color:#4338ca;cursor:pointer;">New here? Create a profile</button>

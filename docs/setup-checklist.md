@@ -42,8 +42,8 @@ Vercel env: `STORE_PUBLISHER_EMAILS` (comma list of parent emails allowed to sub
 `STORE_ADMIN_EMAILS` (who reviews at `GET/POST /api/family/store/queue|review`). Leave `STORE_INVITE_ONLY` unset (= on).
 
 ## 5. Before any of this is public
-- A lawyer who handles children's privacy reviews `docs/legal/` and the consent box on `/family`.
-- Link `/family` from the home page once the policies are final (it is deliberately unlinked and noindex today).
+- `/privacy` and `/terms` are live and `/family` is linked from every page (2026-12-25). Still the owner's: the postal address, the phone and the email
+  sender in [runbook.md](runbook.md), before inviting families we do not know.
 - Decide free vs paid in `site/src/lib/family/plans.ts` (Ellis and Marshall's research).
 
 

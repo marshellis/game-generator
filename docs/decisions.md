@@ -3,6 +3,16 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-25: Privacy policy and terms are live, without a lawyer (Jonathan)
+
+- Jonathan: "we are just going to do the best you can do for the privacy policy, go find best practices and see how to implement them". Written from
+  16 CFR 312 itself. We never say that a lawyer read it or that we are certified.
+- **The policy cannot drift from the code**: one inventory makes its tables, and a test fails on anything stored, set or contacted that is not in it.
+- **A parent reads a notice and agrees to that version.** When what we keep changes, they are asked again before adding a child. "Email plus" is built
+  and waits for an email sender. Boards are a separate yes.
+- **Unused for 12 months = deleted, but not yet switched on.** The daily job counts; `RETENTION_DELETE=on` is Jonathan's to set.
+- **The two-player games go through our relay**, because a direct connection shows each player's network address to the other.
+
 ## 2026-12-25: Accounts made without a grown-up (Jonathan and Ada, with Bailey)
 
 - **New ones hold nothing that says who the child is**: a nickname we pick from two word lists (`profile/nicknames.ts`), a picture and a six-number PIN.

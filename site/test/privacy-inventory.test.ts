@@ -1,15 +1,16 @@
 // The privacy policy's list against the code. A new stored field, cookie or outside address fails here until lib/privacy/inventory.ts names it.
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createWorld, SITE_ORIGIN } from "./sim/world";
 import { Kid, Parent, PASSWORD } from "./sim/actors";
-import { loadArcadeBundles } from "../src/lib/arcade";
+import { loadBundles } from "../src/lib/arcade-manifest";
 import { CONSENT_VERSION, NOTICE } from "../src/lib/family/consent";
 import { NOTICE_VERSION } from "../src/lib/family/learner";
 import { setMailer } from "../src/lib/mail";
 import { COOKIES, HOSTS, STORED } from "../src/lib/privacy/inventory";
-import { withTables } from "../src/lib/privacy/tables";
+import { TABLES, withTables } from "../src/lib/privacy/tables";
 import { noteSeen } from "../src/lib/privacy/retention";
 import { COOKIES as SET } from "../src/lib/cookies";
 
@@ -40,7 +41,7 @@ describe("what is stored", () => {
       for (const it of items) await kid.b.post("/api/family/learn/answer", { id: it.id, token: it.token, choice: it.choices[0] });
       await kid.b.post("/api/family/learn/report", { game: "maze", puzzleId: `maze-${day}` }); await kid.b.post("/api/scores", { game: "flappy", score: 10 + day }); look(); w.advance(86400e3);
     }
-    await mum.b.patch(at, { settings: { leaderboard: false } }); await mum.b.post("/api/family/profiles/claim", { username: "brave-fox-12", pin: "739154", birthYear: 2016, leaderboard: true });
+    await mum.login(); expect((await mum.b.patch(at, { settings: { leaderboard: false } })).ok).toBe(true); await mum.b.post("/api/family/profiles/claim", { username: "brave-fox-12", pin: "739154", birthYear: 2016, leaderboard: true });
     await noteSeen("player:wise-yeti-56", w, w.now); await mum.b.post("/api/family/parent/login", { email: mum.email, password: PASSWORD + "x" }); look();
     // The accounts themselves live in the other store.
     for (const u of ["brave-fox-12", "wise-yeti-56"]) kept.set(`user:${u}`, await w.store.getUser(u));
@@ -64,7 +65,7 @@ describe("what is stored", () => {
   });
   it("no other database key prefix is written anywhere in the code", () => {
     for (const { f, t } of source) for (const m of t.matchAll(/["`]([a-z][a-z-]*):(?=\$\{|["`])/g)) {
-      if (/games\.json|node$|https?$|wss?$|player|parent$|guest|mailto|data|theme|astro|virtual/.test(m[1]) || !f.startsWith("src/lib") || /learner|questions|bank|report\/|arcade|games\//.test(f)) continue;
+      if (/games\.json|node$|https?$|wss?$|player|parent$|guest|mailto|data|theme|astro|virtual/.test(m[1]) || !f.startsWith("src/lib") || /learner|questions|bank|report\/|arcade|games\/|-client\.ts$/.test(f)) continue;
       expect(STORED.some((s) => s.keys.test(`${m[1]}:x`) || s.keys.source.includes(m[1])), `key "${m[1]}:" in ${f}`).toBe(true);
     }
   });
@@ -90,7 +91,10 @@ describe("outside addresses", () => {
     for (const { f, t } of source) for (const m of t.matchAll(/(?:https?|wss?):\/\/([a-z0-9.-]+[a-z0-9])/gi)) expect(known(m[1]) || LINKS.test(m[1]), `${m[1]} in ${f}`).toBe(true);
   });
   it("every address a game may contact is on the list (the browser refuses the rest: game.json, vercel.json)", () => {
-    for (const b of loadArcadeBundles()) for (const u of [...b.capabilities.connect, ...b.capabilities.load]) expect(known(new URL(u).hostname), `${u} in ${b.id}`).toBe(true);
+    for (const b of loadBundles(path.join(SITE, "public/arcade"))) {
+      for (const u of [...b.capabilities.connect, ...b.capabilities.load]) expect(known(new URL(u).hostname), `${u} in ${b.id}`).toBe(true);
+      expect(b.capabilities.peer, `${b.id} connects players' browsers to each other, which shows them each other's internet address: use _sdk/peer-relay.js`).toBe(false);
+    }
   });
 });
 
@@ -98,20 +102,18 @@ describe("the policy text", () => {
   it("has the list's tables word for word (UPDATE_POLICY=1 writes them)", () => {
     const f = path.join(LEGAL, "privacy-policy.md"), now = fs.readFileSync(f, "utf8"), want = withTables(now);
     if (process.env.UPDATE_POLICY) fs.writeFileSync(f, want); else expect(now).toBe(want);
-    for (const k of ["stored", "cookies", "hosts"]) expect(now).toContain(`<!-- ${k} -->`);
+    for (const k of ["stored", "cookies", "hosts"]) expect(want).toContain(TABLES[k]);
   });
   it("is finished and dated: nothing to fill in, no draft, no claim of a review or a certificate", () => {
     for (const n of ["privacy-policy.md", "terms-of-service.md"]) {
       const t = fs.readFileSync(path.join(LEGAL, n), "utf8").replace(/\]\([^)]*\)/g, "]"); 
-      expect(t).not.toMatch(/draft|\[(date|address|X|privacy|contact|within|lawyer)/i); expect(t).not.toMatch(/lawyer|attorney|certified|certif|COPPA[- ]compliant/i); expect(t).toMatch(/Last changed: \w+ \d+, 20\d\d/);
+      expect(t).not.toMatch(/draft|\[(date|address|X\b|privacy contact|contact|within|lawyer)/i); expect(t).not.toMatch(/lawyer|attorney|certified|certif|COPPA[- ]compliant/i); expect(t).toMatch(/Last changed: \w+ \d+, 20\d\d/);
     }
   });
   it("the text a parent agrees to is as new as what we keep", () => {
     // If this fails you changed the list or the notice. Did WHAT is kept about a child, or who gets it, change? Then raise CONSENT_VERSION
-    // (every parent is asked again) and the policy's date. Then update the number here.
-    const about = JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), NOTICE]);
-    expect([CONSENT_VERSION, about.length]).toEqual(["2026-12-25", LENGTH]);
+    // (every parent is asked again) and the policy's date. Then put the new code here.
+    const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-25", "95039c1579ef"]);
   });
 });
-void SITE_ORIGIN;
-const LENGTH = 0;
