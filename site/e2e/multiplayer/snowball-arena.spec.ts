@@ -1,6 +1,6 @@
-// WebRTC peer-to-peer game type: a party CODE is claimed as a PeerJS id on a signalling broker (local copy of 0.peerjs.com); the first
-// player to use a code hosts, the next connect to the host directly (browser to browser), and the host runs the simulation.
-import { test, expect, joinAsKid, gameFrame, type Kid } from "./harness";
+// A party CODE is claimed as an id on our relay (rocket-arena-server /peer): the first player to use a code hosts and runs the simulation,
+// the next ones join, and every message goes through the relay.
+import { test, expect, joinAsKid, gameFrame, expectRelayed, type Kid } from "./harness";
 
 const until = (f: import("@playwright/test").Frame, expr: string, timeout = 90_000) => f.waitForFunction(expr, null, { timeout, polling: 500 });
 const code = () => "TST" + Math.floor(Math.random() * 9000 + 1000);
@@ -16,16 +16,15 @@ async function enter(kid: Kid, mode: string, partyCode: string) {
 const overlayHidden = "document.getElementById('overlay').hidden === true";
 const hudNames = "[...document.querySelectorAll('#hud, .hud, .scoreboard, body')].map(e => e.innerText).join(' ')";
 
-test("snowball-arena: two kids on separate devices share a party code and a duel starts over a direct WebRTC connection", async ({ browser }) => {
+test("snowball-arena: two kids on separate devices share a party code and a duel starts through the relay", async ({ browser }) => {
   const a = await joinAsKid(browser), b = await joinAsKid(browser);
   const c = code();
-  const fa = await enter(a, "duel", c);                       // first to use the code claims it on the broker and HOSTS
+  const fa = await enter(a, "duel", c);                       // first to use the code claims it on the relay and HOSTS
   await until(fa, "document.getElementById('overlay').textContent.includes('" + c + "')");
-  const fb = await enter(b, "duel", c);                       // second finds the id taken and joins the host directly
+  const fb = await enter(b, "duel", c);                       // second finds the id taken and joins the host
   // a 1v1 starts the instant the friend connects: both overlays go away and the match is on
   for (const f of [fa, fb]) await until(f, overlayHidden, 120_000);
-  // the signalling broker saw both; the game traffic itself did not go through any server
-  for (const k of [a, b]) expect(k.net.sockets.some((s) => s.host === "0.peerjs.com"), "connected to the signalling broker").toBe(true);
+  expectRelayed(a, b);
   // the host's simulation reaches the guest: the guest's scoreboard/HUD is alive on both
   expect(await fa.evaluate("document.body.innerText")).toMatch(/0\s*[–-]\s*0/);
   expect(await fb.evaluate("document.body.innerText")).toMatch(/0\s*[–-]\s*0/);
@@ -47,10 +46,10 @@ test("snowball-arena: a 2v2 team room waits for the second teammate, and a third
   await Promise.all([a, b, other].map((k) => k.context.close()));
 });
 
-test("snowball-arena: a no-time child never reaches the broker", async ({ browser }) => {
+test("snowball-arena: a no-time child never reaches the relay", async ({ browser }) => {
   const kid = await joinAsKid(browser, { allowance: { freePlayMin: 0, maxPlayMin: 0 }, enforcement: "hard" });
   await kid.page.goto("/arcade/snowball-arena/play");
   await expect(kid.page.locator(".mg-ov")).toContainText(/all the play time for today/i, { timeout: 30_000 });
-  expect(kid.net.sockets.filter((s) => s.host === "0.peerjs.com")).toHaveLength(0);
+  expect(kid.net.sockets.filter((s) => s.host === "rocket-arena-server.fly.dev")).toHaveLength(0);
   await kid.context.close();
 });

@@ -1,5 +1,5 @@
-// WebRTC co-op: one kid hosts and shows a code, a friend types it, the rally starts the moment they connect (needs both to be signed in).
-import { test, expect, joinAsKid, gameFrame, type Kid } from "./harness";
+// Co-op through the relay: one kid hosts and shows a code, a friend types it, the rally starts the moment they connect (needs both to be signed in).
+import { test, expect, joinAsKid, gameFrame, expectRelayed, type Kid } from "./harness";
 
 const until = (f: import("@playwright/test").Frame, expr: string, timeout = 90_000) => f.waitForFunction(expr, null, { timeout, polling: 500 });
 const click = (f: import("@playwright/test").Frame, id: string) => f.evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
@@ -14,7 +14,7 @@ async function open(kid: Kid) {
   return f;
 }
 
-test("net-rally: one kid hosts a rally, a friend joins by code, both are in the same game over a direct connection", async ({ browser }) => {
+test("net-rally: one kid hosts a rally, a friend joins by code, both are in the same game through the relay", async ({ browser }) => {
   const a = await joinAsKid(browser), b = await joinAsKid(browser);
   const fa = await open(a), fb = await open(b);
   await click(fa, "hostBtn");
@@ -27,14 +27,13 @@ test("net-rally: one kid hosts a rally, a friend joins by code, both are in the 
   await fb.evaluate(`document.getElementById('codeInput').value = ${JSON.stringify(code)}; document.getElementById('goJoin').click()`);
 
   // The rally starts the moment they connect and, with nobody playing, ends on its own ("Missed it"). The end screen names the partner:
-  // each side shows the OTHER kid's real nickname, which only arrives through the direct WebRTC channel.
+  // each side shows the OTHER kid's real nickname, which only arrives through the relay.
   const over = (name: string) => `/RALLY WITH ${name.toUpperCase()}/.test(document.getElementById('menu').innerText)`;
   await a.page.waitForTimeout(20_000);
   console.log("A menu:", JSON.stringify(await menuText(fa)), "| B menu:", JSON.stringify(await menuText(fb)), "| want", a.fam.child, b.fam.child);
   await until(fa, over(b.fam.child), 150_000);
   await until(fb, over(a.fam.child), 150_000);
-  expect(a.net.sockets.some((s) => s.host === "0.peerjs.com")).toBe(true);     // they found each other through the signalling broker...
-  expect(b.net.sockets.some((s) => s.host === "0.peerjs.com")).toBe(true);     // ...and the game traffic itself was direct browser-to-browser
+  expectRelayed(a, b);
   await a.context.close(); await b.context.close();
 });
 

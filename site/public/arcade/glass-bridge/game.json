@@ -2,8 +2,7 @@
   "schema": 2,
   "engine": "web",
   "capabilities": {
-    "connect": ["wss://galaga-server.fly.dev", "https://galaga-server.fly.dev", "wss://0.peerjs.com", "https://0.peerjs.com"],
-    "peer": true
+    "connect": ["wss://galaga-server.fly.dev", "https://galaga-server.fly.dev", "wss://rocket-arena-server.fly.dev"]
   },
   "entries": [
     {

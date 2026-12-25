@@ -23,7 +23,7 @@ ones - runs under those rules.
         |
         +--> realtime servers on Fly.io  (battle-royale-server, galaga-server, hide-and-seek-server, nexus-server, hand-wizard-server)
         |        verify a signed GAME PASS offline; drop the player when it expires
-        +--> peer-to-peer (WebRTC) games via a public PeerJS broker (snowball-arena, net-rally, ragdoll-siege)
+        +--> small two-player games through a relay, rocket-arena-server /peer (snowball-arena, net-rally, ragdoll-siege, glass-bridge)
 ```
 
 Two repos' worth of code live here: `generator/` (TypeScript puzzle generators, run by a human/agent, writes JSON into the site)
@@ -103,7 +103,8 @@ kept). Bump `NOTICE_VERSION` only when *what is kept* changes: every profile the
 Realtime servers verify a signed pass offline (`docs/game-pass.md`): the pass names the player (the browser's name is ignored) and
 carries the parent's time limit as its expiry. At expiry the server closes with code 4003; a connected child who earns more time renews
 the pass in-band. Servers accept guests (anonymous "Player N") unless `GAME_PASS_REQUIRED=1`.
-Peer-to-peer games find each other by a party code claimed as a PeerJS id; after that traffic is browser-to-browser.
+Net Rally, Ragdoll Siege, Snowball Arena and Glass Bridge's fallback need no server of their own: a party code is claimed on the relay
+(`relay.js` in rocket-arena-server, `_sdk/peer-relay.js` here). Never connect two browsers directly: it shows each player's network address.
 
 ## 5. Storage (Redis keys)
 

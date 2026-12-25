@@ -2,8 +2,7 @@
   "schema": 2,
   "engine": "web",
   "capabilities": {
-    "connect": ["wss://0.peerjs.com", "https://0.peerjs.com"],
-    "peer": true
+    "connect": ["wss://rocket-arena-server.fly.dev"]
   },
   "entries": [
     {

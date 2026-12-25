@@ -1,17 +1,13 @@
 /*
- * net.js — Ragdoll Siege networking (WebRTC peer-to-peer via PeerJS)
+ * net.js — Ragdoll Siege networking (through our relay server)
  * ----------------------------------------------------------------------------
  * Two players, one 4-letter code, ONE team. One HOSTS (claims the code as its
- * peer id and runs the authoritative wave sim); the other JOINS. Signaling uses
- * PeerJS's free public broker; gameplay is direct P2P.
+ * peer id and runs the authoritative wave sim); the other JOINS. Messages go
+ * through our own relay server (_sdk/peer-relay.js), never browser to browser.
  *
- * ICE servers come from our own `/api/turn` endpoint. STUN alone only connects
- * peers on the SAME network — a TURN relay is required across different networks
- * / strict NATs. TURN is supplied via the `NETRALLY_ICE_SERVERS` env var (see
- * api/turn.ts); without it we fall back to STUN and cross-network can't connect,
- * so join() fails fast (~7s) with a clear message instead of hanging.
+ * join() fails fast (~7s) with a clear message instead of hanging.
  *
- * Data-channel messages (see game.js):
+ * Messages (see game.js):
  *   guest -> host: { t:"hello", name } | { t:"input", ... } | { t:"fire", ... }
  *   host  -> guest: { t:"hello", name } | { t:"start" } | { t:"state", ... } | { t:"over", ... }
  * ----------------------------------------------------------------------------
@@ -20,29 +16,6 @@
   "use strict";
 
   const ID_PREFIX = "ragdollsiege-v1-";
-  const STUN_FALLBACK = [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-  ];
-
-  let iceCache = null;
-  async function getIce() {
-    if (iceCache) return iceCache;
-    try {
-      const r = await fetch("/api/turn", { credentials: "same-origin" });
-      if (r.ok) {
-        const j = await r.json();
-        if (j && Array.isArray(j.iceServers) && j.iceServers.length) { iceCache = j.iceServers; return iceCache; }
-      }
-    } catch (_) {}
-    iceCache = STUN_FALLBACK;
-    return iceCache;
-  }
-  // does the ICE config actually include a TURN relay? (drives the UX hint)
-  async function hasTurn() {
-    const ice = await getIce();
-    return ice.some((s) => { const u = s && s.urls; const arr = Array.isArray(u) ? u : [u]; return arr.some((x) => /^turns?:/.test(String(x))); });
-  }
 
   function online() { return typeof window.Peer === "function"; }
   async function getMe() {
@@ -66,10 +39,10 @@
       close() { this.closed = true; try { if (guest) guest.close(); } catch (_) {} try { if (this.peer) this.peer.destroy(); } catch (_) {} },
     };
     h.onStatus && h.onStatus("connecting");
-    getIce().then((ice) => {
+    Promise.resolve().then(() => {
       if (ctrl.closed) return;
       let peer;
-      try { peer = new window.Peer(hostId, { debug: 1, config: { iceServers: ice } }); }
+      try { peer = new window.Peer(hostId); }
       catch (_) { h.onStatus && h.onStatus("error"); return; }
       ctrl.peer = peer;
       peer.on("open", () => { if (!ctrl.closed) h.onStatus && h.onStatus("waiting"); });
@@ -104,10 +77,10 @@
     let attempts = 0, done = false;
     function fail(reason) { if (!done) { done = true; h.onStatus && h.onStatus(reason); } }
 
-    getIce().then((ice) => {
+    Promise.resolve().then(() => {
       if (ctrl.closed) return;
       let peer;
-      try { peer = new window.Peer({ debug: 1, config: { iceServers: ice } }); }
+      try { peer = new window.Peer(); }
       catch (_) { return fail("error"); }
       ctrl.peer = peer;
 
@@ -130,5 +103,5 @@
     return ctrl;
   }
 
-  window.RagdollNet = { online, getMe, cleanCode, randomCode, host, join, hasTurn };
+  window.RagdollNet = { online, getMe, cleanCode, randomCode, host, join };
 })();

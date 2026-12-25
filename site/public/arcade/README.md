@@ -36,7 +36,7 @@ Everything the site knows about your game is in this one file: there is no list 
     "camera": true,                        // may ask the player for the camera. Nobody gets the microphone
     "connect": ["wss://my-server.fly.dev"],// your own server: the host, nothing after it
     "rooms": ["my-room"],                  // rooms you ask a game pass for
-    "peer": true                           // plays straight between two browsers (PeerJS, WebRTC)
+    "peer": true                           // old: two browsers connected directly. Not for new games: use _sdk/peer-relay.js
   },
   "entries": [{                            // one per game: one card, one page (/arcade/<slug>/play)
     "slug": "space-blaster",               // the first one is always the folder's name
