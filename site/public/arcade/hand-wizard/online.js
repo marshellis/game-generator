@@ -67,13 +67,14 @@ export function createOnline(A) { // A = the parts of the game this needs (see m
       q.hp = num(d.hp, 0, 9999); q.max = num(d.max, 1, 9999); q.down = !!d.down; q.ready = !!d.r; q.sh = !!d.sh; q.hands = (Array.isArray(d.h) ? d.h : []).slice(0, 2).map((h) => ({ gesture: SHAPE[h[0]] || "none", x: num(h[1], 0, 1), y: num(h[2], 0, 1) }));
       for (const x of Array.isArray(d.x) ? d.x.slice(0, 40) : []) if (o.mode === "coop") { if (!host()) break; const m = g.monsters.find((k) => k.nid === x[0]); if (!m || m.dying > 0) continue; m.frozen = Math.max(m.frozen, num(x[2], 0, 8)); m.slow = Math.max(m.slow, num(x[3], 0, 8)); if (!m.boss && x[4]) m.knock = Math.max(m.knock, num(x[4], 0, 25)); if (x[1] > 0) A.hit(m, num(x[1], 0, 9999), "#ffffff", true); } else if (x[0] === o.id) attacked(q, x);
       const w = g.monsters.find((m) => m.pid === q.id); if (w) { w.hp = q.hp; w.sh = q.sh; w.hands = q.hands; w.frozen = num(d.fz, 0, 3); w.slow = num(d.sl, 0, 5); if (q.down && !w.dying) { A.kill(w); } }
-    } else if (d.k === "c") { const id = String(d.s), x = num(d.x, 0, 1), y = num(d.y, 0, 1); if (o.mode === "coop") A.ghostCast(id, x, y, d.dir < 0 ? -1 : 1, q); else { const w = g.monsters.find((m) => m.pid === q.id); if (w) { w.rune = id; w.runeT = 1.3; } } }
+    } else if (d.k === "c") { const id = String(d.s), x = num(d.x, 0, 1), y = num(d.y, 0, 1); if (o.mode === "coop") A.ghostCast(id, x, y, d.dir < 0 ? -1 : 1, q, Math.round(num(d.e, 1, 10))); else { const w = g.monsters.find((m) => m.pid === q.id); if (w) { w.rune = id; w.runeT = 1.3; } } }
     if (!fromHost) return; // everything below is the host's word
     if (d.k === "over") over(d.win === null ? null : num(d.win, 0, 1e9)); if (o.mode !== "coop") return;
     if (d.k === "cfg" && ["easy", "normal", "hard"].includes(d.level)) g.netLevel = d.level;
     if (d.k === "wave") { A.forcePick(); o.picking = o.ready = false; g.wave = num(d.w, 1, 999) - 1; A.nextWave(); revive(); }
     if (d.k === "end") endWave();
-    if (d.k === "shot" && Array.isArray(d.p)) A.shoot(A.vec(num(d.p[0], -30, 30), num(d.p[1], 0, 20), num(d.p[2], -60, 5)), num(d.d, 0, 60), num(d.v, 1, 40), num(d.c, 0, 0xffffff));
+    if (d.k === "shot" && Array.isArray(d.p)) A.shoot(A.vec(num(d.p[0], -30, 30), num(d.p[1], 0, 20), num(d.p[2], -60, 5)), num(d.d, 0, 60), num(d.v, 1, 40), num(d.c, 0, 0xffffff), null, d.o && typeof d.o === "object" ? { b: String(d.o.b), z: num(d.o.z, 0.3, 4), x: num(d.o.x, -12, 12) || 0, y: num(d.o.y, 0, 8), s: !!d.o.s, w: !!d.o.w, low: !!d.o.low, q: !!d.o.q } : null);
+    if (d.k === "boss") { const m = g.monsters.find((k) => k.nid === d.id); if (m?.boss) A.bossHeard(m, String(d.a)); }
     if (d.k === "mel" && !g.down) { const m = g.monsters.find((k) => k.nid === d.id); if (A.incoming(num(d.d, 0, 60), num(d.x, -10, 10)) === "reflect" && m) A.hit(m, 30, "#9ff0ff"); }
     if (d.k === "w" && Array.isArray(d.m)) snapshot(d);
   }
@@ -102,8 +103,9 @@ export function createOnline(A) { // A = the parts of the game this needs (see m
     say({ k: "s", hp: Math.ceil(g.hp), max: Math.round(g.stats.maxHp), down: g.down ? 1 : 0, r: o.ready ? 1 : 0, sh: g.shielding ? 1 : 0, fz: r2(g.stuck), sl: r2(g.webbed), h: A.hands().map((h) => [Math.max(0, SHAPE.indexOf(h.gesture)), r2(h.x), r2(h.y)]), x });
     if (o.mode === "coop" && host()) say({ k: "w", sc: g.score, q: g.queue.length, m: g.monsters.filter((m) => !(m.dying > 0) && !m.dead).map((m) => [(m.nid ??= ++o.nid), m.type, r2(m.pos.x), r2(m.pos.y), r2(m.pos.z), Math.ceil(m.hp), Math.ceil(m.maxHp), r2(Math.max(0, m.frozen)), r2(Math.max(0, m.slow)), r2(m.charge), r2(m.swing)]) });
   };
-  o.shot = (p, dmg, speed, color) => { if (o.coop() && host()) say({ k: "shot", p: [r2(p.x), r2(p.y), r2(p.z)], d: dmg, v: speed, c: color }); };
-  o.melee = (m) => { if (o.coop() && host()) say({ k: "mel", id: (m.nid ??= ++o.nid), d: m.d.dmg, x: r2(m.pos.x) }); };
-  o.cast = (s, h, dir = 1) => { if (o.on) say({ k: "c", s, x: r2(h.x), y: r2(h.y), dir }); };
+  o.shot = (p, dmg, speed, color, how) => { if (o.coop() && host()) say({ k: "shot", p: [r2(p.x), r2(p.y), r2(p.z)], d: dmg, v: speed, c: color, ...(how ? { o: { ...how, x: r2(how.x || 0), y: r2(how.y || 0) } } : {}) }); };
+  o.boss = (m, a) => { if (o.coop() && host()) say({ k: "boss", id: (m.nid ??= ++o.nid), a }); };
+  o.melee = (m, dmg = m.d.dmg) => { if (o.coop() && host()) say({ k: "mel", id: (m.nid ??= ++o.nid), d: dmg, x: r2(m.pos.x) }); };
+  o.cast = (s, h, dir = 1) => { if (o.on) say({ k: "c", s, x: r2(h.x), y: r2(h.y), dir, e: A.stage(s) }); };
   return o;
 }

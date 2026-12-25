@@ -38,6 +38,8 @@ export interface Store {
   /** Increment the lockout counter, setting TTL on first hit. Returns new count. */
   bumpLockout(username: string, ttlSec: number): Promise<number>;
   getLockout(username: string): Promise<number>;
+  /** Take one back off the lockout counter: the try was right (see tries.ts). */
+  unbumpLockout(username: string): Promise<void>;
   /**
    * Leaderboard sorted set per game ("leaderboard:<game>"): member=username,
    * score=best. Raises the player's entry to max(existing, score) (min for the

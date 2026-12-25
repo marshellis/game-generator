@@ -2,7 +2,8 @@
 // only games on this allowlist may post to the shared leaderboard — so a random
 // or hostile slug can't create unbounded Redis keys. Add a slug here when a new
 // arcade game should keep a global leaderboard.
-export const SCORE_GAMES = new Set<string>(["flappy", "snowball-arena", "bounce", "net-rally", "ragdoll-siege", "ragdoll-soccer", "glass-bridge", "hex-collapse", "nexus-stairs", "nexus-race", "tumble-rush", "laser-hop", "laser-hop-survive", "checkout", "hand-wizard", "hand-wizard-temple", "hand-wizard-racer", "hand-wizard-blade", "hand-wizard-wings", "hand-wizard-goalie", "hand-wizard-ski", "hand-wizard-tower", "hand-wizard-stick"]);
+// "hand-wizard-pong" (Ping Pong Smash) is gone since 2026-12-25. Its name stays so that deleting a profile still deletes its scores.
+export const SCORE_GAMES = new Set<string>(["flappy", "snowball-arena", "bounce", "net-rally", "ragdoll-siege", "ragdoll-soccer", "glass-bridge", "hex-collapse", "nexus-stairs", "nexus-race", "tumble-rush", "laser-hop", "laser-hop-survive", "checkout", "hand-wizard", "hand-wizard-temple", "hand-wizard-racer", "hand-wizard-blade", "hand-wizard-wings", "hand-wizard-goalie", "hand-wizard-ski", "hand-wizard-tower", "hand-wizard-stick", "hand-wizard-pong", "hand-wizard-pong-tower"]);
 
 // Boards where the LOWEST value wins (race times). Every other board ranks highest first. A slug here must
 // also be in SCORE_GAMES (or COOP_SCORE_GAMES). Values are integers; "nexus-race" is the finish time in

@@ -1,0 +1,10 @@
+// The table of Ping Pong Tower. The places around it are in worlds.js, the characters in people.js, the paddles in bat.js.
+import { T, mat } from "../kit/view.js";
+export const BALL = 0.062;
+function netTex() { const c = document.createElement("canvas"); c.width = 512; c.height = 64; const x = c.getContext("2d"); x.strokeStyle = "rgba(235,240,255,.75)"; x.lineWidth = 2; for (let i = 0; i <= 512; i += 10) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 64); x.stroke(); } for (let i = 0; i <= 64; i += 10) { x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke(); } x.fillStyle = "#fff"; x.fillRect(0, 0, 512, 9); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
+export function table() {
+  const g = new T.Group(), top = (g.top = mat(0x1c5fae, { roughness: 0.38 })), add = (geo, m, x, y, z) => { const q = new T.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; g.add(q); return q; }, white = new T.MeshLambertMaterial({ color: 0xffffff }), leg = mat(0x2a2e3c);
+  add(new T.BoxGeometry(2, 0.05, 3.6), top, 0, -0.025, 0); add(new T.BoxGeometry(2.03, 0.034, 3.63), mat(0x1a1e2c), 0, -0.034, 0); for (const x of [-0.985, 0.985]) add(new T.BoxGeometry(0.03, 0.004, 3.6), white, x, 0.003, 0); for (const z of [-1.785, 1.785]) add(new T.BoxGeometry(2, 0.004, 0.03), white, 0, 0.003, z); add(new T.BoxGeometry(0.012, 0.004, 3.6), white, 0, 0.003, 0);
+  for (const x of [-0.8, 0.8]) for (const z of [-1.4, 1.4]) add(new T.CylinderGeometry(0.035, 0.03, 0.9, 10), leg, x, -0.5, z); for (const z of [-1.4, 1.4]) add(new T.BoxGeometry(1.6, 0.05, 0.05), leg, 0, -0.35, z); add(new T.BoxGeometry(1.9, 0.09, 3.4), leg, 0, -0.09, 0);
+  const net = (g.net = add(new T.PlaneGeometry(2.2, 0.2), new T.MeshBasicMaterial({ map: netTex(), transparent: true, side: T.DoubleSide, depthWrite: false }), 0, 0.1, 0)); net.renderOrder = 2; net.castShadow = net.receiveShadow = false; for (const z of [-1.4, 1.4]) for (const x of [-0.8, 0.8]) add(new T.SphereGeometry(0.055, 12, 8), leg, x, -0.9, z); for (const x of [-1.1, 1.1]) add(new T.CylinderGeometry(0.02, 0.02, 0.25, 10), leg, x, 0.09, 0); return g;
+}

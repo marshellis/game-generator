@@ -15,7 +15,7 @@ function fakeStore(): Store & { users: Map<string, UserRecord>; removed: string[
     async createUser(u, r) { if (users.has(u)) return false; users.set(u, r); return true; },
     async deleteUser(u) { users.delete(u); },
     async removeScore(g, u) { removed.push(`${g}:${u}`); },
-    async getCompletions() { return {}; }, async putCompletion() {}, async bumpLockout() { return 1; }, async getLockout() { return 0; },
+    async getCompletions() { return {}; }, async putCompletion() {}, async bumpLockout() { return 1; }, async getLockout() { return 0; }, async unbumpLockout() {},
     async bumpScore() { return 0; }, async topScores() { return []; }, async userBest() { return 0; },
     async userRank() { return null; }, async playerCount() { return 0; },
   } as never;

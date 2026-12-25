@@ -10,6 +10,8 @@ export interface KV {
   del(key: string): Promise<void>;
   /** Atomic increment; sets the TTL on first hit. */
   incr(key: string, ttlSec?: number): Promise<number>;
+  /** Atomic decrement; leaves the TTL alone. */
+  decr(key: string): Promise<number>;
   /** Keys with this prefix (small sets only - used for per-household cleanup). */
   keys(prefix: string): Promise<string[]>;
 }
@@ -24,6 +26,7 @@ export function memoryKV(): KV & { dump(): Record<string, unknown> } {
     },
     async del(k) { m.delete(k); },
     async incr(k) { const n = (Number(m.get(k)) || 0) + 1; m.set(k, n); return n; },
+    async decr(k) { const n = (Number(m.get(k)) || 0) - 1; m.set(k, n); return n; },
     async keys(p) { return [...m.keys()].filter((k) => k.startsWith(p)); },
     dump() { return Object.fromEntries(m); },
   };
@@ -57,6 +60,7 @@ export function upstashKV(): KV {
       if (ttl) await client().expire(k, ttl); // always re-arm, so a lost first expire cannot make a counter permanent
       return n;
     },
+    async decr(k) { return client().decr(k); },
     async keys(p) {
       const out: string[] = []; let cursor: string | number = 0;
       do {

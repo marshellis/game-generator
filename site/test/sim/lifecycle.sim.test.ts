@@ -1,7 +1,8 @@
 // Story: a family joins, a kid plays under limits, learns to earn time, a parent reviews and deletes.
 import { describe, it, expect } from "vitest";
 import { createWorld } from "./world";
-import { Parent, PASSWORD } from "./actors";
+import { Kid, Parent, PASSWORD } from "./actors";
+import { defaultSettings } from "../../src/lib/family/settings";
 
 describe("family lifecycle (simulated)", () => {
   it("signup -> child -> play -> learn -> earn -> limit -> report -> export -> delete", async () => {
@@ -41,6 +42,37 @@ describe("family lifecycle (simulated)", () => {
     expect((await ava.status()).ok).toBe(true); // unmanaged/deleted: no managed limits left
   });
 
+  it("a child who already plays is brought into a family: everything earned stays, and every way in follows the family's rules", async () => {
+    const w = createWorld();
+    const old = w.browser(); // the child's own tablet, signed in long before any parent came along
+    await old.post("/api/auth/signup", { username: "solo", pin: "7391", avatar: "🦖" });
+    const kid = new Kid(w, old, "solo");
+    await kid.score("flappy", 41);
+    await old.post("/api/me/completions", { game: "maze", puzzleId: "maze-1", grade: "g3" });
+    expect(await kid.status()).toMatchObject({ unmanaged: true });
+    const before = { me: (await old.get("/api/me")).json, done: (await old.get("/api/me/completions")).json, trophies: (await old.get("/api/me/trophies")).json, board: (await old.get("/api/leaderboard?game=flappy")).json };
+    expect(before.done.total).toBe(1);
+    expect(before.board.top).toHaveLength(1);
+
+    const mum = await Parent.signup(w);
+    expect((await mum.b.post("/api/family/profiles", { nickname: "solo", birthYear: 2016 })).json.error).toBe("taken");
+    expect((await mum.b.post("/api/family/profiles/claim", { username: "solo", pin: "7391", birthYear: 2016 })).status).toBe(201);
+    expect((await mum.household()).json.profiles).toMatchObject([{ username: "solo", birthYear: 2016, settings: defaultSettings() }]);
+
+    // The tablet that was already signed in, a new sign-in with the old PIN, and the family's own device.
+    const again = w.browser();
+    expect((await again.post("/api/auth/login", { username: "solo", pin: "7391" })).status).toBe(200);
+    const devices = [kid, new Kid(w, again, "solo"), await mum.handDevice("solo")];
+    const { freePlayMin } = defaultSettings().allowance;
+    for (const k of devices) {
+      expect({ me: (await k.b.get("/api/me")).json, done: (await k.b.get("/api/me/completions")).json, trophies: (await k.b.get("/api/me/trophies")).json, board: (await k.b.get("/api/leaderboard?game=flappy")).json }).toEqual(before);
+      const st = await k.status();
+      expect(st.unmanaged).toBeUndefined();
+      expect(st.remainingSec).toBe(freePlayMin * 60);
+    }
+    await kid.play(freePlayMin * 60); // one allowance for the child, not one per device
+    for (const k of devices) expect(await k.status()).toMatchObject({ ok: false, reason: "learn" });
+  });
   it("the family day rolls over at the household's midnight, not UTC", async () => {
     const w = createWorld({ start: Date.UTC(2026, 9, 31, 5, 30) }); // 23:30 in Denver on Oct 30
     const mum = await Parent.signup(w);

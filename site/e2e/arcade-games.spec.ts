@@ -17,6 +17,10 @@ const ENV_NOISE = /WebGL|webgl|GPU|AudioContext|autoplay|Failed to load resource
 // "/127.0.0.1:4321'." messages). Matched on the full text (e.stack) so a real exception never slips through.
 const WEBKIT_MEDIA_POLICY_NOISE = /^(Permission policy '(Camera|Microphone)' check failed for document with origin '[^']*'\.|Not allowed to call enumerateDevices\.)(\n|$)/;
 
+// WebKit only: this file's own isolation probe (below) has the game ask the site's family API and expects the browser to refuse. WebKit
+// sometimes logs that refusal as a pageerror. The probe itself still asserts that the request was blocked.
+const WEBKIT_PROBE_NOISE = /\/api\/family\/household due to access control checks\.$/;
+
 // Software-rendered 3D / wasm engines can starve the main thread on a CI box; load + one click is the honest check there.
 const HEAVY = new Set(["hide-and-seek", "reverse-zelda", "battle-royale", "nexus", "ragdoll-siege", "grand-theft-marshall", "lava-run"]); // ragdoll-siege hung once when the box was busy; grand-theft-marshall (v0.16+: 40 cars, full-size houses) and lava-run (v3, animated rigs) time out screenshotting on software GL
 
@@ -28,6 +32,7 @@ for (const slug of arcadeSlugs()) {
       page.on("pageerror", (e) => {
         if (ENV_NOISE.test(e.message)) return;
         if (browserName === "webkit" && WEBKIT_MEDIA_POLICY_NOISE.test(e.stack ?? "")) return;
+        if (browserName === "webkit" && WEBKIT_PROBE_NOISE.test(e.message)) return;
         errors.push(e.message.slice(0, 160));
       });
       await blockRealtime(page);

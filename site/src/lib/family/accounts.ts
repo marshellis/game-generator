@@ -14,6 +14,8 @@ import type { Store } from "../profile/types";
 import type { Household, ParentRecord, ProfileRecord, ProfileSettings } from "./types";
 import { defaultSettings, sanitizeSettings } from "./settings";
 import { hashPin as hashSecret, verifyPin as verifySecret, normalizeUsername, validateUsername, validatePin } from "../profile/auth";
+import { limited, MAX_TRIES, TRIES_TTL_SEC, type Tries } from "../profile/tries";
+import { pinTries } from "../profile/handlers";
 import { signSession, SESSION_MAX_AGE_SEC } from "../profile/session";
 import { sanitizeAvatar, sanitizeColor } from "../profile/avatars";
 import { signToken, verifyToken } from "./token";
@@ -40,6 +42,17 @@ export const parentKey = (email: string) => `parent:${email}`;
 export const parentIdKey = (id: string) => `parentid:${id}`;
 export const householdKey = (id: string) => `hh:${id}`;
 export const profileKey = (u: string) => `profile:${u}`;
+
+/** A brute-force counter kept in the KV under `key`. */
+const kvTries = (key: string, d: FamilyDeps, max = MAX_TRIES): Tries => ({
+  max,
+  get: async () => Number((await d.kv.get<number>(key)) ?? 0),
+  add: () => d.kv.incr(key, TRIES_TTL_SEC),
+  giveBack: () => d.kv.decr(key),
+});
+const passwordTries = (email: string, d: FamilyDeps) => kvTries(`plock:${email}`, d);
+/** Wrong claims one parent may make across all names: enough for a few children, useless for trying names in bulk. */
+const CLAIM_TRIES_PER_PARENT = 10;
 
 // ---- session resolution -----------------------------------------------------------------------
 export async function parentFrom(t: Tokens, d: FamilyDeps): Promise<ParentRecord | null> {
@@ -88,14 +101,11 @@ function validTz(tz: string): boolean {
 export async function loginParent(input: { email?: string; password?: string }, d: FamilyDeps): Promise<FamilyResult> {
   const email = String(input.email ?? "").trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return err(400, "invalid");
-  const lockKey = `plock:${email}`;
-  if (Number((await d.kv.get<number>(lockKey)) ?? 0) >= 8) return err(429, "locked");
   const id = await d.kv.get<string>(parentKey(email));
   const parent = id ? await d.kv.get<ParentRecord>(parentIdKey(id)) : null;
-  if (!parent || !verifySecret(String(input.password ?? ""), parent.pwHash)) {
-    await d.kv.incr(lockKey, 15 * 60);
-    return err(401, "bad-credentials");
-  }
+  const tried = await limited([passwordTries(email, d)], () => !!parent && verifySecret(String(input.password ?? ""), parent.pwHash));
+  if (tried === "locked") return err(429, "locked");
+  if (!parent || tried === "wrong") return err(401, "bad-credentials");
   const hh = (await d.kv.get<Household>(householdKey(parent.householdId)))!;
   return { status: 200, json: { household: publicHousehold(hh) }, cookies: deviceCookies(parent, d) };
 }
@@ -109,13 +119,9 @@ export async function loginParent(input: { email?: string; password?: string }, 
 export async function confirmPassword(t: Tokens, password: unknown, d: FamilyDeps): Promise<FamilyResult | null> {
   const parent = await parentFrom(t, d);
   if (!parent) return err(401, "parent-required");
-  const lockKey = `plock:${parent.email}`;
-  if (Number((await d.kv.get<number>(lockKey)) ?? 0) >= 8) return err(429, "locked");
-  if (typeof password !== "string" || !password || !verifySecret(password, parent.pwHash)) {
-    await d.kv.incr(lockKey, 15 * 60);
-    return err(403, "password-required");
-  }
-  return null;
+  const tried = await limited([passwordTries(parent.email, d)], () => typeof password === "string" && !!password && verifySecret(password, parent.pwHash));
+  if (tried === "locked") return err(429, "locked");
+  return tried === "wrong" ? err(403, "password-required") : null;
 }
 
 /** Leave "parent mode" (the kid gets the phone back); the device stays linked to the household. */
@@ -148,9 +154,10 @@ export async function switchProfile(t: Tokens, input: { username?: string; pin?:
   const p = await d.kv.get<ProfileRecord>(profileKey(username));
   if (!hid || !p || p.householdId !== hid) return err(403, "not-in-household");
   if (p.pinHash) {
-    const lock = `slock:${username}`;
-    if (Number((await d.kv.get<number>(lock)) ?? 0) >= 8) return err(429, "locked");
-    if (!verifySecret(String(input.pin ?? ""), p.pinHash)) { await d.kv.incr(lock, 15 * 60); return err(401, "bad-pin"); }
+    const pinHash = p.pinHash;
+    const tried = await limited([kvTries(`slock:${username}`, d)], () => verifySecret(String(input.pin ?? ""), pinHash));
+    if (tried === "locked") return err(429, "locked");
+    if (tried === "wrong") return err(401, "bad-pin");
   }
   // Same cookie the legacy login sets, so every existing endpoint recognises this child.
   return { status: 200, json: { username }, cookies: [{ name: "mg_session", value: signSession(username, d.secret, nowSec(d)), maxAgeSec: SESSION_MAX_AGE_SEC }] };
@@ -205,16 +212,22 @@ export async function addProfile(
 export async function claimLegacy(t: Tokens, input: { username?: string; pin?: string; birthYear?: number }, d: FamilyDeps): Promise<FamilyResult> {
   const parent = await parentFrom(t, d);
   if (!parent) return err(401, "parent-required");
-  const username = normalizeUsername(input.username ?? "");
-  const user = await d.store.getUser(username);
-  if (!user || !user.pinHash || !verifySecret(String(input.pin ?? ""), user.pinHash)) return err(401, "bad-credentials");
-  if (await d.kv.get(profileKey(username))) return err(409, "already-claimed");
+  const username = normalizeUsername(String(input.username ?? "")), pin = String(input.pin ?? "").trim();
+  if (!validateUsername(username) || !validatePin(pin)) return err(400, "invalid");
   const year = Number(input.birthYear), thisYear = new Date(d.now).getUTCFullYear();
   if (!Number.isInteger(year) || year < thisYear - 18 || year > thisYear) return err(400, "invalid-birth-year");
   const hh = (await d.kv.get<Household>(householdKey(parent.householdId)))!;
   const features = await featuresFor(d.kv, hh.id, d.now);
   if (hh.profiles.length >= features.maxProfiles) return err(402, "profile-limit");
-  await d.kv.set(profileKey(username), { username, householdId: hh.id, birthYear: year, createdAt: d.now, settings: defaultSettings() } satisfies ProfileRecord);
+  const user = await d.store.getUser(username);
+  const tried = await limited(
+    [pinTries(username, d.store), kvTries(`claimlock:${parent.id}`, d, CLAIM_TRIES_PER_PARENT)],
+    () => !!user?.pinHash && verifySecret(pin, user.pinHash),
+  );
+  if (tried === "locked") return err(429, "locked");
+  if (tried === "wrong") return err(401, "bad-credentials");
+  const profile: ProfileRecord = { username, householdId: hh.id, birthYear: year, createdAt: d.now, settings: defaultSettings() };
+  if (!(await d.kv.set(profileKey(username), profile, { nx: true }))) return err(409, "already-claimed");
   hh.profiles.push(username);
   await d.kv.set(householdKey(hh.id), hh);
   return { status: 201, json: { username } };

@@ -9,7 +9,7 @@ const middle = (list) => { const s = [...list].sort((a, b) => a - b); return s[s
 export const OVERHAND = 0, SIDEARM = 1, UNDERHAND = 2;
 /** What a normal swing is before you have shown it yours: how fast (sw a second), and where the top hand is when the ball goes. */
 export const FIRST = { hard: 13, x: 0, y: -0.35 };
-const START = 2.5, MIN_PEAK = 2.7, SHOT_FROM = 3.4, REST = 450;
+const START = 1.8, CALM = 1.4, MIN_PEAK = 2.7, TOSS = 1.75, SHOT_FROM = 3.4, REST = 450;
 
 /**
  * Finds throws in the path of the top hand. Seen from the front, winding up takes that hand up, out or down, away from where you carry it.
@@ -24,19 +24,21 @@ export class Swing {
   push(top, t, low = null) {
     const was = this.last; this.last = { p: top, t, low }; this.quick = false; if (!was || t - was.t > 260) { this.run = null; this.speed = 0; return null; }
     const dt = Math.max(1, t - was.t) / 1000, d = sub(top, was.p), v = { x: d.x / dt, y: d.y / dt, z: (d.z / dt) * 0.5 }, speed = len(v), before = this.v; this.v = v; this.speed = speed;
-    this.trail = this.trail.filter((q) => t - q.t < 215); const far = Math.max(0, ...this.trail.map((q) => Math.hypot(top.x - q.x, top.y - q.y))); const wide = Math.max(0, ...this.trail.filter((q) => t - q.t >= 95 && t - q.t <= 135).map((q) => (1000 * Math.hypot(top.x - q.x, top.y - q.y)) / (t - q.t))); /* speed over a tenth of a second: one picture alone is too jumpy to tell a pass from a shot */ this.trail.push({ x: top.x, y: top.y, t }); // a snap: very fast, or a good way in a fifth of a second (the tracker's shiver is fast but goes nowhere)
+    this.trail = this.trail.filter((q) => t - q.t < 330); const far = Math.max(0, ...this.trail.filter((q) => t - q.t < 215).map((q) => Math.hypot(top.x - q.x, top.y - q.y))), wide = this.over(top, t, 110); this.trail.push({ x: top.x, y: top.y, t }); // a snap: very fast, or a good way in a fifth of a second (the tracker's shiver is fast but goes nowhere)
     if ((speed > 5 || far > 0.55) && t - this.quickAt > 500) { this.quick = true; this.quickAt = t; }
     if (speed < 1.5) { const h = top.x * this.side, c = this.carry, k = 1 - Math.exp(-dt / 2.5); if (Math.abs(h - c.x) < 0.3 && Math.abs(top.y - c.y) < 0.2 && t - this.threwAt > 900) { c.x = clamp(c.x + (h - c.x) * k, 0.1, 0.9); c.y = clamp(c.y + (top.y - c.y) * k, -0.4, 0.45); } } // where you like to carry it
     const turned = v.x * before.x + v.y * before.y + v.z * before.z < 0; let out = null; if (this.run) this.run.wide = Math.max(this.run.wide, wide);
-    if (speed < 2) this.calm = { p: top, t, low }; // a throw starts where your hand last hung still
+    if (speed < CALM) this.calm = { p: top, t, low }; // a throw starts where your hand last hung still
     if (this.run && (turned || speed < START || speed < this.run.peak * 0.6)) { out = this.judge(turned ? was : this.last, t); if (out || turned || speed < START) this.run = null; }
     if (!out && !this.run && speed >= START) this.run = { from: this.calm && t - this.calm.t < 260 ? this.calm.p : was.p, low: this.calm && t - this.calm.t < 260 ? this.calm.low : was.low, peak: speed, wide };
     else if (this.run) this.run.peak = Math.max(this.run.peak, speed);
     if (!out && this.run && Math.hypot(top.x - this.run.from.x, top.y - this.run.from.y) > 2.4) { out = this.judge(this.last, t); this.run = null; } // a huge swing: the ball is long gone
     return out;
   }
+  /** Speed over the last ms milliseconds. One picture alone is too jumpy to tell a pass from a shot, and cameras are uneven, so where the hand was back then is worked out between the two nearest pictures. */
+  over(top, t, ms) { const T = this.trail, at = t - ms; let i = T.length - 1; while (i >= 0 && T[i].t > at) i--; if (i < 0) return 0; const a = T[i], b = T[i + 1] || { ...top, t }, k = (at - a.t) / Math.max(1, b.t - a.t); return (1000 * Math.hypot(top.x - a.x - (b.x - a.x) * k, top.y - a.y - (b.y - a.y) * k)) / ms; }
   judge(end, t) {
-    const r = this.run, a = r.from, b = end.p, c = this.carry, m = this.mine; if (t < this.restUntil || r.peak < MIN_PEAK) return null;
+    const r = this.run, a = r.from, b = end.p, c = this.carry, m = this.mine; if (t < this.restUntil || (r.peak < MIN_PEAK && r.wide < TOSS)) return null; // a gentle toss is slow, but it keeps going for a tenth of a second (the tracker's shiver doesn't)
     if (b.x * this.side > c.x - 0.2 && b.y > c.y - 0.25) return null; // it only came back to where you carry it: a fake, not a throw
     // a dodge, not a throw. Switching hands: the bottom hand comes up to meet the top one (in a throw it pulls down; only an underhand lifts it).
     // Across your face: the stick stays up high and the bottom hand doesn't pull

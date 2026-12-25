@@ -1,5 +1,6 @@
 // The enchanted forest: sky, path, trees, portal, lights and all the sparkles.
 import * as T from "./vendor/three.mjs";
+import { Shine } from "./shine.js";
 const rnd = (a, b) => a + Math.random() * (b - a);
 let seed = 7; const sr = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
 
@@ -12,7 +13,14 @@ export const glowTex = canvasTex(128, 128, (g) => {
   r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.18, "rgba(255,255,255,.75)"); r.addColorStop(0.45, "rgba(255,255,255,.22)"); r.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = r; g.fillRect(0, 0, 128, 128);
 });
+/** An evolved weapon repaints everything it makes: while dye.on, colours become its own light and main colour (greys and white stay). wide = how much bigger its effects are. soft = how much light, sparks and smoke a weapon may make (1 = all of it): less, so you can still see the monsters. */
+export const dye = { on: false, hi: null, lo: null, wide: 1, soft: 1, key: "" }, dyes = new Map(), HSL = {}, DC = new T.Color(), DH = new T.Color(), DL = new T.Color();
+export function dyed(color) {
+  if (!dye.on) return color; const rainbow = dye.lo === "rainbow", key = rainbow ? "" : dye.key + color; if (!rainbow && dyes.has(key)) return dyes.get(key); DC.set(color).getHSL(HSL, T.SRGBColorSpace); if (HSL.s < 0.3 || HSL.l > 0.93) return color;
+  if (rainbow) DL.setHSL((Math.round((performance.now() / 1400) * 18) % 18) / 18, 1, 0.55, T.SRGBColorSpace); else DL.set(dye.lo); DH.set(dye.hi); const l = HSL.l; if (l < 0.42) DL.multiplyScalar(Math.max(0.12, (l / 0.5) ** 1.6)); else DL.lerp(DH, Math.max(0, Math.min(0.85, (l - 0.56) * 2.1))); const v = DL.getHex(); if (!rainbow) { if (dyes.size > 3000) dyes.clear(); dyes.set(key, v); } return v;
+}
 export function glow(color, size, opacity = 1) {
+  color = dyed(color); size *= dye.wide; opacity *= 0.3 + 0.7 * dye.soft;
   const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity, fog: false }));
   s.scale.setScalar(size); return s;
 }
@@ -33,7 +41,7 @@ export class World {
     this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(60, 1, 0.1, 260);
     this.home = new T.Vector3(0, 2.7, 9); this.cam.position.copy(this.home); this.look = new T.Vector3(0, 2.3, -16);
-    this.shake = 0; this.kick = 0; this.zoom = 0; this.gust = 0; this.portal = 0; this.bright = 0; this.calm = false; this.time = 0; this.sky = 0; this.skyTo = 0; this.quality = 1;
+    this.shake = 0; this.kick = 0; this.zoom = 0; this.gust = 0; this.portal = 0; this.bright = 0; this.calm = false; this.time = 0; this.sky = 0; this.skyTo = 0; this.quality = 1; this.bends = [];
     this.scene.fog = new T.Fog(SKIES[0].fog, 16, 74);
     this.hemi = new T.HemisphereLight(0x9fb0ff, 0x4a4a6a, 1.9); this.sun = new T.DirectionalLight(0xaebcff, 2.5); this.sun.position.set(-9, 18, 16);
     this.scene.add(this.hemi, this.sun);
@@ -136,27 +144,37 @@ export class World {
     this.lamps.forEach((l, i) => l.scale.setScalar(2.6 + Math.sin(t * 9 + i * 4) * 0.13 + Math.sin(t * 23 + i) * 0.08));
     this.flies.position.set(Math.sin(t * 0.3) * 1.2, Math.sin(t * 0.7) * 0.4, Math.cos(t * 0.24) * 1.2);
     this.spell.forEach((l) => { l.intensity *= Math.max(0, 1 - dt * 7); });
-    this.shake = Math.max(0, this.shake - dt * 1.7); const s = this.shake * this.shake * (this.calm ? 0.1 : 0.42), j = (a, b) => (Math.sin(t * a) + Math.sin(t * b)) * 0.6 * s; this.kick *= Math.max(0, 1 - dt * 9);
+    this.shake = Math.max(0, this.shake - dt * 1.7); const s = this.shake * this.shake * (this.calm ? 0.1 : 0.24), j = (a, b) => (Math.sin(t * a) + Math.sin(t * b)) * 0.6 * s; this.kick *= Math.max(0, 1 - dt * 9);
     if (this.zoom > 0.01) { this.zoom *= Math.max(0, 1 - dt * 1.6); this.cam.fov = this.fov - this.zoom * 9; this.cam.updateProjectionMatrix(); }
     this.cam.position.set(this.home.x + Math.sin(t * 0.5) * 0.12 + j(47, 71), this.home.y + Math.sin(t * 0.8) * 0.06 + j(53, 83), this.home.z + (this.calm ? 0 : this.kick * 0.35)); this.cam.lookAt(this.look); this.cam.rotateZ(j(39, 61) * 0.035);
-    this.particles.update(dt); this.fx?.update(dt); this.r.render(this.scene, this.cam);
+    this.particles.update(dt); this.fx?.update(dt); this.bends = this.bends.filter((b) => (b.t += dt) < b.life); this.draw();
   }
-  flash(i, pos, color, power = 60) { const l = this.spell[i % 2]; l.position.copy(pos); l.color.set(color); l.intensity = power; }
+  /** A blast at p bends the view as it spreads. */
+  bend(p, size = 0.5, k = 0.05, life = 0.55) { if (this.calm) return; k *= dye.soft; const s = p.clone().project(this.cam); if (s.z > 1 || this.bends.length > 3) return; this.bends.push({ x: s.x / 2 + 0.5, y: s.y / 2 + 0.5, size, k, life, t: 0 }); }
+  draw() {
+    if (this.quality < 0.8) return this.r.render(this.scene, this.cam); // a slow computer: plain and quick
+    this.shine ??= new Shine(this.r); if (!this.shine.ok) return this.r.render(this.scene, this.cam); this.shine.render(this.scene, this.cam, this.bends.map((b) => { const k = b.t / b.life; return { x: b.x, y: b.y, r: b.size * (1 - (1 - k) ** 2), k: b.k * (1 - k) }; }));
+  }
+  flash(i, pos, color, power = 60) { const l = this.spell[i % 2]; l.position.copy(pos); l.color.set(dyed(color)); l.intensity = power * dye.soft; }
 }
 
 export class Particles {
   constructor(scene, n = 1400, smoke = false) {
     this.smoke = smoke; this.floor = 0.05; // where falling bits bounce
     this.n = n; this.i = 0; this.pos = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.col = new Float32Array(n * 3); this.inf = new Float32Array(n * 2); this.life = new Float32Array(n); this.max = new Float32Array(n).fill(1); this.size = new Float32Array(n); this.grav = new Float32Array(n);
-    const g = this.g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(this.pos, 3)); g.setAttribute("color", new T.BufferAttribute(this.col, 3)); g.setAttribute("inf", new T.BufferAttribute(this.inf, 2));
+    const g = this.g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(this.pos, 3)); g.setAttribute("color", new T.BufferAttribute(this.col, 3)); g.setAttribute("inf", new T.BufferAttribute(this.inf, 2)); g.setAttribute("fly", new T.BufferAttribute(this.vel, 3));
     this.mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, uniforms: { m: { value: glowTex }, h: { value: 700 } },
-      vertexShader: "attribute vec3 color; attribute vec2 inf; uniform float h; varying vec4 c; void main(){ c=vec4(color,inf.y); vec4 p=modelViewMatrix*vec4(position,1.); gl_PointSize=min(220.,inf.x*h/max(.4,-p.z)); gl_Position=projectionMatrix*p; }",
-      fragmentShader: "uniform sampler2D m; varying vec4 c; void main(){ if(c.a<=0.) discard; gl_FragColor=vec4(c.rgb,texture2D(m,gl_PointCoord).a*c.a); \n#include <colorspace_fragment>\n }" });
+      vertexShader: `attribute vec3 color; attribute vec2 inf; attribute vec3 fly; uniform float h; varying vec4 c; varying vec3 k; void main(){ c=vec4(color,inf.y); vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; vec3 v=(modelViewMatrix*vec4(fly,0.)).xyz; vec2 s=v.xy-p.xy*v.z/min(p.z,-.4); float q=length(s);
+        ${smoke ? "k=vec3(fract(color.r*7.+float(gl_VertexID)*.618),0.,0.); gl_PointSize=min(300.,inf.x*h/max(.4,-p.z));" : "float w=1.+min(2.6,q*.16)*smoothstep(1.4,.5,inf.x); k=vec3(q>.01?s/q:vec2(1.,0.),w); gl_PointSize=min(260.,inf.x*h/max(.4,-p.z)*w);"} }`,
+      fragmentShader: smoke ? `uniform sampler2D m; varying vec4 c; varying vec3 k; float h1(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } float n1(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
+        void main(){ if(c.a<=0.) discard; vec2 q=gl_PointCoord-.5; float a=k.x*6.28+c.a*1.6; q=mat2(cos(a),-sin(a),sin(a),cos(a))*q; float n=n1(q*5.+k.x*40.)*.6+n1(q*11.+k.x*70.)*.4, d=smoothstep(.5,.08,length(q)+(.5-n)*.34); vec3 o=c.rgb*(.62+n*.75-gl_PointCoord.y*.35); gl_FragColor=vec4(o,d*c.a*1.25); \n#include <colorspace_fragment>\n }`
+        : "uniform sampler2D m; varying vec4 c; varying vec3 k; void main(){ if(c.a<=0.) discard; vec2 q=(gl_PointCoord-.5)*vec2(1.,-1.)*k.z; vec2 e=vec2(dot(q,k.xy)/k.z,dot(q,vec2(-k.y,k.x))); if(max(abs(e.x),abs(e.y))>.5) discard; float a=texture2D(m,e+.5).a; vec3 o=mix(c.rgb,vec3(1.,.98,.92),smoothstep(.55,1.,a)*smoothstep(.25,.95,c.a)*.8); gl_FragColor=vec4(o*(1.+a*.7),a*min(1.,c.a*1.25)); \n#include <colorspace_fragment>\n }" });
     const pts = new T.Points(g, this.mat); pts.frustumCulled = false; scene.add(pts); this.tmp = new T.Color();
   }
   add(x, y, z, vx, vy, vz, color, size, life, grav = 0) {
+    if (dye.soft < 1 && Math.random() > dye.soft) return;
     const i = this.i = (this.i + 1) % this.n, j = i * 3; this.pos[j] = x; this.pos[j + 1] = y; this.pos[j + 2] = z; this.vel[j] = vx; this.vel[j + 1] = vy; this.vel[j + 2] = vz;
-    this.tmp.set(color); this.col[j] = this.tmp.r; this.col[j + 1] = this.tmp.g; this.col[j + 2] = this.tmp.b; this.size[i] = size; this.life[i] = this.max[i] = life; this.grav[i] = grav;
+    this.tmp.set(dyed(color)); this.col[j] = this.tmp.r; this.col[j + 1] = this.tmp.g; this.col[j + 2] = this.tmp.b; this.size[i] = size; this.life[i] = this.max[i] = life; this.grav[i] = grav;
   }
   burst(p, colors, n, speed, size = 0.6, life = 0.7, grav = 6) {
     for (let k = 0; k < n; k++) { const a = rnd(0, 6.283), u = rnd(-1, 1), s = speed * rnd(0.25, 1), q = Math.sqrt(1 - u * u); this.add(p.x, p.y, p.z, Math.cos(a) * q * s, u * s + speed * 0.25, Math.sin(a) * q * s, colors[k % colors.length], size * rnd(0.5, 1.3), life * rnd(0.5, 1.2), grav); }
@@ -165,6 +183,6 @@ export class Particles {
   update(dt) {
     this.mat.uniforms.h.value = innerHeight * 0.9 * (window.devicePixelRatio > 1 ? 1.4 : 1);
     for (let i = 0; i < this.n; i++) { if (this.life[i] <= 0) { this.inf[i * 2 + 1] = 0; continue; } const j = i * 3; this.life[i] -= dt; const k = Math.max(0, this.life[i] / this.max[i]); this.vel[j + 1] -= this.grav[i] * dt; for (let a = 0; a < 3; a++) this.pos[j + a] += this.vel[j + a] * dt; if (this.pos[j + 1] < this.floor && this.grav[i] > 0) { this.pos[j + 1] = this.floor; this.vel[j + 1] *= -0.4; } this.inf[i * 2] = this.size[i] * (this.smoke ? 2 - 1.3 * k : 0.35 + 0.65 * k); this.inf[i * 2 + 1] = this.smoke ? Math.sin(k * 3.14) * 0.5 : k; }
-    this.g.attributes.position.needsUpdate = this.g.attributes.color.needsUpdate = this.g.attributes.inf.needsUpdate = true;
+    this.g.attributes.position.needsUpdate = this.g.attributes.color.needsUpdate = this.g.attributes.inf.needsUpdate = this.g.attributes.fly.needsUpdate = true;
   }
 }

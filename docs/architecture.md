@@ -63,7 +63,40 @@ Day boundaries: a child's day is the household timezone's calendar day; a guest'
 `learn/answer`) earns minutes at the parent's ratio -> the game loads -> the clock ticks while it is on screen (`play/tick`, every 15 s,
 only while the tab is visible) -> `MGRounds.end()` counts rounds ("break every N rounds") -> at the limit the host raises the gate over
 the frame. Puzzle pages feed the same wallet through `learn/report` (capped per day) and update per-skill mastery.
-Question content is `family/questions.ts`; the skill map is `family/skills.ts`; mastery/selection is `family/mastery.ts`.
+A break always ends: when no question can be served (`learn/next` refuses: the plan's daily questions are used up, or no subject has any) the
+status reason is `limit`, never `learn`; the clock stops while a break or the time-up screen is showing; and one finished round asks for at most one
+break (`breakRound` in the day record), however often the page is reloaded. Pinned by `site/test/sim/breaks.sim.test.ts`.
+
+**What a break teaches** (`docs/learning-content.md` for the content rules):
+- The child picks one of two skills (`learn/next?choose=1`), then answers. A miss shows the right answer and a one-line "here's how" until
+  they tap "Got it"; the skill comes back once in the same break, free of the plan's daily count. Nothing is taken away.
+- *How hard*: a working level per subject (`family/level.ts`, `data:<child>:level`) starts a grade below the birth year's, moves fast for five
+  answers, then settles where the child is right about 4 times in 5. The parent's offset shifts it and makes the target harder or gentler.
+- *Learned*: Bayesian knowledge tracing (`family/mastery.ts`). It assumes an unlearned skill is still answered right half the time (1 in 4 by
+  guessing, more by half-knowing). `test/learning.test.ts` simulates children to prove it.
+- *Reviews*: a mastered skill returns after about 2, 7, 21 and 60 days (at most one question in three); a miss can send it back to practice.
+- *No repeats* within a child's last 50 questions (`data:<child>:quiz`, which also holds the questions waiting for an answer, so an
+  answer only counts for the child it was served to).
+- *In-game questions*: `mg.askQuestion()` asks one as part of play. The page draws and checks it; the game never sees the question or the
+  answer, and it does not count as the round's break.
+
+Question lists are `family/bank/`, generators `family/questions.ts`, the skill map `family/skills.ts`.
+
+## 4c. Learning profile and goals
+
+Off for each child until their parent reads a short notice on `/family` and turns it on (`family/learner.ts` `NOTICE`; the version and time are
+kept). Bump `NOTICE_VERSION` only when *what is kept* changes: every profile then pauses until the parent has read the new text.
+- One record, `data:<child>:learner`: interests (up to 5), skills to get better at (up to 2), read aloud, shorter breaks, goals, badges.
+  All ids from closed lists; no text can be typed in. Turning it off deletes it at once; export and delete cover it.
+- Strong / growing / needs practice / not tried is worked out from mastery, never stored.
+- **Goals** (3 from the parent, 1 from the child, on every plan): learn a skill, practice N days a week, move up a level. Progress is computed after
+  each answer (`settleGoals`); nothing can tick one by hand, and moving a level by hand moves the goal with it. A goal never changes play time.
+- About half the questions serve a goal, starting with what the skill builds on, and the break says which goal it is for. Interests theme word problems.
+- `/profile` (`learner-client.ts`) is the child's view, `/family` (`learner-family.ts`) the parent's. A child is not shown a goal whose date passed.
+  The SDK never passes goals on to a game. Questions are read aloud only with a voice on the device, so no text leaves it.
+
+- **Challenge a friend** (`ChallengeFriend.astro`, in every `GameHeader`): a link to the page plus `?c=1` and maybe `&beat=<number>`. The number is what the game passed to
+  `submitScore` on its own board, handed to the page (`onScore`) and not to the site.
 
 ## 4b. Multiplayer
 
@@ -84,7 +117,8 @@ Peer-to-peer games find each other by a party code claimed as a PeerJS id; after
 | `data:<child>:day:<date>`, `:mastery`, `:ans:*`, `:done:*`, `:lock` | per-child wallet day, mastery, answer/replay guards, write lock |
 | `guest:<id>:day:<date>` | a guest's spent time (written only for requests that already carry the cookie) |
 | `completions:<user>` (hash), `leaderboard:<game>` (zset) | puzzle completions, scores |
-| `lockout:*`, `plock:*`, `slock:*` | brute-force counters (PIN, parent password, profile switch) |
+| `rep:*` | counts and error kinds waiting to be reported ([logging.md](logging.md)); no accounts, not backed up |
+| `lockout:*`, `plock:*`, `slock:*`, `claimlock:*` | brute-force counters (account PIN, parent password, profile switch, claims per parent); all go through `profile/tries.ts` |
 | `stripe-ev:*`, `store:*`, `health:ping` | webhook replay guard, app-store submissions, health probe |
 
 `family/kv.ts` is the interface; production is Upstash, tests/e2e use the in-memory twin (`E2E_MEMORY=1`, never on Vercel).
@@ -104,6 +138,7 @@ The site renders each game (component + client island + play/print/answer routes
 | Family platform (pure handlers over `KV`) | `site/src/lib/family/*`, routed by `router.ts`, served by `src/pages/api/family/[...path].ts` |
 | Accounts/scores (legacy) | `site/src/lib/profile/*`, `src/pages/api/{auth,scores,leaderboard,me,completions}` |
 | Browser platform code | `site/public/arcade/_sdk/{marshellis,compat,rounds,host-bridge}.js` |
+| Logs, error and usage reports | `site/src/lib/report/*`, `src/middleware.ts`, `src/pages/api/{beacon,admin/canopy-report}.ts` |
 | Arcade discovery + wrapper | `site/src/lib/arcade.ts`, `src/pages/arcade/[slug]/play.astro` |
 | Ops endpoints | `src/pages/api/health.ts`, `src/pages/api/admin/backup.ts`, `src/lib/{health,backup.mjs,origin,e2e}.ts` |
 | Tests | `site/test` (unit + `sim/`), `site/e2e` (Playwright, incl. `multiplayer/`), `generator/test` |

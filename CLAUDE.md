@@ -9,8 +9,8 @@ leave PRs open pending approval.
 
 - After opening a PR, **merge it yourself immediately** once CI is green. There is no human
   review gate.
-- Prefer: `gh pr create ...` then `gh pr merge <n> --auto`
-  (no `--squash` or `--delete-branch`: the queue sets the first and refuses the second; `--auto` adds the PR to the merge queue; it merges the moment the `test` check passes).
+- Prefer: `gh pr create ...` then `gh pr merge <n> --squash --auto --delete-branch`
+  (`--auto` adds the PR to the merge queue; it merges the moment the `test` check passes).
 - `main` is a **protected, squash-only merge queue** — direct pushes are blocked and
   `--merge` commits are rejected. Everything goes through a PR. See `AGENTS.md` for the
   full concurrent-merge norms (rebase-first, watch for merge-queue cancellations).
@@ -76,6 +76,10 @@ username accounts. Free-vs-paid is data in `plans.ts`; every parent-tunable choi
 Legal drafts (NOT live, need a lawyer): `docs/legal/`. **All environment variables are listed in `docs/runbook.md`** (do not add one without
 adding it there). Rules of the road: the server is the source of truth for time; destructive parent actions need the password; every state-changing
 request is Origin-checked; `SESSION_SECRET` and `GAME_PASS_SECRET` stay separate; fail closed.
+
+## Logging and usage counts (`docs/logging.md`)
+Every API route is wrapped by `src/middleware.ts` (request id, clean 500, count per area, one log line). Never use `console.*` in server code: use `report/log.ts`,
+which takes closed words only. A new route goes in `ROUTES` and in `.canopy/product-areas.yaml`; a test fails if you forget.
 
 ## Tests - run the right layer (`docs/testing.md`)
 - Changing the SDK, relay, wrapper, family API or a game: `cd site && npm test` (unit + `test/sim`), then `npm run e2e` (real browsers; ONE Playwright process at a time).

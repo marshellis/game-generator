@@ -3,6 +3,48 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-24: A parent can bring in an account a child already has (Ada, with Bailey)
+
+- **`/family` says what changes before the button that does it**: what the child keeps, the default limits (read from `settings.ts`, so the page
+  cannot drift from them), and that there is no way back out except Delete.
+- **It takes the child's PIN**, so a parent and child do it together and nobody can bring in a stranger's child.
+- **One count of wrong PINs per child** for sign-in and for bringing in, plus a count per parent. A try is counted before the PIN is looked at, so
+  many guesses sent at once get no more tries (`profile/tries.ts`).
+- Who may sign up, and what an account without a family may do, did not change: that is Jonathan's to decide.
+
+## 2026-12-24: Challenge a friend, and reporting to canopy (Jonathan and Ada, with Bailey)
+
+- **A challenge link holds the game and, if ticked, a score.** Never who sent it or a message, and both ends drop anything that is not a whole number, so nobody
+  can put words on the page with a link. A friend is a guest under the guest rules as they are. Who may sign up did not change.
+- **Two numbers are kept: links shared, links opened.** Not which game and not who, so a link cannot be followed from one child to another.
+- **Only higher-is-better boards offer a score**: "score to beat: 41" means nothing for a race time.
+- **Reports are signed with a key only the site holds**, and carry counts and closed words (`logging.md`). QStash makes the five-minute call because
+  GitHub's schedule runs hours late.
+
+## 2026-12-24: Learning profiles and goals (Jonathan and Ada, with Bailey)
+
+- **Off until the parent says yes, per child.** The draft policy promises fresh consent for new information about children. The yes is to a
+  numbered text; a new text pauses the profile until it is read.
+- **Closed lists only.** No box a child's name or story could be typed into, so nothing needs moderating or hiding.
+- **Goals come from answers.** Nobody can tick one. A missed day is not mentioned and never costs play time; a passed date is shown to the parent only.
+- **Only the parent can shorten breaks**: it decides how much a child learns. Everything else on the profile the child may change too.
+- **On every plan.** Goals, strengths and this week against last are free. The paid plan still holds what it held: more profiles, unlimited questions,
+  the full report, publishing. Whether that is now enough to pay for is Jonathan's to decide.
+- **Reading aloud uses on-device voices only.** Some browser voices send the text to their maker.
+
+## 2026-12-24: Brain breaks that teach (Jonathan and Ada, with Bailey)
+
+- **A miss teaches.** The right answer and one line of "here's how" stay up until the child taps; the skill comes back once in that break.
+  The second go does not use up one of the plan's daily questions, because it is part of the same question.
+- **"Mastered" has to survive a child who half knows it**, not just one who guesses. In simulation a child who is right half the time is almost
+  never called mastered within 40 answers (it was 68%), and one who is right 90% of the time gets there in about 10.
+- **Old mastery records are a head start, not a verdict**: they count, but two or three right answers must confirm them.
+- **A working level per subject** instead of birth year alone. The parent's offset still shifts it.
+- **Scrambled words show consonants and vowels as two groups**, so shuffled letters cannot spell something rude.
+- **Questions are checked blind**: a second reader answers them without the key and any disagreement is dropped (3 were).
+- **Games may ask a question as part of play** (`mg.askQuestion`). The page draws it, so a game cannot see answers or mint play time. No game was
+  wired up: that is for each game's maker.
+
 ## 2026-11-25: Unity (Jonathan, with Bailey)
 
 - **Unity 6 (6000.3.29f1).** The kids already had Unity 6 in Hub; 6.3 is the current LTS.

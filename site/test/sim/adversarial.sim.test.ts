@@ -6,6 +6,7 @@ import { createWorld, DEFAULT_START } from "./world";
 import { Parent, Cheater, PASSWORD } from "./actors";
 import { openTab, flush } from "./dom";
 import { verifyStripeSignature } from "../../src/lib/family/billing";
+import { checkAnswer } from "../../src/lib/family/questions";
 import { PUZZLE_DAILY_CAP } from "../../src/lib/family/wallet";
 
 const forge = (user: string, secret: string, iat: number) => {
@@ -87,6 +88,86 @@ describe("household isolation", () => {
   });
 });
 
+describe("every PIN check has the same lockout", () => {
+  const LOGIN = "/api/auth/login", CLAIM = "/api/family/profiles/claim";
+  const wrong = (i: number) => String(1000 + i); // never the real PIN below
+  const PIN = "7391";
+  const standalone = async (w: ReturnType<typeof createWorld>, username = "solo") => {
+    const kid = w.browser();
+    expect((await kid.post("/api/auth/signup", { username, pin: PIN })).status).toBe(201);
+    return kid;
+  };
+  const claim = (p: Parent, username: string, pin: string) => p.b.post(CLAIM, { username, pin, birthYear: 2016 });
+
+  it("claiming: eight wrong PINs lock the name, even for the right PIN and even from a brand-new parent account", async () => {
+    const w = createWorld(); await standalone(w);
+    const statuses: number[] = [];
+    // Four throwaway parents, two guesses each: the count belongs to the child's name, not to who is asking.
+    for (let i = 0; i < 8; i++) {
+      const p = i % 2 ? new Parent(w, w.browser(), `m${i - 1}@x.com`) : await Parent.signup(w, `m${i}@x.com`);
+      if (i % 2) await p.login();
+      statuses.push((await claim(p, "solo", wrong(i))).status);
+    }
+    expect(statuses).toEqual(Array(8).fill(401));
+    const fresh = await Parent.signup(w, "fresh@x.com");
+    expect((await claim(fresh, "SOLO ", PIN)).status).toBe(429); // same name, written differently
+    expect((await fresh.household()).json.profiles).toEqual([]);
+  });
+
+  it("login and claim share one count: neither is a way round the other", async () => {
+    for (const [first, second] of [[LOGIN, CLAIM], [CLAIM, LOGIN]]) {
+      const w = createWorld(); await standalone(w);
+      const p = await Parent.signup(w);
+      const guess = (url: string, pin: string) => p.b.post(url, { username: "solo", pin, birthYear: 2016 });
+      for (let i = 0; i < 5; i++) expect((await guess(first, wrong(i))).status).toBe(401);
+      for (let i = 5; i < 8; i++) expect((await guess(second, wrong(i))).status).toBe(401);
+      expect((await guess(first, PIN)).status).toBe(429);
+      expect((await guess(second, PIN)).status).toBe(429);
+    }
+  });
+
+  it("one parent trying one PIN on many names is stopped too, and it does not lock out other parents", async () => {
+    const w = createWorld();
+    for (let i = 0; i < 12; i++) await standalone(w, `kid-${i}`);
+    const p = await Parent.signup(w, "sprayer@x.com");
+    const got: number[] = [];
+    for (let i = 0; i < 12; i++) got.push((await claim(p, `kid-${i}`, wrong(0))).status);
+    expect(got).toEqual([...Array(10).fill(401), 429, 429]);
+    expect((await claim(p, "kid-11", PIN)).status).toBe(429);
+    expect((await claim(await Parent.signup(w, "real@x.com"), "kid-11", PIN)).status).toBe(201);
+  });
+
+  it("a burst of parallel guesses gets no more tries than guessing one at a time", async () => {
+    const w = createWorld(); await standalone(w);
+    const mum = await Parent.signup(w);
+    await mum.b.post("/api/family/profiles", { nickname: "ava", birthYear: 2017, pin: PIN });
+    const burst = async (send: (pin: string) => Promise<{ status: number }>) =>
+      (await Promise.all(Array.from({ length: 40 }, (_, i) => send(wrong(i))))).filter((r) => r.status !== 429).length;
+    expect(await burst((pin) => mum.b.post("/api/family/switch", { username: "ava", pin }))).toBe(8);
+    expect(await burst((pin) => w.browser().post(LOGIN, { username: "solo", pin }))).toBe(8);
+    await standalone(w, "solo2");
+    expect(await burst((pin) => claim(mum, "solo2", pin))).toBe(8);
+    expect(await burst(() => w.browser().post("/api/family/parent/login", { email: mum.email, password: "not the password" }))).toBe(8);
+  });
+
+  it("the right PIN never uses up a try, and a request that is refused for another reason doesn't either", async () => {
+    const w = createWorld(); const kid = await standalone(w);
+    const p = await Parent.signup(w);
+    for (let i = 0; i < 20; i++) expect((await kid.post(LOGIN, { username: "solo", pin: PIN })).status).toBe(200);
+    for (let i = 0; i < 20; i++) expect((await p.b.post(CLAIM, { username: "solo", pin: PIN, birthYear: 1900 })).json.error).toBe("invalid-birth-year");
+    expect((await claim(p, "solo", PIN)).status).toBe(201);
+  });
+
+  it("two parents who both know the PIN cannot both end up with the child", async () => {
+    const w = createWorld(); await standalone(w);
+    const [a, b] = [await Parent.signup(w, "a@x.com"), await Parent.signup(w, "b@x.com")];
+    const got = (await Promise.all([claim(a, "solo", PIN), claim(b, "solo", PIN)])).map((r) => r.status).sort();
+    expect(got).toEqual([201, 409]);
+    const lists = [(await a.household()).json.profiles.length, (await b.household()).json.profiles.length].sort();
+    expect(lists).toEqual([0, 1]);
+  });
+});
+
 describe("play-time economy", () => {
   it("farming 'finished puzzles' with fresh ids earns at most the daily cap", async () => {
     const w = createWorld();
@@ -121,11 +202,14 @@ describe("play-time economy", () => {
     const k = await mum.addChild("ava", 2017, { allowance: { freePlayMin: 0, maxPlayMin: 600 } });
     const next = await k.b.get("/api/family/learn/next?count=1");
     const it = next.json.items[0];
-    const wrong = it.choices.find((c: string) => c !== it.choices[0])!;
+    const [good, wrong] = [true, false].map((ok) => it.choices.find((c: string) => checkAnswer(w.secret, it.id, it.token, c) === ok)!);
     const first = await k.b.post("/api/family/learn/answer", { id: it.id, token: it.token, choice: wrong });
     expect(first.json.correct).toBe(false);
     // Replaying the same id (now guessing another choice) is refused: one try per question.
-    expect((await k.b.post("/api/family/learn/answer", { id: it.id, token: it.token, choice: it.choices[0] })).status).toBe(409);
+    expect((await k.b.post("/api/family/learn/answer", { id: it.id, token: it.token, choice: good })).status).toBe(409);
+    // A question served to one child is not another child's to answer.
+    const sib = await mum.addChild("ben", 2017), own = (await k.b.get("/api/family/learn/next?count=1")).json.items[0];
+    expect((await sib.b.post("/api/family/learn/answer", { id: own.id, token: own.token, choice: own.choices[0] })).status).toBe(409);
     // A made-up token never validates.
     const it2 = (await k.b.get("/api/family/learn/next?count=1")).json.items[0];
     expect((await k.b.post("/api/family/learn/answer", { id: it2.id, token: "x".repeat(43), choice: it2.choices[0] })).json.correct).toBe(false);

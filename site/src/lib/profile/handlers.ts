@@ -1,13 +1,12 @@
-import type { Deps, HandlerResult } from "./types";
+import type { Deps, HandlerResult, Store } from "./types";
 import games from "../../data/games.json";
 import { normalizeUsername, validateUsername, validatePin, hashPin, verifyPin } from "./auth";
 import { signSession, verifySession, SESSION_MAX_AGE_SEC } from "./session";
+import { limited, MAX_TRIES, TRIES_TTL_SEC, type Tries } from "./tries";
 import { parseCompletions, groupByGame, completionField } from "./completions";
 import { sanitizeAvatar, sanitizeColor } from "./avatars";
 import { SCORE_GAMES, scoreGameAllowed, coopScoreGameAllowed, canonicalPair, validateScore, validateScoreFor, beats, clampLimit } from "./scores";
 
-const LOCKOUT_MAX = 8;
-const LOCKOUT_TTL_SEC = 15 * 60;
 // Derived from the generator registry (see generator/src/manifest.ts) so a new game can't be forgotten here.
 const KNOWN_GAMES = new Set<string>(games.map((g) => g.id));
 
@@ -35,16 +34,22 @@ export async function signup(
   return { status: 201, json: { username, avatar, avatarColor }, cookie: sessionCookie(username, deps) };
 }
 
+/** Tries left on an account's own PIN. Login and a parent's claim both use this one, so they share a count. */
+export const pinTries = (username: string, store: Store): Tries => ({
+  max: MAX_TRIES,
+  get: () => store.getLockout(username),
+  add: () => store.bumpLockout(username, TRIES_TTL_SEC),
+  giveBack: () => store.unbumpLockout(username),
+});
+
 export async function login(input: { username?: string; pin?: string }, deps: Deps): Promise<HandlerResult> {
   const username = normalizeUsername(String(input.username ?? ""));
   const pin = String(input.pin ?? "").trim();
   if (!validateUsername(username) || !validatePin(pin)) return { status: 400, json: { error: "invalid" } };
-  if ((await deps.store.getLockout(username)) >= LOCKOUT_MAX) return { status: 429, json: { error: "locked" } };
   const user = await deps.store.getUser(username);
-  if (!user || !verifyPin(pin, user.pinHash)) {
-    await deps.store.bumpLockout(username, LOCKOUT_TTL_SEC);
-    return { status: 401, json: { error: "bad-credentials" } };
-  }
+  const tried = await limited([pinTries(username, deps.store)], () => !!user && verifyPin(pin, user.pinHash));
+  if (tried === "locked") return { status: 429, json: { error: "locked" } };
+  if (!user || tried === "wrong") return { status: 401, json: { error: "bad-credentials" } };
   return {
     status: 200,
     json: { username, avatar: sanitizeAvatar(user.avatar), avatarColor: sanitizeColor(user.avatarColor) },

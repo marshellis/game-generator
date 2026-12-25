@@ -7,6 +7,7 @@
  * Buttons are opt-in via props so a game only shows what it supports.
  */
 import { dayLabel } from "../lib/day";
+import ChallengeFriend from "./ChallengeFriend.astro";
 interface Crumb { label: string; href?: string }
 interface Props {
   crumbs: Crumb[];
@@ -40,6 +41,7 @@ const {
   <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
   {date && <p class="mt-1 text-sm font-semibold text-brand-600">📅 {dayLabel(date)}</p>}
   {blurb && <p class="mt-1 max-w-2xl text-slate-500">{blurb}</p>}
+  <ChallengeFriend />
 
   {/* Two groups: "setup" (print / answer key) stays at the top of the page; the
       "play" actions (check / clear / reveal) + the result line dock to a fixed,

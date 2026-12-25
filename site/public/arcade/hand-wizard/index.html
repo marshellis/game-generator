@@ -29,16 +29,17 @@
     <div id="tip" hidden><div id="tipBig"></div><div id="tipText"></div><button id="skip" class="small">Skip practice</button></div>
     <div id="banner"></div>
 
-    <section id="games" class="screen"><div class="scroll"><h1><span>Motion Control</span> Games</h1><p class="sub">Your camera is the controller. Pick a game!</p>
-      <div id="pickGame"><button id="gameWizard" class="gcard wiz"><canvas id="artWizard" width="260" height="170"></canvas><b>Hand Wizard</b><em>Cast spells with your hands. Alone or with friends.</em></button>
-      <a id="gameTemple" class="gcard tem" href="./run/index.html"><canvas id="artTemple" width="260" height="170"></canvas><b>Temple Escape</b><em>Run, jump and duck with your whole body.</em></a>
-      <a id="gameRacer" class="gcard rac" href="./race/index.html"><canvas id="artRacer" width="260" height="170"></canvas><b>Eye Racer</b><em>Steer a race car with your eyes.</em></a>
-      <a id="gameBlade" class="gcard bla" href="./blade/index.html"><canvas id="artBlade" width="260" height="170"></canvas><b>Blade Storm</b><em>Slice flying fruit with sword hands.</em></a>
-      <a id="gameWings" class="gcard win" href="./wings/index.html"><canvas id="artWings" width="260" height="170"></canvas><b>Dragon Wings</b><em>Your arms are a dragon's wings.</em></a>
-      <a id="gameGoalie" class="gcard goa" href="./goalie/index.html"><canvas id="artGoalie" width="260" height="170"></canvas><b>Super Goalie</b><em>Stop the ball with your real hands.</em></a>
-      <a id="gameTower" class="gcard tow" href="./tower/index.html"><canvas id="artTower" width="260" height="170"></canvas><b>Infinity Tower</b><em>Box your way up a tower that never ends.</em></a>
-      <a id="gameSki" class="gcard ski" href="./ski/index.html"><canvas id="artSki" width="260" height="170"></canvas><b>Finger Ski</b><em>Two fingers are your skis. Race, flip and ride the bumps.</em></a>
-      <a id="gameStick" class="gcard sti" href="./stick/index.html"><canvas id="artStick" width="260" height="170"></canvas><b>Top Shelf</b><em>Real lacrosse, with your real stick.</em></a></div>
+    <section id="games" class="screen"><div id="homeBg" aria-hidden="true"><img src="./covers/wizard.webp" alt="" class="on"><img alt=""></div><div class="scroll"><h1><span>Motion Control</span> Games</h1><p class="sub">Your camera is the controller. Pick a game!</p>
+      <div id="pickGame"><button id="gameWizard" class="gcard wiz"><img src="./covers/wizard.webp" alt="" width="1200" height="660" decoding="async"><i>Your hands</i><span><b>Hand Wizard</b><em>Cast spells with your hands. Alone or with friends.</em></span></button>
+      <a id="gameTemple" class="gcard tem" href="./run/index.html"><img src="./covers/temple.webp" alt="" width="600" height="720" decoding="async"><i>Whole body</i><span><b>Temple Escape</b><em>Run, jump and duck to get away.</em></span></a>
+      <a id="gameRacer" class="gcard rac" href="./race/index.html"><img src="./covers/racer.webp" alt="" width="600" height="720" decoding="async"><i>Your eyes</i><span><b>Eye Racer</b><em>Look where you want to drive.</em></span></a>
+      <a id="gameBlade" class="gcard bla" href="./blade/index.html"><img src="./covers/blade.webp" alt="" width="600" height="720" decoding="async"><i>Your hands</i><span><b>Blade Storm</b><em>Slice flying fruit with sword hands.</em></span></a>
+      <a id="gameWings" class="gcard win" href="./wings/index.html"><img src="./covers/wings.webp" alt="" width="600" height="720" decoding="async"><i>Your arms</i><span><b>Dragon Wings</b><em>Your arms are a dragon's wings.</em></span></a>
+      <a id="gamePongTower" class="gcard wiz pot" href="./pongtower/index.html"><img src="./covers/pongtower.webp" alt="" width="1200" height="660" decoding="async"><i>Your hand</i><span><b>Ping Pong Tower</b><em>Climb a tower that never ends, or duel people online. 1v1 and 2v2!</em></span></a>
+      <a id="gameGoalie" class="gcard goa" href="./goalie/index.html"><img src="./covers/goalie.webp" alt="" width="600" height="720" decoding="async"><i>Your hands</i><span><b>Super Goalie</b><em>Stop the ball with your real hands.</em></span></a>
+      <a id="gameTower" class="gcard tow" href="./tower/index.html"><img src="./covers/tower.webp" alt="" width="600" height="720" decoding="async"><i>Your fists</i><span><b>Infinity Tower</b><em>Box your way up a tower that never ends.</em></span></a>
+      <a id="gameSki" class="gcard ski" href="./ski/index.html"><img src="./covers/ski.webp" alt="" width="600" height="720" decoding="async"><i>Two fingers</i><span><b>Finger Ski</b><em>Two fingers are your skis. Race and flip.</em></span></a>
+      <a id="gameStick" class="gcard sti" href="./stick/index.html"><img src="./covers/stick.webp" alt="" width="600" height="720" decoding="async"><i>Lacrosse stick</i><span><b>Top Shelf</b><em>Real lacrosse, with your real stick.</em></span></a></div>
       <p class="note">Your camera picture stays on this device. It is never saved or sent.</p></div></section>
     <section id="menu" class="screen" hidden>
       <div class="scroll">
@@ -69,6 +70,7 @@
     <section id="loading" class="screen" hidden><div class="orb"></div><p id="loadText"></p></section>
     <section id="oops" class="screen" hidden><div class="scroll"><h2 id="oopsTitle"></h2><p id="oopsText"></p><button id="retry" class="big">Try the camera again</button><button id="oopsMouse" class="plain">Play with mouse or touch</button></div></section>
     <section id="upgrade" class="screen" hidden><div class="scroll"><h2 id="upTitle">Pick a power</h2><p class="sub" id="upHow"></p><div id="cards"></div></div></section>
+    <section id="evolve" class="screen" hidden><div class="scroll"><h2>Evolve a weapon!</h2><p class="sub" id="evoHow"></p><div id="evoCards"></div><button id="evoMore" class="plain" data-dwell></button></div></section>
     <section id="unlock" class="screen" hidden><div class="scroll"><p class="sub">New spell unlocked</p><div id="unArt"></div><h2 id="unName"></h2><p id="unHow"></p><p id="unText" class="sub"></p><button id="unGo" class="big" data-dwell>Got it!</button></div></section>
     <section id="pause" class="screen" hidden><div class="scroll"><h2 id="pauseTitle">Paused</h2><p id="pauseText"></p><button id="resume" class="big" data-dwell>Keep playing</button><button id="quit" class="plain">Back to menu</button><div id="pauseBook"></div></div></section>
     <section id="over" class="screen" hidden><div class="scroll"><h2 id="overTitle"></h2><div id="overScore"></div><p id="overText" class="sub"></p><div class="row"><button id="endless" class="big" data-dwell>Endless mode</button><button id="again" class="big" data-dwell>Play again</button></div><button id="home" class="plain">Back to menu</button><div id="mg-board"></div></div></section>
