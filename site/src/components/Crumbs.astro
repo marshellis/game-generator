@@ -1,7 +1,7 @@
 ---
 /** Where you are and the way back. One look for every page; each link is a full 44 px target. */
 interface Props { crumbs: { label: string; href?: string }[] }
-const { crumbs } = Astro.props;
+const crumbs = Astro.props.crumbs.map((c) => ({ ...c, label: c.label.charAt(0).toUpperCase() + c.label.slice(1) }));
 ---
 <nav aria-label="Where you are" class="crumbs mb-2 flex flex-wrap items-center text-base text-slate-600 print:hidden">
   {crumbs.map((c, i) => (
