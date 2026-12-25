@@ -44,7 +44,7 @@ for (const { slug, file, checks } of arcadeEntries()) {
       // 1. isolation first, while the page is still responsive (a software-rendered 3D/wasm game can starve the main thread)
       const probe = await frame.evaluate(async (site) => {
         const st = async (u: string, o?: RequestInit) => { try { return (await fetch(u, o)).status; } catch { return "blocked"; } };
-        return { cookie: document.cookie, cross: await st(site + "/api/family/household", { credentials: "include" }) };
+        return { cookie: document.cookie, cross: await st(site + "/api/family/household", { credentials: "include" }), away: await st("https://elsewhere.invalid/") };
       }, ORIGINS.SITE);
       expect(probe.cookie).toBe("");
       expect(probe.cross === "blocked" || probe.cross >= 400).toBe(true);
@@ -70,8 +70,8 @@ for (const { slug, file, checks } of arcadeEntries()) {
       }
 
       expect(errors, `uncaught errors in ${slug}`).toEqual([]);
-      if (browserName === "chromium") expect(refused.some((r) => r.includes(ORIGINS.SITE)), "the policy did not see our own probe").toBe(true);
-      expect(refused.filter((r) => !r.includes(ORIGINS.SITE)), `${slug} uses something its game.json does not allow`).toEqual([]);   // (the probe above is ours)
+      if (browserName === "chromium") expect(refused.some((r) => r.includes("elsewhere.invalid")), "the policy did not see our own probe").toBe(true);
+      expect(refused.filter((r) => !/elsewhere\.invalid/.test(r) && !r.includes(ORIGINS.SITE)), `${slug} uses something its game.json does not allow`).toEqual([]);   // (the probe above is ours)
     });
 
     test("a child with no play time left never gets the game (host enforces, game can't opt out)", async ({ page, context }) => {
