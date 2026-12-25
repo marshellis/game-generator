@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "test": "vitest run",
+    "policy": "node scripts/policy.mjs",
     "e2e": "playwright test",
     "e2e:mp": "playwright test -c playwright.mp.config.ts",
     "e2e:mp:setup": "node e2e/multiplayer/setup.mjs",

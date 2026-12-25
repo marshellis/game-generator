@@ -3,11 +3,23 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { getTransformedRoutes } from "@vercel/routing-utils";
-import { frameSources } from "../src/lib/arcade";
+import { ARCADE_DIR, frameSources } from "../src/lib/arcade";
+import { loadBundles } from "../src/lib/arcade-manifest";
+import { gamePolicy, POLICY_HEADER, policyRules } from "../src/lib/arcade-policy";
 
 const SITE = "games.marshellis.com", PLAY = "play.marshellis.com";
 const conf = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../vercel.json"), "utf8"));
 const { routes, error } = getTransformedRoutes({ redirects: conf.redirects });
+const headerRoutes = getTransformedRoutes({ headers: conf.headers }).routes as any[];
+/** The headers Vercel sends with host + path: every rule that matches, a later one replacing an earlier one. */
+function headersOf(host: string, p: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const r of headerRoutes) {
+    if (!(r.has ?? []).every((h: any) => h.value === host) || (r.missing ?? []).some((h: any) => h.value === host) || !new RegExp(r.src).test(p)) continue;
+    for (const [k, v] of Object.entries(r.headers as Record<string, string>)) out[k.toLowerCase()] = v;
+  }
+  return out;
+}
 
 /** Where a redirect sends host + path, or null when the file (or function) itself answers. */
 function go(host: string, p: string, headers: Record<string, string> = {}): string | null {
@@ -68,5 +80,35 @@ describe("what a play page may frame", () => {
   it("only its own game's folder on the arcade origin; itself when there is no separate origin", () => {
     expect(frameSources("flappy", `https://${PLAY}`)).toBe(`frame-src https://${PLAY}/arcade/flappy/`);
     expect(frameSources("flappy", "")).toBe("frame-src 'self'");
+  });
+});
+
+describe("what a game may load and talk to", () => {
+  const bundles = loadBundles(ARCADE_DIR), connect = (policy: string) => /connect-src ([^;]*)/.exec(policy)![1].split(" ").filter((x) => /^(wss|https):/.test(x));
+  const policyOf = (p: string) => headersOf(PLAY, p)[POLICY_HEADER.toLowerCase()];
+  it("vercel.json holds the policies made from the game.json files: run `npm run policy`", () => {
+    expect(conf.headers.slice(2)).toEqual(policyRules(bundles));
+  });
+  it("every game's files answer with its own policy: its own files and its own servers, nothing else", () => {
+    for (const b of bundles) for (const f of ["index.html", "x/y.js"]) {
+      const policy = policyOf(`/arcade/${b.id}/${f}`);
+      expect(policy, b.id).toBe(gamePolicy(b.capabilities.connect, `https://${SITE}`)); expect(connect(policy)).toEqual(b.capabilities.connect);
+    }
+  });
+  it("a game nobody has written a line for gets the strict one, and so does a folder whose name only starts like another", () => {
+    for (const p of ["/arcade/brand-new/index.html", "/arcade/nexus-2/index.html"]) expect(connect(policyOf(p))).toEqual([]);
+    expect(policyOf("/arcade/brand-new/index.html")).toContain("default-src 'none'");
+  });
+  it("no policy opens the door: no wildcard, no other site for scripts, pages framed by the site only", () => {
+    for (const b of bundles) {
+      const policy = policyOf(`/arcade/${b.id}/index.html`);
+      expect(policy).not.toMatch(/\*|'unsafe-eval'| https?:( |;|$)/); expect(policy).toContain(`frame-ancestors https://${SITE}`);
+      expect(/script-src ([^;]*)/.exec(policy)![1]).not.toMatch(/https?:|data:/);
+    }
+  });
+  it("the site's own pages keep their own policy", () => {
+    expect(headersOf(SITE, "/arcade/flappy/play")).not.toHaveProperty(POLICY_HEADER.toLowerCase());
+    expect(headersOf(SITE, "/family")["content-security-policy"]).toContain("frame-ancestors 'self'");
+    expect(headersOf(PLAY, "/arcade/flappy/index.html")["content-security-policy"]).toContain(`frame-ancestors https://${SITE}`);
   });
 });

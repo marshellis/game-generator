@@ -74,6 +74,8 @@ describe("a game on the isolated origin", () => {
     const { host, game, mg } = await setup({ allowance: { freePlayMin: 30, maxPlayMin: 60 } }), sent: any[] = [];
     const real = host.w.fetch; host.w.fetch = async (u: string, i: any) => { if (u !== "/api/beacon") return real(u, i); sent.push(JSON.parse(i.body)); return { ok: true, status: 204, json: async () => null }; };
     expect(await mg.gate()).toBe(true); await mg.gate(); expect(sent).toEqual([{ opened: "flappy" }]);
+    for (let i = 0; i < 5; i++) game.w.parent.postMessage({ mg: 1, type: "blocked" }, "*");                             // "it tried something it may not": counted once
+    await flush(10); expect(sent.splice(1)).toEqual([{ blocked: "flappy" }]);
     for (const type of ["opened", "stayed"]) game.w.parent.postMessage({ mg: 1, type }, "*");
     await host.fire(170); expect(sent).toHaveLength(1);
     await host.fire(300); expect(sent).toEqual([{ opened: "flappy" }, { stayed: "flappy" }]);

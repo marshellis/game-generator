@@ -52,8 +52,6 @@ export interface Capabilities {
   rooms: string[];
   /** Talks straight to another player's browser (WebRTC). */
   peer: boolean;
-  /** Other sites it loads scripts, styles or fonts from. None is the rule; a game from outside may have none. */
-  load: string[];
 }
 /** Known exceptions the tests make for a bundle. */
 export interface Checks { bigFiles: string[]; slow: boolean; rounds: "helper" | "sdk" | "none" }
@@ -118,7 +116,7 @@ function version1(m: Obj, id: string): Bundle {
   const g = { title: text(m, "title"), description: text(m, "description"), emoji: text(m, "emoji"), author: text(m, "author"), createdAt: date(m) };
   return {
     id, schema: 1, engine: "web", retiredBoards: [], sharesBuildWith: [], rewards: { random: false, purchases: false },
-    capabilities: { camera: false, connect: [], rooms: [], peer: false, load: [] }, checks: { bigFiles: [], slow: false, rounds: "helper" },
+    capabilities: { camera: false, connect: [], rooms: [], peer: false }, checks: { bigFiles: [], slow: false, rounds: "helper" },
     entries: [{ ...g, slug: id, bundle: id, path: "index.html", short: cut(g.description), tags: strings(m, "tags"), input: [], notes: [], collection: false, boards: [] }],
   };
 }
@@ -160,7 +158,7 @@ export function parseManifest(raw: unknown, id: string): Bundle {
   if (m.schema === undefined) return version1(m, id);
   if (m.schema !== 2) fail(`"schema" must be 2 (or left out, for version 1)`);
   obj(m, "game.json", TOP);
-  const c = obj(m.capabilities === undefined ? {} : m.capabilities, '"capabilities"', ["camera", "connect", "rooms", "peer", "load"]);
+  const c = obj(m.capabilities === undefined ? {} : m.capabilities, '"capabilities"', ["camera", "connect", "rooms", "peer"]);
   const k = obj(m.checks === undefined ? {} : m.checks, '"checks"', ["bigFiles", "slow", "rounds"]);
   const r = obj(m.rewards === undefined ? {} : m.rewards, '"rewards"', ["random", "purchases"]);
   const rewards = { random: flag(r, "random"), purchases: flag(r, "purchases") };
@@ -172,7 +170,7 @@ export function parseManifest(raw: unknown, id: string): Bundle {
     id, schema: 2, engine: oneOf(m, "engine", ["web", "unity", "godot"] as const) ?? fail(`"engine" is required: web, unity or godot`), entries, rewards,
     capabilities: {
       camera: flag(c, "camera"), peer: flag(c, "peer"), rooms: strings(c, "rooms", (s) => SLUG.test(s) && s.length <= 40, "room names"),
-      connect: strings(c, "connect", (s) => isOrigin(s, ["wss:", "https:"]), "wss:// or https:// hosts, nothing after the name"), load: strings(c, "load", (s) => isOrigin(s, ["https:"]), "https:// hosts, nothing after the name"),
+      connect: strings(c, "connect", (s) => isOrigin(s, ["wss:", "https:"]), "wss:// or https:// hosts, nothing after the name"),
     },
     retiredBoards: strings(m, "retiredBoards", (s) => ownBoard(id, s), `boards named "${id}" or "${id}-..."`), sharesBuildWith: strings(m, "sharesBuildWith", (s) => SLUG.test(s), "folder names"),
     checks: { bigFiles: strings(k, "bigFiles", inside, "paths in the game's folder"), slow: flag(k, "slow"), rounds: oneOf(k, "rounds", ["helper", "sdk", "none"] as const) ?? "helper" },

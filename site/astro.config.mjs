@@ -1,7 +1,7 @@
 import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 import vercel from "@astrojs/vercel";
-import { define } from "./vite.shared.mjs";
+import { define, gameHeaders } from "./vite.shared.mjs";
 
 export default defineConfig({
   site: "https://games.marshellis.com",
@@ -10,7 +10,7 @@ export default defineConfig({
   redirects: { "/arcade": { status: 302, destination: "/" } }, // one catalogue, at the front page; every /arcade/<game>/play stays where it was
   devToolbar: { enabled: !process.env.E2E_MEMORY },   // in a test run it lies over the buttons at the bottom of the page
   vite: {
-    plugins: [tailwindcss(), { name: "server-source-maps", configEnvironment: (name) => (name === "ssr" ? { build: { sourcemap: "inline" } } : undefined) }],
+    plugins: [tailwindcss(), gameHeaders(), { name: "server-source-maps", configEnvironment: (name) => (name === "ssr" ? { build: { sourcemap: "inline" } } : undefined) }],
     define,
     // Server code only: keep the source maps inside it, so an error is reported at our own file and line (src/middleware.ts).
     // (`environments.ssr` in the config is dropped by Astro's own build settings; a plugin's word is not.)

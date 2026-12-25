@@ -59,7 +59,7 @@ describe("every game of ours", () => {
 describe("version 2 refuses what it does not know", () => {
   it("accepts the smallest game and grants it nothing", () => {
     const b = parseManifest(v2(), "blast");
-    expect(b.capabilities).toEqual({ camera: false, connect: [], rooms: [], peer: false, load: [] });
+    expect(b.capabilities).toEqual({ camera: false, connect: [], rooms: [], peer: false });
     expect(hostGrants(b, b.entries[0])).toEqual({ slug: "blast", board: "blast", boards: [], rooms: [], challenge: true });
   });
   it("unknown keys, at every level", () => {
@@ -81,7 +81,7 @@ describe("version 2 refuses what it does not know", () => {
   });
   it("hosts that are more than a host", () => {
     for (const h of ["*", "wss://*.fly.dev", "ws://x.y", "wss://x.y/path", "x.y", "https://x.y/", "wss://a.b; script-src *", "'self'"]) bad(v2({ capabilities: { connect: [h] } }), /connect/);
-    bad(v2({ capabilities: { load: ["wss://x.y"] } }), /load/);
+    bad(v2({ capabilities: { load: ["https://x.y"] } }), /unknown key "load"/);
   });
   it("a camera game that does not ask for the camera; a first entry with another name", () => { bad(v2({}, { input: ["camera"] }), /camera/); bad(v2({}, { slug: "blast2" }), /links to the game/); });
   it("random rewards together with purchases", () => { bad(v2({ rewards: { random: true, purchases: true } }), /nothing random may be bought/); expect(parseManifest(v2({ rewards: { random: true } }), "blast").rewards).toEqual({ random: true, purchases: false }); });

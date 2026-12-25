@@ -35,6 +35,7 @@ and `site/` (the Astro app). Game servers live in their own repos under the `mar
    site, so they have no cookies and cannot call the family API. They talk to the platform only through the wrapper page, which relays
    an allowlist (`RELAY` + `relayAllowed` in `_sdk/marshellis.js`): identity, scores for *the boards their game.json lists*, the play clock,
    learning questions, and a game pass for a well-formed room. Parent, billing, profile-management and store routes are never relayed.
+   Each game's files carry a content policy made from its `game.json` (`src/lib/arcade-policy.ts` -> `vercel.json`): its own files, its own servers.
 2. **The wrapper page enforces limits, not the game.** It meters play time while a game is on screen, shows the time-up screen and brain
    breaks over the frame and unloads the game at the limit. A game that ignores the SDK entirely is still limited. (Round-based breaks
    need the game to call `MGRounds.end()`.)
