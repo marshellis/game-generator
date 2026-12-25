@@ -6,6 +6,7 @@
     { "source": "/arcade/", "has": [{ "type": "host", "value": "play.marshellis.com" }], "destination": "https://games.marshellis.com/arcade", "permanent": false },
     { "source": "/arcade/:slug([^/.]+)/play/:rest(.*)?", "has": [{ "type": "host", "value": "play.marshellis.com" }], "destination": "https://games.marshellis.com/arcade/:slug/play", "permanent": false },
     { "source": "/((?!api/).*[%\\\\].*)", "has": [{ "type": "host", "value": "games.marshellis.com" }], "destination": "/arcade", "permanent": false },
+    { "source": "/arcade/", "has": [{ "type": "host", "value": "games.marshellis.com" }], "destination": "/arcade", "permanent": false },
     { "source": "/arcade/:slug((?!_)[^/.]+)", "has": [{ "type": "host", "value": "games.marshellis.com" }], "destination": "/arcade/:slug/play", "permanent": false },
     { "source": "/arcade/:slug((?!_)[^/.]+)/", "has": [{ "type": "host", "value": "games.marshellis.com" }], "destination": "/arcade/:slug/play", "permanent": false },
     { "source": "/arcade/:slug((?!_)[^/.]+)/index.html", "has": [{ "type": "host", "value": "games.marshellis.com" }], "destination": "/arcade/:slug/play", "permanent": false },
