@@ -116,8 +116,9 @@ describe("what a game may load and talk to", () => {
     for (const p of ["/arcade/_r/index.json", "/arcade/_r/flappy/latest/index.html", "/arcade/flappy/index.html", "/arcade/_sdk/marshellis.js", "/arcade/gilla/Build/WebGL.data", "/arcade/flappy/assets/big-mountain.png", "/arcade/nexus/index.html"]) expect(cache(p), p).toBeUndefined();
     expect(headersOf(PLAY, `${r}/index.html`)[POLICY_HEADER.toLowerCase()]).toContain("default-src 'none'");
   });
+  it("it is enforced, not only reported", () => { expect(POLICY_HEADER).toBe("Content-Security-Policy"); expect(headersOf(PLAY, "/arcade/flappy/index.html")).not.toHaveProperty("content-security-policy-report-only"); });
   it("the site's own pages keep their own policy", () => {
-    expect(headersOf(SITE, "/arcade/flappy/play")).not.toHaveProperty(POLICY_HEADER.toLowerCase());
+    expect(headersOf(SITE, "/arcade/flappy/play")["content-security-policy"]).not.toContain("default-src 'none'");
     expect(headersOf(SITE, "/family")["content-security-policy"]).toContain("frame-ancestors 'self'");
     expect(headersOf(PLAY, "/arcade/flappy/index.html")["content-security-policy"]).toContain(`frame-ancestors https://${SITE}`);
   });

@@ -9,8 +9,9 @@
 import type { Bundle } from "./arcade-manifest";
 
 export const SITE = "https://games.marshellis.com", PLAY_HOST = "play.marshellis.com";
-/** "Report-Only" while a change to the policy is being proven: nothing is refused, but the page counts what would have been. */
-export const POLICY_HEADER = "Content-Security-Policy-Report-Only";
+/** Enforced: the browser refuses the rest, and the page counts that it happened. To try out a stricter policy first, add "-Report-Only" here
+ *  and run `npm run policy`: then nothing is refused, only counted. */
+export const POLICY_HEADER = "Content-Security-Policy";
 
 export function gamePolicy(connect: readonly string[], framedBy: string, alsoConnect: readonly string[] = []): string {
   return [
