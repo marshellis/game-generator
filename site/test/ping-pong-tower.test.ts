@@ -6,6 +6,8 @@ import path from "node:path";
 import { CARDS, HOP, L, LEVELS, NET, PLANE, TRICKS, W, WIDE, deal, fresh, hit, missing, order, pairs, reply, rival, where, won } from "../public/arcade/hand-wizard/pongtower/rules.js";
 // @ts-expect-error plain JS module served to the browser
 import { Match, clean } from "../public/arcade/hand-wizard/pongtower/match.js";
+// @ts-expect-error plain JS module served to the browser
+import { KEYS, PARTS, START, lucky, open, outline, tidy } from "../public/arcade/hand-wizard/pongtower/looks.js";
 import { SCORE_GAMES } from "../src/lib/profile/scores";
 
 const DIR = path.resolve(__dirname, "../public/arcade/hand-wizard"), read = (f: string) => fs.readFileSync(path.join(DIR, f), "utf8");
@@ -58,9 +60,17 @@ describe("what comes in over the internet", () => {
   });
 });
 
+describe("the paddle maker", () => {
+  it("makes any look from the internet or an old save safe", () => { for (const bad of [null, "x", 5, [], { shape: -1, color: 99, pattern: 1.5, pic: "<b>", handle: NaN, trail: Infinity }, { __proto__: { shape: 3 }, constructor: 1 }]) { const q = tidy(bad); expect(Object.keys(q)).toEqual(KEYS); for (const k of KEYS) expect(PARTS[k].list[q[k]]).toBeTruthy(); } expect(tidy({ ...START, shape: 2, extra: "no" })).toEqual({ ...START, shape: 2 }); });
+  it("starts with a choice in every tab, and there is always something to win", () => { for (const k of KEYS) { expect(PARTS[k].list.filter((q: { need: number }) => q.need === 0).length, k).toBeGreaterThan(1); expect(open(k, 0, 0)).toBe(true); } expect(KEYS.flatMap((k: string) => PARTS[k].list).some((q: { need: number }) => q.need >= 400)).toBe(true); });
+  it("a surprise paddle only uses parts you have", () => { const r = dice(9); for (let i = 0; i < 400; i++) { const won = Math.floor(r() * 300), q = lucky(won, r); expect(tidy(q)).toEqual(q); for (const k of KEYS) expect(open(k, q[k], won)).toBe(true); expect(q.second).not.toBe(q.color); } });
+  it("every shape is about as big as the others and reaches its handle", () => { PARTS.shape.list.forEach((_: unknown, i: number) => { const p: [number, number][] = outline(i); let a = 0; p.forEach(([x, y], k) => { const [u, v] = p[(k + 1) % p.length]; a += (x * v - u * y) / 2; expect(Math.hypot(x, y)).toBeLessThan(0.29); }); expect(Math.abs(a), String(i)).toBeGreaterThan(0.075); expect(Math.abs(a)).toBeLessThan(0.16); expect(Math.min(...p.map((q) => q[1]))).toBeLessThan(-0.1); }); });
+  it("climbing with a friend counts on this game's own leaderboard", () => { const m = read("pongtower/main.js"); expect(m).toContain('"hand-wizard-pong-tower"'); expect(m).not.toContain('"hand-wizard-pong"'); });
+});
+
 describe("the promises", () => {
   it("talks only to its own site and the game server, and never sends or keeps a picture", () => {
-    expect(read("pongtower/index.html")).toMatch(/connect-src 'self' blob: data: wss:\/\/hand-wizard-server\.fly\.dev"/); for (const f of ["main.js", "net.js", "match.js", "arena.js", "rules.js"]) expect(read("pongtower/" + f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|captureStream|getImageData|RTCPeer|sendBeacon/);
+    expect(read("pongtower/index.html")).toMatch(/connect-src 'self' blob: data: wss:\/\/hand-wizard-server\.fly\.dev"/); for (const f of ["main.js", "net.js", "match.js", "arena.js", "rules.js", "worlds.js", "people.js", "bat.js", "looks.js"]) expect(read("pongtower/" + f)).not.toMatch(/MediaRecorder|toDataURL|toBlob|captureStream|getImageData|RTCPeer|sendBeacon/);
   });
   it("has its card and its leaderboard", () => { expect(read("index.html")).toContain('href="./pongtower/index.html"'); expect(SCORE_GAMES.has("hand-wizard-pong-tower")).toBe(true); });
 });
