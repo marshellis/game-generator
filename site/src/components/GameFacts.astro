@@ -1,7 +1,7 @@
 ---
 /** What a player and a parent want to know, in words, and three more games. After a score: one next game to choose, never started by itself. */
 import Cartridge from "./Cartridge.astro";
-import { howToPlay, makerSlug, related, type CatalogueGame } from "../lib/catalogue";
+import { cameraWords, howToPlay, makerSlug, related, type CatalogueGame } from "../lib/catalogue";
 interface Props { game: CatalogueGame; description: string }
 const { game: g, description } = Astro.props;
 const more = related(g), next = more[0];
@@ -14,6 +14,7 @@ const more = related(g), next = more[0];
   </div>
   <dl>
     <div><dt>Play with</dt><dd>{howToPlay(g)}</dd></div>
+    {cameraWords(g) && <div><dt>Your camera</dt><dd>{cameraWords(g)}</dd></div>}
     <div><dt>Players</dt><dd>{g.players}</dd></div>
     <div><dt>Phone</dt><dd>{g.phone ? "Works on a phone" : "Best on a computer"}</dd></div>
     {g.notes.length > 0 && <div><dt>Good to know</dt><dd class="cart-notes">{g.notes.map((n) => <span>{n}</span>)}</dd></div>}
