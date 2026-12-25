@@ -60,7 +60,7 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
         <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white">{ai + 1}</span>
         <h2 class="text-lg font-extrabold tracking-tight text-slate-900">{act.title}</h2>
       </div>
-      <p class="mb-4 text-sm text-slate-500">{act.instructions}</p>
+      <p class="mb-4 text-sm text-slate-600">{act.instructions}</p>
 
       {/* ---- Find the Sum ---- */}
       {act.type === "findTheSum" && (
@@ -85,7 +85,7 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
           {act.items.map((it) => (
             <div class="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
               <span>{it.known}</span><span>+</span>
-              <input class={numCls} inputmode="numeric" data-answer={String(it.answer)} />
+              <input class={numCls} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
               <span>=</span><span>{it.target}</span>
             </div>
           ))}
@@ -98,10 +98,10 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
           {act.items.map((it) => (
             <div class="inline-flex flex-col items-center rounded-lg bg-slate-50 px-3 py-3">
               <div class="grid h-12 w-12 place-items-center rounded-full border-2 border-brand-500 bg-white text-lg font-bold text-brand-700">{it.total}</div>
-              <div class="mt-1 text-slate-400">╱ ╲</div>
+              <div class="mt-1 text-slate-600">╱ ╲</div>
               <div class="-mt-1 flex gap-3">
                 <div class="grid h-12 w-12 place-items-center rounded-full border-2 border-slate-300 bg-white text-lg font-bold text-slate-800">{it.known}</div>
-                <input class={numCls + " w-12"} inputmode="numeric" data-answer={String(it.answer)} />
+                <input class={numCls + " w-12"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
               </div>
             </div>
           ))}
@@ -114,15 +114,15 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
           {act.items.map((it) => (
             <div class="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
               {it.blank === "left"
-                ? <input class={numCls + " w-24"} inputmode="numeric" data-answer={String(it.answer)} />
+                ? <input class={numCls + " w-24"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
                 : <span>{it.left}</span>}
               <span>{it.op}</span>
               {it.blank === "right"
-                ? <input class={numCls + " w-24"} inputmode="numeric" data-answer={String(it.answer)} />
+                ? <input class={numCls + " w-24"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
                 : <span>{it.right}</span>}
               <span>=</span>
               {it.blank === "result"
-                ? <input class={numCls + " w-24"} inputmode="numeric" data-answer={String(it.answer)} />
+                ? <input class={numCls + " w-24"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
                 : <span>{it.result}</span>}
             </div>
           ))}
@@ -158,8 +158,8 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
                   <span class={di === underlineIndex(it.number, it.place) ? "underline decoration-brand-500 decoration-2 underline-offset-4" : ""}>{d}</span>
                 ))}
               </span>
-              <span class="text-slate-400">→</span>
-              <input class={numCls + " w-24"} inputmode="numeric" data-answer={String(it.answer)} />
+              <span class="text-slate-600">→</span>
+              <input class={numCls + " w-24"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
             </div>
           ))}
         </div>
@@ -171,8 +171,8 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
           {act.items.map((it) => (
             <div class="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
               <span class="tabular-nums">{it.number}</span>
-              <span class="text-slate-400">→</span>
-              <input class={numCls + " w-24"} inputmode="numeric" data-answer={String(it.answer)} />
+              <span class="text-slate-600">→</span>
+              <input class={numCls + " w-24"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
             </div>
           ))}
         </div>
@@ -198,10 +198,10 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
             <div class="flex flex-wrap items-center gap-2">
               {it.sequence.map((v) => (
                 v === null
-                  ? <input class={numCls + " w-16"} inputmode="numeric" data-answer={String(it.answer)} />
+                  ? <input class={numCls + " w-16"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
                   : <span class="grid h-11 min-w-16 place-items-center rounded-md bg-slate-50 px-2 text-lg font-semibold text-slate-800">{v}</span>
               ))}
-              <span class="text-slate-400">…</span>
+              <span class="text-slate-600">…</span>
             </div>
           ))}
         </div>
@@ -219,8 +219,8 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
                   </span>
                 ))}
               </div>
-              <span class="text-slate-400">=</span>
-              <input class={numCls + " w-16"} inputmode="numeric" data-answer={String(it.answer)} />
+              <span class="text-slate-600">=</span>
+              <input class={numCls + " w-16"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
             </div>
           ))}
         </div>
@@ -233,8 +233,8 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
             <li class="rounded-lg bg-slate-50 px-3 py-2 text-slate-800">
               <span>{it.text}</span>
               <span class="ml-2 inline-flex items-center gap-1 whitespace-nowrap">
-                <input class={numCls + " w-20"} inputmode="numeric" data-answer={String(it.answer)} />
-                {it.unit && <span class="text-sm text-slate-500">{it.unit}</span>}
+                <input class={numCls + " w-20"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
+                {it.unit && <span class="text-sm text-slate-600">{it.unit}</span>}
               </span>
             </li>
           ))}
@@ -253,7 +253,7 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
                   </span>
                   <span>=</span>
                   <span class="inline-flex flex-col items-center leading-none">
-                    <input class={numCls + " w-12"} inputmode="numeric" data-answer={String(it.answer)} />
+                    <input class={numCls + " w-12"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
                     <span class="mt-1 border-t border-slate-700 px-1">{it.newDen}</span>
                   </span>
                 </>
@@ -282,7 +282,7 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
                 <>
                   {k > 0 && <span>+</span>}
                   {k === it.blankIndex
-                    ? <input class={numCls + " w-20"} inputmode="numeric" data-answer={String(it.answer)} />
+                    ? <input class={numCls + " w-20"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
                     : <span class="tabular-nums">{p}</span>}
                 </>
               ))}
@@ -300,8 +300,8 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
                 <span class="grid h-10 w-10 place-items-center rounded-full border-2 border-amber-400 bg-amber-50 text-sm font-bold text-amber-800">{c}¢</span>
               ))}
               <span class="ml-1 text-lg font-semibold text-slate-700">=</span>
-              <input class={numCls + " w-20"} inputmode="numeric" data-answer={String(it.answer)} />
-              <span class="text-sm text-slate-500">¢</span>
+              <input class={numCls + " w-20"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
+              <span class="text-sm text-slate-600">¢</span>
             </div>
           ))}
         </div>
@@ -315,7 +315,7 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
               <span class="tabular-nums">{it.a}</span>
               <span class="tabular-nums">{it.op} {it.b}</span>
               <span class="my-1 h-0.5 w-full bg-slate-400"></span>
-              <input class={numCls + " w-24 text-right font-mono"} inputmode="numeric" data-answer={String(it.answer)} />
+              <input class={numCls + " w-24 text-right font-mono"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
             </div>
           ))}
         </div>
@@ -332,7 +332,7 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
                   <span class="grid h-9 min-w-9 place-items-center rounded-md bg-slate-100 px-2 text-base font-semibold text-slate-600">{step.op}{step.operand}</span>
                   {k === it.ops.length - 1
                     ? <span class="grid h-11 min-w-11 place-items-center rounded-lg bg-brand-50 px-2 text-lg font-bold text-brand-700">{it.values[k]}</span>
-                    : <input class={numCls + " w-16"} inputmode="numeric" data-answer={String(it.values[k])} />}
+                    : <input class={numCls + " w-16"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.values[k])} />}
                 </>
               ))}
             </div>
@@ -360,7 +360,7 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
                 <div class="js-choice inline-flex gap-1.5" data-answer={String(it.answer)}>
                   {it.options.map((o) => (
                     <button type="button" data-val={String(o)}
-                            class="seg grid h-10 min-w-12 place-items-center rounded-md border-2 border-slate-300 px-2 text-base font-bold text-slate-600 transition hover:bg-slate-100">{o}</button>
+                            class="seg grid h-11 min-w-12 place-items-center rounded-md border-2 border-slate-300 px-2 text-base font-bold text-slate-600 transition hover:bg-slate-100">{o}</button>
                   ))}
                 </div>
               </div>
@@ -378,16 +378,16 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
                 {it.subClusters.map((cl) => (
                   <div class="js-cluster flex flex-wrap items-center justify-center gap-1.5 rounded-lg bg-white p-2 ring-1 ring-slate-200" data-answer-index={String(cl.answerIndex)}>
                     {cl.numbers.map((n, ni) => (
-                      <button type="button" data-idx={String(ni)} class="chip grid h-10 w-10 place-items-center rounded-full border-2 border-slate-300 bg-white text-base font-bold text-slate-800 transition">{n}</button>
+                      <button type="button" data-idx={String(ni)} class="chip grid h-11 w-11 place-items-center rounded-full border-2 border-slate-300 bg-white text-base font-bold text-slate-800 transition">{n}</button>
                     ))}
                   </div>
                 ))}
               </div>
               <div class="mt-3 flex flex-wrap items-center gap-2">
-                <span class="text-sm font-semibold text-slate-500">Final:</span>
+                <span class="text-sm font-semibold text-slate-600">Final:</span>
                 <div class="js-cluster flex flex-wrap items-center justify-center gap-1.5 rounded-lg bg-amber-50 p-2 ring-1 ring-amber-200" data-answer-index={String(it.final.answerIndex)}>
                   {it.final.numbers.map((n, ni) => (
-                    <button type="button" data-idx={String(ni)} class="chip grid h-10 w-10 place-items-center rounded-full border-2 border-slate-300 bg-white text-base font-bold text-slate-800 transition">{n}</button>
+                    <button type="button" data-idx={String(ni)} class="chip grid h-11 w-11 place-items-center rounded-full border-2 border-slate-300 bg-white text-base font-bold text-slate-800 transition">{n}</button>
                   ))}
                 </div>
               </div>
@@ -420,8 +420,8 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
                 {it.clues.map((c) => (<li>{mysteryClueText(c)}</li>))}
               </ul>
               <div class="flex items-center gap-2">
-                <span class="text-sm font-semibold text-slate-500">I am</span>
-                <input class={numCls + " w-20"} inputmode="numeric" data-answer={String(it.answer)} />
+                <span class="text-sm font-semibold text-slate-600">I am</span>
+                <input class={numCls + " w-20"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.answer)} />
               </div>
             </div>
           ))}
@@ -438,11 +438,11 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
                   <div class="flex items-center gap-2">
                     {e.terms.map((t, ti) => (
                       <>
-                        {ti > 0 && <span class="text-slate-400">+</span>}
+                        {ti > 0 && <span class="text-slate-600">+</span>}
                         <span>{it.shapes[t]}</span>
                       </>
                     ))}
-                    <span class="text-slate-400">=</span>
+                    <span class="text-slate-600">=</span>
                     <span class="font-semibold text-slate-800">{e.sum}</span>
                   </div>
                 ))}
@@ -450,8 +450,8 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
               <div class="flex flex-wrap gap-4">
                 {it.shapes.map((s, si) => (
                   <div class="flex items-center gap-1.5 text-xl">
-                    <span>{s}</span><span class="text-slate-400">=</span>
-                    <input class={numCls + " w-14"} inputmode="numeric" data-answer={String(it.values[si])} />
+                    <span>{s}</span><span class="text-slate-600">=</span>
+                    <input class={numCls + " w-14"} inputmode="numeric" aria-label="Your answer" data-answer={String(it.values[si])} />
                   </div>
                 ))}
               </div>
@@ -468,12 +468,12 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
               <div class="inline-grid grid-cols-3 gap-1">
                 {it.grid.map((row, r) => row.map((cell, c) => (
                   cell === null
-                    ? <input class={numCls + " !h-14 !w-14 text-center"} inputmode="numeric"
+                    ? <input aria-label="Your answer" class={numCls + " !h-14 !w-14 text-center"} inputmode="numeric"
                              data-answer={String(it.answers[blankOrdinal(it.grid, r, c)])} />
                     : <span class="grid h-14 w-14 place-items-center rounded-md border-2 border-slate-300 bg-white text-lg font-bold tabular-nums text-slate-800">{cell}</span>
                 )))}
               </div>
-              <p class="mt-2 text-center text-sm font-semibold text-slate-500">Rows &amp; columns add to {it.magic}</p>
+              <p class="mt-2 text-center text-sm font-semibold text-slate-600">Rows &amp; columns add to {it.magic}</p>
             </div>
           ))}
         </div>

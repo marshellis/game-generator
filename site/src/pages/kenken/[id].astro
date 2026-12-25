@@ -14,7 +14,7 @@ const k = (await getEntry("kenkens", id!))!.data;
   <script type="application/json" id="puzzle-meta" set:html={JSON.stringify({ game: k.gameType, puzzleId: k.id, grade: k.difficulty })} />
   <GameHeader
     crumbs={[
-      { label: "All games", href: "/" },
+      { label: "Games", href: "/" },
       { label: "KenKen", href: "/kenken" },
       { label: k.gradeLabel, href: `/kenken/grade/${k.difficulty}` },
     ]}

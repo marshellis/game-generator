@@ -1,4 +1,5 @@
 ---
+import Crumbs from "../../components/Crumbs.astro";
 import Base from "../../layouts/Base.astro";
 import { loadArcadeGames, isNew, playUrl } from "../../lib/arcade";
 
@@ -17,7 +18,7 @@ const trophyMeta = Object.fromEntries(
           class="fixed right-4 top-20 z-50 grid h-12 w-12 place-items-center rounded-full border border-amber-300 bg-gradient-to-b from-amber-50 to-amber-200 text-2xl shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl sm:h-14 sm:w-14 sm:text-3xl">
     <span aria-hidden="true">🏆</span>
     <span id="trophy-count"
-          class="absolute -right-1 -top-1 min-w-5 rounded-full bg-amber-500 px-1 text-xs font-extrabold leading-5 text-white shadow"
+          class="absolute -right-1 -top-1 min-w-5 rounded-full bg-slate-900 px-1 text-xs font-extrabold leading-5 text-white shadow"
           style="display:none"></span>
   </button>
   <div id="trophy-scrim" class="fixed inset-0 z-40" style="display:none"></div>
@@ -28,26 +29,22 @@ const trophyMeta = Object.fromEntries(
       <span class="text-xl" aria-hidden="true">🏆</span>
       <div>
         <div class="text-sm font-extrabold text-slate-900">Your Trophy Case</div>
-        <div id="trophy-sub" class="text-xs text-slate-500">Checking the leaderboards…</div>
+        <div id="trophy-sub" class="text-xs text-slate-600">Checking the leaderboards…</div>
       </div>
       <button id="trophy-close" type="button" aria-label="Close"
-              class="ml-auto rounded-lg px-2 py-1 text-lg leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">×</button>
+              class="ml-auto rounded-lg px-2 py-1 text-lg leading-none min-h-11 min-w-11 text-slate-700 hover:bg-slate-100 hover:text-slate-700">×</button>
     </div>
     <div id="trophy-body" class="max-h-[60vh] overflow-y-auto p-3"></div>
   </div>
   <script type="application/json" id="trophy-meta" set:html={JSON.stringify(trophyMeta)}></script>
 
-  <nav class="mb-4 text-sm text-slate-500">
-    <a href="/" class="text-slate-500 no-underline hover:underline">Home</a>
-    <span class="px-1">/</span>
-    <span class="text-slate-700">Arcade</span>
-  </nav>
+  <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Arcade" }]} />
 
   <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">🕹️ Arcade</h1>
-  <p class="mt-2 text-slate-500">Pick a game and play. Made by the Marshellis kids.</p>
+  <p class="mt-2 text-slate-600">Pick a game and play. Made by the Marshellis kids.</p>
 
   {games.length === 0 ? (
-    <p class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">
+    <p class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">
       No games yet — drop one into <code class="rounded bg-slate-100 px-1">public/arcade/</code>.
     </p>
   ) : (
@@ -59,12 +56,12 @@ const trophyMeta = Object.fromEntries(
             <div class="flex items-center gap-2">
               <span class="text-4xl">{g.emoji}</span>
               {isNew(g.createdAt, now) && (
-                <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">NEW</span>
+                <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-sm font-bold text-emerald-700">NEW</span>
               )}
             </div>
             <div class="mt-3 text-xl font-bold text-slate-900">{g.title}</div>
-            <p class="mt-1 text-sm text-slate-500">{g.description}</p>
-            <div class="mt-4 flex items-center gap-2 text-xs font-medium text-slate-400">
+            <p class="mt-1 text-sm text-slate-600">{g.description}</p>
+            <div class="mt-4 flex items-center gap-2 text-sm font-medium text-slate-600">
               <span class="rounded-full bg-slate-100 px-2 py-0.5">by {g.author}</span>
             </div>
             <span class="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition-all group-hover:gap-2">
@@ -111,8 +108,8 @@ const trophyMeta = Object.fromEntries(
     const ROW =
       "display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;" +
       "text-decoration:none;margin-bottom:8px;";
-    const HEAD = "margin:2px 0 8px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;";
-    const NOTE = "margin:0;padding:14px 6px;font-size:13px;line-height:1.5;color:#64748b;text-align:center;";
+    const HEAD = "margin:2px 0 8px;font-size:14px;font-weight:800;";
+    const NOTE = "margin:0;padding:14px 6px;font-size:13px;line-height:1.5;color:#475569;text-align:center;";
 
     function rowHtml(r: Row): string {
       const c = card(r.game);
@@ -127,7 +124,7 @@ const trophyMeta = Object.fromEntries(
         `<span style="font-size:26px;line-height:1;flex:none;">${esc(c.emoji)}</span>` +
         `<span style="flex:1;min-width:0;">` +
         `<span style="display:block;font-weight:800;font-size:14px;color:#0f172a;">${esc(c.title)}</span>` +
-        `<span style="display:block;font-size:12px;font-weight:600;color:${r.first ? "#92400e" : "#64748b"};` +
+        `<span style="display:block;font-size:14px;font-weight:600;color:${r.first ? "#92400e" : "#475569"};` +
         `overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${line}</span></span>` +
         `<span style="flex:none;font-weight:800;font-size:15px;color:${r.first ? "#b45309" : "#475569"};">${r.score}</span></a>`
       );
@@ -148,7 +145,7 @@ const trophyMeta = Object.fromEntries(
       }
       body.innerHTML =
         (won.length ? `<p style="${HEAD}color:#b45309;">🥇 In the lead</p>` + won.map(rowHtml).join("") : "") +
-        (rest.length ? `<p style="${HEAD}color:#94a3b8;${won.length ? "margin-top:14px;" : ""}">Also on the board</p>` + rest.map(rowHtml).join("") : "");
+        (rest.length ? `<p style="${HEAD}color:#475569;${won.length ? "margin-top:14px;" : ""}">Also on the board</p>` + rest.map(rowHtml).join("") : "");
     }
 
     function renderSignedOut(): void {

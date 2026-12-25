@@ -17,7 +17,7 @@ const puzzle = entry!.data;
   <script type="application/json" id="puzzle-meta" set:html={JSON.stringify({ game: puzzle.gameType, puzzleId: puzzle.id, grade: puzzle.difficulty })} />
   <GameHeader
     crumbs={[
-      { label: "All games", href: "/" },
+      { label: "Games", href: "/" },
       { label: "Logic Grid", href: "/logic-grid" },
       { label: puzzle.gradeLabel, href: `/logic-grid/grade/${puzzle.difficulty}` },
     ]}
@@ -33,7 +33,7 @@ const puzzle = entry!.data;
     <LogicGrid puzzle={puzzle} interactive={true} />
   </div>
 
-  <p class="mt-6 text-xs text-slate-400">Tip: tap a cell to cycle blank → ✗ (no) → ◯ (yes).</p>
+  <p class="mt-6 text-base text-slate-600">Tip: tap a cell to cycle blank → ✗ (no) → ◯ (yes).</p>
 
   <script type="application/json" id="puzzle-data" set:html={JSON.stringify({ id: puzzle.id, solution: puzzle.solution })} />
   <script>

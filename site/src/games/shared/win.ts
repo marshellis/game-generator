@@ -62,7 +62,7 @@ export function celebrate(title = "You solved it!"): void {
         <a href="${backHref}" style="${btn}background:#4f46e5;color:#fff;">Play another ${gameName} &rarr;</a>
         <a href="/" style="${btn}background:#fff;color:#334155;border:1px solid #cbd5e1;">All games</a>
       </div>
-      <button type="button" class="win-stay" style="margin-top:16px;background:none;border:none;font-size:13px;color:#94a3b8;cursor:pointer;">Stay on this puzzle</button>
+      <button type="button" class="win-stay" style="margin-top:16px;background:none;border:none;min-height:44px;padding:0 12px;font-size:16px;color:#475569;cursor:pointer;">Stay on this puzzle</button>
     </div>
     <style>
       @keyframes wsfade { from { opacity: 0 } to { opacity: 1 } }

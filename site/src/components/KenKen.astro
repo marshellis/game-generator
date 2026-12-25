@@ -30,7 +30,7 @@ const border = (r: number, c: number): string => {
       <div data-r={r} data-c={c}
         class="kenken-cell relative flex aspect-square items-center justify-center bg-white text-xl font-semibold text-brand-700"
         style={border(r, c)}>
-        {labelAt(r, c) && <span class="pointer-events-none absolute left-1 top-0.5 text-[0.7rem] font-bold text-slate-500">{labelAt(r, c)}</span>}
+        {labelAt(r, c) && <span class="pointer-events-none absolute left-1 top-0.5 text-[0.7rem] font-bold text-slate-600">{labelAt(r, c)}</span>}
         <span class="val">{showSolution ? solution[r]![c] : ""}</span>
       </div>
     )))}

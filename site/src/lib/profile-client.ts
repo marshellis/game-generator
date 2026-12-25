@@ -123,13 +123,13 @@ function renderChip(me: Me): void {
   if (me) {
     btn.style.cssText =
       "display:inline-flex;align-items:center;gap:6px;border:1px solid #cbd5e1;background:#fff;border-radius:9999px;" +
-      `padding:3px 10px 3px 4px;font-size:13px;font-weight:600;color:#334155;cursor:pointer;transition:background .15s,border-color .15s;font-family:${FONT};`;
-    btn.innerHTML = `${avatarCircle(sanitizeAvatar(me.avatar), sanitizeColor(me.avatarColor), 24)}<span>${me.username}</span><span aria-hidden="true" style="color:#94a3b8;">▾</span>`;
+      `min-height:44px;padding:3px 14px 3px 8px;font-size:16px;font-weight:600;color:#334155;cursor:pointer;transition:background .15s,border-color .15s;font-family:${FONT};`;
+    btn.innerHTML = `${avatarCircle(sanitizeAvatar(me.avatar), sanitizeColor(me.avatarColor), 24)}<span>${me.username}</span><span aria-hidden="true" style="color:#475569;">▾</span>`;
     btn.addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(); });
   } else {
     btn.style.cssText =
-      "border:1px solid #cbd5e1;background:#fff;border-radius:9999px;padding:4px 12px;" +
-      `font-size:13px;font-weight:600;color:#334155;cursor:pointer;transition:background .15s,border-color .15s;font-family:${FONT};`;
+      "border:1px solid #cbd5e1;background:#fff;border-radius:9999px;padding:0 18px;min-height:44px;" +
+      `font-size:16px;font-weight:600;color:#334155;cursor:pointer;transition:background .15s,border-color .15s;font-family:${FONT};`;
     btn.textContent = "Sign in";
     btn.addEventListener("click", () => openAuthModal());
   }
@@ -149,8 +149,8 @@ function toggleMenu(): void {
     "border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);" +
     `padding:6px;z-index:10020;font-family:${FONT};`;
   const item =
-    "display:block;width:100%;box-sizing:border-box;text-align:left;padding:8px 10px;" +
-    "border:none;background:none;border-radius:7px;font-size:14px;color:#334155;cursor:pointer;text-decoration:none;";
+    "display:block;width:100%;box-sizing:border-box;text-align:left;min-height:44px;padding:11px 12px;" +
+    "border:none;background:none;border-radius:7px;font-size:16px;color:#334155;cursor:pointer;text-decoration:none;";
   menu.innerHTML =
     `<a href="/profile" style="${item}">My profile</a>` +
     `<button type="button" data-logout style="${item}color:#dc2626;">Log out</button>`;
@@ -180,24 +180,27 @@ function openAuthModal(): void {
   overlay.style.cssText =
     "position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;" +
     `padding:24px;background:rgba(15,23,42,.6);font-family:${FONT};`;
-  const input = "width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;margin-top:8px;";
+  const label = "display:block;margin-top:14px;font-size:16px;font-weight:700;color:#0f172a;";
+  const input = "width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid #64748b;border-radius:10px;font-size:16px;margin-top:4px;";
   const btn = "display:block;width:100%;box-sizing:border-box;padding:11px 16px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;border:none;";
   overlay.innerHTML = `
-    <div role="dialog" aria-modal="true" style="width:100%;max-width:340px;background:#fff;border-radius:16px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.25);">
-      <h2 style="margin:0 0 4px;font-size:20px;font-weight:800;color:#0f172a;" data-title>Sign in</h2>
-      <p style="margin:0;font-size:13px;color:#64748b;">Username + PIN. No email needed. <b>You don't need an account to play</b> &mdash; guests can play every game; an account just saves your scores.</p>
-      <input data-username placeholder="username" autocomplete="username" maxlength="20" style="${input}" />
-      <input data-pin placeholder="PIN (4-8 digits)" inputmode="numeric" autocomplete="off" maxlength="8" style="${input}" />
+    <div role="dialog" aria-modal="true" aria-labelledby="mg-auth-title" style="max-height:100%;overflow:auto;width:100%;max-width:340px;background:#fff;border-radius:16px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.25);">
+      <h2 id="mg-auth-title" style="margin:0 0 4px;font-size:20px;font-weight:800;color:#0f172a;" data-title>Sign in</h2>
+      <p style="margin:0;font-size:16px;line-height:1.45;color:#475569;">Username + PIN. No email needed. <b>You don't need an account to play</b> &mdash; guests can play every game; an account just saves your scores.</p>
+      <label for="mg-username" style="${label}">Username</label>
+      <input id="mg-username" data-username autocomplete="username" maxlength="20" style="${input}" />
+      <label for="mg-pin" style="${label}">PIN <span style="font-weight:400;">(4 to 8 numbers)</span></label>
+      <input id="mg-pin" data-pin inputmode="numeric" autocomplete="off" maxlength="8" style="${input}" />
       <div data-avatar-picker hidden style="margin-top:14px;">
         <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#334155;">Pick your character</p>
         <div data-av-preview style="display:flex;justify-content:center;margin-bottom:10px;"></div>
-        <div data-av-grid style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;"></div>
-        <div data-col-row style="display:flex;gap:8px;justify-content:center;margin-top:10px;"></div>
+        <div data-av-grid style="display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;"></div>
+        <div data-col-row style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px;"></div>
       </div>
-      <p data-error style="margin:10px 0 0;font-size:13px;color:#dc2626;min-height:16px;"></p>
+      <p data-error role="alert" style="margin:10px 0 0;font-size:16px;color:#b91c1c;min-height:16px;"></p>
       <button data-submit style="${btn}background:#4f46e5;color:#fff;margin-top:8px;">Sign in</button>
-      <button data-toggle style="background:none;border:none;margin-top:12px;width:100%;font-size:13px;color:#4f46e5;cursor:pointer;">New here? Create a profile</button>
-      <button data-cancel style="background:none;border:none;margin-top:6px;width:100%;font-size:13px;color:#94a3b8;cursor:pointer;">Keep playing as a guest</button>
+      <button data-toggle style="background:none;border:none;margin-top:8px;min-height:44px;width:100%;font-size:16px;font-weight:600;color:#4338ca;cursor:pointer;">New here? Create a profile</button>
+      <button data-cancel style="background:none;border:none;min-height:44px;width:100%;font-size:16px;color:#475569;cursor:pointer;">Keep playing as a guest</button>
     </div>`;
   document.body.appendChild(overlay);
 
@@ -229,15 +232,15 @@ function openAuthModal(): void {
   };
   for (const a of AVATARS) {
     const b = document.createElement("button");
-    b.type = "button"; b.textContent = a; b.setAttribute("data-av-opt", a);
-    b.style.cssText = "display:flex;align-items:center;justify-content:center;height:34px;border-radius:9px;border:2px solid transparent;background:#f8fafc;font-size:20px;line-height:1;cursor:pointer;";
+    b.type = "button"; b.textContent = a; b.setAttribute("data-av-opt", a); b.setAttribute("aria-label", `Character ${a}`);
+    b.style.cssText = "display:flex;align-items:center;justify-content:center;height:44px;border-radius:9px;border:2px solid transparent;background:#f8fafc;font-size:20px;line-height:1;cursor:pointer;";
     b.addEventListener("click", () => { selAvatar = a; syncSel(); });
     avGrid.appendChild(b);
   }
   for (const c of AVATAR_COLORS) {
     const b = document.createElement("button");
-    b.type = "button"; b.setAttribute("data-col-opt", c);
-    b.style.cssText = `width:28px;height:28px;border-radius:9999px;background:${c};border:2px solid #e2e8f0;cursor:pointer;`;
+    b.type = "button"; b.setAttribute("data-col-opt", c); b.setAttribute("aria-label", `Colour ${colRow.children.length + 1}`);
+    b.style.cssText = `width:44px;height:44px;border-radius:9999px;background:${c};border:2px solid #e2e8f0;cursor:pointer;`;
     b.addEventListener("click", () => { selColor = c; syncSel(); });
     colRow.appendChild(b);
   }
@@ -251,8 +254,10 @@ function openAuthModal(): void {
     picker.hidden = m === "login";
   };
 
+  const from = document.activeElement as HTMLElement | null;
   const close = () => {
     overlay.remove();
+    from?.focus?.();
     document.removeEventListener("keydown", onKey);
   };
   const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
@@ -315,7 +320,7 @@ function injectSaveNudge(): void {
   const wrap = document.createElement("div");
   wrap.setAttribute("data-save-nudge", "");
   wrap.style.cssText = "margin-top:18px;padding-top:16px;border-top:1px solid #e2e8f0;";
-  wrap.innerHTML = `<p style="margin:0 0 8px;font-size:13px;color:#64748b;">Want to keep track of what you've solved?</p>`;
+  wrap.innerHTML = `<p style="margin:0 0 8px;font-size:16px;color:#475569;">Want to keep track of what you've solved?</p>`;
   const b = document.createElement("button");
   b.type = "button";
   b.textContent = "Sign in to save your progress";
@@ -373,7 +378,7 @@ function toastBadge(b: Pick<Badge, "emoji" | "label">, title = "New badge!"): vo
     `box-shadow:0 16px 40px rgba(15,23,42,.28);font-family:${FONT};border:2px solid #facc15;max-width:90vw;`;
   t.innerHTML =
     `<span style="font-size:30px;line-height:1;">${b.emoji}</span>` +
-    `<span style="text-align:left;"><span style="display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#ca8a04;">${title}</span>` +
+    `<span style="text-align:left;"><span style="display:block;font-size:11px;font-weight:700;letter-spacing:.04em;color:#854d0e;">${title}</span>` +
     `<span style="display:block;font-size:16px;font-weight:800;color:#0f172a;">${b.label}</span></span>`;
   if (!reduce) t.animate(
     [{ transform: "translateX(-50%) translateY(-16px)", opacity: 0 }, { transform: "translateX(-50%) translateY(0)", opacity: 1 }],
@@ -419,13 +424,13 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&
 function badgeChip(b: Badge): string {
   const ring = b.earned ? "#facc15" : "#e2e8f0";
   const bg = b.earned ? "#fffbeb" : "#f8fafc";
-  const titleColor = b.earned ? "#0f172a" : "#94a3b8";
+  const titleColor = b.earned ? "#0f172a" : "#475569";
   const emoji = b.earned
     ? `<span style="font-size:30px;line-height:1;">${b.emoji}</span>`
     : `<span style="font-size:30px;line-height:1;filter:grayscale(1);opacity:.45;">${b.emoji}</span>`;
   const sub = b.earned
-    ? `<span style="font-size:11px;color:#ca8a04;font-weight:600;">${esc(b.description)}</span>`
-    : `<span style="font-size:11px;color:#94a3b8;">${esc(b.description)}</span>` +
+    ? `<span style="font-size:14px;color:#854d0e;font-weight:600;">${esc(b.description)}</span>`
+    : `<span style="font-size:14px;color:#475569;">${esc(b.description)}</span>` +
       `<span style="display:block;margin-top:4px;height:5px;border-radius:9999px;background:#e2e8f0;overflow:hidden;">` +
         `<span style="display:block;height:100%;width:${Math.min(100, Math.round((b.have / b.need) * 100))}%;background:#cbd5e1;"></span></span>`;
   return `<div title="${esc(b.label)}" style="border:2px solid ${ring};background:${bg};border-radius:14px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;">
@@ -439,7 +444,13 @@ async function renderProfile(me: Me): Promise<void> {
   const root = document.getElementById("profile-root");
   if (!root) return;
   if (!me) {
-    root.innerHTML = `<p style="color:#64748b;">Please <button id="profile-signin" style="background:none;border:none;color:#4f46e5;font-weight:600;cursor:pointer;">sign in</button> to see your progress.</p>`;
+    root.innerHTML = `<div style="background:#fff;border:1px solid #cbd5e1;border-radius:14px 14px 6px 6px;padding:24px;max-width:36rem;">
+      <h2 style="margin:0;font-size:20px;font-weight:800;color:#0f172a;">Nothing here yet</h2>
+      <p style="margin:8px 0 16px;font-size:16px;line-height:1.5;color:#334155;">Puzzles you solve, badges and high scores show up here when you sign in. You can play every game without signing in.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;">
+        <button id="profile-signin" type="button" style="min-height:44px;padding:0 20px;border:none;border-radius:10px;background:#17245c;color:#fff;font-size:16px;font-weight:700;cursor:pointer;">Sign in</button>
+        <a href="/" style="display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:10px;border:2px solid #17245c;color:#17245c;font-size:16px;font-weight:700;text-decoration:none;">Pick a game</a>
+      </div></div>`;
     document.getElementById("profile-signin")?.addEventListener("click", () => openAuthModal());
     return;
   }
@@ -460,7 +471,7 @@ async function renderProfile(me: Me): Promise<void> {
     root.innerHTML = header + `<div style="text-align:center;padding:32px 16px;background:#f8fafc;border-radius:16px;">
       <div style="font-size:48px;">🎯</div>
       <p style="font-size:17px;font-weight:700;margin:10px 0 4px;color:#0f172a;">No trophies yet, ${esc(me.username)}!</p>
-      <p style="color:#64748b;margin:0 0 16px;">Solve your first puzzle to start your collection.</p>
+      <p style="color:#475569;margin:0 0 16px;">Solve your first puzzle to start your collection.</p>
       <a href="/" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px;">Pick a game →</a>
     </div>`;
     return;
@@ -469,21 +480,21 @@ async function renderProfile(me: Me): Promise<void> {
   const stat = (big: string, small: string) =>
     `<div style="flex:1;min-width:96px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 12px;text-align:center;">
       <div style="font-size:26px;font-weight:800;color:#0f172a;line-height:1;">${big}</div>
-      <div style="font-size:12px;color:#64748b;margin-top:4px;">${small}</div></div>`;
+      <div style="font-size:14px;color:#475569;margin-top:4px;">${small}</div></div>`;
 
   const cards = groups.map((g) => {
     const meta = GAME_META[g.game] ?? { label: g.game, emoji: "🎮", path: "/" };
     const mastered = g.count >= MASTERY_NEED;
     const progress = mastered
-      ? `<span style="font-size:12px;color:#ca8a04;font-weight:700;">⭐ Mastered</span>`
+      ? `<span style="font-size:14px;color:#854d0e;font-weight:700;">⭐ Mastered</span>`
       : `<span style="display:block;margin-top:6px;height:6px;border-radius:9999px;background:#eef2f7;overflow:hidden;">
            <span style="display:block;height:100%;width:${Math.round((g.count / MASTERY_NEED) * 100)}%;background:#4f46e5;"></span></span>
-         <span style="font-size:11px;color:#94a3b8;">${g.count}/${MASTERY_NEED} to master</span>`;
+         <span style="font-size:14px;color:#475569;">${g.count}/${MASTERY_NEED} to master</span>`;
     return `<a href="${meta.path}" style="display:block;text-decoration:none;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
       <div style="display:flex;align-items:center;gap:10px;">
         <span style="font-size:26px;line-height:1;">${meta.emoji}</span>
         <span style="flex:1;"><span style="display:block;font-size:15px;font-weight:800;color:#0f172a;">${esc(meta.label)}</span>
-        <span style="font-size:12px;color:#64748b;">${g.count} solved</span></span>
+        <span style="font-size:14px;color:#475569;">${g.count} solved</span></span>
       </div>
       <div style="margin-top:10px;">${progress}</div>
     </a>`;
@@ -492,7 +503,7 @@ async function renderProfile(me: Me): Promise<void> {
   root.innerHTML = header + `
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
       ${stat(String(total), "puzzles solved")}
-      ${stat(`${earnedCount}<span style="font-size:15px;color:#94a3b8;">/${badges.length}</span>`, "badges earned")}
+      ${stat(`${earnedCount}<span style="font-size:16px;color:#475569;">/${badges.length}</span>`, "badges earned")}
       ${stat(streak > 0 ? `🔥 ${streak}` : "—", streak > 0 ? "day streak" : "no streak yet")}
     </div>
 

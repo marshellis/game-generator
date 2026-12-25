@@ -2,10 +2,10 @@
 // On every game page (through GameHeader). The link holds the game and, if ticked, a score: no name, account or message.
 ---
 <div data-challenge class="mt-3 flex flex-wrap items-center gap-3 text-sm print:hidden">
-  <p data-arrived hidden role="status" class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 font-semibold text-amber-900"></p>
-  <button type="button" data-share class="rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 transition hover:bg-slate-50">🏆 Challenge a friend</button>
+  <p data-arrived hidden role="status" class="rounded-lg border border-amber-300 bg-amber-50 min-h-11 px-4 py-2 font-semibold text-amber-900"></p>
+  <button type="button" data-share class="rounded-lg border border-slate-300 bg-white min-h-11 px-4 py-2 font-semibold text-slate-700 transition hover:bg-slate-50">🏆 Challenge a friend</button>
   <label data-with hidden class="text-slate-600"><input type="checkbox" checked /> with my score to beat: <b data-score></b></label>
-  <span data-said role="status" class="break-all text-slate-500"></span>
+  <span data-said role="status" class="break-all text-slate-600"></span>
 </div>
 <script>
   import "../lib/challenge-client";
