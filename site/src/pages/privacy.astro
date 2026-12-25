@@ -1,0 +1,11 @@
+---
+// The privacy policy. The text is docs/legal/privacy-policy.md; its three tables come from lib/privacy/inventory.ts.
+import LegalPage from "../components/LegalPage.astro";
+import { Content } from "../../../docs/legal/privacy-policy.md";
+// The law asks for a postal address and a phone number too. They are the owner's to choose (docs/runbook.md): shown when set, never made up.
+const { OPERATOR_POSTAL_ADDRESS: post = "", OPERATOR_PHONE: phone = "" } = process.env;
+---
+<LegalPage title="Privacy policy">
+  <Content />
+  {(post.trim() || phone.trim()) && <section><h2>Write or call</h2>{post.trim() && <p>{post.trim()}</p>}{phone.trim() && <p>{phone.trim()}</p>}</section>}
+</LegalPage>

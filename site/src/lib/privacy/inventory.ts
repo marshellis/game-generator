@@ -1,0 +1,51 @@
+// Everything this site keeps, sets, or talks to: the ONE list. The tables in docs/legal/privacy-policy.md are made from it, the daily clean-up
+// follows it (retention.ts), and test/privacy-inventory.test.ts fails when the code stores, sets or contacts something that is not here.
+// So: a new field, cookie or outside address starts here, in words a parent understands.
+const DAY = 86400;
+
+export interface Stored {
+  /** Database keys. */ keys: RegExp;
+  /** Top-level fields the record may have. Absent: a number, a list, or fields that are names of games and skills. */ fields?: string[];
+  what: string; why: string; long: string;
+  /** Seconds after which the database deletes it by itself. Absent: kept until the account goes. */ ttl?: number;
+}
+const PROGRESS = "until the account is deleted, or not used for 12 months";
+export const STORED: Stored[] = [
+  { keys: /^user:/, fields: ["pinHash", "createdAt", "avatar", "avatarColor", "limited"], what: "A player's nickname, picture, and PIN (scrambled, so we cannot read it), and when it was made", why: "To sign in", long: PROGRESS },
+  { keys: /^profile:/, fields: ["username", "householdId", "birthYear", "createdAt", "pinHash", "settings", "publicYes"], what: "For a child in a family: birth year, and the time limits and settings the parent chose", why: "To pick questions that fit and apply the parent's rules", long: PROGRESS },
+  { keys: /^completions:/, what: "Puzzles finished, and when", why: "To show what is done and give badges", long: PROGRESS },
+  { keys: /^leaderboard:/, what: "Best scores of players who are on a leaderboard", why: "To show the leaderboard", long: "until the player leaves the leaderboard or the account is deleted" },
+  { keys: /^data:[^:]+:bests$/, what: "Best scores that only the player and their parent see", why: "To show their own best", long: PROGRESS },
+  { keys: /^data:[^:]+:(mastery|level)$/, what: "For a child in a family: how well each skill is going, worked out from their answers", why: "To pick the next question", long: PROGRESS },
+  { keys: /^data:[^:]+:learner$/, fields: ["consent", "learner"], what: "Only if the parent turns it on: interests picked from our list, learning goals and badges", why: "To pick questions and games they like", long: "until the parent turns it off, or as above" },
+  { keys: /^data:[^:]+:(day|done|quiz)(:|$)/, ttl: 60 * DAY, what: "For a child in a family: minutes played, questions answered and puzzles finished each day, and the last questions asked", why: "To apply time limits, show the parent the week, and not repeat questions", long: "60 days" },
+  { keys: /^data:[^:]+:today:/, ttl: 3 * DAY, what: "For an account without a family: minutes played today", why: "To apply the daily play time", long: "3 days" },
+  { keys: /^guest:/, ttl: 3 * DAY, what: "For a guest: a random number and minutes played today", why: "To apply the daily play time", long: "3 days" },
+  { keys: /^seen:/, ttl: 500 * DAY, what: "The month an account was last used", why: "To delete accounts nobody uses", long: "until the account is deleted" },
+  { keys: /^(parent|parentid):/, fields: ["id", "email", "pwHash", "householdId", "createdAt", "consent"], what: "A parent's email address, password (scrambled, so we cannot read it), and which text they agreed to and when", why: "To log in, and to prove a parent said yes", long: PROGRESS },
+  { keys: /^hh:/, fields: ["id", "name", "timezone", "parentIds", "profiles", "createdAt", "noticeAt"], what: "A family's name on this site, its time zone, and which children are in it", why: "To keep one family together and start each day at the right hour", long: PROGRESS },
+  { keys: /^ent:/, fields: ["plan", "status", "source", "currentPeriodEnd", "cancelAtPeriodEnd", "price", "stripeCustomerId", "stripeSubscriptionId", "updatedAt"], what: "A family's plan, if they ever buy one (nothing is for sale today)", why: "To give them what they paid for", long: PROGRESS },
+  { keys: /^store:/, what: "Games that a grown-up sends in, with their email (not open today)", why: "To review them", long: PROGRESS },
+  { keys: /^(lockout|plock|slock|claimlock|near:(tries|mail)):/, ttl: 900, what: "How many wrong PINs or passwords were tried, per account and per internet connection. The connection is a scrambled code that changes every day, not its address", why: "To stop somebody guessing", long: "15 minutes" },
+  { keys: /^near:new:/, ttl: DAY, what: "How many new accounts were made from one internet connection today (the same scrambled code)", why: "To stop somebody making thousands", long: "1 day" },
+  { keys: /^(lock:|data:[^:]+:(ans:|lock$)|stripe-ev:|health:)/, ttl: 7 * DAY, what: "Notes the computers leave themselves so nothing is counted twice", why: "To keep the site working", long: "up to 7 days, most a few seconds" },
+  { keys: /^rep:/, ttl: 60 * DAY, what: "Weekly totals of how much each part of the site is used, and errors. No names", why: "To see what works and what is broken", long: "up to 60 days" },
+];
+
+export const COOKIES: { name: string; what: string; long: string }[] = [
+  { name: "mg_session", what: "Keeps a player signed in", long: "90 days" },
+  { name: "mg_parent", what: "Keeps the family page open for a parent", long: "30 minutes" },
+  { name: "mg_household", what: "Remembers that this device belongs to a family, for \"Who's playing?\"", long: "1 year" },
+  { name: "mg_guest", what: "A random number for somebody who is not signed in, to count today's play time", long: "3 days" },
+];
+
+/** Outside computers the site or a game talks to. `sees`: what reaches them. */
+export const HOSTS: { host: RegExp; who: string; sees: string }[] = [
+  { host: /^(games|play)\.marshellis\.com$/, who: "Vercel (runs this site)", sees: "Every page and request, as any web host does, including your internet address. Its request logs are deleted after 1 hour" },
+  { host: /\.upstash\.io$/, who: "Upstash (keeps our database, and starts our daily clean-up)", sees: "Everything in the first table" },
+  { host: /^[a-z-]+-server\.fly\.dev$/, who: "Fly.io (runs our online game servers)", sees: "Your internet address while you play online, your nickname for that match, and your moves. Our servers save nothing; Fly.io deletes their logs after 7 days" },
+  { host: /^(api\.)?github\.com$/, who: "GitHub (keeps our code and the nightly backup)", sees: "The backup, locked with a key GitHub does not have. It is deleted after 30 days" },
+  { host: /^canopy\.dimagi\.com$/, who: "Canopy (tells us when the site breaks)", sees: "Totals and errors. No names, and nothing about one person" },
+  { host: /^api\.resend\.com$/, who: "Resend (sends email to parents, once we switch it on)", sees: "The parent's email address and our message. Nothing about a child" },
+  { host: /^api\.stripe\.com$/, who: "Stripe (would take payments; nothing is for sale today)", sees: "Nothing today" },
+];

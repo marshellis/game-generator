@@ -32,8 +32,8 @@ areas:
   - key: family-controls
     name: Family page
     description: Parents set up children, time limits and the learning mix.
-    routes: [/family, /api/family/household, /api/family/profiles, /api/family/profiles/*, /api/family/billing/*]
-    code: [site/src/pages/family.astro, site/src/lib/family/settings.ts, site/src/lib/family/billing.ts]
+    routes: [/family, /api/family/household, /api/family/household/export, /api/family/notice, /api/family/profiles, /api/family/profiles/*, /api/family/billing/*]
+    code: [site/src/pages/family.astro, site/src/lib/family/settings.ts, site/src/lib/family/consent.ts, site/src/lib/family/billing.ts]
   - key: leaderboards
     name: Scores and leaderboards
     description: Save a score and compare it with others.
@@ -66,3 +66,9 @@ areas:
     kind: foundation
     routes: [/api/family/play/*]
     code: [site/src/lib/family/wallet.ts, site/public/arcade/_sdk/**]
+  - key: privacy
+    name: Privacy and terms
+    description: What is kept about a player, for how long, who else handles it, and the rules of the site.
+    kind: foundation
+    routes: [/privacy, /terms]
+    code: [docs/legal/**, site/src/lib/privacy/**, site/src/pages/privacy.astro, site/src/pages/terms.astro]

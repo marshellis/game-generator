@@ -23,8 +23,8 @@ import { signSession, SESSION_MAX_AGE_SEC } from "../profile/session";
 import { sanitizeAvatar, sanitizeColor } from "../profile/avatars";
 import { signToken, verifyToken } from "./token";
 import { featuresFor } from "./plans";
+import { agreed, askConsent, byEmail, CONSENT_VERSION, consentView } from "./consent";
 
-export const CONSENT_TEXT_VERSION = "2026-10-30-draft";
 export const PARENT_COOKIE = "mg_parent";
 export const HOUSEHOLD_COOKIE = "mg_household";
 export const PARENT_MAX_AGE = 30 * 60;
@@ -76,7 +76,7 @@ const deviceCookies = (p: ParentRecord, d: FamilyDeps): CookieOp[] => [
 
 // ---- parent signup / login ---------------------------------------------------------------------
 export async function signupParent(
-  input: { email?: string; password?: string; householdName?: string; timezone?: string; consent?: boolean },
+  input: { email?: string; password?: string; householdName?: string; timezone?: string; consent?: boolean; version?: string },
   d: FamilyDeps,
 ): Promise<FamilyResult> {
   const email = String(input.email ?? "").trim().toLowerCase();
@@ -84,11 +84,11 @@ export async function signupParent(
   if (!EMAIL_RE.test(email) || email.length > 120) return err(400, "invalid-email");
   if (password.length < 10 || password.length > 200) return err(400, "weak-password");
   if (input.consent !== true) return err(400, "consent-required");
+  if (input.version !== undefined && input.version !== CONSENT_VERSION) return err(409, "notice-changed");
   const householdId = rid(), id = rid();
   const parent: ParentRecord = {
     id, email, householdId, createdAt: d.now, pwHash: hashSecret(password),
-    // Method upgrades to "card-check" once the Stripe setup-intent check is wired (see billing.ts).
-    consent: { ts: d.now, textVersion: CONSENT_TEXT_VERSION, method: "attestation" },
+    consent: { ts: d.now, textVersion: CONSENT_VERSION, method: "waiting" }, // askConsent settles it below
   };
   const made = await newFromPlace(d.place, d.kv, async () => { const ok = await d.kv.set(parentKey(email), id, { nx: true }); return { made: ok, result: ok }; });
   if (made === "too-many") return err(429, "too-many-new");
@@ -100,7 +100,11 @@ export async function signupParent(
   };
   await d.kv.set(parentIdKey(id), parent);
   await d.kv.set(householdKey(householdId), hh);
-  return { status: 201, json: { household: publicHousehold(hh) }, cookies: deviceCookies(parent, d) };
+  if (!(await askConsent(parent, d, true))) {
+    for (const k of [parentIdKey(id), householdKey(householdId), parentKey(email)]) await d.kv.del(k);
+    return err(502, "email-failed");
+  }
+  return { status: 201, json: { household: publicHousehold(hh), emailed: byEmail() }, cookies: deviceCookies(parent, d) };
 }
 
 function validTz(tz: string): boolean {
@@ -181,7 +185,7 @@ export async function getHousehold(t: Tokens, d: FamilyDeps): Promise<FamilyResu
   return {
     status: 200,
     json: {
-      household: publicHousehold(hh), email: parent.email, plan: features.plan, limits: { maxProfiles: features.maxProfiles },
+      household: publicHousehold(hh), email: parent.email, consent: consentView(parent), plan: features.plan, limits: { maxProfiles: features.maxProfiles },
       profiles: profiles.map((p) => ({ username: p.username, birthYear: p.birthYear, locked: !!p.pinHash, settings: p.settings })),
     },
   };
@@ -194,6 +198,7 @@ export async function addProfile(
 ): Promise<FamilyResult> {
   const parent = await parentFrom(t, d);
   if (!parent) return err(401, "parent-required");
+  if (!agreed(parent)) return err(403, "consent-needed");
   const username = normalizeUsername(input.nickname ?? "");
   const year = Number(input.birthYear);
   const thisYear = new Date(d.now).getUTCFullYear();
@@ -222,6 +227,7 @@ export async function addProfile(
 export async function claimLegacy(t: Tokens, input: { username?: string; pin?: string; birthYear?: number; leaderboard?: boolean }, d: FamilyDeps): Promise<FamilyResult> {
   const parent = await parentFrom(t, d);
   if (!parent) return err(401, "parent-required");
+  if (!agreed(parent)) return err(403, "consent-needed");
   const username = normalizeUsername(String(input.username ?? "")), pin = String(input.pin ?? "").trim();
   if (!validateUsername(username) || !validatePin(pin)) return err(400, "invalid");
   const year = Number(input.birthYear), thisYear = new Date(d.now).getUTCFullYear();
@@ -236,7 +242,8 @@ export async function claimLegacy(t: Tokens, input: { username?: string; pin?: s
   );
   if (tried === "locked") return err(429, "locked");
   if (tried === "wrong") return err(401, "bad-credentials");
-  const profile: ProfileRecord = { username, householdId: hh.id, birthYear: year, createdAt: d.now, settings: { ...defaultSettings(), leaderboard: input.leaderboard === true } };
+  const profile: ProfileRecord = { username, householdId: hh.id, birthYear: year, createdAt: d.now, settings: { ...defaultSettings(), leaderboard: input.leaderboard === true },
+    ...(input.leaderboard === true ? { publicYes: { ts: d.now, textVersion: CONSENT_VERSION } } : {}) };
   if (!(await d.kv.set(profileKey(username), profile, { nx: true }))) return err(409, "already-claimed");
   hh.profiles.push(username);
   await d.kv.set(householdKey(hh.id), hh);
@@ -256,6 +263,8 @@ export async function updateProfile(
   if (!p || p.householdId !== parent.householdId) return err(404, "not-found");
   const wasPublic = p.settings.leaderboard;
   if (patch.settings !== undefined) p.settings = sanitizeSettings(patch.settings, p.settings);
+  if (!p.settings.leaderboard) delete p.publicYes;
+  else if (!wasPublic) p.publicYes = { ts: d.now, textVersion: CONSENT_VERSION };
   if (patch.birthYear !== undefined) {
     const y = Number(patch.birthYear), thisYear = new Date(d.now).getUTCFullYear();
     if (!Number.isInteger(y) || y < thisYear - 18 || y > thisYear) return err(400, "invalid-birth-year");

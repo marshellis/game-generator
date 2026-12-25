@@ -13,12 +13,15 @@ Operating games.marshellis.com. Architecture first: [architecture.md](architectu
 | `GUEST_PLAY_MIN` | optional | Guest daily allowance in minutes (default 15; `off` = unlimited). |
 | `BACKUP_TOKEN`, `BACKUP_PUBLIC_KEY` | for backups | Bearer token for `/api/admin/backup`; RSA public key the dump is encrypted to. The private key is NOT on the server. |
 | `CANOPY_SIGNING_KEY` | for reporting | Ed25519 private key (PKCS#8 DER, base64) the site signs its canopy reports with. Unset = nothing is sent. [logging.md](logging.md) |
-| `REPORT_TOKEN` | for reporting | Bearer token (32+ chars) for `/api/admin/canopy-report` and `/api/admin/counts`. After changing it, call `?schedule=1` again. |
-| `QSTASH_URL`, `QSTASH_TOKEN` | for reporting | The five-minute caller (set by the Upstash QStash integration). |
+| `REPORT_TOKEN` | for reporting | Bearer token (32+ chars) for `/api/admin/canopy-report`, `/api/admin/counts` and `/api/admin/retention`. After changing it, call `?schedule=1` again. |
+| `QSTASH_URL`, `QSTASH_TOKEN` | for reporting | The five-minute report and the daily clean-up (set by the Upstash QStash integration). |
 | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_FAMILY_MONTHLY`, `STRIPE_PRICE_FAMILY_YEARLY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL`, `PRICE_LABEL_MONTHLY`, `PRICE_LABEL_YEARLY` | billing | See [setup-checklist.md](setup-checklist.md). Unset = billing answers 503, everyone is on Free. |
 | `REVENUECAT_WEBHOOK_SECRET` | app-store billing | Authorization header secret for the RevenueCat webhook. |
 | `STORE_OPEN` | app store | The store is closed unless this is exactly `on`. Leave it unset: `docs/publishing.md` says what has to be true first. |
 | `STORE_PUBLISHER_EMAILS`, `STORE_ADMIN_EMAILS`, `STORE_INVITE_ONLY` | app store | Who may submit / review third-party games. |
+| `EMAIL_SENDER`, `RESEND_API_KEY`, `EMAIL_FROM` | for email | `resend`, its key, and a sender such as `Marshellis Games <hello@marshellis.com>` (needs Resend's DNS records). All three set = parents say yes by email, and unused families can be written to. Unset = nothing is sent; the ticked statement stays. |
+| `RETENTION_DELETE` | by 2027-12-25 | `on` lets the daily job delete accounts unused for 12 months. Unset = it only counts them. [data-retention.md](data-retention.md) |
+| `OPERATOR_POSTAL_ADDRESS`, `OPERATOR_PHONE` | the owner's to choose | Shown at the end of `/privacy` when set (the rule asks for both). Build-time: merge any change afterwards. A PO box and a forwarding number are fine; never a home address. |
 | `E2E_MEMORY` | **never in production** | Test mode (in-memory storage). Ignored whenever `VERCEL` is set. |
 
 Fly game servers: `GAME_PASS_SECRET` (same value), optional `GAME_PASS_REQUIRED=1` (refuse guests). GitHub Actions secrets: `VERCEL_TOKEN`,

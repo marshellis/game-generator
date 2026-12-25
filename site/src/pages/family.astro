@@ -27,31 +27,55 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     var inp = "rounded-lg border border-slate-300 px-3 py-2 text-sm w-full";
     var btn = "rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700";
     var btn2 = "rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-100";
-    var ERR = { "email-taken": "That email already has an account.", "weak-password": "Password needs at least 10 characters.", "invalid-email": "Check the email address.", "bad-credentials": "Wrong email or password.", locked: "Too many tries — wait 15 minutes.", "too-many-new": "Too many new accounts from this connection today. Try again tomorrow.", "profile-limit": "Your plan's profile limit is reached.", taken: "Somebody has that nickname already. Press “Another one”.", "pick-a-nickname": "Pick one of our nicknames.", "invalid-birth-year": "Check the birth year.", "consent-required": "Please confirm the consent box.", "password-required": "That password didn't match.", "already-claimed": "That account is already in a family.", "parent-required": "Your parent log-in timed out. Reload this page and log in again." };
+    var ERR = { "email-taken": "That email already has an account.", "weak-password": "Password needs at least 10 characters.", "invalid-email": "Check the email address.", "bad-credentials": "Wrong email or password.", locked: "Too many tries — wait 15 minutes.", "too-many-new": "Too many new accounts from this connection today. Try again tomorrow.", "profile-limit": "Your plan's profile limit is reached.", taken: "Somebody has that nickname already. Press “Another one”.", "pick-a-nickname": "Pick one of our nicknames.", "invalid-birth-year": "Check the birth year.", "consent-required": "Tick the box to agree.", "consent-needed": "Please agree to the text at the top of this page first.", "notice-changed": "The text has changed. Reload this page and read it again.", "email-failed": "We could not send the email. Check the address and try again.", "email-just-sent": "We just sent one. Wait a minute, then try again.", "link-ended": "This link has ended. Log in and press “Send the email again”.", "cancel-first": "Cancel your subscription first, so you are not charged again. Then come back to this.", "password-required": "That password didn't match.", "already-claimed": "That account is already in a family.", "parent-required": "Your parent log-in timed out. Reload this page and log in again." };
     // The same codes mean something else when a parent brings in a child's own account.
     var CLAIM_ERR = { "bad-credentials": "That username and PIN don't match. Check both with your child.", invalid: "Username: 3–20 letters, numbers, - or _. PIN: 4–8 digits.", locked: "Too many wrong tries. Wait 15 minutes, then try again." };
     var note = "";
     var msg = function (j) { return ERR[j && j.error] || "Something went wrong."; };
 
-    function authView() {
+    var notice = null;
+    var noticeList = function () { return '<ul class="my-3 list-disc space-y-1 pl-5 text-sm text-slate-700">' + notice.text.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>"; };
+    async function authView(mode) {
+      notice = notice || (await api("notice")).json;
+      if (!notice) return (root.textContent = "We could not reach the site. Reload to try again.");
+      var field = function (id, label, attrs) { return '<label class="block text-sm font-semibold text-slate-700">' + label + '<input id="' + id + '" class="' + inp + ' mt-1" ' + attrs + "></label>"; };
+      var make = mode === "signup";
       root.innerHTML =
-        '<div class="' + card + ' max-w-md"><h2 class="font-bold mb-1">Parent account</h2>' +
-        '<p class="text-sm text-slate-500 mb-3">Parents create the account; kids get profiles with just a nickname, avatar and birth year.</p>' +
-        '<div class="space-y-2"><input id="em" class="' + inp + '" type="email" placeholder="Email" autocomplete="username">' +
-        '<input id="pw" class="' + inp + '" type="password" placeholder="Password (10+ characters)" autocomplete="current-password">' +
-        '<input id="hn" class="' + inp + '" placeholder="Family name (new accounts)">' +
-        '<label class="flex gap-2 text-xs text-slate-600"><input id="co" type="checkbox"> I am a parent or guardian. I agree to let Marshellis Games keep my children\'s nickname, avatar, birth year and learning progress to run the games, and I can view, download or delete it any time. No ads, no selling data. (Draft wording — final policy pending review.)</label>' +
-        '<div class="flex gap-2"><button id="li" class="' + btn + '">Log in</button><button id="su" class="' + btn2 + '">Create account</button></div>' +
-        '<div id="er" class="text-sm text-red-600"></div></div></div>';
-      var go = async function (kind) {
+        '<form id="auth" class="' + card + ' max-w-xl"><h2 class="text-lg font-bold">' + (make ? "Make a family account" : "Log in") + "</h2>" +
+        (make ? "<p class='mt-1 text-sm text-slate-600'>This is for a parent or guardian. Please read this first.</p>" + noticeList() : "<p class='mt-1 text-sm text-slate-600'>For parents and guardians.</p>") +
+        '<div class="mt-3 space-y-3">' + field("em", "Your email", 'type="email" autocomplete="username" required') +
+        field("pw", make ? "Password (at least 10 characters)" : "Password", 'type="password" autocomplete="' + (make ? "new" : "current") + '-password" required') +
+        (make ? field("hn", "A name for your family here (optional)", 'maxlength="40" autocomplete="off"') +
+          '<label class="flex items-start gap-2 text-sm text-slate-700"><input id="co" type="checkbox" class="mt-1"><span>I am my child\'s parent or guardian. I have read this and I agree. <a class="underline" href="/privacy" target="_blank">Privacy policy</a> · <a class="underline" href="/terms" target="_blank">Terms</a></span></label>' +
+          (notice.byEmail ? '<p class="text-sm text-slate-600">We then send you an email with a link to say yes. You can add your child after that.</p>' : "") : "") +
+        '<div id="er" role="alert" class="text-sm text-red-700"></div>' +
+        '<div class="flex flex-wrap items-center gap-3"><button id="' + (make ? "su" : "li") + '" class="' + btn + '">' + (make ? "Make the account" : "Log in") + '</button><button type="button" id="other" class="text-sm font-semibold text-indigo-700 underline">' + (make ? "I have an account: log in" : "New here? Make a family account") + "</button></div></div></form>";
+      document.getElementById("other").onclick = function () { authView(make ? "login" : "signup"); };
+      document.getElementById("auth").onsubmit = async function (ev) {
+        ev.preventDefault();
         var body = { email: val("em"), password: val("pw") };
-        if (kind === "signup") { body.householdName = val("hn"); body.consent = document.getElementById("co").checked; body.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; }
-        var r = await api("parent/" + kind, "POST", body);
+        if (make) { body.householdName = val("hn"); body.consent = document.getElementById("co").checked; body.version = notice.version; body.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; }
+        var r = await api("parent/" + (make ? "signup" : "login"), "POST", body);
         if (!r.ok) return (document.getElementById("er").textContent = msg(r.json));
         load();
       };
-      document.getElementById("li").onclick = function () { go("login"); };
-      document.getElementById("su").onclick = function () { go("signup"); };
+    }
+    // Above the children: the text to agree to (again), or the email we are waiting for. Nothing the family already uses stops.
+    function consentView() {
+      if (hh.consent.agreed) return "";
+      return '<div class="' + card + ' border-amber-300"><h3 class="font-bold">' + (hh.consent.waiting ? "Check your email" : "Please read this before you add a child") + "</h3>" +
+        (hh.consent.waiting ? '<p class="mt-1 text-sm text-slate-700">We sent a link to ' + esc(hh.email) + ". Open it and press “Yes, I agree”. Then you can add your child.</p>" : "") + noticeList() +
+        '<button data-agree class="' + (hh.consent.waiting ? btn2 : btn) + '">' + (hh.consent.waiting ? "Send the email again" : "I am their parent or guardian, and I agree") + '</button> <a class="ml-2 text-sm underline" href="/privacy" target="_blank">Privacy policy</a><p role="alert" data-aerr class="mt-1 text-sm text-red-700"></p></div>';
+    }
+    // The link in our email. A person presses the button: a mail program that opens links by itself must not agree for them.
+    async function yesView(token) {
+      notice = notice || (await api("notice")).json;
+      root.innerHTML = '<div class="' + card + ' max-w-xl"><h2 class="text-lg font-bold">Say yes for your child</h2>' + noticeList() + '<button id="yes" class="' + btn + '">Yes, I agree</button> <a class="ml-2 text-sm underline" href="/privacy" target="_blank">Privacy policy</a><p id="er" role="alert" class="mt-2 text-sm text-red-700"></p><p class="mt-2 text-sm text-slate-600">If you do not agree, close this page. We delete your address after 7 days.</p></div>';
+      document.getElementById("yes").onclick = async function () {
+        var r = await api("parent/consent", "POST", { token: token });
+        if (!r.ok) return (document.getElementById("er").textContent = msg(r.json));
+        history.replaceState(null, "", "/family"); note = "Thank you. We sent you an email that says what you agreed to and how to take it back."; load();
+      };
     }
     var val = function (id) { return document.getElementById(id).value; };
 
@@ -142,19 +166,31 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     async function load() {
       var r = await api("household");
       if (!r.ok) return authView();
-      hh = r.json; sub = (await api("billing/subscription")).json;
+      hh = r.json; if (!hh.consent.agreed) notice = notice || (await api("notice")).json;
+      sub = (await api("billing/subscription")).json;
       root.innerHTML =
         '<div class="flex items-center gap-3 mb-4"><h2 class="text-xl font-bold">' + esc(hh.household.name) + '</h2><span class="text-sm text-slate-500">' + esc(hh.email) + " · " + esc(hh.plan) + ' plan</span><button id="lock" class="ml-auto ' + btn2 + '">Lock parent mode</button></div>' +
         (note ? '<p role="status" class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">' + esc(note) + "</p>" : "") +
-        hh.profiles.map(profileView).join("") +
-        '<div class="' + card + '"><h3 class="font-bold">Add a child</h3><p class="mb-2 text-sm text-slate-600">We pick the nickname, so your child\'s real name is never on this site.</p><div class="grid gap-2 sm:grid-cols-4"><div class="flex items-center gap-2"><b id="nn" aria-live="polite" class="flex-1">' + nickname() + '</b><button id="reroll" type="button" class="' + btn2 + '">Another one</button></div><input id="by" class="' + inp + '" type="number" placeholder="Birth year"><input id="np" class="' + inp + '" placeholder="Profile PIN (optional)" inputmode="numeric"><button id="add" class="' + btn + '">Add</button></div><div id="aerr" class="text-sm text-red-600 mt-1"></div></div><div id="claim" class="' + card + '"></div>' +
-        (sub ? subView() : "");
+        consentView() + hh.profiles.map(profileView).join("") + (hh.consent.agreed ?
+        '<div class="' + card + '"><h3 class="font-bold">Add a child</h3><p class="mb-2 text-sm text-slate-600">We pick the nickname, so your child\'s real name is never on this site.</p><div class="grid gap-2 sm:grid-cols-4"><div class="flex items-center gap-2"><b id="nn" aria-live="polite" class="flex-1">' + nickname() + '</b><button id="reroll" type="button" class="' + btn2 + '">Another one</button></div><input id="by" class="' + inp + '" type="number" placeholder="Birth year"><input id="np" class="' + inp + '" placeholder="Profile PIN (optional)" inputmode="numeric"><button id="add" class="' + btn + '">Add</button></div><div id="aerr" class="text-sm text-red-600 mt-1"></div></div><div id="claim" class="' + card + '"></div>' : "") +
+        (sub ? subView() : "") +
+        '<div class="' + card + '"><h2 class="font-bold">Your family\'s data</h2><p class="mt-1 text-sm text-slate-600">' + (hh.consent.agreed ? "You agreed on " + new Date(hh.consent.ts).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) + ". " : "") + 'Read our <a class="underline" href="/privacy">privacy policy</a>.</p><div class="mt-3 flex flex-wrap gap-2"><button id="allout" class="' + btn2 + '">Download everything</button><button id="withdraw" class="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700 hover:bg-red-50">Take back my yes and delete everything</button></div></div>';
       note = "";
-      claimForm(document.getElementById("claim"));
+      var ag = root.querySelector("[data-agree]");
+      if (ag) ag.onclick = async function () { ag.disabled = true; var ra = await api("parent/agree", "POST", { version: notice.version }); if (ra.ok) { note = ra.json.consent.agreed ? "Thank you. You can add a child now." : "We sent you an email."; return load(); } ag.disabled = false; root.querySelector("[data-aerr]").textContent = msg(ra.json); };
+      var save = function (name, json) { var l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([JSON.stringify(json, null, 2)], { type: "application/json" })); l.download = name; l.click(); };
+      document.getElementById("allout").onclick = async function () { var ro = await api("household/export"); if (!ro.ok) return alert(msg(ro.json)); save("family-data.json", ro.json); };
+      document.getElementById("withdraw").onclick = async function () {
+        if (!confirm("This deletes your account" + (hh.profiles.length ? ", " + hh.profiles.join(", ") : "") + ", all scores and all progress, for good. Nobody can bring them back.")) return;
+        var pw = prompt("Enter your parent password to confirm"); if (!pw) return;
+        var rw = await api("household", "DELETE", { password: pw }); if (!rw.ok) return alert(msg(rw.json));
+        location.href = "/";
+      };
+      if (hh.consent.agreed) claimForm(document.getElementById("claim"));
       document.dispatchEvent(new Event("family:drawn")); // learner-family.ts fills in each child's profile and goals
       document.getElementById("lock").onclick = async function () { await api("parent/lock", "POST"); load(); };
-      document.getElementById("reroll").onclick = function () { document.getElementById("nn").textContent = nickname(); };
-      document.getElementById("add").onclick = async function () {
+      if (hh.consent.agreed) document.getElementById("reroll").onclick = function () { document.getElementById("nn").textContent = nickname(); };
+      if (hh.consent.agreed) document.getElementById("add").onclick = async function () {
         var r2 = await api("profiles", "POST", { nickname: document.getElementById("nn").textContent, birthYear: Number(val("by")), pin: val("np") || undefined });
         if (!r2.ok) return (document.getElementById("aerr").textContent = msg(r2.json));
         load();
@@ -191,7 +227,8 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       var rs = document.getElementById("resume"); if (rs) rs.onclick = async function () { await api("billing/resume", "POST"); load(); };
       root.querySelectorAll("[data-buy]").forEach(function (b) { b.onclick = async function () { var r5 = await api("billing/checkout", "POST", { interval: b.dataset.buy }); if (r5.ok) location.href = r5.json.url; else alert("Billing isn't available yet."); }; });
     }
-    load();
+    var yes = /^#yes=(.+)$/.exec(location.hash);
+    if (yes) yesView(yes[1]); else load();
   })();
   </script>
   <script>
