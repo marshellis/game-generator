@@ -283,6 +283,16 @@ describe("time limits hold even if the game never cooperates (host metering)", (
     expect(limited).toBe(true);
     expect((await kid.status()).ok).toBe(false);
   });
+  it("looking at a game's cover costs nothing: the clock starts when the page opens the gate, and then holds", async () => {
+    const { w, kid } = await page(), host = openTab(w, kid.b); tabs.push(host);
+    let limited = false;
+    const mg = host.sdk({ game: "x", host: true, waits: true, onLimit: () => { limited = true; } });
+    await flush(30); await host.fire(20 * 60);
+    expect((await kid.status()).remainingSec).toBe(10 * 60); expect(limited).toBe(false);
+    expect(await mg.gate()).toBe(true); await host.fire(5 * 60);
+    expect((await kid.status()).remainingSec).toBeLessThan(5 * 60 + 20);
+    await host.fire(6 * 60); expect(limited).toBe(true);
+  });
   it("a cooperating game inside the frame shares the host's clock: no double counting", async () => {
     const { w, kid } = await page();
     const host = openTab(w, kid.b); tabs.push(host);
