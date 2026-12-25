@@ -41,7 +41,7 @@ export const RECIPES = {
   "bonk-arena": async (h) => { await h.wait(14000); await h.key("Space"); await h.wait(2500); for (let i = 0; i < 9; i++) { await h.hold("wdsa"[i % 4], 600); await h.key("Space"); await h.shot(2, 400); } },
   breachline: async (h) => { await h.wait(26000); await h.key("Enter"); await h.wait(9000); await h.at(0.5, 0.6); await h.wait(12000); await walk(h, ["w", "w", "a", "w", "d", "w"], 1600); },
   checkout: async (h) => { await h.wait(18000); await h.key("Enter"); await h.at(0.5, 0.5); await walk(h, ["w", "w", "w"], 2000); },
-  gilla: async (h) => { await h.wait(24000); await h.at(0.5, 0.612); await h.wait(12000); await walk(h, ["w", "w", "a", "w", "w", "d", "w", "w"], 1500); },
+  gilla: async (h) => { await h.wait(24000); for (const y of [0.61, 0.65, 0.69]) await h.at(0.5, y); await h.wait(12000); await walk(h, ["w", "w", "a", "w", "w", "d", "w", "w"], 1500); },
   glowbug: async (h) => { await h.wait(14000); await h.key("Space"); await h.wait(2500); for (let i = 0; i < 10; i++) { await h.hold("wdsa"[i % 4], 900); await h.shot(1); } },
   "grand-theft-marshall": async (h) => { await h.wait(32000); await h.at(0.5, 0.5); await walk(h, ["w", "w", "d", "w", "w", "a", "w", "w"], 2500); },
   "lava-run": async (h) => { await h.wait(45000); await h.shot(1); await h.key("Enter"); await h.at(0.135, 0.71); await h.wait(8000); await h.shot(1); for (let i = 0; i < 10; i++) { await h.hold("w", 1500); await h.key("Space"); await h.shot(1); } },
