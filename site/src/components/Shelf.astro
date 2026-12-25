@@ -8,7 +8,7 @@ const { id, title, note, games, allHref, eager = 0 } = Astro.props;
 <section class="shelf" data-shelf={id} aria-labelledby={`shelf-${id}`}>
   <div class="shelf-head">
     <h2 id={`shelf-${id}`}>{title}</h2>
-    {allHref && games.length > 2 && <a href={allHref} data-ask>See all {games.length}<span class="sr-only"> in {title}</span></a>}
+    {allHref && games.length > 2 && <a href={allHref} data-ask class="see-all">See all {games.length}<span class="sr-only"> in {title}</span></a>}
   </div>
   {note && <p class="shelf-note">{note}</p>}
   <ul class="row">{games.map((g, i) => <li><Cartridge game={g} eager={i < eager} /></li>)}</ul>

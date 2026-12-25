@@ -109,6 +109,10 @@
 @media (prefers-reduced-motion: reduce) { .feature { transition: none; } .feature:active { transform: none; } }
 [hidden] { display: none !important; }
 
+/* the picture stands above the name, not behind it */
+.feature img, .feature .cart-emoji { bottom: auto; height: calc(100% - 68px); } .feature.big img { height: calc(100% - 84px); }
+@media (max-width: 640px) { .feature img, .feature .cart-emoji { height: calc(100% - 43px); } .feature.big img { height: calc(100% - 92px); } }
+
 /* ---- a game's own page ---- */
 .game-short { margin: -8px 0 16px; color: var(--soft); font-size: 18px; }
 .stage { --band: var(--yellow); position: relative; overflow: hidden; border-radius: 14px 14px 6px 6px; background: var(--night-deep); box-shadow: 0 4px 0 #0c1438, 0 0 0 2px var(--edge); scroll-margin-top: 8px; }
@@ -131,3 +135,4 @@
 .row.three { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (max-width: 860px) { .facts { grid-template-columns: 1fr; } .row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .night [data-challenge] label, .night [data-challenge] [data-said] { color: #fff; font-size: 16px; }
+@media (min-width: 641px) { .shelf-head .see-all { display: none; } } /* a laptop shows the whole shelf already */
