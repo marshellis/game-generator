@@ -1,11 +1,10 @@
 // Reporting to canopy: what is counted, what is sent, and above all what never is (docs/logging.md).
-import { gameCounts } from "../src/lib/report/count";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createPublicKey, generateKeyPairSync, verify } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { AREA_KEYS, areaFor, MANIFEST, MANIFEST_TEXT, routePattern, ROUTES } from "../src/lib/report/areas";
-import { addUp, closeWeek, count, DEFINITIONS, forgetCaches, weekKeys, weekOf } from "../src/lib/report/count";
+import { addUp, closeWeek, count, countPlay, DEFINITIONS, forgetCaches, GAME_SLUGS, gameCounts, gameItems, itemKeyFits, weekKeys, weekOf } from "../src/lib/report/count";
 import { kindOf, PENDING, placeOf, problemsIn, remember } from "../src/lib/report/errors";
 import { canopySend, publicJwk, requestToken, signingKey, type Answer, type Send } from "../src/lib/report/canopy";
 import { runReport, sendTestError } from "../src/lib/report/send";
@@ -15,6 +14,7 @@ import { ensureSchedule } from "../src/lib/report/schedule";
 import { formatLine } from "../src/lib/report/log";
 import { memoryReportStore } from "../src/lib/report/store";
 import { usageCounts } from "../src/lib/report/usage";
+import { loadArcadeGames } from "../src/lib/arcade";
 import { shouldSkip } from "../src/lib/backup.mjs";
 import { routeKeys } from "../src/lib/family/router";
 import "../src/lib/family/register";
@@ -93,6 +93,31 @@ describe("weekly counts", () => {
     expect(r.areas.find((a) => a.key === "play-time")!.metrics.people).toBe(1);
     expect(Object.keys(store.dump()).filter((k) => k.includes("2026-12-21"))).toEqual(["rep:final:2026-12-21"]);
     expect(await closeWeek("2026-12-21", store)).toEqual(r); // a retry sends the same numbers
+  });
+  it("sends every game in the catalogue with its zeros, under Arcade games only, and the same again when the week is over", async () => {
+    await countPlay("flappy", "opened", MON + 4 * DAY, store); await countPlay("flappy", "opened", MON + 4 * DAY, store); await countPlay("flappy", "stayed", MON + 4 * DAY, store);
+    await countPlay("bounce", "opened", MON + 7 * DAY, store); // the week after
+    const r = await addUp("2026-12-21", store), items = r.areas.find((a) => a.key === "arcade")!.items!;
+    expect(items.map((i) => i.key).sort()).toEqual(loadArcadeGames().map((g) => g.slug).sort());
+    expect(items.find((i) => i.key === "flappy")).toEqual({ key: "flappy", opened: 2, stayed: 1, blocked: 0 });
+    for (const i of items) if (i.key !== "flappy") expect(i).toEqual({ key: i.key, opened: 0, stayed: 0, blocked: 0 });
+    expect(r.areas.filter((a) => "items" in a).map((a) => a.key)).toEqual(["arcade"]);
+    expect((await closeWeek("2026-12-21", store)).areas).toEqual(r.areas); expect(lines).toEqual([]);
+  });
+  it("says nothing about games for a week before they were counted", async () => {
+    expect((await addUp("2026-12-14", store)).areas.some((a) => "items" in a)).toBe(false);
+  });
+  it("canopy takes the name of every game there is (if this fails, rename the game: at most 4 digits, a letter first)", () => {
+    expect(GAME_SLUGS.length).toBeGreaterThan(0); expect(GAME_SLUGS.filter((s) => !itemKeyFits(s))).toEqual([]);
+  });
+  it("leaves out an item canopy would refuse, with a log line, and keeps the rest; a game taken away keeps the plays it had", async () => {
+    await countPlay("gone-game", "opened", MON + 4 * DAY, store);
+    const good = ["plan-2026", "a".repeat(64)], bad = ["plan-20261", "3d-golf", "Flappy", "two--dashes", "a".repeat(65), ""];
+    expect((await gameItems("2026-12-21", store, [...bad, ...good]))!.map((i) => [i.key, i.opened])).toEqual([...good.map((k) => [k, 0]), ["gone-game", 1]]);
+    expect(lines.map((l) => JSON.parse(l))).toEqual(bad.map(() => expect.objectContaining({ event: "report", level: "warning", error: "item-left-out" })));
+    lines = [];
+    const many = Array.from({ length: 201 }, (_, i) => `g-${i}`);
+    expect(await gameItems("2026-12-28", store, many)).toHaveLength(200); expect(lines).toHaveLength(1);
   });
   it("nothing of this is in the backup", () => { for (const k of ["rep:k:2026-12-21", "rep:p:2026-12-21:arcade", PENDING]) expect(shouldSkip(k)).toBe(true); });
 });
