@@ -45,10 +45,25 @@ A person checks that what it says is true.
 | 6. Live, first for invited families, then for everybody | The owner, for exactly the files that were checked. Never the maker, and never an agent alone |
 | 7. A new version | Back to step 4 |
 
+## What the automatic check does
+
+`cd site && npm run check:bundle <folder>` (`src/lib/bundle-check.ts`). It **refuses** files that load or link to another site, run text as code, connect
+players directly, use the browser's own storage, open or move pages, ask for the camera, a device, a password or a card, leave out the learning
+loop, are not what their name says, or ask in `game.json` for more than a game from outside gets. It **shows a person** what a program cannot judge:
+places to type, words about money or luck, squeezed or disguised code.
+
+It reads text, and text can be disguised. So it is a help to the reviewer, not the lock. The lock is in the player's browser: a frame with no origin, a
+policy that lets the game load only its own files, and a page that answers only a short list of requests. One thing the browser does not
+stop is a direct connection between two players, so that is refused here and looked for again by the reviewer.
+
+A yes is for one release, named by the SHA-256 of its files. It is given for invited families first and for everybody second, never by the maker's own
+household, and a no takes effect at the next tick (`src/lib/bundle-approval.ts`; nothing on the site calls it yet).
+
 ## What has to be true before the store opens
 
 - We host the files. A game never runs from its maker's own address, because then it could change after it was approved.
-- Each game has its own address in the browser, so that it cannot read or wipe another game's saves.
-- What is live is one exact set of files. Going back to the set before is one step, and a game can be stopped while it is being played.
-- An upload is checked automatically before a person looks at it.
+- Built: a game cannot read or wipe another game's saves (it runs isolated).
+- Built: what is live is one exact set of files. Going back to the set before is one step, and a game can be stopped while it is being played.
+- Built: the automatic check, and the rule that a yes is for exactly the files that were checked.
+- **Missing:** somewhere to keep files that did not come from our own repository, the upload itself, and the reviewer's page.
 - The owner has read this page, and so has a lawyer.

@@ -43,6 +43,10 @@ Scenario files, one question each:
 Recipe for a new feature: (1) a lifecycle step, (2) an attacker in `adversarial`, (3) its routes in the fuzz table. Mutation-check important
 tests (weaken the code, see the test fail) - the isolation suite was checked this way.
 
+- `bundle-check.test.ts` - the check of a game's files (`npm run check:bundle <folder>`) against a bundle that breaks every rule, and who may approve what.
+- `releases.test.ts`, `sim/game-state.sim.test.ts` - a release is named by its contents, an older one is brought along only if it is what it says, a
+  stopped game leaves the screen at the next tick, going back changes the files and keeps the save.
+
 ## 3. Contract ratchets
 - `arcade-contract.test.ts` - every game integrates with the platform or is on the **shrinking** legacy list; every game wires the learning loop
   (`rounds.js` + `MGRounds.end()`) or is a documented exception; no game may touch parent/billing routes; no stray >10 MB files.
