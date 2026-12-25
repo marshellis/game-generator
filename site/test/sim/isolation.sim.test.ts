@@ -70,6 +70,14 @@ describe("a game on the isolated origin", () => {
     for (let i = 0; i < 9; i++) game.w.parent.postMessage({ mg: 1, type: "crash", game: "someone-elses" }, "*"); // a hostile game
     await flush(10); expect(sent).toEqual([{ crash: "flappy" }, { crash: "flappy" }, { crash: "flappy" }]);
   });
+  it("the page says once that its game was opened, and once that somebody is still playing after three minutes; the game has no say in it", async () => {
+    const { host, game, mg } = await setup({ allowance: { freePlayMin: 30, maxPlayMin: 60 } }), sent: any[] = [];
+    const real = host.w.fetch; host.w.fetch = async (u: string, i: any) => { if (u !== "/api/beacon") return real(u, i); sent.push(JSON.parse(i.body)); return { ok: true, status: 204, json: async () => null }; };
+    expect(await mg.gate()).toBe(true); await mg.gate(); expect(sent).toEqual([{ opened: "flappy" }]);
+    for (const type of ["opened", "stayed"]) game.w.parent.postMessage({ mg: 1, type }, "*");
+    await host.fire(170); expect(sent).toHaveLength(1);
+    await host.fire(300); expect(sent).toEqual([{ opened: "flappy" }, { stayed: "flappy" }]);
+  });
   it("gets a game pass through the relay (getPass), bound to the room, and noTime once the budget is gone", async () => {
     process.env.GAME_PASS_SECRET = "sim-pass-secret";
     const { w, gsdk } = await setup({ allowance: { freePlayMin: 30, maxPlayMin: 60 } });

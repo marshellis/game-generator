@@ -108,8 +108,9 @@ questions left today, less than 10 s since the last one).
   // online games:       const p = await mg.getPass("my-room")      // { pass } | { noTime: true } | null (guest) - docs/game-pass.md
 </script>
 ```
-(Using `mg.roundEnded()` directly replaces `MGRounds.end()`; use one.) Guests see "Playing as Guest [Join leaderboard]": sign-up is one tap away,
-never in the way. **Guests are metered too** (default 15 min/day, then a free profile is offered), so do not build a login wall and do not treat a
+(Using `mg.roundEnded()` directly replaces `MGRounds.end()`; use one.) Guests see "Playing as Guest [Sign in]": one tap away,
+never in the way. The PAGE draws the sign-in screen, never your game: a game has no box to type a PIN into (a test fails if one does). For a button of
+your own call `await mg.account()`; it resolves with who is playing now. **Guests are metered too** (default 15 min/day, then the page says to ask a grown-up), so do not build a login wall and do not treat a
 guest as "unlimited". The "Who's playing?" picker lives on the wrapper page, not in your game (a game cannot switch profiles).
 
 To post scores, list the board in `game.json`: `"boards": [{ "id": "<folder>" }, { "id": "<folder>-race", "order": "lower" }]`. A game can only touch
@@ -118,7 +119,7 @@ boards it lists, and their names start with its folder's name. `"order": "lower"
 
 ### Games that call the API themselves (legacy)
 Load `<script src="/arcade/_sdk/compat.js"></script>` **first** in `<head>`. It relays same-origin `/api/...` fetches (`/api/me`, `/api/scores`,
-`/api/auth/*`, `/api/family/pass`, ...) through the wrapper's allowlist so the game keeps working on the isolated origin. Anything not on the
+`/api/leaderboard`, `/api/family/pass`) through the wrapper's allowlist so the game keeps working on the isolated origin. Anything not on the
 allowlist gets a 403. New games should use the SDK instead. Games from outside publishers use the sandbox bridge (`_sdk/host-bridge.js`).
 
 ## Multiplayer

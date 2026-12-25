@@ -71,17 +71,8 @@
   #account { background: #102a40; border-radius: 12px; padding: 14px; }
   #account .atitle { font-size: 14px; font-weight: 600; color: #8fd4ff; margin-bottom: 10px; }
   #account .arow { display: flex; gap: 8px; margin-bottom: 8px; }
-  #account input { flex: 1; min-width: 0; padding: 10px 11px; font-size: 15px; border: 1px solid #284a66; border-radius: 9px; background: #08131f; color: #fff; }
-  #account input::placeholder { color: #5d7e96; }
-  #account input:focus { outline: none; border-color: #ffd54a; }
-  #avatars { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 10px; }
-  #avatars button { width: 30px; height: 30px; border: 2px solid transparent; border-radius: 8px; background: #08131f; font-size: 17px; cursor: pointer; line-height: 1; padding: 0; }
-  #avatars button.sel { border-color: #ffd54a; background: #16304a; }
   #account .btns button { flex: 1; font: inherit; font-size: 15px; border: 0; border-radius: 9px; padding: 11px; cursor: pointer; }
-  #account .btns .login { background: #1b2f44; color: #d4e8f4; }
   #account .btns .create { background: #ffd54a; color: #08131f; font-weight: 600; }
-  #amsg { min-height: 17px; font-size: 13px; margin-top: 8px; }
-  #amsg.err { color: #ff9a86; } #amsg.ok { color: #8fe388; } #amsg.busy { color: #94a3b8; }
   .guestnote { font-size: 12px; color: #5d7e96; margin-top: 8px; }
 
   /* leaderboards */
@@ -113,17 +104,8 @@
   </div>
 
   <div id="account" class="col">
-    <div class="atitle">Create an account for the leaderboards &amp; to play with friends</div>
-    <div class="arow">
-      <input id="u" type="text" maxlength="20" placeholder="Username" autocomplete="off" autocapitalize="off" />
-      <input id="p" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (4–8 digits)" autocomplete="off" />
-    </div>
-    <div id="avatars"></div>
-    <div class="arow btns">
-      <button class="login" id="loginBtn">Log in</button>
-      <button class="create" id="createBtn">Create account</button>
-    </div>
-    <div id="amsg"></div>
+    <div class="atitle">Sign in for the leaderboards &amp; to play with friends</div>
+    <div class="arow btns"><button class="create" id="loginBtn">Sign in</button></div>
     <div class="guestnote">…or just play solo as a guest — your best is saved on this device.</div>
   </div>
 
@@ -145,31 +127,18 @@
     "use strict";
     const SOLO_GAME = "net-rally", DUO_GAME = "net-rally-duo";
     const LS_BEST = "net-rally:best";
-    const AVATARS = ["🦊","🐼","🐯","🦁","🐸","🐵","🐙","🦄","🐶","🐱","🐧","🐝","🦖","🐢","🦉","🐳"];
     const DEFAULT_COLOR = "#ffd54a";
-    const USER_RE = /^[a-z0-9_-]{3,20}$/, PIN_RE = /^[0-9]{4,8}$/;
     const el = (id) => document.getElementById(id);
     const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
     let me = null; // { username, avatar, avatarColor }
     let best = Number(localStorage.getItem(LS_BEST) || 0) || 0;
-    let chosenAvatar = AVATARS[0];
 
     // ===================== ACCOUNTS =====================
     const accountEl = el("account"), chipEl = el("chip"), avatarEl = el("avatar"), nameEl = el("name");
-    const bestEl = el("best"), msgEl = el("amsg");
-    const uEl = el("u"), pEl = el("p");
+    const bestEl = el("best");
     function showBest() { bestEl.textContent = best; }
-    function setMsg(t, k) { msgEl.textContent = t || ""; msgEl.className = k || ""; }
-    function busy(on) { el("loginBtn").disabled = on; el("createBtn").disabled = on; }
     showBest();
-
-    AVATARS.forEach((a, i) => {
-      const b = document.createElement("button");
-      b.textContent = a; if (i === 0) b.className = "sel";
-      b.onclick = () => { chosenAvatar = a; [...el("avatars").children].forEach((c) => c.classList.remove("sel")); b.classList.add("sel"); };
-      el("avatars").appendChild(b);
-    });
 
     async function api(path, opts) {
       try {
@@ -187,36 +156,10 @@
       if (screen === "home") renderHome();
     }
     async function loadMe() { const r = await api("/api/me"); me = r && r.ok ? await r.json() : null; renderAuthed(); }
-    function validate() {
-      const u = uEl.value.trim().toLowerCase(), p = pEl.value.trim();
-      if (!USER_RE.test(u)) { setMsg("Username: 3–20 letters, numbers, - or _.", "err"); return null; }
-      if (!PIN_RE.test(p)) { setMsg("PIN must be 4–8 digits.", "err"); return null; }
-      return { u, p };
-    }
-    async function createAccount() {
-      const v = validate(); if (!v) return;
-      busy(true); setMsg("Creating account…", "busy");
-      const r = await api("/api/auth/signup", { method: "POST",
-        body: JSON.stringify({ username: v.u, pin: v.p, avatar: chosenAvatar, avatarColor: DEFAULT_COLOR }) });
-      if (!r) { setMsg("Network error — try again.", "err"); busy(false); return; }
-      if (r.status === 409) { setMsg("Username taken — log in or pick another.", "err"); busy(false); return; }
-      if (!r.ok) { setMsg("Make your profile on the page around this game, then come back.", "err"); busy(false); return; }
-      me = await r.json(); setMsg("Welcome, " + me.username + "!", "ok"); finishAuth();
-    }
-    async function login() {
-      const v = validate(); if (!v) return;
-      busy(true); setMsg("Logging in…", "busy");
-      const r = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ username: v.u, pin: v.p }) });
-      if (!r) { setMsg("Network error — try again.", "err"); busy(false); return; }
-      if (r.status === 429) { setMsg("Too many tries — wait a few minutes.", "err"); busy(false); return; }
-      if (!r.ok) { setMsg("Wrong username or PIN.", "err"); busy(false); return; }
-      me = await r.json(); finishAuth();
-    }
-    function finishAuth() { busy(false); uEl.value = ""; pEl.value = ""; renderAuthed(); refreshBoard(); }
-    async function logout() { await api("/api/auth/logout", { method: "POST" }); me = null; setMsg("", ""); renderAuthed(); refreshBoard(); }
-    el("loginBtn").onclick = login; el("createBtn").onclick = createAccount; el("logout").onclick = logout;
-    uEl.addEventListener("keydown", (e) => { if (e.key === "Enter") pEl.focus(); });
-    pEl.addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
+    // The page around the game draws the sign-in screen; this only opens it.
+    let sdk = null;
+    async function account() { sdk = sdk || window.Marshellis.init({ game: SOLO_GAME }); me = await sdk.account(); renderAuthed(); refreshBoard(); }
+    el("loginBtn").onclick = el("logout").onclick = account;
 
     // ===================== LEADERBOARDS =====================
     let boardGame = SOLO_GAME;

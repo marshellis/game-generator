@@ -2,19 +2,41 @@
 import { test, expect, type Page } from "@playwright/test";
 import { arcadeEntries, gameFrame } from "./helpers";
 
-test("a brand-new visitor can play Flappy as a guest: no overlay, says Guest, sign-up is one tap away", async ({ page }) => {
+test("a brand-new visitor can play Flappy as a guest: no overlay, says Guest, signing in is one tap away", async ({ page }) => {
   await page.goto("/arcade/flappy/play");
   const frame = await gameFrame(page, "flappy");
   await expect(page.locator(".mg-ov")).toHaveCount(0);                              // no gate, no wall
   await expect(frame.locator(".mg-chip")).toContainText("Guest", { timeout: 10_000 });  // explicit, not implied
   await expect(frame.locator("#mg-account")).toBeHidden();                           // sign-up is folded away, not in the way
   await expect(frame.locator("canvas").first()).toBeVisible();                      // the game itself is on screen, ready to play
-  await frame.locator(".mg-chip button").click();                                    // "Join leaderboard"
-  await expect(frame.locator("#mg-account")).toBeVisible();
-  await expect(frame.locator("#mg-account")).toContainText(/No account needed/i);
-  await frame.locator(".mg-chip button").click();                                    // "Hide"
-  await expect(frame.locator("#mg-account")).toBeHidden();
+  await frame.locator(".mg-chip button").click();                                    // "Sign in": the PAGE draws the screen, not the game
+  const dialog = page.getByRole("dialog", { name: "Sign in" });
+  await expect(dialog).toContainText("You do not need an account to play");
+  await dialog.getByRole("button", { name: "Keep playing" }).click();
+  await expect(dialog).toHaveCount(0);
 });
+
+// The five games that used to have a sign-in form of their own, and one that uses the shared chip.
+for (const [slug, button] of [["bounce", "#loginBtn"], ["glass-bridge", "#loginBtn"], ["hex-collapse", "#loginBtn"], ["net-rally", "#loginBtn"], ["ragdoll-soccer", "#loginBtn"], ["flappy", ".mg-chip button"]] as const) {
+  test(`${slug}: signing in happens on the page, the game keeps running and knows the player`, async ({ page, browser }) => {
+    const name = `s${slug.slice(0, 3)}${Date.now().toString(36).slice(-6)}`, other = await browser.newContext();
+    expect((await other.request.post("/api/auth/signup", { data: { username: name, pin: "7391" } })).status()).toBe(201);
+    await page.goto(`/arcade/${slug}/play`);
+    const frame = await gameFrame(page, slug), src = await page.locator("#game-frame").getAttribute("src");
+    await frame.locator("body").evaluate(() => { (window as any).stillHere = 1; });
+    await frame.locator(button).click();
+    const dialog = page.getByRole("dialog", { name: "Sign in" });
+    await dialog.getByLabel("Username").fill(name); await dialog.getByLabel(/^PIN/).fill("7391");
+    await dialog.getByRole("button", { name: "Sign in" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(frame.locator("body")).toContainText(name);
+    expect(await frame.locator("body").evaluate(() => (window as any).stillHere)).toBe(1); expect(await page.locator("#game-frame").getAttribute("src")).toBe(src);
+    await frame.locator(slug === "flappy" ? button : "#logout").click();
+    await page.getByRole("dialog", { name: "Your account" }).getByRole("button", { name: "Log out" }).click();
+    await expect.poll(async () => (await page.request.get("/api/me")).status()).toBe(401);
+    await other.close();
+  });
+}
 
 test("the site 'Sign in' dialog tells guests they don't need one and lets them back out", async ({ page }) => {
   await page.goto("/arcade/flappy/play");

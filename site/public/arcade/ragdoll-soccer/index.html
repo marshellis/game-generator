@@ -31,16 +31,7 @@
 
   <div id="account" class="col">
     <div class="atitle">Playing as a guest — join the leaderboard (free, no email)</div>
-    <div class="arow">
-      <input id="u" type="text" maxlength="20" placeholder="Username" autocomplete="off" autocapitalize="off" />
-      <input id="p" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (4–8 digits)" autocomplete="off" />
-    </div>
-    <div id="avatars"></div>
-    <div class="arow btns">
-      <button class="login" id="loginBtn">Log in</button>
-      <button class="create" id="createBtn">Create account</button>
-    </div>
-    <div id="amsg"></div>
+    <div class="arow btns"><button class="create" id="loginBtn">Sign in</button></div>
     <div class="guestnote">No account needed: just play. Your best streak is saved on this device.</div>
   </div>
 
@@ -56,36 +47,17 @@
 (function () {
   const GAME = "ragdoll-soccer";
   const LS_BEST = "ragdoll-soccer:best";
-  // Mirrors the server allowlist (avatars.ts) — off-list values collapse to default.
-  const AVATARS = ["🦊","🐼","🐯","🦁","🐸","🐵","🐙","🦄","🐶","🐱","🐧","🐝","🦖","🐢","🦉","🐳"];
   const DEFAULT_COLOR = "#2e9e57";
-  const USER_RE = /^[a-z0-9_-]{3,20}$/;
-  const PIN_RE = /^[0-9]{4,8}$/;
 
   let me = null;
   let best = Number(localStorage.getItem(LS_BEST) || 0) || 0;
-  let chosenAvatar = AVATARS[0];
 
   const el = (id) => document.getElementById(id);
   const accountEl = el("account"), chipEl = el("chip"), avatarEl = el("avatar"), nameEl = el("name");
-  const bestEl = el("best"), rowsEl = el("rows"), msgEl = el("amsg");
-  const uEl = el("u"), pEl = el("p"), loginBtn = el("loginBtn"), createBtn = el("createBtn");
+  const bestEl = el("best"), rowsEl = el("rows");
 
   function showBest() { bestEl.textContent = best; }
-  function setMsg(t, k) { msgEl.textContent = t || ""; msgEl.className = k || ""; }
-  function busy(on) { loginBtn.disabled = on; createBtn.disabled = on; }
   showBest();
-
-  AVATARS.forEach(function (a, i) {
-    const b = document.createElement("button");
-    b.textContent = a; if (i === 0) b.className = "sel";
-    b.onclick = function () {
-      chosenAvatar = a;
-      [...el("avatars").children].forEach((c) => c.classList.remove("sel"));
-      b.classList.add("sel");
-    };
-    el("avatars").appendChild(b);
-  });
 
   async function api(path, opts) {
     try {
@@ -115,51 +87,10 @@
     renderAuthed();
   }
 
-  function validate() {
-    const u = uEl.value.trim().toLowerCase(), p = pEl.value.trim();
-    if (!USER_RE.test(u)) { setMsg("Username: 3–20 letters, numbers, - or _.", "err"); return null; }
-    if (!PIN_RE.test(p)) { setMsg("PIN must be 4–8 digits.", "err"); return null; }
-    return { u, p };
-  }
-
-  async function createAccount() {
-    const v = validate(); if (!v) return;
-    busy(true); setMsg("Creating account…", "busy");
-    const r = await api("/api/auth/signup", { method: "POST",
-      body: JSON.stringify({ username: v.u, pin: v.p, avatar: chosenAvatar, avatarColor: DEFAULT_COLOR }) });
-    if (!r) { setMsg("Network error — try again.", "err"); busy(false); return; }
-    if (r.status === 409) { setMsg("Username taken — log in or pick another.", "err"); busy(false); return; }
-    if (!r.ok) { setMsg("Make your profile on the page around this game, then come back.", "err"); busy(false); return; }
-    me = await r.json(); setMsg("Welcome, " + me.username + "!", "ok");
-    finishAuth();
-  }
-
-  async function login() {
-    const v = validate(); if (!v) return;
-    busy(true); setMsg("Logging in…", "busy");
-    const r = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ username: v.u, pin: v.p }) });
-    if (!r) { setMsg("Network error — try again.", "err"); busy(false); return; }
-    if (r.status === 429) { setMsg("Too many tries — wait a few minutes.", "err"); busy(false); return; }
-    if (!r.ok) { setMsg("Wrong username or PIN.", "err"); busy(false); return; }
-    me = await r.json();
-    finishAuth();
-  }
-
-  function finishAuth() {
-    busy(false); uEl.value = ""; pEl.value = "";
-    renderAuthed(); refreshBoard();
-  }
-
-  async function logout() {
-    await api("/api/auth/logout", { method: "POST" });
-    me = null; setMsg("", ""); renderAuthed(); refreshBoard();
-  }
-
-  loginBtn.onclick = login;
-  createBtn.onclick = createAccount;
-  el("logout").onclick = logout;
-  uEl.addEventListener("keydown", (e) => { if (e.key === "Enter") pEl.focus(); });
-  pEl.addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
+  // The page around the game draws the sign-in screen (and "Log out"); this only opens it.
+  let sdk = null;
+  async function account() { sdk = sdk || window.Marshellis.init({ game: GAME }); me = await sdk.account(); renderAuthed(); refreshBoard(); }
+  el("loginBtn").onclick = el("logout").onclick = account;
 
   async function submit(score) {
     if (score > (Number(localStorage.getItem(LS_BEST) || 0) || 0)) localStorage.setItem(LS_BEST, String(score));

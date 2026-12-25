@@ -91,8 +91,13 @@ const src = arcadeOrigin + gameUrl(game);
       var mg = Marshellis.init({ game: grants.slug, board: grants.board, boards: grants.boards, rooms: grants.rooms, host: true, frame: frame, picker: "#mg-picker",
         // For "Challenge a friend". A race time has no unit here, so only boards where more is better.
         onScore: function (n) { if (grants.challenge) document.dispatchEvent(new CustomEvent("mg:score", { detail: n })); },
-        // Someone else picked up the device ("Who's playing?"): drop the running game and gate it again for THEM.
-        onChange: function () { if (!started) return; frame.src = "about:blank"; mg.gate().then(load); }, onLimit: function () { frame.src = "about:blank"; mg.gate().then(load); } });
+        // Someone else picked up the device ("Who's playing?"): drop the running game and gate it again for THEM. A guest who signs in from
+        // inside the game is the same player: the game stays (its answer says who they are now), and the gate decides by THEIR rules.
+        onChange: function (me, how) {
+          if (!started) return;
+          if (how && how.joined) { mg.gate().then(function (ok) { if (!ok) { frame.src = "about:blank"; leave(); } }); return; }
+          frame.src = "about:blank"; mg.gate().then(load);
+        }, onLimit: function () { frame.src = "about:blank"; mg.gate().then(load); } });
       // Fail open if the platform API is unreachable for 6s: a dead network cannot be metered anyway.
       // (Only until the platform answers: once it has, the gate decides, and a learning break can take as long as it likes.)
       var failOpen = setTimeout(function () { if (!frame.src || frame.src === "about:blank") frame.src = frame.dataset.src; }, 6000);

@@ -47,6 +47,26 @@ export async function count(x: Seen, nowMs: number, store: ReportStore): Promise
   await store.write(ops);
 }
 
+// ---- per game: how often it was opened, and how often somebody was still there after three minutes. Two numbers a week and nothing about who.
+// canopy's report has no place for them yet (its numbers are per area, from a closed list), so they are read with GET /api/admin/counts.
+export type Play = "opened" | "stayed";
+const GAMES_TTL = 26 * 7 * 86400, gamesKey = (week: string) => `rep:g:${week}`;
+export async function countPlay(slug: string, what: Play, nowMs: number, store: ReportStore): Promise<void> {
+  const k = gamesKey(weekOf(nowMs));
+  await store.write([["hincrby", k, `${slug}|${what}`, 1], ["expire", k, GAMES_TTL]]);
+}
+export type GameWeek = { week: string; games: Record<string, { opened: number; stayed: number }> };
+/** The last `weeks` weeks, this one first. Only games that were opened are in it. */
+export async function gameCounts(weeks: number, nowMs: number, store: ReportStore): Promise<GameWeek[]> {
+  return Promise.all(Array.from({ length: weeks }, async (_, i) => {
+    const week = weekOf(nowMs - i * 7 * 86400_000), games: GameWeek["games"] = {};
+    for (const [f, v] of Object.entries(await store.hgetall(gamesKey(week)))) {
+      const [slug, what] = f.split("|"); (games[slug] ??= { opened: 0, stayed: 0 })[what as Play] = Number(v) || 0;
+    }
+    return { week, games };
+  }));
+}
+
 export const DEFINITIONS = {
   requests: { version: 1, means: "Calls to the site's own API from a person's browser. Our own test robots and health probes are left out." },
   actions: { version: 2, means: "Calls that changed something and worked (answered a question, saved a score, changed a setting); the play clock's ticks are not counted. For Sharing: challenge links shared." },

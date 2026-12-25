@@ -12,6 +12,7 @@
  *   await mg.askQuestion({ subject })   -> one question as part of play (a power-up, a door):
  *       { asked: true, correct, earnedSec } or { asked: false } (a guest, no question left, asked too soon). `subject` is optional:
  *       math, logic, language, science or spatial. Open the door on { asked: false }: not everybody can be asked.
+ *   await mg.account()      -> the page shows its sign-in screen (or "Log out"); resolves with who is playing now. For your own "Sign in" button.
  *   mg.startPlaying() / await mg.roundEnded()   -> play clock + round counting for parent time limits
  *   await mg.getPass(room)  -> { pass, exp } | { noTime: true } (403: no play time left) | null (guest / error)
  *       a signed pass for your multiplayer server (see docs/game-pass.md): put it on the ws URL as ?pass=<token>.
@@ -50,8 +51,7 @@
   var CSS = ".mg-box{background:#1e293b;border-radius:12px;padding:14px;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}" +
     ".mg-title{font-size:14px;font-weight:600;color:#93c5fd;margin-bottom:10px;display:flex;justify-content:space-between}" +
     ".mg-row{display:flex;gap:8px;margin-bottom:8px}" +
-    ".mg-box input{flex:1;min-width:0;padding:10px 11px;font-size:15px;border:1px solid #334155;border-radius:9px;background:#0f172a;color:#fff}" +
-    ".mg-box input:focus{outline:none;border-color:#f9d71c}" +
+    ".mg-form{text-align:left}.mg-form label{display:block;font-size:14px;margin-top:12px}.mg-form input{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:11px;font-size:16px;border:1px solid #64748b;border-radius:9px;background:#0f172a;color:#fff}.mg-card .mg-quiet{background:#334155;color:#e2e8f0;margin-top:8px;display:block;box-sizing:border-box;text-decoration:none;font-size:17px;padding:12px}" +
     ".mg-btns button{flex:1;font:inherit;font-size:15px;border:0;border-radius:9px;padding:11px;cursor:pointer}" +
     ".mg-login{background:#334155;color:#e2e8f0}.mg-create{background:#f9d71c;color:#1c2530;font-weight:600}" +
     ".mg-msg{min-height:17px;font-size:13px;margin-top:8px}.mg-msg.err{color:#ff8a7a}.mg-msg.ok{color:#8fe388}.mg-msg.busy{color:#94a3b8}" +
@@ -115,8 +115,8 @@
       return new Promise(function (resolve) {
         var id = ++seq; pending[id] = resolve;
         root.parent.postMessage(Object.assign({ mg: 1, id: id, type: type }, payload), "*");
-        // "gate" and "ask" wait for a person (a brain break takes as long as it takes): only the machine-speed calls time out.
-        if (type !== "gate" && type !== "ask") root.setTimeout(function () { if (pending[id]) { delete pending[id]; resolve(null); } }, 45000);
+        // "gate", "ask" and "account" wait for a person (a brain break takes as long as it takes): only the machine-speed calls time out.
+        if (type !== "gate" && type !== "ask" && type !== "account") root.setTimeout(function () { if (pending[id]) { delete pending[id]; resolve(null); } }, 45000);
       });
     }
     function api(path, o) {
@@ -132,58 +132,81 @@
     }
     function safe(p) { return p.catch(function () { return null; }); }
 
-    // ---- chip + account form
-    var uEl, pEl, msgEl, loginBtn, createBtn;
+    // ---- chip + account. The page draws the sign-in screen, never the game: a game only says "the player pressed Sign in".
     if (accEl) {
       accEl.innerHTML = '<div class="mg-box"><div class="mg-title">Join the leaderboard <span style="font-weight:400;color:#94a3b8">free · username + PIN · no email</span></div>' +
-        '<div class="mg-row"><input class="mg-u" type="text" maxlength="20" placeholder="Username" autocomplete="off" autocapitalize="off">' +
-        '<input class="mg-p" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (4–8 digits)" autocomplete="off"></div>' +
-        '<div class="mg-row mg-btns"><button class="mg-login">Log in</button><button class="mg-create">New profile</button></div>' +
-        '<div class="mg-msg"></div><div class="mg-note">No account needed: you can keep playing as a guest. Your best is saved on this device.</div></div>';
-      uEl = accEl.querySelector(".mg-u"); pEl = accEl.querySelector(".mg-p"); msgEl = accEl.querySelector(".mg-msg");
-      loginBtn = accEl.querySelector(".mg-login"); createBtn = accEl.querySelector(".mg-create");
-      loginBtn.onclick = function () { auth("login"); };
-      createBtn.onclick = newProfile;
-      uEl.addEventListener("keydown", function (e) { if (e.key === "Enter") pEl.focus(); });
-      pEl.addEventListener("keydown", function (e) { if (e.key === "Enter") auth("login"); });
+        '<div class="mg-row mg-btns"><button class="mg-create">Sign in</button></div>' +
+        '<div class="mg-note">No account needed: you can keep playing as a guest. Your best is saved on this device.</div></div>';
+      accEl.querySelector("button").onclick = accountOrHost;
     }
-    var showSignup = false; // guests start with the sign-up panel folded away (only when the game has a chip to unfold it from)
-    function setMsg(t, k) { if (msgEl) { msgEl.textContent = t || ""; msgEl.className = "mg-msg " + (k || ""); } }
-    function busy(on) { if (loginBtn) { loginBtn.disabled = on; createBtn.disabled = on; } }
-
     function render() {
       // A guest is a first-class player: say so, and keep sign-up one tap away instead of in the way.
-      if (accEl) accEl.hidden = !!me || (!!chipEl && !showSignup);
+      if (accEl) accEl.hidden = !!me || !!chipEl;       // with a chip, the chip has the button
       if (!chipEl) return;
       if (!me) {
-        chipEl.innerHTML = '<div class="mg-chip"><span class="mg-av" style="background:' + DEFAULT_COLOR + '">\ud83d\udc64</span>Playing as <b>Guest</b><button>' + (showSignup ? "Hide" : "Join leaderboard") + "</button></div>";
-        chipEl.querySelector("button").onclick = function () { showSignup = !showSignup; render(); };
+        chipEl.innerHTML = '<div class="mg-chip"><span class="mg-av" style="background:' + DEFAULT_COLOR + '">\ud83d\udc64</span>Playing as <b>Guest</b><button>Sign in</button></div>';
+        chipEl.querySelector("button").onclick = accountOrHost;
         return;
       }
       chipEl.innerHTML = '<div class="mg-chip"><span class="mg-av" style="background:' + esc(me.avatarColor || DEFAULT_COLOR) + '">' +
         esc(me.avatar || AVATARS[0]) + "</span>Playing as <b>" + esc(me.username) + '</b><button>Log out</button></div>';
-      chipEl.querySelector("button").onclick = logout;
+      chipEl.querySelector("button").onclick = accountOrHost;
     }
     function changed() { render(); refreshBoard(); if (opts.onChange) opts.onChange(me); }
 
-    /** In a frame the page around the game offers it (it answers the sign-up call that way); on our own page the SDK does. */
-    function newProfile() {
-      if (!framed) return offerProfile();
-      safe(api("/api/auth/signup", { method: "POST", body: "{}" }));
+    /** Our own sign-in screen, over the game. Signed out: username and PIN. Signed in: who is playing, and "Log out". Resolves with whoever
+     *  is signed in when it closes. A game can ask for it (mg.account()); it cannot fill it in, read it or answer it. */
+    var signing = null, lastSigning = 0;
+    function account(fromGame) {
+      if (signing) return signing;
+      if (gating || asking) return Promise.resolve(me);
+      if (fromGame) {            // only right after a real tap or key, and never again and again
+        var ua = root.navigator && root.navigator.userActivation;
+        if ((ua && !ua.isActive) || Date.now() - lastSigning < 1500) return Promise.resolve(me);
+      }
+      function done() { signing = null; try { if (opts.frame) opts.frame.focus(); } catch (e) { /* gone */ } }
+      signing = new Promise(function (res) {
+        var ov = overlay(me
+          ? '<div class="mg-q">Playing as ' + esc(me.username) + '</div><button class="mg-go" data-close>Keep playing</button><button class="mg-go mg-quiet" data-out>Log out</button>'
+          : '<div class="mg-q" style="margin-top:0">Sign in</div><div class="mg-sub">You do not need an account to play. An account saves your scores.</div><form class="mg-form">' +
+            '<label>Username<input class="mg-u" type="text" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></label>' +
+            '<label>PIN (4 to 8 numbers)<input class="mg-p" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>' +
+            '<div class="mg-msg err" role="alert"></div><button class="mg-go mg-login" type="submit">Sign in</button></form>' +
+            '<a class="mg-go mg-quiet" href="/profile#new" target="_top">New here? Make a profile</a><button class="mg-go mg-quiet" data-close>Keep playing</button>');
+        var card = ov.firstChild, form = card.querySelector("form");
+        card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", me ? "Your account" : "Sign in");
+        function close(who) { ov.remove(); res(who); }
+        card.querySelector("[data-close]").onclick = function () { close(me); };
+        ov.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); close(me); } });
+        (card.querySelector("input") || card.querySelector("button")).focus();
+        if (!form) { card.querySelector("[data-out]").onclick = async function () { await safe(api("/api/auth/logout", { method: "POST" })); close(null); }; return; }
+        form.onsubmit = async function (e) {
+          e.preventDefault();
+          var msg = card.querySelector(".mg-msg"), btn = card.querySelector(".mg-login"), v = validate(card.querySelector(".mg-u").value, card.querySelector(".mg-p").value);
+          msg.textContent = v.error || ""; if (v.error) return;
+          btn.disabled = true;
+          var r = await safe(api("/api/auth/login", { method: "POST", body: JSON.stringify({ username: v.u, pin: v.p }) }));
+          btn.disabled = false;
+          if (r && r.ok) return close(await r.json());
+          msg.textContent = !r ? "Network error. Try again." : r.status === 429 ? "Too many tries. Wait a few minutes." : "Wrong username or PIN.";
+        };
+      });
+      signing.then(done, done);
+      return signing.then(function (who) {
+        if ((who && who.username) === (me && me.username)) { lastSigning = Date.now(); return me; }      // sent away: do not come straight back
+        var wasGuest = !me; me = who; render(); refreshBoard(); loadPicker();
+        if (opts.onChange) opts.onChange(me, { joined: wasGuest && !!me && !!fromGame });     // joined: the guest who was playing is still the one playing
+        return me;
+      });
     }
-    async function auth(kind) {
-      var v = validate(uEl.value, pEl.value);
-      if (v.error) return setMsg(v.error, "err");
-      busy(true); setMsg("Logging in…", "busy");
-      var body = { username: v.u, pin: v.p };
-      var r = await safe(api("/api/auth/" + kind, { method: "POST", body: JSON.stringify(body) }));
-      busy(false);
-      if (!r) return setMsg("Network error — try again.", "err");
-      if (r.status === 429) return setMsg("Too many tries — wait a few minutes.", "err");
-      if (!r.ok) return setMsg("Wrong username or PIN.", "err");
-      me = await r.json(); uEl.value = ""; pEl.value = ""; setMsg("", ""); changed();
+    /** Whoever draws: the page around the game when there is one. Resolves with { username, avatar, avatarColor } or null (a guest). */
+    async function accountOrHost() {
+      var h = hostApi(); if (!h) return account(false);
+      if (!h.account) return me;
+      var who = await h.account();
+      if ((who && who.username) !== (me && me.username)) { me = who; changed(); }
+      return me;
     }
-    async function logout() { await safe(api("/api/auth/logout", { method: "POST" })); me = null; changed(); }
 
     async function load() {
       var r = await safe(api("/api/me"));
@@ -363,15 +386,6 @@
       }
     }
 
-    // New profiles are made on our own page, never inside a game: the nickname is picked there, and no game sees a new PIN.
-    var offering = null, lastOffer = 0;
-    function offerProfile() {
-      if (offering || gating || asking || Date.now() - lastOffer < 5000) return;
-      function done() { offering = null; lastOffer = Date.now(); }
-      offering = say('<div class="mg-q">Make a profile?</div><div class="mg-sub">It saves your scores. You get a nickname and choose a PIN. This game stops when you leave the page.</div>' +
-        '<a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/profile#new" target="_top">Make a profile</a><button class="mg-go" style="background:#334155;color:#e2e8f0;margin-top:8px">Keep playing</button>').then(done, done);
-    }
-
     // A brain break: pick one of two skills, then N quick questions. Resolves with the final status. A miss shows the right answer and
     // how to get it, and that skill comes back once before the break ends. Nothing is ever taken away.
     function learn(count) {
@@ -467,6 +481,7 @@
     // The wrapper page (same origin, outside the iframe) may own the clock; see opts.host.
     function hostApi() {
       if (framed) return { gate: function () { return rpc("gate").then(function (m) { return !m || m.data !== false; }); }, roundEnded: function () { return rpc("roundEnded").then(function (m) { return m && m.data; }); },
+        account: function () { return rpc("account").then(function (m) { return m && m.ok ? m.data || null : me; }); },
         askQuestion: function (o) { return rpc("ask", { subject: o && o.subject }).then(function (m) { return (m && m.data) || { asked: false }; }); } };
       try { var h = root.parent && root.parent !== root && root.parent.__mgHost; return h && h.gate ? h : null; } catch (e) { return null; }
     }
@@ -492,13 +507,10 @@
     function askOrHost(o) { var h = hostApi(); return h ? (h.askQuestion ? h.askQuestion(o) : Promise.resolve({ asked: false })) : askQuestion(o); }
     function gateOrHost() { var h = hostApi(); return h ? h.gate() : gateImpl(); }
 
-    // Host side of cross-origin mode. ONLY these calls are relayed for a game: scores, its own board, the
-    // play clock and learning questions. Never parent, billing, profile-management or store routes.
+    // Host side of cross-origin mode. ONLY these calls are relayed for a game: who is playing, scores and its own boards, a room pass.
+    // Signing in, the play clock and learning questions are screens of this page: a game can ask for one, never call the route.
     var RELAY = [
       ["GET", /^\/api\/me$/], ["GET", /^\/api\/leaderboard\?game=[a-z0-9-]+&limit=\d+$/], ["POST", /^\/api\/scores$/], ["DELETE", /^\/api\/scores$/],
-      ["POST", /^\/api\/auth\/(login|signup|logout)$/],
-      ["GET", /^\/api\/family\/play\/status$/], ["POST", /^\/api\/family\/play\/tick$/],
-      ["GET", /^\/api\/family\/learn\/next\?count=\d+(&choose=1|&skill=[a-z.]+)?$/], ["POST", /^\/api\/family\/learn\/(answer|report)$/],
     ];
     // The host page says which boards and rooms the game's game.json declares (opts.boards, opts.rooms). Not declared, not relayed.
     function declared(list, x) { return Array.isArray(list) && typeof x === "string" && list.indexOf(x) >= 0; }
@@ -508,32 +520,29 @@
       if (path === "/api/family/pass") return method === "POST" && !!body && declared(opts.rooms, body.room);   // (the server re-checks the child's time)
       return RELAY.some(function (r) { return r[0] === method && r[1].test(path); });
     }
-    // A child's goals and choices are for our own pages, not for a game.
-    function withoutPersonal(j) {
-      if (!j || typeof j !== "object") return j;
-      delete j.celebrate; delete j.aloud;
-      (j.items || []).concat(j.choose || []).forEach(function (x) { delete x.goal; });
-      return j;
-    }
+    // Who is playing, as a game may know it: the name and the picture. Never more, whatever the route learns to say later.
+    function publicMe(j) { return j && j.username ? { username: j.username, avatar: j.avatar, avatarColor: j.avatarColor } : null; }
+    /** One number for the site's own counts: this game crashed, was opened, is still being played. The game's name, never the player's. */
+    function tell(what) { var b = {}; b[what] = game; if (!root.navigator.webdriver) safe(api("/api/beacon", { method: "POST", body: JSON.stringify(b) })); }
     function installProxy(frame) {
-      var crashes = 0;
+      var crashes = 0, from = new URL((frame.dataset && frame.dataset.src) || frame.src, root.location.href).origin;   // the one origin the game is served from
       root.addEventListener("message", function (ev) {
         var m = ev.data;
-        if (!frame.contentWindow || ev.source !== frame.contentWindow || !m || m.mg !== 1) return;
-        function reply(extra) { ev.source.postMessage(Object.assign({ mg: 1, id: m.id }, extra), "*"); }
+        if (!frame.contentWindow || ev.source !== frame.contentWindow || ev.origin !== from || !m || m.mg !== 1) return;
+        function reply(extra) { ev.source.postMessage(Object.assign({ mg: 1, id: m.id }, extra), from); }
         if (m.type === "api") {
           var method = String(m.method || "GET").toUpperCase(), path = String(m.path || "");
           if (!relayAllowed(method, path, m.body)) return reply({ ok: false, status: 403, json: { error: "not-relayed" } });
-          if (method === "POST" && path === "/api/auth/signup") { offerProfile(); return reply({ ok: true, status: 400, json: { error: "make-it-on-the-site" } }); }
           if (method === "POST" && path === "/api/scores") hostScore(m.body.score, m.body.game);   // a game that calls the API itself
           return api(path, method === "GET" ? undefined : { method: method, body: JSON.stringify(m.body || {}) }).then(function (r) {
-            return r ? r.json().then(function (j) { reply({ ok: true, status: r.status, json: path.indexOf("/api/family/learn/") === 0 ? withoutPersonal(j) : j }); }) : reply({ ok: false, status: 502, json: null });
+            return r ? r.json().then(function (j) { reply({ ok: true, status: r.status, json: path === "/api/me" ? publicMe(j) : j }); }) : reply({ ok: false, status: 502, json: null });
           });
         }
         if (m.type === "crash") {   // believed only as far as a count: at most 3 per page
-          if (++crashes <= 3 && !root.navigator.webdriver) safe(api("/api/beacon", { method: "POST", body: JSON.stringify({ crash: game }) }));
+          if (++crashes <= 3) tell("crash");
           return;
         }
+        if (m.type === "account") return account(true).then(function (who) { reply({ ok: true, data: publicMe(who) }); });
         if (m.type === "gate") return gate().then(function (ok) { reply({ ok: true, data: ok }); });
         if (m.type === "score") return hostScore(m.score, m.board);
         if (m.type === "ask") return askQuestion({ subject: m.subject }).then(function (a) { reply({ ok: true, data: a }); });
@@ -544,26 +553,28 @@
     var ready = load().then(loadPicker);
     var api2 = {
       who: function () { return me; }, submitScore: submitScore, refreshBoard: refreshBoard, ready: ready,
-      getPass: getPass, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, askQuestion: askOrHost, status: status,
+      getPass: getPass, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, askQuestion: askOrHost, account: accountOrHost, status: status,
     };
     if (opts.host) {
       // `closed`: the page's own gate said no (or onLimit has just unloaded the game), so nothing is on screen: no clock, no
       // second time-up screen. Only the page's own calls set it. A game asking for the gate must not be able to stop the clock.
-      var closed = false;
-      api2.gate = function () { return gate().then(function (ok) { closed = !ok; return ok; }); };
+      var closed = false, opened = false;
+      api2.gate = function () { return gate().then(function (ok) { closed = !ok; if (ok && !opened) { opened = true; tell("opened"); } return ok; }); };
       // Meter from the moment the game is on screen, whether or not it cooperates; re-check every 30s and
       // re-raise the gate (time-up screen / learning break) over the iframe when the parent's limit is reached.
       ready.then(function () {
         lastTick = Date.now();
+        var seenSec = 0;
         timer = root.setInterval(async function () {
           if (closed || gating || asking) { lastTick = Date.now(); return; }
+          if (!doc.hidden && (seenSec += 15) === 180) tell("stayed");
           await tickNow(false);
           var st = await status();
           if (!st.ok && !st.unmanaged && opts.onLimit && !closed && !gating && !asking) { closed = true; opts.onLimit(st); }
         }, 15000);
       });
       if (opts.frame) installProxy(opts.frame);
-      try { root.__mgHost = { gate: gate, score: hostScore, askQuestion: askQuestion, roundEnded: function () { return tickNow(true); } }; } catch (e) { /* not a window */ }
+      try { root.__mgHost = { account: function () { return account(true).then(publicMe); }, gate: gate, score: hostScore, askQuestion: askQuestion, roundEnded: function () { return tickNow(true); } }; } catch (e) { /* not a window */ }
     }
     return api2;
   }
