@@ -7,19 +7,19 @@ Last changed: December 25, 2026
 - Anybody can play as a guest. We do not ask for a name, an email or an age.
 - To make a profile for a child, a parent says yes first. We then keep a nickname that we pick, a picture, a birth year and how the child is doing. Nothing else.
 - No ads. We never sell anything about anybody, and we never use it to advertise.
-- Nothing about a child is public unless the parent switches the leaderboard on.
+- Nothing about a child in a family is public unless the parent switches the leaderboard on.
 - A parent can see, download, change or delete all of it on the [family page](/family), at any time.
 - We delete what we no longer need. Every kind of thing has a time below.
 
 ## For kids
 
-> **What we know about you.** The nickname we picked for you, your picture, your scores, how long you play, and which questions you get right.
+> **What we know about you.** Your nickname, your picture, your scores, how long you play, and which questions you get right.
 >
 > **What we do not know.** Your real name, where you live, your school, what you look like. Please do not tell us!
 >
 > **The camera.** In the camera games, only your own computer looks at you. The pictures never go anywhere.
 >
-> **Who can see your scores.** You and your grown-up. Other players see them only if your grown-up says that is OK.
+> **Who can see your scores.** If you are in a family: you and your grown-up, and other players only if your grown-up says that is OK. If you made your account alone: your nickname, picture and best scores are on the leaderboards.
 >
 > **You can delete it.** Go to [My profile](/profile), or ask your grown-up.
 >
@@ -67,7 +67,7 @@ We never ask a child for a real name, an email address, a phone number, a home a
 
 A guest is a random number in a cookie. It is there to count today's play time, and it is gone after 3 days. We cannot tell who a guest is.
 
-Someone can also make a small account alone, on the [profile page](/profile), to save scores. We pick the nickname, there is no birth year and nothing about learning, and the play time is the same as for a guest. The player can download or delete it there. If you are the parent, you can bring that account into your family, or ask us to delete it.
+Someone can also make a small account alone, on the [profile page](/profile), to save scores. We pick the nickname, there is no birth year and nothing about learning, and the play time is the same as for a guest. Its nickname, picture and best scores are on the leaderboards, and nothing else about it is public. The player can download or delete it there. (Accounts made before December 25, 2026 have a name that somebody typed. It can be changed to a picked one on the same page.) If you are the parent, you can bring that account into your family, or ask us to delete it.
 
 ## Cookies
 
@@ -94,7 +94,7 @@ If you play Hand Wizard or Ping Pong Tower online with friends, their screens sh
 
 ## What other people can see
 
-**Leaderboards** show a nickname, a picture (an animal from our list) and a score. For a child in a family they start switched off, and only the parent can switch them on. Everything else works without them. Switching them off again takes the scores down at once.
+**Leaderboards** show a nickname, a picture (an animal from our list) and a score. For a child in a family they start switched off, and only the parent can switch them on. An account made without a grown-up is on them. Everything else works without them. Switching them off again takes the scores down at once.
 
 **Playing online**, the others in the same game see the player's nickname, or something like "Player 12" for a guest. There is no chat with free words and no way to send a picture. In Tower of Anything players type a move, and the other player is shown only the words the game knows, so a name or an address does not get through. All online games go through our own servers, so players do not see each other's internet address.
 
