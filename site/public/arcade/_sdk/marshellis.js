@@ -275,6 +275,8 @@
       return r && r.ok ? await r.json() : { ok: true, unmanaged: true };
     }
     function overlay(html) {
+      // A game may have put its own frame in full screen: nothing of this page can be seen over that, so end it first.
+      try { var fe = doc.fullscreenElement || doc.webkitFullscreenElement; if (fe && fe !== doc.documentElement && !fe.contains(doc.body)) (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc); } catch (e) { /* no full screen here */ }
       var ov = doc.createElement("div"); ov.className = "mg-ov"; ov.innerHTML = '<div class="mg-card">' + html + "</div>";
       doc.body.appendChild(ov); return ov;
     }

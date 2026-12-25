@@ -44,11 +44,20 @@ const src = arcadeOrigin + gameUrl(game);
       class="h-[78vh] w-full rounded-2xl border border-slate-200 bg-white shadow-sm"
       loading="lazy"
     ></iframe>
-    <p class="mt-3 text-sm text-slate-400">
-      Made by {game.author} ·
-      <a href={src} target="_blank" rel="noopener" class="text-brand-600 hover:underline">Open fullscreen ↗</a>
-    </p>
+    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
+      <button id="full-on" type="button" class="inline-flex min-h-11 items-center rounded-xl bg-slate-900 px-4 text-base font-bold text-white hover:bg-slate-700">Full screen</button>
+      <span>Made by {game.author}</span>
+    </div>
+    <button id="full-off" type="button" hidden>Exit full screen</button>
   </div>
+  <style is:global>
+    /* Full screen enlarges THIS page, never the bare game: the clock, breaks and sandbox stay. The same layout fills the window where a
+       browser has no full screen for pages (iPhone). The SDK's own screens sit above it (z-index 99999). */
+    html.mg-full, html.mg-full body { overflow: hidden; }
+    html.mg-full #game-frame { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; z-index: 9000; background: #000; }
+    #full-off { position: fixed; z-index: 9001; top: env(safe-area-inset-top, 0); left: 50%; transform: translateX(-50%); min-height: 44px; padding: 0 16px; font: 700 14px system-ui, sans-serif; color: #fff; background: rgb(15 23 42 / .75); border: 0; border-radius: 0 0 12px 12px; cursor: pointer; }
+    #full-off[hidden] { display: none; }
+  </style>
   {/* Host-side metering: THIS page (not the game) owns the parent's time limit. The game only loads
       after the gate passes, the clock runs while it is on screen even if the game never calls the SDK,
       and the gate is re-raised over the frame when time runs out. */}
@@ -57,18 +66,40 @@ const src = arcadeOrigin + gameUrl(game);
     (function () {
       var frame = document.getElementById("game-frame");
       var started = false;
+      // ---- full screen: this page grows, the game's frame never leaves it
+      var root = document.documentElement, on = document.getElementById("full-on"), off = document.getElementById("full-off");
+      function full(yes) {
+        root.classList.toggle("mg-full", yes); off.hidden = !yes;
+        if (yes) frame.focus(); else on.focus({ preventScroll: true });
+      }
+      on.onclick = function () {
+        full(true);
+        var ask = root.requestFullscreen || root.webkitRequestFullscreen;   // no such thing on an iPhone: filling the window is all there is
+        try { var p = ask && ask.call(root); if (p && p.catch) p.catch(function () {}); } catch (e) { /* the window-filling layout stays */ }
+      };
+      function leave() {
+        if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        if (root.classList.contains("mg-full")) full(false);
+      }
+      off.onclick = leave;
+      ["fullscreenchange", "webkitfullscreenchange"].forEach(function (t) {
+        document.addEventListener(t, function () { if (!(document.fullscreenElement || document.webkitFullscreenElement) && root.classList.contains("mg-full")) full(false); });   // Escape
+      });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && root.classList.contains("mg-full")) leave(); });
+      // ---- the game
+      function load(ok) { if (ok) frame.src = frame.dataset.src; else leave(); }
       var mg = Marshellis.init({ game: grants.slug, board: grants.board, boards: grants.boards, rooms: grants.rooms, host: true, frame: frame, picker: "#mg-picker",
         // For "Challenge a friend". A race time has no unit here, so only boards where more is better.
         onScore: function (n) { if (grants.challenge) document.dispatchEvent(new CustomEvent("mg:score", { detail: n })); },
         // Someone else picked up the device ("Who's playing?"): drop the running game and gate it again for THEM.
-        onChange: function () { if (!started) return; frame.src = "about:blank"; mg.gate().then(function (ok) { if (ok) frame.src = frame.dataset.src; }); }, onLimit: function () { frame.src = "about:blank"; mg.gate().then(function (ok) { if (ok) frame.src = frame.dataset.src; }); } });
+        onChange: function () { if (!started) return; frame.src = "about:blank"; mg.gate().then(load); }, onLimit: function () { frame.src = "about:blank"; mg.gate().then(load); } });
       // Fail open if the platform API is unreachable for 6s: a dead network cannot be metered anyway.
       // (Only until the platform answers: once it has, the gate decides, and a learning break can take as long as it likes.)
       var failOpen = setTimeout(function () { if (!frame.src || frame.src === "about:blank") frame.src = frame.dataset.src; }, 6000);
       mg.ready.then(function () { clearTimeout(failOpen); return mg.gate(); }).then(function (ok) {
         started = true;
-        if (ok) frame.src = frame.dataset.src;
-        else frame.insertAdjacentHTML("afterend", '<p class="mt-3 text-sm text-slate-500">That is all the play time for today. See you tomorrow!</p>');
+        load(ok);
+        if (!ok) frame.insertAdjacentHTML("afterend", '<p class="mt-3 text-sm text-slate-500">That is all the play time for today. See you tomorrow!</p>');
       });
     })();
   </script>
