@@ -3,6 +3,15 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-25: Accounts made without a grown-up (Jonathan and Ada, with Bailey)
+
+- **New ones hold nothing that says who the child is**: a nickname we pick from two word lists (`profile/nicknames.ts`), a picture and a six-number PIN.
+  They have a guest's play time each day, no birth year and no learning record. More comes with a family.
+- **Accounts from before 2026-12-25 are unchanged**: name, four-number PIN, no time limit. Nobody is locked out.
+- **A parent does not type a child's name either**; the same picker is on `/family`, and both can change to another nickname and keep everything.
+- **A player without a family looks after their own record on `/profile`**: download, change nickname, delete, with the PIN.
+- Tests may still type names (`anyName`, set only with in-memory storage); a picked nickname follows the live rules everywhere.
+
 ## 2026-12-25: A child's scores are private until a parent shares them (Jonathan and Ada, with Bailey)
 
 - **New children in a family are on no leaderboard.** Their bests are kept for them and their parent. The parent's switch moves those bests to the

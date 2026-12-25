@@ -1,18 +1,22 @@
 ---
 import Base from "../layouts/Base.astro";
 import { defaultSettings } from "../lib/family/settings";
+import { FIRST, SECOND } from "../lib/profile/nicknames";
 const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers, not a copy of them
 ---
 <Base title="Family — Marshellis Games" noindex>
   <h1 class="text-3xl font-extrabold tracking-tight">Family</h1>
   <p class="mt-2 text-slate-500">Parent controls: profiles, play time, learning mix and subscription.</p>
   <div id="fam" class="mt-6">Loading…</div>
-  <script is:inline define:vars={{ DEFAULTS }}>
+  <script is:inline define:vars={{ DEFAULTS, FIRST, SECOND }}>
   (function () {
     var root = document.getElementById("fam");
     var qs = new URLSearchParams(location.search);
     var hh = null, sub = null;
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    // The same words as lib/profile/nicknames.ts; the server takes no others.
+    var pick = function (n) { return crypto.getRandomValues(new Uint32Array(1))[0] % n; };
+    var nickname = function () { return FIRST[pick(FIRST.length)] + "-" + SECOND[pick(SECOND.length)] + "-" + (10 + pick(90)); };
     var AV = ["🦊","🐼","🐯","🦁","🐸","🐵","🐙","🦄","🐶","🐱","🐧","🐝","🦖","🐢","🦉","🐳"];
     async function api(path, method, body) {
       var r = await fetch("/api/family/" + path, { method: method || "GET", credentials: "same-origin", headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
@@ -23,7 +27,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     var inp = "rounded-lg border border-slate-300 px-3 py-2 text-sm w-full";
     var btn = "rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700";
     var btn2 = "rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-100";
-    var ERR = { "email-taken": "That email already has an account.", "weak-password": "Password needs at least 10 characters.", "invalid-email": "Check the email address.", "bad-credentials": "Wrong email or password.", locked: "Too many tries — wait 15 minutes.", "too-many-new": "Too many new accounts from this connection today. Try again tomorrow.", "profile-limit": "Your plan's profile limit is reached.", taken: "That nickname is taken — pick another. If it is your own child's account, use “My child already has an account” below.", "invalid-nickname": "Nickname: 3–20 letters, numbers, - or _ (no real names please).", "invalid-birth-year": "Check the birth year.", "consent-required": "Please confirm the consent box.", "password-required": "That password didn't match.", "already-claimed": "That account is already in a family.", "parent-required": "Your parent log-in timed out. Reload this page and log in again." };
+    var ERR = { "email-taken": "That email already has an account.", "weak-password": "Password needs at least 10 characters.", "invalid-email": "Check the email address.", "bad-credentials": "Wrong email or password.", locked: "Too many tries — wait 15 minutes.", "too-many-new": "Too many new accounts from this connection today. Try again tomorrow.", "profile-limit": "Your plan's profile limit is reached.", taken: "Somebody has that nickname already. Press “Another one”.", "pick-a-nickname": "Pick one of our nicknames.", "invalid-birth-year": "Check the birth year.", "consent-required": "Please confirm the consent box.", "password-required": "That password didn't match.", "already-claimed": "That account is already in a family.", "parent-required": "Your parent log-in timed out. Reload this page and log in again." };
     // The same codes mean something else when a parent brings in a child's own account.
     var CLAIM_ERR = { "bad-credentials": "That username and PIN don't match. Check both with your child.", invalid: "Username: 3–20 letters, numbers, - or _. PIN: 4–8 digits.", locked: "Too many wrong tries. Wait 15 minutes, then try again." };
     var note = "";
@@ -72,7 +76,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         '<div class="mt-3 flex flex-wrap gap-4 text-sm">' + ["math", "logic", "language", "spatial", "science"].map(function (k) { return '<label><input type="checkbox" data-subj="' + k + '"' + (s.subjects[k] !== false ? " checked" : "") + "> " + k + "</label>"; }).join("") +
         '<label><input type="checkbox" data-f="leaderboard"' + (s.leaderboard ? " checked" : "") + "> Show their nickname, picture and best scores on our leaderboards, where anyone can see them (off unless you choose it)</label></div>" +
         '<div class="mt-3 flex items-center gap-2"><button data-act="save" class="' + btn + '">Save settings</button><span class="text-xs text-emerald-700" data-ok></span>' +
-        '<span class="ml-auto text-xs text-slate-500">PIN lock: <button data-act="pin" class="underline">set</button> · <button data-act="nopin" class="underline">remove</button> · <button data-act="progress" class="underline">full progress report</button></span></div><div data-learner="' + esc(p.username) + '" class="mt-4 border-t border-slate-200 pt-4"></div></div>';
+        '<span class="ml-auto text-xs text-slate-500"><button data-act="nick" class="underline">change nickname</button> · PIN lock: <button data-act="pin" class="underline">set</button> · <button data-act="nopin" class="underline">remove</button> · <button data-act="progress" class="underline">full progress report</button></span></div><div data-learner="' + esc(p.username) + '" class="mt-4 border-t border-slate-200 pt-4"></div></div>';
     }
 
     function collect(box) {
@@ -143,14 +147,15 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         '<div class="flex items-center gap-3 mb-4"><h2 class="text-xl font-bold">' + esc(hh.household.name) + '</h2><span class="text-sm text-slate-500">' + esc(hh.email) + " · " + esc(hh.plan) + ' plan</span><button id="lock" class="ml-auto ' + btn2 + '">Lock parent mode</button></div>' +
         (note ? '<p role="status" class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">' + esc(note) + "</p>" : "") +
         hh.profiles.map(profileView).join("") +
-        '<div class="' + card + '"><h3 class="font-bold mb-2">Add a child</h3><div class="grid gap-2 sm:grid-cols-4"><input id="nn" class="' + inp + '" placeholder="Nickname (not a real name)"><input id="by" class="' + inp + '" type="number" placeholder="Birth year"><input id="np" class="' + inp + '" placeholder="Profile PIN (optional)" inputmode="numeric"><button id="add" class="' + btn + '">Add</button></div><div id="aerr" class="text-sm text-red-600 mt-1"></div></div><div id="claim" class="' + card + '"></div>' +
+        '<div class="' + card + '"><h3 class="font-bold">Add a child</h3><p class="mb-2 text-sm text-slate-600">We pick the nickname, so your child\'s real name is never on this site.</p><div class="grid gap-2 sm:grid-cols-4"><div class="flex items-center gap-2"><b id="nn" aria-live="polite" class="flex-1">' + nickname() + '</b><button id="reroll" type="button" class="' + btn2 + '">Another one</button></div><input id="by" class="' + inp + '" type="number" placeholder="Birth year"><input id="np" class="' + inp + '" placeholder="Profile PIN (optional)" inputmode="numeric"><button id="add" class="' + btn + '">Add</button></div><div id="aerr" class="text-sm text-red-600 mt-1"></div></div><div id="claim" class="' + card + '"></div>' +
         (sub ? subView() : "");
       note = "";
       claimForm(document.getElementById("claim"));
       document.dispatchEvent(new Event("family:drawn")); // learner-family.ts fills in each child's profile and goals
       document.getElementById("lock").onclick = async function () { await api("parent/lock", "POST"); load(); };
+      document.getElementById("reroll").onclick = function () { document.getElementById("nn").textContent = nickname(); };
       document.getElementById("add").onclick = async function () {
-        var r2 = await api("profiles", "POST", { nickname: val("nn"), birthYear: Number(val("by")), pin: val("np") || undefined });
+        var r2 = await api("profiles", "POST", { nickname: document.getElementById("nn").textContent, birthYear: Number(val("by")), pin: val("np") || undefined });
         if (!r2.ok) return (document.getElementById("aerr").textContent = msg(r2.json));
         load();
       };
@@ -162,6 +167,12 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
           if (a === "save") { var r3 = await api(base, "PATCH", { settings: collect(box) }); box.querySelector("[data-ok]").textContent = r3.ok ? "Saved" : "Could not save"; }
           if (a === "export") { var d = await api(base + "/export"); var blob = new Blob([JSON.stringify(d.json, null, 2)], { type: "application/json" }); var l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = p.username + "-data.json"; l.click(); }
           if (a === "delete" && confirm("Permanently delete " + p.username + " and all their progress and scores?")) { var pw = prompt("Enter your parent password to confirm"); if (!pw) return; var rd = await api(base, "DELETE", { password: pw }); if (!rd.ok) alert(msg(rd.json)); load(); }
+          if (a === "nick") {
+            var nn = nickname();
+            while (!confirm("Call " + p.username + " “" + nn + "” from now on? Everything they have comes along.")) { if (!confirm("See another nickname?")) return; nn = nickname(); }
+            var rn = await api(base + "/nickname", "POST", { nickname: nn }); if (!rn.ok) return alert(msg(rn.json));
+            note = p.username + " is " + nn + " now. On their own device, pick the player again."; load();
+          }
           if (a === "pin") { var pin = prompt("New 4–8 digit PIN for " + p.username); if (pin) { var r4 = await api(base, "PATCH", { pin: pin }); if (!r4.ok) alert("PIN must be 4–8 digits."); load(); } }
           if (a === "nopin") { await api(base, "PATCH", { pin: null }); load(); }
           if (a === "progress") {

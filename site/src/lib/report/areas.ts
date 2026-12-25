@@ -29,7 +29,7 @@ export const ROUTES: readonly string[] = [
   "/api/family/billing/webhook/revenuecat", "/api/family/billing/webhook/stripe", "/api/family/household", "/api/family/learn/answer", "/api/family/learn/next", "/api/family/learn/sample",
   "/api/family/learn/report", "/api/family/me/goals", "/api/family/me/goals/*", "/api/family/me/learner", "/api/family/me/progress", "/api/family/parent/lock", "/api/family/parent/login", "/api/family/parent/signup", "/api/family/pass",
   "/api/family/picker", "/api/family/play/status", "/api/family/play/tick", "/api/family/profiles", "/api/family/profiles/claim", "/api/family/profiles/*",
-  "/api/family/profiles/*/export", "/api/family/profiles/*/goals", "/api/family/profiles/*/goals/*", "/api/family/profiles/*/learner", "/api/family/profiles/*/progress", "/api/family/store/games", "/api/family/store/mine", "/api/family/store/queue",
+  "/api/family/profiles/*/export", "/api/family/profiles/*/goals", "/api/family/profiles/*/goals/*", "/api/family/profiles/*/learner", "/api/family/profiles/*/nickname", "/api/family/profiles/*/progress", "/api/family/store/games", "/api/family/store/mine", "/api/family/store/queue",
   "/api/family/store/review", "/api/family/store/submit", "/api/family/switch",
 ];
 const known = new Set(ROUTES);

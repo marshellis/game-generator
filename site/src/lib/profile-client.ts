@@ -202,7 +202,7 @@ function openAuthModal(start: "login" | "signup" = "login"): void {
         <div data-av-grid style="display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;"></div>
         <div data-col-row style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px;"></div>
       </div>
-      <p data-alone hidden style="margin:14px 0 0;font-size:16px;line-height:1.45;color:#475569;">You get the same play time as a guest. For more, <a href="/family" style="color:#4338ca;font-weight:600;">ask a grown-up to add you</a>. <a href="/privacy" style="color:#4338ca;">What we keep about you</a></p>
+      <p data-alone hidden style="margin:14px 0 0;font-size:16px;line-height:1.45;color:#475569;">You get the same play time as a guest. For more, <a href="/family" style="color:#4338ca;font-weight:600;">ask a grown-up to add you</a>.</p>
       <p data-error role="alert" style="margin:10px 0 0;font-size:16px;color:#b91c1c;min-height:16px;"></p>
       <button data-submit style="${btn}background:#4f46e5;color:#fff;margin-top:8px;">Sign in</button>
       <button data-toggle style="background:none;border:none;margin-top:8px;min-height:44px;width:100%;font-size:16px;font-weight:600;color:#4338ca;cursor:pointer;">New here? Create a profile</button>
@@ -546,7 +546,7 @@ async function renderOwnAccount(me: NonNullable<Me>): Promise<void> {
   if (!st?.unmanaged && !st?.alone) return; // in a family: the parent does this on /family
   const btn = "min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #64748b;background:#fff;font-size:16px;font-weight:600;color:#334155;cursor:pointer;";
   root.innerHTML = `<h2 style="font-size:20px;font-weight:800;color:#0f172a;margin:0;">My account</h2>
-    <p style="margin:6px 0 12px;font-size:16px;line-height:1.5;color:#334155;">${st.alone ? 'You get the same play time as a guest each day. For more, <a href="/family" style="color:#4338ca;font-weight:600;">ask a grown-up to add you</a>. ' : '<a href="/family" style="color:#4338ca;font-weight:600;">Ask a grown-up to add you</a> to a family. '}Read <a href="/privacy" style="color:#4338ca;font-weight:600;">what we keep about you</a>.</p>
+    <p style="margin:6px 0 12px;font-size:16px;line-height:1.5;color:#334155;">${st.alone ? 'You get the same play time as a guest each day. For more, <a href="/family" style="color:#4338ca;font-weight:600;">ask a grown-up to add you</a>. ' : '<a href="/family" style="color:#4338ca;font-weight:600;">Ask a grown-up to add you</a> to a family. '}</p>
     <div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="/api/me/export" download="${esc(me.username)}-data.json" style="${btn}display:inline-flex;align-items:center;text-decoration:none;">Download my data</a>
       <button type="button" data-do="nick" style="${btn}">Change my nickname</button><button type="button" data-do="gone" style="${btn}color:#b91c1c;">Delete my account</button></div>
     <form hidden style="margin-top:14px;max-width:28rem;border:1px solid #cbd5e1;border-radius:14px;background:#fff;padding:16px;"></form>`;

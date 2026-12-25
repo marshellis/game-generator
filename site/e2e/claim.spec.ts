@@ -12,10 +12,6 @@ test("a parent brings in an account their child already has", async ({ page, con
 
   await makeFamily(context);
   await page.goto("/family");
-  // Adding the name as a new child says where to go instead.
-  await page.locator("#nn").fill(name); await page.locator("#by").fill("2016"); await page.locator("#add").click();
-  await expect(page.locator("#aerr")).toContainText("My child already has an account");
-
   const box = page.locator("#claim");
   const next = async (pin: string, year = "2016") => {
     await box.getByLabel("Username").fill(name); await box.getByLabel("PIN").fill(pin); await box.getByLabel("Birth year").fill(year);

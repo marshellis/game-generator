@@ -52,8 +52,8 @@ and `site/` (the Astro app). Game servers live in their own repos under the `mar
 |---|---|---|
 | Parent | `mg_parent` cookie (30 min; in the browser every one of these names starts with `__Host-`, `lib/cookies.ts`) after password; `mg_household` marks a linked device (1 year) | n/a |
 | Managed child | `mg_session` (set by "Who's playing?" via the household cookie, optionally a PIN) | the parent's settings: free minutes + earned minutes, daily cap, hard/soft, brain-break cadence, subjects |
-| Standalone account | legacy username + PIN (`/api/auth/*`) | none (unlimited) |
-| Guest | signed `mg_guest` cookie, minted on first `play/status` | flat daily allowance, `GUEST_PLAY_MIN` (default 15), cannot earn more; offered a free profile |
+| Account without a family | `mg_session` after nickname + PIN | made since 2026-12-25: a guest's daily allowance, one per account; older ones: no limit |
+| Guest | signed `mg_guest` cookie, minted on first `play/status` | flat daily allowance, `GUEST_PLAY_MIN` (default 15), cannot earn more; offered a grown-up's page and a brain break that keeps nothing |
 
 Day boundaries: a child's day is the household timezone's calendar day; a guest's day is UTC.
 
