@@ -12,9 +12,13 @@ import { answerBreak, becomeKid, makeFamily, PASSWORD, status, trackQuestions, u
 test("parent onboarding in the UI: sign up, add a child, set rules, lock parent mode", async ({ page }) => {
   const email = `${uniq("ui")}@example.com`;
   await page.goto("/family");
+  await page.getByRole("button", { name: "New here? Make a family account" }).click();
+  await expect(page.locator("#auth")).toContainText("We need your yes before we keep anything about your child");
   await page.locator("#em").fill(email);
   await page.locator("#pw").fill(PASSWORD);
   await page.locator("#hn").fill("The E2E Family");
+  await page.locator("#su").click(); await expect(page.locator("#er")).toHaveText("Tick the box to agree.");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/signup.png`, fullPage: true });
   await page.locator("#co").check();
   await page.locator("#su").click();
   await expect(page.getByText("The E2E Family")).toBeVisible();
@@ -32,11 +36,22 @@ test("parent onboarding in the UI: sign up, add a child, set rules, lock parent 
   await card.locator('[data-act="save"]').click();
   await expect(card.locator("[data-ok]")).toHaveText("Saved");
 
+  // taking everything along in one file
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download everything" }).click()]);
+  expect(file.suggestedFilename()).toBe("family-data.json");
+
   // the family page is parent-only: lock it, and the household view is gone
   await page.locator("#lock").click();
   await expect(page.locator("#em")).toBeVisible();
   const hh = await page.request.get("/api/family/household");
   expect(hh.status()).toBe(401);
+
+  // logging in again and taking back the yes: the account is gone
+  await page.locator("#em").fill(email); await page.locator("#pw").fill(PASSWORD); await page.locator("#li").click();
+  page.on("dialog", (d) => void d.accept(d.type() === "prompt" ? PASSWORD : undefined));
+  await page.getByRole("button", { name: "Take back my yes and delete everything" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect((await page.request.post("/api/family/parent/login", { data: { email, password: PASSWORD } })).status()).toBe(401);
 });
 
 test("parent can't be impersonated by the kid's device, and destructive actions need the password (UI)", async ({ page, context }) => {

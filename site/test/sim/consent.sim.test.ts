@@ -1,0 +1,119 @@
+// A parent's yes: with email (two messages, a button, a way back) and without; agreeing again when the text changes; taking it all back.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createWorld, type World } from "./world";
+import { Kid, Parent, PASSWORD } from "./actors";
+import { mailer, setMailer, type Mail } from "../../src/lib/mail";
+import { CONSENT_VERSION, NOTICE } from "../../src/lib/family/consent";
+import { entKey } from "../../src/lib/family/plans";
+
+const F = "/api/family/", who = "mum@example.com";
+const signup = { email: who, password: PASSWORD, consent: true, version: CONSENT_VERSION };
+const child = { nickname: "leo", birthYear: 2016 };
+const record = (w: World) => w.kv.get<string>(`parent:${who}`).then((id) => w.kv.get<any>(`parentid:${id}`));
+afterEach(() => setMailer(undefined));
+
+describe("without an email sender (today)", () => {
+  beforeEach(() => setMailer(null));
+  it("keeps the ticked statement with its version and time; no tick or an old text is refused", async () => {
+    const w = createWorld(), b = w.browser();
+    expect((await b.post(`${F}parent/signup`, { ...signup, consent: false })).json.error).toBe("consent-required");
+    expect((await b.post(`${F}parent/signup`, { ...signup, version: "2020-01-01" })).json.error).toBe("notice-changed");
+    expect(await w.kv.keys("parent")).toEqual([]);
+    expect((await b.post(`${F}parent/signup`, signup)).status).toBe(201);
+    expect((await record(w)).consent).toEqual({ ts: w.now, textVersion: CONSENT_VERSION, method: "attestation" });
+    expect((await b.post(`${F}profiles`, child)).status).toBe(201);
+  });
+  it("a family from before the new text plays on, and agrees before adding another child", async () => {
+    const w = createWorld(), mum = await Parent.signup(w, who), kid = await mum.addChild("ava", 2017), p = await record(w);
+    const then = { ts: 5, textVersion: "2026-10-30-draft", method: "attestation" };
+    await w.kv.set(`parentid:${p.id}`, { ...p, consent: then });
+    expect((await kid.status()).ok).toBe(true);
+    expect((await mum.b.post(`${F}profiles`, child)).json.error).toBe("consent-needed");
+    expect((await mum.b.post(`${F}parent/agree`, { version: "2026-10-30-draft" })).json.error).toBe("notice-changed");
+    expect((await mum.b.post(`${F}parent/agree`, { version: CONSENT_VERSION })).json.consent.agreed).toBe(true);
+    expect((await record(w)).consent).toMatchObject({ textVersion: CONSENT_VERSION, ts: w.now, before: [then] });
+    expect((await mum.b.post(`${F}profiles`, child)).status).toBe(201);
+  });
+});
+
+describe("with an email sender", () => {
+  let sent: Mail[], up: boolean;
+  beforeEach(() => { sent = []; up = true; setMailer(async (m) => { if (up) sent.push(m); return up; }); });
+  const token = () => /#yes=(\S+)/.exec(sent.at(-1)!.text)![1];
+  it("nothing about a child until the emailed yes; then a second email says how to take it back", async () => {
+    const w = createWorld(), b = w.browser();
+    expect((await b.post(`${F}parent/signup`, signup)).json.emailed).toBe(true);
+    expect(sent).toHaveLength(1); for (const n of NOTICE) expect(sent[0].text).toContain(n); expect(sent[0].text).toContain("/privacy");
+    expect((await b.post(`${F}profiles`, child)).json.error).toBe("consent-needed");
+    expect((await b.post(`${F}profiles/claim`, { username: "leo", pin: "7391", birthYear: 2016 })).json.error).toBe("consent-needed");
+    const phone = w.browser(), yes = token(); // the link opens wherever the parent reads email
+    expect((await phone.post(`${F}parent/consent`, { token: yes.slice(0, -2) + "xx" })).status).toBe(410);
+    up = false; expect((await phone.post(`${F}parent/consent`, { token: yes })).json.error).toBe("email-failed"); expect((await record(w)).consent.method).toBe("waiting"); up = true;
+    expect((await phone.post(`${F}parent/consent`, { token: yes })).status).toBe(200);
+    expect(sent).toHaveLength(2); expect(sent[1].to).toBe(who); expect(sent[1].text).toMatch(/take this back at any time/i);
+    expect((await record(w)).consent).toEqual({ ts: w.now, textVersion: CONSENT_VERSION, method: "email-plus" });
+    expect((await phone.post(`${F}parent/consent`, { token: yes })).status).toBe(200); expect(sent).toHaveLength(2); // pressing twice sends nothing more
+    expect((await b.post(`${F}profiles`, child)).status).toBe(201);
+  });
+  it("the link ends after 7 days, a parent cookie is not a link, and the address waits no longer than that", async () => {
+    const w = createWorld(), ttl: Record<string, number | undefined> = {}, set = w.kv.set.bind(w.kv);
+    w.kv.set = async (k, v, o) => { ttl[k.split(":")[0]] = o?.ttlSec; return set(k, v, o); };
+    const b = w.browser(); await b.post(`${F}parent/signup`, signup);
+    expect(ttl).toMatchObject({ parent: 7 * 86400, parentid: 7 * 86400, hh: 7 * 86400 });
+    expect((await b.post(`${F}parent/consent`, { token: b.cookie("mg_parent") })).status).toBe(410);
+    const t = token(); expect((await b.post(`${F}parent/consent`, { token: t })).status).toBe(200);
+    expect(ttl.parent ?? ttl.parentid ?? ttl.hh).toBeUndefined();
+    w.advance(8 * 86400e3); expect((await b.post(`${F}parent/consent`, { token: t })).status).toBe(410);
+  });
+  it("an email that cannot be sent leaves no account; asking again is limited", async () => {
+    const w = createWorld(), b = w.browser(); up = false;
+    expect((await b.post(`${F}parent/signup`, signup)).status).toBe(502); expect(await w.kv.keys("parent")).toEqual([]); expect(await w.kv.keys("hh:")).toEqual([]);
+    up = true; await b.post(`${F}parent/signup`, signup);
+    expect((await b.post(`${F}parent/agree`, { version: CONSENT_VERSION })).status).toBe(200); expect(sent).toHaveLength(2);
+    expect((await b.post(`${F}parent/agree`, { version: CONSENT_VERSION })).json.error).toBe("email-just-sent");
+  });
+  it("a family that ticked the box plays on, and says yes by email before adding a child", async () => {
+    const w = createWorld(); setMailer(null); const mum = await Parent.signup(w, who), kid = await mum.addChild("ava", 2017);
+    setMailer(async (m) => !!sent.push(m)); expect((await kid.status()).ok).toBe(true);
+    expect((await mum.b.post(`${F}profiles`, child)).json.error).toBe("consent-needed");
+    expect((await mum.b.post(`${F}parent/agree`, { version: CONSENT_VERSION })).json.consent).toMatchObject({ agreed: false, waiting: true });
+    await mum.b.post(`${F}parent/consent`, { token: token() });
+    expect((await record(w)).consent).toMatchObject({ method: "email-plus", before: [{ method: "attestation" }] }); expect((await record(w)).consent.asked).toBeUndefined();
+    expect((await mum.b.post(`${F}profiles`, child)).status).toBe(201);
+  });
+  it("the sender is off unless all three settings are there, and sends only the message", async () => {
+    setMailer(undefined);
+    const all = { EMAIL_SENDER: "resend", RESEND_API_KEY: "k", EMAIL_FROM: "a@b.co" };
+    for (const k of Object.keys(all)) expect(mailer({ ...all, [k]: undefined })).toBeNull();
+    const calls: any[] = []; const m = mailer(all, (async (u: string, i: any) => { calls.push([u, JSON.parse(i.body)]); return new Response("{}"); }) as never)!;
+    expect(await m({ to: "x@y.co", subject: "s", text: "t" })).toBe(true);
+    expect(calls).toEqual([["https://api.resend.com/emails", { from: "a@b.co", to: ["x@y.co"], subject: "s", text: "t" }]]);
+  });
+});
+
+describe("taking back the yes", () => {
+  beforeEach(() => setMailer(null));
+  it("the download has the whole family and no secrets; the password deletes all of it", async () => {
+    const w = createWorld(), other = await Parent.signup(w, "other@example.com"); await other.addChild("zed-other", 2015);
+    const untouched = JSON.stringify([...Object.entries(w.kv.dump())]);
+    const mum = await Parent.signup(w, who), leo = await mum.addChild("leo-q", 2016, { leaderboard: true }), ava = await mum.addChild("ava-q", 2018);
+    await leo.b.post("/api/scores", { game: "flappy", score: 9 }); await ava.b.post("/api/scores", { game: "flappy", score: 4 }); await leo.play(60);
+    expect((await w.kv.get<any>("profile:leo-q")).publicYes).toEqual({ ts: expect.any(Number), textVersion: CONSENT_VERSION });
+    const out = (await mum.b.get(`${F}household/export`)).json;
+    expect(Object.keys(out.children)).toEqual(["leo-q", "ava-q"]); expect(out.children["leo-q"].leaderboards.flappy).toBe(9); expect(out.parent.email).toBe(who); expect(JSON.stringify(out)).not.toContain("scrypt");
+    expect((await leo.b.delete(`${F}household`, { password: PASSWORD })).status).toBe(401); // a child's device cannot
+    expect((await mum.b.delete(`${F}household`, { password: "wrong password" })).status).toBe(403);
+    expect((await mum.b.delete(`${F}household`, { password: PASSWORD })).status).toBe(200);
+    expect(JSON.stringify([...Object.entries(w.kv.dump())])).toBe(untouched);
+    expect(await w.store.getUser("leo-q")).toBeNull(); expect(w.store.boards.get("flappy")?.size ?? 0).toBe(0);
+    expect((await mum.b.get(`${F}household`)).status).toBe(401); expect((await new Kid(w, leo.b, "leo-q").status()).guest).toBe(true);
+    expect((await mum.b.post(`${F}parent/signup`, signup)).status).toBe(201); // and may come back
+  });
+  it("a subscription that would go on charging is cancelled first", async () => {
+    const w = createWorld(), mum = await Parent.signup(w, who), hh = (await mum.household()).json.household.id;
+    await w.kv.set(entKey(hh), { plan: "family", status: "active", source: "stripe", currentPeriodEnd: w.now + 9e8, updatedAt: w.now });
+    expect((await mum.b.delete(`${F}household`, { password: PASSWORD })).json.error).toBe("cancel-first");
+    await w.kv.set(entKey(hh), { plan: "family", status: "active", source: "stripe", currentPeriodEnd: w.now + 9e8, cancelAtPeriodEnd: true, updatedAt: w.now });
+    expect((await mum.b.delete(`${F}household`, { password: PASSWORD })).status).toBe(200); expect(await w.kv.keys("ent:")).toEqual([]);
+  });
+});

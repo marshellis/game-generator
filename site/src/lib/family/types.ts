@@ -1,4 +1,10 @@
-export interface Consent { ts: number; textVersion: string; method: "attestation" | "card-check"; }
+export interface Consent { ts: number; textVersion: string;
+  /** "waiting": the first email is out and the parent has not said yes yet. */
+  method: "attestation" | "card-check" | "email-plus" | "waiting";
+  /** When a parent who agreed before was last emailed about a new text. */
+  asked?: number;
+  /** Earlier versions they agreed to. */
+  before?: Omit<Consent, "before" | "asked">[] }
 
 export interface ParentRecord {
   id: string;
@@ -25,6 +31,8 @@ export interface ProfileRecord {
   createdAt: number;
   pinHash?: string; // optional profile lock for the phone-handoff picker
   settings: ProfileSettings;
+  /** The parent's separate yes to showing this child on leaderboards: when, and under which text. Gone when they switch it off. */
+  publicYes?: { ts: number; textVersion: string };
 }
 
 export type Preset = "off" | "light" | "balanced" | "heavy" | "custom";

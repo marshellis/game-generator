@@ -8,7 +8,7 @@ import { startLevel, WARMUP, type Level, type Levels } from "./level";
 
 // ---- consent -------------------------------------------------------------------------------------------------------
 /** Change it when WHAT IS KEPT changes: every child's profile then pauses until their parent has read the new text. */
-export const NOTICE_VERSION = "2026-12-24-draft";
+export const NOTICE_VERSION = "2026-12-25";
 export const NOTICE = [
   "What is kept: the interests and skills you or your child pick from our lists, the learning goals you set, badges earned, and two choices (read questions aloud, shorter breaks).",
   "What we work out from your child's answers: a level in each subject, and which skills are strong, growing or need practice.",

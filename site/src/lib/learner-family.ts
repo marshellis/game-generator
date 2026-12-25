@@ -30,7 +30,6 @@ function draw(el: HTMLElement, v: LearnerView, note = ""): void {
     el.innerHTML = `${title}<p class="mt-1 text-sm text-slate-600">Set goals, see strengths and what needs work, and let your child choose what to get better at. It is off for ${esc(el.dataset.learner)} until you turn it on.</p>
       <details class="mt-2"${note ? " open" : ""}><summary class="cursor-pointer text-sm font-semibold text-indigo-700">Read what is kept, then turn it on</summary>
       <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">${v.notice!.text.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-      <p class="mt-2 text-xs text-slate-500">Draft wording, pending final review.</p>
       <button type="button" data-on class="mt-3 ${btn}">I have read this. Turn it on for ${esc(el.dataset.learner)}</button></details><p role="status" class="mt-1 text-sm text-amber-700">${esc(note)}</p>`;
     el.onclick = (e) => { if ((e.target as HTMLElement).closest("[data-on]")) void send("/learner", "PATCH", { on: true, textVersion: v.notice!.version }); };
     return;
