@@ -3,6 +3,24 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-25: The platform under the games (Bailey, for Jonathan)
+
+- **Everything about a game is in its folder** (`game.json` version 2). What it does not ask for it does not get. The lists that used to be scattered are made from it.
+- **The page, not the game, draws sign-in and full screen.** A game never sees a PIN, and the clock, breaks and sandbox stay in full screen.
+- **Two kinds of games.** New web games run isolated, with no storage of their own. Games with players' saves stay where they are: Unity names
+  saves after the game's address, so moving one loses them.
+- **A release is named by its contents**, and which one is live is a small record on the server. So going back, or stopping a game, needs no deploy.
+- **Checking files does not make a game safe; the frame does.** The check helps a reviewer. A yes is for one exact set of files and never comes from its maker.
+- **No second domain yet.** Isolated games need none. When games from outside need ordinary browser storage (Unity does), the choices are, with prices of today:
+
+| Choice | Gives | Costs |
+|---|---|---|
+| Stay as we are: isolated games on `play.marshellis.com` | The strongest wall. Web games only; saves through the page | Nothing |
+| A second domain on Cloudflare: a Worker, and R2 for the files | An address per game, uploads kept outside our repository, a change live at once | About $10 to $15 a year for the domain. Free up to 100,000 requests a day and 10 GB; past that $5 a month |
+| The same domain, as a wildcard on Vercel | An address per game, but every new version is a deploy of the whole site | The domain, and handing part of its DNS to Vercel |
+
+  Advice: stay as we are until a maker is actually invited, then take the second.
+
 ## 2026-12-25: Privacy policy and terms are live, without a lawyer (Jonathan)
 
 - Jonathan: "we are just going to do the best you can do for the privacy policy, go find best practices and see how to implement them". Written from
