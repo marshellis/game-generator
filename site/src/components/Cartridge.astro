@@ -1,0 +1,28 @@
+---
+/**
+ * One game on the shelf: a chunky cartridge. The coloured band says how you play it, always with an icon and a word.
+ * The whole cartridge is one link. A game without a cover gets its emoji on its own colour, never a blank.
+ */
+import Icon from "./Icon.astro";
+import { cover } from "../lib/covers";
+import { INPUT_LABEL, type CatalogueGame } from "../lib/catalogue";
+interface Props { game: CatalogueGame; eager?: boolean; level?: "h2" | "h3" }
+const { game: g, eager = false, level: H = "h3" } = Astro.props;
+const art = await cover(g.id);
+---
+<a href={g.url} class={`cart in-${g.input}`} data-id={g.id}>
+  <span class="cart-label">
+    {art
+      ? <img src={art.src} srcset={art.srcset} sizes="(max-width: 640px) 42vw, 220px" width="480" height="576" alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
+      : <span class="cart-emoji" aria-hidden="true">{g.emoji}</span>}
+    {g.isNew && <span class="cart-new">New</span>}
+    <span class="cart-how"><Icon name={g.input} size={18} />{INPUT_LABEL[g.input]}</span>
+  </span>
+  <span class="cart-text">
+    <H class="cart-title">{g.title}</H>
+    {g.author && <span class="cart-by">by {g.author}</span>}
+    <span class="cart-short">{g.short}</span>
+    {(g.notes.length > 0 || !g.phone) && <span class="cart-notes">{g.notes.map((n) => <span>{n}</span>)}{!g.phone && <span class="cart-desk">Best on a computer</span>}</span>}
+  </span>
+  <span class="cart-pins" aria-hidden="true"></span>
+</a>

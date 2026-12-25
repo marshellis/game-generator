@@ -6,7 +6,7 @@
       "slug": "ragdoll-park",
       "path": "index.html",
       "title": "Ragdoll Park",
-      "short": "A giant park full of floppy dummies to bonk.",
+      "short": "A giant park full of floppy dummies.",
       "description": "First-person ragdoll sandbox in a giant park. Punch, shoot and lasso mogging white dummies that stumble, flinch and go flying, with purple bruises and purple blood. Knock out dummies to unlock 17 weapons. Mega slide, boxing arena, grinders, crusher, wrecking ball, launch pads, minefield and electric fence. Look at a body to see if he's out cold or dead and which bones are broken. R resets everyone.",
       "emoji": "🥊",
       "author": "Marshall",
@@ -16,7 +16,7 @@
       "input": ["keys"],
       "players": { "min": 1, "max": 1 },
       "phone": "unsure",
-      "notes": ["Fighting"]
+      "notes": ["Fighting", "Blood"]
     }
   ]
 }

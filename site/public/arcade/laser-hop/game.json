@@ -6,7 +6,7 @@
       "slug": "laser-hop",
       "path": "index.html",
       "title": "Laser Hop",
-      "short": "Hop sliding blocks between two laser walls.",
+      "short": "Jump the blocks. Don't get shoved off the edge.",
       "description": "You and 5 rivals on a floating sky platform with laser walls on both sides. Blocks slide in and shove everyone toward the open edge: jump the low ones, dodge the ones too tall to jump, and stay off the spike layers that bonk you backward. One life, endless, with a global leaderboard.",
       "emoji": "⚡",
       "author": "Marshall",

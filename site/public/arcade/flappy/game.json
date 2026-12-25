@@ -11,7 +11,7 @@
       "emoji": "🐦",
       "author": "Marshall",
       "createdAt": "2026-06-23",
-      "tags": ["arcade", "reflex", "leaderboard"],
+      "tags": ["arcade", "reflex", "leaderboard", "bird"],
       "shelf": "jump",
       "input": ["keys", "tap"],
       "players": { "min": 1, "max": 1 },
