@@ -66,6 +66,9 @@ describe("addresses", () => {
       for (const d of ["iframe", "script", "empty", "image", "worker"]) expect(go(PLAY, `/arcade/hand-wizard/${p}`, { "sec-fetch-dest": d }), d).toBeNull();
     }
     expect(go(PLAY, "/arcade/_sdk/marshellis.js", { "sec-fetch-dest": "document" })).toBeNull();
+    const r = `/arcade/_r/flappy/${"ab".repeat(16)}/index.html`;
+    expect(go(PLAY, r, { "sec-fetch-dest": "document" })).toBe(`https://${SITE}/arcade/flappy/play`); expect(go(PLAY, r, { "sec-fetch-dest": "iframe" })).toBeNull();
+    expect(go(SITE, r)).toBe(`https://${PLAY}${r}`);
   });
 
   it("no built page or asset has an address the site's host would refuse, and the kit holds scripts only", () => {
@@ -79,6 +82,7 @@ describe("addresses", () => {
 describe("what a play page may frame", () => {
   it("only its own game's folder on the arcade origin; itself when there is no separate origin", () => {
     expect(frameSources("flappy", `https://${PLAY}`)).toBe(`frame-src https://${PLAY}/arcade/flappy/`);
+    expect(frameSources("flappy", `https://${PLAY}`, true)).toBe(`frame-src https://${PLAY}/arcade/_r/flappy/`);
     expect(frameSources("flappy", "")).toBe("frame-src 'self'");
   });
 });
@@ -87,7 +91,7 @@ describe("what a game may load and talk to", () => {
   const bundles = loadBundles(ARCADE_DIR), connect = (policy: string) => /connect-src ([^;]*)/.exec(policy)![1].split(" ").filter((x) => /^(wss|https):/.test(x));
   const policyOf = (p: string) => headersOf(PLAY, p)[POLICY_HEADER.toLowerCase()];
   it("vercel.json holds the policies made from the game.json files: run `npm run policy`", () => {
-    expect(conf.headers.slice(2)).toEqual(policyRules(bundles));
+    expect(conf.headers.slice(conf.headers.findIndex((h: any) => h.source === "/arcade/(.*)"))).toEqual(policyRules(bundles));
   });
   it("every game's files answer with its own policy: its own files and its own servers, nothing else", () => {
     for (const b of bundles) for (const f of ["index.html", "x/y.js"]) {
@@ -105,6 +109,12 @@ describe("what a game may load and talk to", () => {
       expect(policy).not.toMatch(/\*|'unsafe-eval'| https?:( |;|$)/); expect(policy).toContain(`frame-ancestors https://${SITE}`);
       expect(/script-src ([^;]*)/.exec(policy)![1]).not.toMatch(/https?:|data:/);
     }
+  });
+  it("a release and a file named after its contents are kept for a year; everything else is asked about each time", () => {
+    const cache = (p: string) => headersOf(PLAY, p)["cache-control"], r = `/arcade/_r/flappy/${"ab".repeat(32)}`;
+    for (const p of [`${r}/index.html`, `${r}/a/b.js`, "/arcade/nexus/assets/index-jMinkylU.js", "/arcade/galaga/assets/index-D6YdaCUH.js"]) expect(cache(p), p).toContain("immutable");
+    for (const p of ["/arcade/_r/index.json", "/arcade/_r/flappy/latest/index.html", "/arcade/flappy/index.html", "/arcade/_sdk/marshellis.js", "/arcade/gilla/Build/WebGL.data", "/arcade/flappy/assets/big-mountain.png", "/arcade/nexus/index.html"]) expect(cache(p), p).toBeUndefined();
+    expect(headersOf(PLAY, `${r}/index.html`)[POLICY_HEADER.toLowerCase()]).toContain("default-src 'none'");
   });
   it("the site's own pages keep their own policy", () => {
     expect(headersOf(SITE, "/arcade/flappy/play")).not.toHaveProperty(POLICY_HEADER.toLowerCase());

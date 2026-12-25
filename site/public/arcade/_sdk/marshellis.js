@@ -13,6 +13,7 @@
  *       { asked: true, correct, earnedSec } or { asked: false } (a guest, no question left, asked too soon). `subject` is optional:
  *       math, logic, language, science or spatial. Open the door on { asked: false }: not everybody can be asked.
  *   await mg.account()      -> the page shows its sign-in screen (or "Log out"); resolves with who is playing now. For your own "Sign in" button.
+ *   await mg.save(value) / await mg.load()   a small notebook per game and player (JSON, 64 KB), kept by the page in this browser.
  *   mg.startPlaying() / await mg.roundEnded()   -> play clock + round counting for parent time limits
  *   await mg.getPass(room)  -> { pass, exp } | { noTime: true } (403: no play time left) | null (guest / error)
  *       a signed pass for your multiplayer server (see docs/game-pass.md): put it on the ws URL as ?pass=<token>.
@@ -256,6 +257,20 @@
       boardEl.innerHTML = '<div class="mg-box mg-board"><div class="mg-title"><span>Global leaderboard</span><span style="color:#5dcaa5">● live</span></div><ol>' + rows + "</ol></div>";
     }
 
+    // ---- saves: a game's own small notebook, kept by the page in this browser, one per game and player. The only storage an isolated game has.
+    var SAVE_MAX = 65536;
+    function saveKey() { return "mg-save:" + (opts.saves || game) + ":" + (me ? me.username : ""); }
+    /** Keeps `value` (anything JSON can hold, 64 KB at most) in place of the last one. Resolves true when it is kept. */
+    function save(value) {
+      if (framed) return rpc("save", { value: value }).then(function (m) { return !!(m && m.data); });
+      try { var t = JSON.stringify(value); if (t === undefined || t.length > SAVE_MAX) return Promise.resolve(false); root.localStorage.setItem(saveKey(), t); return Promise.resolve(true); } catch (e) { return Promise.resolve(false); }
+    }
+    /** What was saved last, or null. */
+    function loadSave() {
+      if (framed) return rpc("load").then(function (m) { return m && m.data !== undefined ? m.data : null; });
+      try { return Promise.resolve(JSON.parse(root.localStorage.getItem(saveKey()) || "null")); } catch (e) { return Promise.resolve(null); }
+    }
+
     // ---- multiplayer game pass. Works same-origin and framed (api() relays POST /api/family/pass).
     async function getPass(room) {
       var r = await safe(api("/api/family/pass", { method: "POST", body: JSON.stringify({ room: room }) }));
@@ -292,9 +307,17 @@
 
     // ---- play gate: parent-set time limits and learning breaks (managed profiles only)
     var timer = null, lastTick = 0;
+    /** The server's word on the game itself, in the clock's answers: stopped, or another release is live. */
+    var stopped = false;
+    function hear(j) {
+      if (!opts.host || !j) return j;
+      if (j.game && j.game.release && opts.onRelease) opts.onRelease(j.game.release);
+      if (j.game && j.game.stopped && !stopped) { stopped = true; if (opts.onStop) opts.onStop(); }
+      return j;
+    }
     async function status() {
-      var r = await safe(api("/api/family/play/status"));
-      return r && r.ok ? await r.json() : { ok: true, unmanaged: true };
+      var r = await safe(api("/api/family/play/status" + (opts.host ? "?game=" + encodeURIComponent(game) : "")));
+      return r && r.ok ? hear(await r.json()) : { ok: true, unmanaged: true };
     }
     function overlay(html) {
       // A game may have put its own frame in full screen: nothing of this page can be seen over that, so end it first.
@@ -465,6 +488,10 @@
     function ungate() { gating = null; lastTick = Date.now(); }   // time spent on a break is not play time
     async function runGate() {
       var st = await status();
+      if (stopped) {
+        await say('<div class="mg-q">This game is taking a rest</div><div class="mg-sub">We are fixing something in it. Your scores are safe.</div><a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/" target="_top">Pick another game</a><button class="mg-go mg-quiet">OK</button>');
+        return false;
+      }
       if (st.unmanaged) return true;            // a signed-in standalone account: no managed limits
       if (!me && !st.guest) return true;        // (platform unreachable)
       // a guest (no account) is metered too: a flat daily allowance, no way to earn more
@@ -500,8 +527,8 @@
     async function tickNow(round) {
       if ((doc.hidden || gating || asking) && !round) { lastTick = Date.now(); return null; } // a hidden tab, or a child answering a question, is not playing
       var secs = Math.round((Date.now() - lastTick) / 1000); lastTick = Date.now();
-      var r = await safe(api("/api/family/play/tick", { method: "POST", body: JSON.stringify({ seconds: secs, round: round }) }));
-      return r && r.ok ? await r.json() : null;
+      var r = await safe(api("/api/family/play/tick", { method: "POST", body: JSON.stringify({ seconds: secs, round: round, game: opts.host ? game : undefined }) }));
+      return r && r.ok ? hear(await r.json()) : null;
     }
     async function stopPlaying() { if (hostApi()) return; if (timer) { root.clearInterval(timer); timer = null; await tickNow(false); } }   // guests are metered too
     // call when a round/game-over happens: stops the clock and counts the round toward "break every N rounds"
@@ -532,11 +559,12 @@
     /** One number for the site's own counts: this game crashed, was opened, is still being played. The game's name, never the player's. */
     function tell(what) { var b = {}; b[what] = game; if (!root.navigator.webdriver) safe(api("/api/beacon", { method: "POST", body: JSON.stringify(b) })); }
     function installProxy(frame) {
-      var crashes = 0, refused = 0, from = new URL((frame.dataset && frame.dataset.src) || frame.src, root.location.href).origin;   // the one origin the game is served from
+      var crashes = 0, refused = 0, from = new URL((frame.dataset && frame.dataset.src) || frame.src, root.location.href).origin, to = from;   // the one origin the game is served from
+      if (opts.isolated) { from = "null"; to = "*"; }     // a frame without an origin: it is known by its window, and has no name to answer to
       root.addEventListener("message", function (ev) {
         var m = ev.data;
         if (!frame.contentWindow || ev.source !== frame.contentWindow || ev.origin !== from || !m || m.mg !== 1) return;
-        function reply(extra) { ev.source.postMessage(Object.assign({ mg: 1, id: m.id }, extra), from); }
+        function reply(extra) { ev.source.postMessage(Object.assign({ mg: 1, id: m.id }, extra), to); }
         if (m.type === "api") {
           var method = String(m.method || "GET").toUpperCase(), path = String(m.path || "");
           if (!relayAllowed(method, path, m.body)) return reply({ ok: false, status: 403, json: { error: "not-relayed" } });
@@ -551,6 +579,8 @@
         }
         if (m.type === "account") return account(true).then(function (who) { reply({ ok: true, data: publicMe(who) }); });
         if (m.type === "blocked") { if (++refused <= 1) tell("blocked"); return; }
+        if (m.type === "save") return save(m.value).then(function (ok) { reply({ ok: true, data: ok }); });
+        if (m.type === "load") return loadSave().then(function (v) { reply({ ok: true, data: v }); });
         if (m.type === "gate") return gate().then(function (ok) { reply({ ok: true, data: ok }); });
         if (m.type === "score") return hostScore(m.score, m.board);
         if (m.type === "ask") return askQuestion({ subject: m.subject }).then(function (a) { reply({ ok: true, data: a }); });
@@ -561,7 +591,7 @@
     var ready = load().then(loadPicker);
     var api2 = {
       who: function () { return me; }, submitScore: submitScore, refreshBoard: refreshBoard, ready: ready,
-      getPass: getPass, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, askQuestion: askOrHost, account: accountOrHost, status: status,
+      getPass: getPass, save: save, load: loadSave, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, askQuestion: askOrHost, account: accountOrHost, status: status,
     };
     if (opts.host) {
       // `closed`: the page's own gate said no (or onLimit has just unloaded the game), so nothing is on screen: no clock, no
@@ -577,6 +607,7 @@
           if (closed || gating || asking || (opts.waits && !opened)) { lastTick = Date.now(); return; }   // `waits`: the cover is showing, nobody pressed Play
           if (!doc.hidden && (seenSec += 15) === 180) tell("stayed");
           await tickNow(false);
+          if (stopped) { closed = true; gate(); return; }
           var st = await status();
           if (!st.ok && !st.unmanaged && opts.onLimit && !closed && !gating && !asking) { closed = true; opts.onLimit(st); }
         }, 15000);

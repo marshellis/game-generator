@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
+  "isolated": true,
   "entries": [
     {
       "slug": "stickfigure-tower-defense",

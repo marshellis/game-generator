@@ -6,3 +6,7 @@ export {};
 import "./billing";
 import "./pass";
 import "./store";
+import { playStatus, playTick } from "./play";
+import { register } from "./router";
+import { withGame } from "../game-state";
+register({ "GET play/status": withGame(playStatus), "POST play/tick": withGame(playTick) });   // the clock's answers also say whether the game may go on

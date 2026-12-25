@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ARCADE_DIR, boardPages, coverUrl, gameUrl, hostGrants, loadArcadeGames } from "../src/lib/arcade";
+import { ARCADE_DIR, boardPages, coverUrl, frameSandbox, gameUrl, hostGrants, loadArcadeGames } from "../src/lib/arcade";
 import { allBoards, loadBundles, parseManifest } from "../src/lib/arcade-manifest";
 import { COOP_SCORE_GAMES, LOWER_IS_BETTER, SCORE_GAMES } from "../src/lib/profile/scores";
 
@@ -60,7 +60,11 @@ describe("version 2 refuses what it does not know", () => {
   it("accepts the smallest game and grants it nothing", () => {
     const b = parseManifest(v2(), "blast");
     expect(b.capabilities).toEqual({ camera: false, connect: [], rooms: [], peer: false });
-    expect(hostGrants(b, b.entries[0])).toEqual({ slug: "blast", board: "blast", boards: [], rooms: [], challenge: true });
+    expect(hostGrants(b, b.entries[0])).toEqual({ slug: "blast", bundle: "blast", board: "blast", boards: [], rooms: [], challenge: true });
+  });
+  it("isolated: a web game on its own, without a camera or another game's files; its frame gets no origin", () => {
+    expect(parseManifest(v2(), "blast").isolated).toBe(false); expect(frameSandbox(parseManifest(v2({ isolated: true }), "blast"))).toBe("allow-scripts allow-pointer-lock");
+    bad(v2({ isolated: true, engine: "unity" }), /isolated/); bad(v2({ isolated: true, capabilities: { camera: true } }), /isolated/); bad(v2({ isolated: true, sharesBuildWith: ["other"] }), /isolated/); bad(v2({ isolated: "yes" }), /true or false/);
   });
   it("unknown keys, at every level", () => {
     bad(v2({ capabilites: {} }), /unknown key "capabilites"/); bad(v2({}, { sheld: "jump" }), /blast.*unknown key "sheld"/); bad(v2({ capabilities: { microphone: true } }), /unknown key "microphone"/);

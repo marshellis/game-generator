@@ -5,8 +5,10 @@ import ChallengeFriend from "../../../components/ChallengeFriend.astro";
 import GameStage from "../../../components/GameStage.astro";
 import GameFacts from "../../../components/GameFacts.astro";
 import { byId, card } from "../../../lib/catalogue";
-import { ARCADE_DIR, gameUrl, frameAllow, frameSources, hostGrants } from "../../../lib/arcade";
+import { ARCADE_DIR, gameUrl, frameAllow, frameSandbox, frameSources, hostGrants } from "../../../lib/arcade";
 import { loadBundles } from "../../../lib/arcade-manifest";
+import { releasePath } from "../../../lib/arcade-release";
+import { GAMES } from "../../../lib/game-state";
 
 export function getStaticPaths() {
   return loadBundles(ARCADE_DIR).flatMap((bundle) => bundle.entries.map((game) => ({ params: { slug: game.slug }, props: { game, bundle } })));
@@ -20,10 +22,12 @@ const { game, bundle } = Astro.props;
 // holds no cookies and cannot reach the family API; the SDK relays what a game may do through this page.
 // Unset = same-origin (the original behaviour), so this can ship before the DNS exists.
 const arcadeOrigin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/, "");
-const src = arcadeOrigin + gameUrl(game), shown = byId(game.slug) ?? card(game);
+// An isolated game is served from a release that never changes; the server may say another one is live (lib/game-state.ts).
+const release = bundle.isolated ? GAMES.find((g) => g.slug === game.slug)!.releases[0] : null;
+const src = arcadeOrigin + (release ? `${releasePath(bundle.id, release)}/${game.path}` : gameUrl(game)), shown = byId(game.slug) ?? card(game);
 ---
 <Base title={`${game.title} · Marshellis Games`} night>
-  <meta slot="head" http-equiv="Content-Security-Policy" content={frameSources(game.bundle, arcadeOrigin)} />
+  <meta slot="head" http-equiv="Content-Security-Policy" content={frameSources(game.bundle, arcadeOrigin, bundle.isolated)} />
   <Crumbs crumbs={[{ label: "Back to games", href: "/" }]} />
   <h1 class="home-title">{game.title}</h1>
   <p class="game-short">{game.short}</p>
@@ -32,15 +36,17 @@ const src = arcadeOrigin + gameUrl(game), shown = byId(game.slug) ?? card(game);
   <div id="mg-picker" class="mt-4"></div>
   <GameStage game={shown}>
     {/* The game runs in a sandboxed iframe so its code can't touch the site
-        chrome. allow-same-origin is kept so games can use localStorage.
+        chrome. allow-same-origin is kept for games that use localStorage; a
+        game that is `isolated` in its game.json goes without.
         allow-pointer-lock / pointer-lock added for reverse-zelda (needs
         mouse capture for camera look) — purely additive, existing games
         that don't request pointer lock are unaffected. */}
     <iframe
       id="game-frame"
       data-src={src}
+      data-release={release}
       title={game.title}
-      sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+      sandbox={frameSandbox(bundle)}
       allow={frameAllow(bundle)}
       class="stage-frame"
       loading="lazy"
@@ -67,7 +73,7 @@ const src = arcadeOrigin + gameUrl(game), shown = byId(game.slug) ?? card(game);
   <script is:inline define:vars={{ grants: hostGrants(bundle, game) }}>
     (function () {
       var frame = document.getElementById("game-frame");
-      var started = false;
+      var started = false, stopped = false;
       // ---- full screen: this page grows, the game's frame never leaves it
       var root = document.documentElement, on = document.getElementById("full-on"), off = document.getElementById("full-off");
       function full(yes) {
@@ -90,7 +96,7 @@ const src = arcadeOrigin + gameUrl(game), shown = byId(game.slug) ?? card(game);
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && root.classList.contains("mg-full")) leave(); });
       // ---- the game
       function load(ok) { if (ok) frame.src = frame.dataset.src; else leave(); }
-      var mg = Marshellis.init({ game: grants.slug, board: grants.board, boards: grants.boards, rooms: grants.rooms, host: true, waits: true, frame: frame, picker: "#mg-picker",
+      var mg = Marshellis.init({ game: grants.slug, board: grants.board, boards: grants.boards, rooms: grants.rooms, host: true, waits: true, frame: frame, isolated: !!frame.dataset.release, saves: grants.bundle, picker: "#mg-picker",
         // For "Challenge a friend". A race time has no unit here, so only boards where more is better.
         onScore: function (n) { if (grants.challenge) document.dispatchEvent(new CustomEvent("mg:score", { detail: n })); },
         // Someone else picked up the device ("Who's playing?"): drop the running game and gate it again for THEM. A guest who signs in from
@@ -99,7 +105,11 @@ const src = arcadeOrigin + gameUrl(game), shown = byId(game.slug) ?? card(game);
           if (!started) return;
           if (how && how.joined) { mg.gate().then(function (ok) { if (!ok) { frame.src = "about:blank"; leave(); } }); return; }
           frame.src = "about:blank"; mg.gate().then(load);
-        }, onLimit: function () { frame.src = "about:blank"; mg.gate().then(load); } });
+        },
+        // The server points at another release of this game, or has stopped it.
+        onRelease: function (r) { var d = frame.dataset; if (d.release && r !== d.release) { d.src = d.src.replace(d.release, r); d.release = r; if (started) frame.src = d.src; } },
+        onStop: function () { stopped = true; frame.src = "about:blank"; leave(); },
+        onLimit: function () { frame.src = "about:blank"; mg.gate().then(load); } });
       // Nothing of the game is loaded, and no time is counted, until somebody presses Play (components/GameStage.astro).
       document.addEventListener("mg:play", function () {
       // Fail open if the platform API is unreachable for 6s: a dead network cannot be metered anyway.
@@ -108,7 +118,7 @@ const src = arcadeOrigin + gameUrl(game), shown = byId(game.slug) ?? card(game);
       mg.ready.then(function () { clearTimeout(failOpen); return mg.gate(); }).then(function (ok) {
         started = true;
         load(ok);
-        if (!ok) frame.insertAdjacentHTML("afterend", '<p class="mt-3">That is all the play time for today. See you tomorrow!</p>');
+        if (!ok) frame.insertAdjacentHTML("afterend", '<p class="mt-3">' + (stopped ? 'This game is taking a rest.' : 'That is all the play time for today. See you tomorrow!') + '</p>');
       });
       }, { once: true });
     })();

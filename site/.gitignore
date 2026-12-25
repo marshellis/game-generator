@@ -11,3 +11,6 @@ dist/
 test-results/
 playwright-report/
 .mp-servers/
+
+# releases of isolated games, made by scripts/releases.mjs at build time
+public/arcade/_r/

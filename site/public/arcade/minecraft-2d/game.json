@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
+  "isolated": true,
   "entries": [
     {
       "slug": "minecraft-2d",

@@ -61,6 +61,9 @@ export interface Bundle {
   retiredBoards: string[];
   /** Other bundles whose files it uses. */
   sharesBuildWith: string[];
+  /** Runs with no origin of its own: no storage, nothing another game could read (it saves through the page, mg.save()), and served from a
+   *  release that never changes (arcade-release.ts). How a game from outside always runs. */
+  isolated: boolean;
   rewards: { random: boolean; purchases: boolean };
   checks: Checks;
 }
@@ -115,13 +118,13 @@ function cut(s: string, max = 60): string {
 function version1(m: Obj, id: string): Bundle {
   const g = { title: text(m, "title"), description: text(m, "description"), emoji: text(m, "emoji"), author: text(m, "author"), createdAt: date(m) };
   return {
-    id, schema: 1, engine: "web", retiredBoards: [], sharesBuildWith: [], rewards: { random: false, purchases: false },
+    id, schema: 1, engine: "web", retiredBoards: [], sharesBuildWith: [], isolated: false, rewards: { random: false, purchases: false },
     capabilities: { camera: false, connect: [], rooms: [], peer: false }, checks: { bigFiles: [], slow: false, rounds: "helper" },
     entries: [{ ...g, slug: id, bundle: id, path: "index.html", short: cut(g.description), tags: strings(m, "tags"), input: [], notes: [], collection: false, boards: [] }],
   };
 }
 
-const TOP = ["schema", "engine", "capabilities", "entries", "retiredBoards", "sharesBuildWith", "rewards", "checks"];
+const TOP = ["schema", "engine", "capabilities", "entries", "retiredBoards", "sharesBuildWith", "isolated", "rewards", "checks"];
 const ENTRY = ["slug", "path", "title", "short", "description", "emoji", "author", "createdAt", "tags", "shelf", "input", "players", "phone", "minAge", "notes", "controls", "cover", "collection", "boards"];
 
 function entry(raw: unknown, id: string, i: number): ArcadeGame {
@@ -167,7 +170,7 @@ export function parseManifest(raw: unknown, id: string): Bundle {
   const entries = (m.entries as unknown[]).map((e, i) => { try { return entry(e, id, i); } catch (err) { const x = e as { slug?: unknown } | null; return fail(`entry ${typeof x?.slug === "string" ? x.slug : i}: ${(err as Error).message}`); } });
   if (entries[0].slug !== id) fail(`the first entry's "slug" must be the folder's name, "${id}", so that links to the game keep working`);
   const bundle: Bundle = {
-    id, schema: 2, engine: oneOf(m, "engine", ["web", "unity", "godot"] as const) ?? fail(`"engine" is required: web, unity or godot`), entries, rewards,
+    id, schema: 2, engine: oneOf(m, "engine", ["web", "unity", "godot"] as const) ?? fail(`"engine" is required: web, unity or godot`), entries, rewards, isolated: flag(m, "isolated"),
     capabilities: {
       camera: flag(c, "camera"), peer: flag(c, "peer"), rooms: strings(c, "rooms", (s) => SLUG.test(s) && s.length <= 40, "room names"),
       connect: strings(c, "connect", (s) => isOrigin(s, ["wss:", "https:"]), "wss:// or https:// hosts, nothing after the name"),
@@ -176,6 +179,7 @@ export function parseManifest(raw: unknown, id: string): Bundle {
     checks: { bigFiles: strings(k, "bigFiles", inside, "paths in the game's folder"), slow: flag(k, "slow"), rounds: oneOf(k, "rounds", ["helper", "sdk", "none"] as const) ?? "helper" },
   };
   if (entries.some((e) => e.input.includes("camera")) && !bundle.capabilities.camera) fail(`an entry plays with the camera, but "capabilities" does not ask for it`);
+  if (bundle.isolated && (bundle.engine !== "web" || bundle.capabilities.camera || bundle.sharesBuildWith.length)) fail(`an "isolated" game is a web game on its own: no camera, no files of another game`);
   const ids = [...entries.flatMap((e) => e.boards.map((b) => b.id)), ...bundle.retiredBoards];
   if (new Set(ids).size !== ids.length) fail(`a board is listed twice`);
   return bundle;

@@ -20,6 +20,23 @@ any build where it is unset (previews, local).
    `/family` on that host redirects to games.marshellis.com; play a game as a kid (score, board, time limit).
 5. Rollback: delete the env var and redeploy; games load same-origin again.
 
+## Isolated games and releases
+All games share `play.marshellis.com`, so one game's code can read what another saved there. A game that says `"isolated": true` in its
+`game.json` does not: its frame has no origin at all. It has no storage, no cookies, and nothing of any other game is in reach. It saves through the page
+(`mg.save()`, `mg.load()`: 64 KB per game and player, kept under that game's name). `dungeon-crawler`, `minecraft-2d` and `stickfigure-tower-defense`
+run this way, and so will anything from outside the family.
+
+An isolated game is served from `/arcade/_r/<game>/<sha256 of its files>/`: one changed byte is another address, so browsers keep the files for a year
+and a file can never change under a player. The build (`scripts/releases.mjs`) makes the current release and brings the last three along from the live
+site, checking each against its name. Which one is live is a pointer on the server (`src/lib/game-state.ts`), so going back is one write
+([runbook.md](runbook.md)).
+
+**The other games stay as they are on purpose.** Unity names a player's saves after the address of the game, and many games use `localStorage`: moving them
+would lose saves. To move one, first have it save with `mg.save()` and copy the old save over.
+
+**Not built: an address per game** (`<game>.<another domain>`). It would let games from outside use ordinary browser storage and Unity's cache. It needs a
+second domain and a host that answers for every name under it.
+
 ## Known gaps
 - Games that save to `localStorage` keep working (they get their own origin's storage; existing saves on games.marshellis.com
   do not move, so kids' local progress in a game restarts once at cutover).

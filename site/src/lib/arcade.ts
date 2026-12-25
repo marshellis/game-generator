@@ -49,15 +49,17 @@ export function frameAllow(b: Pick<Bundle, "capabilities">): string {
  * What the play page may put in a frame: this game's own folder and nothing else (CSP `frame-src`). Without a separate arcade
  * origin (local dev, previews) games share the site's origin, so the page may frame itself.
  */
-export function frameSources(bundle: string, arcadeOrigin: string): string {
-  return arcadeOrigin ? `frame-src ${arcadeOrigin}/arcade/${bundle}/` : "frame-src 'self'";
+export function frameSources(bundle: string, arcadeOrigin: string, isolated = false): string {
+  return arcadeOrigin ? `frame-src ${arcadeOrigin}/arcade/${isolated ? "_r/" : ""}${bundle}/` : "frame-src 'self'";
 }
+/** An isolated game's frame has no origin at all: `allow-same-origin` is what would give it the arcade's, shared with every other game. */
+export const frameSandbox = (b: Pick<Bundle, "isolated">) => (b.isolated ? "allow-scripts allow-pointer-lock" : "allow-scripts allow-same-origin allow-pointer-lock");
 
 /** What the page around a game lets it do: exactly what its folder declares. A frame may move between the entries of its own bundle, so they share. */
-export function hostGrants(b: Bundle, g: ArcadeGame): { slug: string; board: string; boards: string[]; rooms: string[]; challenge: boolean } {
+export function hostGrants(b: Bundle, g: ArcadeGame): { slug: string; bundle: string; board: string; boards: string[]; rooms: string[]; challenge: boolean } {
   const first = g.boards.find((x) => !x.pairs);
   return {
-    slug: g.slug, board: first?.id ?? g.slug, challenge: first?.order !== "lower",
+    slug: g.slug, bundle: b.id, board: first?.id ?? g.slug, challenge: first?.order !== "lower",
     boards: b.entries.flatMap((e) => e.boards.map((x) => x.id)), rooms: b.capabilities.rooms,
   };
 }
