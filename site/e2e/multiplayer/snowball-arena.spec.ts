@@ -1,8 +1,7 @@
 // A party CODE is claimed as an id on our relay (rocket-arena-server /peer): the first player to use a code hosts and runs the simulation,
 // the next ones join, and every message goes through the relay.
-import { test, expect, joinAsKid, gameFrame, expectRelayed, type Kid } from "./harness";
+import { test, expect, until, joinAsKid, gameFrame, expectRelayed, type Kid } from "./harness";
 
-const until = (f: import("@playwright/test").Frame, expr: string, timeout = 90_000) => f.waitForFunction(expr, null, { timeout, polling: 500 });
 const code = () => "TST" + Math.floor(Math.random() * 9000 + 1000);
 
 async function enter(kid: Kid, mode: string, partyCode: string) {

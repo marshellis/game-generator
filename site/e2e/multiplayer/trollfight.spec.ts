@@ -1,8 +1,8 @@
 // A 4-letter CODE is claimed as an id on our relay (rocket-arena-server /peer). The host keeps the score; every message goes through the relay.
-import { test, expect, joinAsKid, gameFrame, expectRelayed, type Kid } from "./harness";
+import { test, expect, until as wait, joinAsKid, gameFrame, expectRelayed, type Kid } from "./harness";
 import type { Frame } from "@playwright/test";
 
-const until = (f: Frame, expr: string, timeout = 60_000) => f.waitForFunction(expr, null, { timeout, polling: 200 });
+const until = (f: Frame, expr: string, timeout = 60_000) => wait(f, expr, timeout, 200);
 const code = async (f: Frame) => { await until(f, "/^[A-Z]{4}$/.test(document.getElementById('code').textContent)"); return (await f.textContent("#code"))!; };
 const enter = async (f: Frame, c: string) => { await f.fill("#joinCode", c); await f.click("#join"); };
 // The game on its own with its test handles, so a test can aim.

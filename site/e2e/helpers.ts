@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type BrowserContext, type Frame, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -91,4 +91,22 @@ export async function answerBreak(page: Page, items: ReturnType<typeof trackQues
 
 export async function status(ctx: BrowserContext) {
   return (await ctx.request.get("/api/family/play/status")).json();
+}
+
+/**
+ * Wait until `expr` is true in a game. Use this, not waitForFunction("some text"): that one looks again from INSIDE the page, by evaluating text, which
+ * the policy on a game's files refuses (script-src without 'unsafe-eval'). Its first look is allowed, so it even works now and then. Here every look
+ * is made from the test through the browser's debugger, so the policy stays on and as strict as for players.
+ */
+export async function until(f: Frame, expr: string, timeout = 90_000, every = 500): Promise<void> {
+  const end = Date.now() + timeout;
+  for (;;) {
+    let late: ReturnType<typeof setTimeout> | undefined;
+    const looked = f.evaluate(`!!(${expr})`).catch((e: Error) => { if (/Execution context was destroyed|Cannot find context/.test(e.message)) return false; throw e; }); // the page was loading: look again
+    const out = new Promise<"late">((r) => { late = setTimeout(() => r("late"), Math.max(1, end - Date.now())); });
+    const got = await Promise.race([looked, out]).finally(() => clearTimeout(late));
+    if (got === true) return;
+    if (got === "late" || Date.now() + every > end) { looked.catch(() => {}); throw new Error(`still not true after ${timeout} ms: ${expr}`); }
+    await new Promise((r) => setTimeout(r, every));
+  }
 }

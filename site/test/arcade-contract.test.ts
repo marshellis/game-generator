@@ -78,3 +78,12 @@ describe("arcade integration ratchet", () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe("the browser tests keep to the policy on a game's files", () => {
+  it("none waits with text: waitForFunction(\"...\") evaluates it inside the page, which the policy refuses unless it is true at the first look", () => {
+    const E2E = path.resolve(__dirname, "../e2e"), bad: string[] = [];
+    const files = fs.readdirSync(E2E, { recursive: true, encoding: "utf8" }).filter((f) => /\.(ts|mjs)$/.test(f)); expect(files.length).toBeGreaterThan(20);
+    for (const f of files) fs.readFileSync(path.join(E2E, f), "utf8").split("\n").forEach((line, i) => { if (!/^\s*(\*|\/\/)/.test(line) && /\.waitForFunction\(\s*(["'`]|\w+\s*[,)])/.test(line)) bad.push(`${f}:${i + 1}`); });
+    expect(bad, "use until(frame, text) from e2e/helpers.ts, or give waitForFunction a function").toEqual([]);
+  });
+});
