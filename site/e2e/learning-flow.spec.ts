@@ -160,3 +160,21 @@ test("multiplayer game pass: a legacy multiplayer game on the isolated origin ge
   expect(claims.room).toBe("hide-and-seek");
   expect(claims.exp * 1000).toBeGreaterThan(Date.now());
 });
+
+test("the parents' notice: what is new comes first, and it fits a phone", async ({ page, context }) => {
+  await makeFamily(context);
+  let consent: Record<string, unknown> = {}; // the real family, with only the state of the yes changed
+  await page.route("**/api/family/household", async (r) => { const res = await r.fetch(), j = await res.json(); await r.fulfill({ response: res, json: { ...j, consent: { ...j.consent, ...consent } } }); });
+  const states = {
+    news: { c: { agreed: false, news: ["We can now save how far your child is in each game."] }, title: "Something is new. Is it OK with you?" },
+    whole: { c: { agreed: false, news: [] }, title: "Before we save anything about your child" },
+    waiting: { c: { agreed: false, news: [], waiting: true }, title: "Check your email" },
+  };
+  for (const [name, s] of Object.entries(states)) for (const width of [390, 1280]) {
+    consent = s.c; await page.setViewportSize({ width, height: 844 }); await page.goto("/family");
+    await expect(page.getByRole("heading", { name: s.title })).toBeVisible();
+    if (name === "news") await expect(page.getByText("We can now save how far your child is in each game.", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} at ${width}`).toBeLessThanOrEqual(0);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}.png`, fullPage: name !== "news" });
+  }
+});

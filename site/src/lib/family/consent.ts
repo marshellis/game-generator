@@ -23,8 +23,8 @@ const FIRST_VERSION = "2026-12-25";
 export const NOTICE = [
   "We save: a nickname we pick, a picture they choose, birth year, play time, scores, finished puzzles, what they are good at or still learning, and how far they are in each game. That can include something they typed in a game, like a hero's name.",
   "We use it to: save their games, keep your time limits and pick questions that fit. No ads. We never sell it.",
-  "Who sees it: you, your child and us. Players in the same online game see the nickname. The companies that run our computers handle it only for us.",
-  "Public: nothing. Leaderboards are a separate choice, and they are off until you turn them on.",
+  "Who sees it: you, your child and us. The companies that run our computers handle it only for us. In an online game, the other players see the nickname.",
+  "Public: nothing else. Leaderboards are a separate choice, and they are off until you turn them on.",
   "If you say no: we make no profile. Your child can still play as a guest, and we only count today's play time.",
   "You can change your mind: see, download, correct or delete everything on your family page at any time.",
 ];

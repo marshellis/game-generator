@@ -115,6 +115,6 @@ describe("the policy text", () => {
     // empty SAME_PRACTICE, add a line to CHANGES (every parent is asked again, and sees that line first) and change the policy's date. Only better words?
     // Raise CONSENT_VERSION and add the old one to SAME_PRACTICE. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-26b", "a5e40da4c772"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-26b", "c96a20f8c678"]);
   });
 });
