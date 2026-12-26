@@ -21,6 +21,28 @@ Plus ops monitors that are tests of production: `health.yml` (every 30 min) and 
 ## 1. Unit tests
 Write one beside every new function. `cd site && npm test`, `cd generator && npm test` (the generator also runs `npm run typecheck`).
 
+### Play checks (`site/test/play/`): does a control do what the player means?
+Every new or changed control in a game (a throw, a dodge, a jump, a swipe) gets one, with the shared helper `site/test/play-check.mjs`. Games passed
+their tests while real play was broken: one tidy move was tried, at the wrong speed, or nothing was checked at all. `npm run play` runs them alone.
+
+```ts
+await playCheck({
+  game: "Pong", control: "smash",
+  step: stepFrom("public/arcade/pong/game.js", /STEP = 1 \/ (\d+)/, (n) => 1000 / n), // or stepsOf([33, 50, 66], "camera pictures")
+  moves: [{ name: "a fast swing", want: "smash", play: (run) => { /* a fresh game; run.vary(a, b); run.tick() for each step */ return whatTheGameDid; } }],
+  neighbours: [{ name: "a slow push", want: "return", play: ... }, { name: "just moving over", want: "nothing", play: ... }],
+});
+```
+
+- It refuses to pass with no checks, under 200 runs for a move or 100 for a neighbour, no neighbours, moves that never vary, or a game given no time.
+- The time step comes from the game's own file. A game timed by a device (camera, screen) is run at several speeds.
+- **Neighbours** are the moves most like this one that must not set it off: the dodge next to the throw, the easy throw next to the shot. Think of what
+  a child does by accident, and vary speed, size, direction, handedness and shake as widely as real players do.
+- `play` may return a promise, for a game whose code can only run inside a page.
+- A share below the usual one needs a `why` and is printed as WEAK. Never lower one to get green: say what is weak, or fix it with the game's owner.
+- **Say "tested" only with its print-out**, and repeat its WEAK lines. A real one: `play/real-stick.test.ts`.
+- Robots in `e2e/` count their checks with `tally()` from the same file (no checks = exit 1) and check their word arguments with `oneOf()`.
+
 ## 2. The simulation world (`site/test/sim/`)
 A deterministic miniature of production: the **real** handlers over in-memory storage, a clock the test owns, and browsers with cookie jars
 that honour Max-Age and send `Origin` like a real browser.
