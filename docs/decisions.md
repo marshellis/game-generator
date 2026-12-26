@@ -60,6 +60,15 @@ games are made or shipped.
 
   Advice: stay as we are until a maker is actually invited, then take the second.
 
+## 2026-12-26: A child on their own phone, or on a parent's (Jonathan, with Bailey)
+
+- **Both are first class.** Own phone: a short code on one screen, answered on the other. Parent's phone: "Play on this device", which locks parent
+  mode in the same step. How it works: [onboarding.md](onboarding.md).
+- **Never an email address or password from a child.** A code replaces both.
+- **A joined device can see "Who's playing?"**, like a parent's own: when the child's sign-in ends after 90 days they do not need the parent again.
+  The cost: it lists the family's other nicknames. A parent who minds gives each child a PIN.
+- **A new password by email** is built and waits for an email sender, like "email plus". Until then there is no way back in for a parent who forgot.
+
 ## 2026-12-25: Privacy policy and terms are live, without a lawyer (Jonathan)
 
 - Jonathan: "we are just going to do the best you can do for the privacy policy, go find best practices and see how to implement them". Written from

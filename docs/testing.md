@@ -97,6 +97,7 @@ The REAL site (`astro dev`, in-memory storage via `E2E_MEMORY=1` - never active 
   page, the routes the page does not relay. Every answer must be no.
 - `test/learning.test.ts` - question banks, and simulated children who prove mastery, reviews and levels; `sim/teaching.sim.test.ts` - a break end to end.
 - `sim/learner.sim.test.ts` - learning profiles: consent, closed lists, goals over weeks; `e2e/learner.spec.ts` - the same through /family and /profile.
+- `sim/devices.sim.test.ts`, `e2e/joining.spec.ts` - a device joins a family by code, both ways round; a new password by email. Browser tests on a computer that others use too: `E2E_PORT=4377 npm run e2e`, or you may be testing whatever copy already has port 4321.
 - `e2e/claim.spec.ts` - a parent brings in an account a child already has: told what changes first, clear errors, scores and puzzles kept.
 - `test/challenge.test.ts`, `e2e/challenge.spec.ts` - a challenge link holds nothing but a game and a number, and its reader is an ordinary guest.
 - `rounds.spec.ts` - the learning loop reaches every game: a finished round produces a round tick and a brain break drawn over the game.

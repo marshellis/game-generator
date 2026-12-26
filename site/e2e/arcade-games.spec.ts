@@ -23,7 +23,7 @@ const WEBKIT_MEDIA_POLICY_NOISE = /^(Permission policy '(Camera|Microphone)' che
 // WebKit only: this file's own isolation probe (below) has the game ask the site's family API and expects the browser to refuse. WebKit
 // sometimes logs that refusal as a pageerror. The probe itself still asserts that the request was blocked.
 // The same words come when WebKit drops one of the page's own calls to its own site (the picker); a site is never refused by itself.
-const WEBKIT_PROBE_NOISE = /\/localhost:4321\/api\/family\/(household|picker) due to access control checks\.$/;
+const WEBKIT_PROBE_NOISE = /\/localhost:\d+\/api\/family\/(household|picker) due to access control checks\.$/;
 
 // Software-rendered 3D / wasm engines can starve the main thread on a CI box; load + one click is the honest check there. Such a game says
 // "checks": { "slow": true } in its game.json (ragdoll-siege hung once when the box was busy; grand-theft-marshall and lava-run time out screenshotting).

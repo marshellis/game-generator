@@ -1,8 +1,8 @@
 // Getting a family going, whoever found the site first and whoever's phone it is (docs/onboarding.md). Phone size, real pages.
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { makeFamily, PASSWORD, uniq } from "./helpers";
+import { makeFamily, PASSWORD, uniq, SITE } from "./helpers";
 
-const phone = async (browser: Browser) => { const ctx = await browser.newContext({ baseURL: "http://localhost:4321", viewport: { width: 390, height: 844 }, hasTouch: true }); return { ctx, page: await ctx.newPage() }; };
+const phone = async (browser: Browser) => { const ctx = await browser.newContext({ baseURL: SITE, viewport: { width: 390, height: 844 }, hasTouch: true }); return { ctx, page: await ctx.newPage() }; };
 const shot = async (page: Page, name: string, fullPage = true) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth), `${name} fits the screen`).toBeLessThanOrEqual(page.viewportSize()!.width);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage });
@@ -19,7 +19,7 @@ test("child first, own phone: time is up, the parent scans the code on another p
   const code = (await kid.page.locator("[data-code]").innerText()).replace(/\s/g, ""); await expect(kid.page.getByRole("img", { name: "QR code" })).toBeVisible(); await shot(kid.page, "k2-code");
 
   await mum.page.goto(`/family#join=${code}`);
-  await expect(mum.page.getByRole("status")).toContainText(`${code.slice(0, 3)} ${code.slice(3)}`); await shot(mum.page, "p1-signup");
+  await expect(mum.page.getByRole("status").first()).toContainText(`${code.slice(0, 3)} ${code.slice(3)}`); await shot(mum.page, "p1-signup");
   await mum.page.locator("#em").fill(`${uniq("j")}@example.com`); await mum.page.locator("#pw").fill(PASSWORD); await mum.page.locator("#co").check(); await mum.page.locator("#su").click();
   await expect(mum.page.locator("#waiting")).toContainText("First add your child"); await shot(mum.page, "p2-add");
   const name = await mum.page.locator("#nn").innerText(); await mum.page.locator("#by").fill("2017"); await mum.page.locator("#add").click();
@@ -79,4 +79,5 @@ test("a parent types the code from the child's screen; a wrong one says what to 
 test("a reset link that has ended says so", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await page.goto("/family#reset=nonsense"); await page.locator("#pw").fill("a brand new password"); await page.getByRole("button", { name: "Save it and log in" }).click();
   await expect(page.getByRole("alert").first()).toContainText("ended or was used already"); await shot(page, "r1-reset");
+  await page.getByRole("button", { name: "Go to log in" }).click(); await expect(page.getByLabel("Your email")).toBeVisible();
 });

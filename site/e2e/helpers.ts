@@ -7,6 +7,8 @@ import { loadBundles } from "../src/lib/arcade-manifest";
 import { readFolder, releaseOf, releasePath } from "../src/lib/arcade-release";
 import { checkAnswer } from "../src/lib/family/questions";
 
+/** Where the site under test runs (playwright.config.ts, E2E_PORT). */
+export const SITE = `http://localhost:${process.env.E2E_PORT ?? "4321"}`;
 export const SESSION_SECRET = "e2e-session-secret-e2e-session-secret";
 export const PASSWORD = "e2e correct horse battery";
 export const ARCADE_DIR = path.resolve(HERE, "../public/arcade");

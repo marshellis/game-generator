@@ -3,7 +3,7 @@ const root = document.getElementById("join")!;
 const big = "block w-full rounded-xl px-4 py-3 text-center text-lg font-bold min-h-12";
 const main = `${big} bg-brand-600 text-white hover:bg-brand-700`, second = `${big} border border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-const title = (t: string) => `<h1 tabindex="-1" class="text-3xl font-extrabold tracking-tight">${t}</h1>`;
+const title = (t: string) => `<h1 tabindex="-1" class="outline-none! shadow-none! text-3xl font-extrabold tracking-tight">${t}</h1>`;
 /** ABC123 is easier to read out as ABC 123. */
 export const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
 const post = async (path: string, body: object = {}) => {

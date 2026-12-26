@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import { defaultSettings } from "../lib/family/settings";
 import DeviceAges from "../components/DeviceAges.astro";
 import { FIRST, SECOND } from "../lib/profile/nicknames";
+import { AVATARS, AVATAR_COLORS } from "../lib/profile/avatars";
 const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers, not a copy of them
 ---
 <Base title="Family — Marshellis Games" noindex>
@@ -10,7 +11,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
   <p class="mt-2 text-slate-500">Parent controls: profiles, play time, learning mix and what your family has.</p>
   <div id="fam" class="mt-6">Loading…</div>
   <DeviceAges />
-  <script is:inline define:vars={{ DEFAULTS, FIRST, SECOND }}>
+  <script is:inline define:vars={{ DEFAULTS, FIRST, SECOND, AV: AVATARS, COLORS: AVATAR_COLORS }}>
   (function () {
     var root = document.getElementById("fam");
     var qs = new URLSearchParams(location.search);
@@ -23,7 +24,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     // The same words as lib/profile/nicknames.ts; the server takes no others.
     var pick = function (n) { return crypto.getRandomValues(new Uint32Array(1))[0] % n; };
     var nickname = function () { return FIRST[pick(FIRST.length)] + "-" + SECOND[pick(SECOND.length)] + "-" + (10 + pick(90)); };
-    var AV = ["🦊","🐼","🐯","🦁","🐸","🐵","🐙","🦄","🐶","🐱","🐧","🐝","🦖","🐢","🦉","🐳"];
+    // A picture of their own from the start, so two children in "Who's playing?" do not look the same. They can change it.
     async function api(path, method, body) {
       var r = await fetch("/api/family/" + path, { method: method || "GET", credentials: "same-origin", headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
       var j = null; try { j = await r.json(); } catch (e) {}
@@ -87,7 +88,8 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       };
     }
     function resetView(token) {
-      root.innerHTML = '<form class="' + card + ' max-w-xl"><h2 class="text-lg font-bold">Choose a new password</h2><label class="mt-3 block text-sm font-semibold text-slate-700">New password (at least 10 characters)<input id="pw" type="password" autocomplete="new-password" required class="' + inp + ' mt-1"></label><div id="er" role="alert" class="mt-2 text-sm text-red-700"></div><button class="' + btn + ' mt-3">Save it and log in</button></form>';
+      root.innerHTML = '<form class="' + card + ' max-w-xl"><h2 class="text-lg font-bold">Choose a new password</h2><label class="mt-3 block text-sm font-semibold text-slate-700">New password (at least 10 characters)<input id="pw" type="password" autocomplete="new-password" required class="' + inp + ' mt-1"></label><div id="er" role="alert" class="mt-2 text-sm text-red-700"></div><button class="' + btn + ' mt-3">Save it and log in</button> <button type="button" id="back" class="' + btn2 + '">Go to log in</button></form>';
+      document.getElementById("back").onclick = function () { history.replaceState(null, "", "/family"); authView("login"); };
       root.querySelector("form").onsubmit = async function (ev) {
         ev.preventDefault();
         var r = await api("parent/reset", "POST", { token: token, password: val("pw") });
@@ -236,7 +238,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         '<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2"><h2 class="text-xl font-bold">' + esc(hh.household.name) + '</h2><span class="min-w-0 break-all text-sm text-slate-500">' + esc(hh.email) + '</span><button id="lock" class="ml-auto ' + btn2 + '">Lock parent mode</button></div>' +
         (note ? '<p role="status" class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">' + esc(note) + "</p>" : "") +
         consentView() + joinView() + hh.profiles.map(profileView).join("") + (hh.consent.agreed ?
-        '<div class="' + card + '"><h3 class="font-bold">Add a child</h3><p class="mb-2 text-sm text-slate-600">We pick the nickname, so your child\'s real name is never on this site.</p><div class="grid items-end gap-3 sm:grid-cols-4"><div class="flex items-center gap-2"><b id="nn" aria-live="polite" class="flex-1">' + nickname() + '</b><button id="reroll" type="button" class="' + btn2 + '">Another one</button></div><label class="block text-sm font-semibold text-slate-700">Birth year<input id="by" class="' + inp + ' mt-1 font-normal" type="number" inputmode="numeric" placeholder="2017"></label><label class="block text-sm font-semibold text-slate-700">PIN, if they share the device (optional)<input id="np" class="' + inp + ' mt-1 font-normal" inputmode="numeric" autocomplete="off" placeholder="4 to 8 numbers"></label><button id="add" class="' + btn + ' min-h-11">Add my child</button></div><div id="aerr" class="text-sm text-red-600 mt-1"></div></div>' + (hh.profiles.length && !joinCode ? '<form id="typed" class="' + card + '"><label class="block font-bold">Is your child\'s screen showing a code?<input id="tc" class="' + inp + ' mt-2 max-w-40 font-normal uppercase" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><button class="' + btn2 + ' mt-2 min-h-11">Next</button></form>' : "") + '<div id="claim" class="' + card + '"></div>' : "") +
+        '<div class="' + card + '"><h3 class="font-bold">Add a child</h3><p class="mb-2 text-sm text-slate-600">We pick the nickname, so your child\'s real name is never on this site.</p><div class="grid items-end gap-3 sm:grid-cols-4"><div class="flex items-center gap-2"><b id="nn" aria-live="polite" class="flex-1">' + nickname() + '</b><button id="reroll" type="button" class="' + btn2 + '">Another one</button></div><label class="block text-sm font-semibold text-slate-700">Birth year<input id="by" class="' + inp + ' mt-1 font-normal" type="number" inputmode="numeric" placeholder="2017"></label><label class="block text-sm font-semibold text-slate-700">PIN, if they share the device (optional)<input id="np" class="' + inp + ' mt-1 font-normal" inputmode="numeric" autocomplete="off" placeholder="4 to 8 numbers"></label><button id="add" class="' + btn + ' min-h-11">Add my child</button></div><div id="aerr" class="text-sm text-red-600 mt-1"></div></div>' + (!joinCode ? '<form id="typed" class="' + card + '"><label class="block font-bold">Is your child\'s screen showing a code?<input id="tc" class="' + inp + ' mt-2 max-w-40 font-normal uppercase" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><button class="' + btn2 + ' mt-2 min-h-11">Next</button></form>' : "") + '<div id="claim" class="' + card + '"></div>' : "") +
         (sub ? subView() : "") +
         '<div class="' + card + '"><h2 class="font-bold">Your family\'s data</h2><p class="mt-1 text-sm text-slate-600">' + (hh.consent.agreed ? "You agreed on " + new Date(hh.consent.ts).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) + ". " : "") + 'Read our <a class="underline" href="/privacy">privacy policy</a>.</p><div class="mt-3 flex flex-wrap gap-2"><button id="allout" class="' + btn2 + '">Download everything</button><button id="withdraw" class="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700 hover:bg-red-50">Take back my yes and delete everything</button></div></div>';
       note = "";
@@ -263,7 +265,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       document.getElementById("lock").onclick = async function () { await api("parent/lock", "POST"); load(); };
       if (hh.consent.agreed) document.getElementById("reroll").onclick = function () { document.getElementById("nn").textContent = nickname(); };
       if (hh.consent.agreed) document.getElementById("add").onclick = async function () {
-        var r2 = await api("profiles", "POST", { nickname: document.getElementById("nn").textContent, birthYear: Number(val("by")), pin: val("np") || undefined });
+        var r2 = await api("profiles", "POST", { nickname: document.getElementById("nn").textContent, birthYear: Number(val("by")), pin: val("np") || undefined, avatar: AV[pick(AV.length)], avatarColor: COLORS[pick(COLORS.length)] });
         if (!r2.ok) return (document.getElementById("aerr").textContent = msg(r2.json));
         fresh = r2.json.username; load();
       };
