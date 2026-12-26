@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "astro",
   "redirects": [
+    { "source": "/kenken/:rest(.*)?", "has": [{ "type": "host", "value": "games.marshellis.com" }], "destination": "/number-cages/:rest", "permanent": true },
     { "source": "/((?!arcade/|api/turn$).*)", "has": [{ "type": "host", "value": "play.marshellis.com" }], "destination": "https://games.marshellis.com/$1", "permanent": false },
     { "source": "/arcade/", "has": [{ "type": "host", "value": "play.marshellis.com" }], "destination": "https://games.marshellis.com/arcade", "permanent": false },
     { "source": "/arcade/:slug([^/.]+)/play/:rest(.*)?", "has": [{ "type": "host", "value": "play.marshellis.com" }], "destination": "https://games.marshellis.com/arcade/:slug/play", "permanent": false },

@@ -47,7 +47,7 @@ checks: `test`, `e2e` (real browsers) and `multiplayer` (real game servers). The
   utility-shadowing in islands: swap the base class OUT, don't just add a state class).
 
 Games so far: logic-grid (Logic Grid), math-packet (Math Worksheets), maze (Mazes),
-sudoku (Sudoku), word-search (Word Search), kenken (KenKen). **Typing** (`/typing`) is on the home page too but has no generator:
+sudoku (Sudoku), word-search (Word Search), kenken (shown as **Number Cages**, at `/number-cages`: the old name is somebody's trademark, so never show it). **Typing** (`/typing`) is on the home page too but has no generator:
 see `docs/typing.md`. Adding a game = a module under
 `generator/src/games/<game>/` registered in `registry.ts`, a content collection in
 `site/src/content.config.ts` (a `glob` loader per collection), a render component + client island + route set + home card —

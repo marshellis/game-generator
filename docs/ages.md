@@ -54,7 +54,7 @@ Their ages are single numbers, so a game they put at 8 or 9 sits in our 7+. The 
 - **Ridge Rally**: driving against the clock, nobody gets hurt. It is hard to steer well. Compare [Mario Kart 8 Deluxe](https://www.commonsensemedia.org/game-reviews/mario-kart-8-deluxe) (7).
 - **Glowbug**: a dark garden with red-eyed shades, but small, gentle and soon over.
 - **One More Floor**: stacking blocks. It has surprise packs, bought only with coins you win by playing. Compare [Tetris](https://www.commonsensemedia.org/app-reviews/tetris-0) (8), where ads and paying were the worry.
-- **Logic Grid, Sudoku, Mazes, Word Search, Math Worksheets, KenKen**: puzzles made for each school grade from grade 1. Pick the grade and the age takes care of itself.
+- **Logic Grid, Sudoku, Mazes, Word Search, Math Worksheets, Number Cages**: puzzles made for each school grade from grade 1. Pick the grade and the age takes care of itself.
 
 ### 7+
 - **Temple Escape** (was 5+): a big stone guardian runs right behind you, which is a real chase for a five-year-old. Practice has no guardian. Compare [Temple Run](https://www.commonsensemedia.org/app-reviews/temple-run) (9).

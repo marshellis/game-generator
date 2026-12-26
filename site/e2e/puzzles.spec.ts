@@ -28,7 +28,7 @@ async function solveSudokuOrKenken(page: Page, root: string, cell: string, p: Js
 
 const SOLVERS: Record<string, { path: string; collection: string; solve: (page: Page, p: Json) => Promise<void> }> = {
   sudoku: { path: "sudoku", collection: "sudokus", solve: (page, p) => solveSudokuOrKenken(page, ".sudoku", ".sudoku-cell", p) },
-  kenken: { path: "kenken", collection: "kenkens", solve: (page, p) => solveSudokuOrKenken(page, ".kenken", ".kenken-cell", p) },
+  kenken: { path: "number-cages", collection: "kenkens", solve: (page, p) => solveSudokuOrKenken(page, ".kenken", ".kenken-cell", p) },
   maze: {
     path: "maze", collection: "mazes",
     async solve(page, p) {

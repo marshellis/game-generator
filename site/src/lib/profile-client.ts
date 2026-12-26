@@ -25,7 +25,7 @@ const GAME_META: Record<string, { label: string; emoji: string; path: string }> 
   "maze": { label: "Mazes", emoji: "🌀", path: "/maze" },
   "sudoku": { label: "Sudoku", emoji: "⭐", path: "/sudoku" },
   "word-search": { label: "Word Search", emoji: "🔎", path: "/word-search" },
-  "kenken": { label: "KenKen", emoji: "✖️", path: "/kenken" },
+  "kenken": { label: "Number Cages", emoji: "✖️", path: "/number-cages" },
   "typing": { label: "Typing", emoji: "⌨️", path: "/typing" },
 };
 

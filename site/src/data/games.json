@@ -86,7 +86,7 @@
   },
   {
     "id": "kenken",
-    "title": "KenKen",
+    "title": "Number Cages",
     "emoji": "🧮",
     "skill": "logic.kenken",
     "collection": "kenkens",

@@ -12,3 +12,9 @@ async function sized(meta: ImageMetadata, widths: number[], ratio: number): Prom
 export const hasCover = (id: string): boolean => !!find(id);
 export const cover = async (id: string): Promise<Cover | null> => { const m = find(id); return m ? sized(m, [240, 480], 5 / 6) : null; };
 export const wideCover = async (id: string): Promise<Cover | null> => { const m = find(`${id}-wide`) ?? find(id); return m ? sized(m, [480, 960], 20 / 11) : null; };
+import site from "../images/share.jpg";
+/** What a message or a post shows beside a link: 1200 x 630, a JPEG because some apps still show no other kind. */
+export const sharePicture = async (id?: string): Promise<string> => {
+  const m = id ? find(`${id}-wide`) ?? find(id) : undefined;
+  return (await getImage({ src: m ?? site, width: 1200, height: 630, fit: "cover", format: "jpeg", quality: 78 })).src;
+};

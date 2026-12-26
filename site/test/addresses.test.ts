@@ -47,6 +47,12 @@ describe("addresses", () => {
     for (const p of ["/", "/arcade", "/arcade/flappy/play", "/arcade/flappy/play/", "/arcade/_sdk/marshellis.js", "/family", "/store", "/sudoku/abc", "/api/family/profiles/a%20b", "/_astro/x.js"]) expect(go(SITE, p), p).toBeNull();
   });
 
+  it("links from before a puzzle was renamed still open it", () => {
+    expect(go(SITE, "/kenken")).toMatch(/^\/number-cages\/?$/);
+    expect(go(SITE, "/kenken/grade/g3")).toBe("/number-cages/grade/g3");
+    expect(go(SITE, "/kenken/2026-06-01-kenken-g1-813014104/print")).toBe("/number-cages/2026-06-01-kenken-g1-813014104/print");
+  });
+
   it("old links to a game still land on its play page", () => {
     for (const p of ["/arcade/flappy", "/arcade/flappy/", "/arcade/flappy/index.html"]) expect(go(SITE, p), p).toBe("/arcade/flappy/play");
   });

@@ -10,7 +10,7 @@ export async function getStaticPaths() {
 const { id } = Astro.params;
 const s = (await getEntry("sudokus", id!))!.data;
 ---
-<Base title={`${s.title} ${s.size}×${s.size} — Marshellis Games`}>
+<Base title={`${s.title} ${s.size}×${s.size} — Marshellis Games`} description="A sudoku for kids. Play it here or print it, with the answers. Free, no ads, no account." picture="sudoku">
   <script type="application/json" id="puzzle-meta" set:html={JSON.stringify({ game: s.gameType, puzzleId: s.id, grade: s.difficulty })} />
   <GameHeader
     crumbs={[

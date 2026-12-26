@@ -5,7 +5,7 @@ import Crumbs from "../../../components/Crumbs.astro";
 import ChallengeFriend from "../../../components/ChallengeFriend.astro";
 import GameStage from "../../../components/GameStage.astro";
 import GameFacts from "../../../components/GameFacts.astro";
-import { byId, card } from "../../../lib/catalogue";
+import { byId, card, madeBy } from "../../../lib/catalogue";
 import { ARCADE_DIR, gameUrl, frameAllow, frameSandbox, frameSources, hostGrants } from "../../../lib/arcade";
 import { loadBundles } from "../../../lib/arcade-manifest";
 import { releasePath } from "../../../lib/arcade-release";
@@ -27,7 +27,7 @@ const arcadeOrigin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/,
 const release = bundle.isolated ? GAMES.find((g) => g.slug === game.slug)!.releases[0] : null;
 const src = arcadeOrigin + (release ? `${releasePath(bundle.id, release)}/${game.path}` : gameUrl(game)), shown = byId(game.slug) ?? card(game);
 ---
-<Base title={`${game.title} · Marshellis Games`} night>
+<Base title={`${game.title} · Marshellis Games`} description={`${game.short} ${madeBy(shown)}Free, no ads.`} picture={game.slug} night>
   <meta slot="head" http-equiv="Content-Security-Policy" content={frameSources(game.bundle, arcadeOrigin, bundle.isolated, !!bundle.storage)} />
   <Crumbs crumbs={[{ label: "Back to games", href: "/" }]} />
   <h1 class="home-title">{game.title}</h1>

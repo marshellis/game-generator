@@ -1,9 +1,9 @@
 ---
 // A page made from a file in docs/legal (the one source of these texts). privacy.astro and terms.astro use it.
 import Base from "../layouts/Base.astro";
-interface Props { title: string }
+interface Props { title: string; description: string }
 ---
-<Base title={`${Astro.props.title} | Marshellis Games`}>
+<Base title={`${Astro.props.title} | Marshellis Games`} description={Astro.props.description}>
   <article class="legal"><slot /></article>
 </Base>
 <style is:global>

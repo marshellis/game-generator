@@ -13,7 +13,7 @@ const { id } = Astro.params;
 const entry = await getEntry("puzzles", id!);
 const puzzle = entry!.data;
 ---
-<Base title={`${puzzle.title} — Marshellis Games`}>
+<Base title={`${puzzle.title} — Marshellis Games`} description="A logic puzzle: read the clues and work out who did what. Play it here or print it, with the answers. Free, no ads, no account." picture="logic-grid">
   <script type="application/json" id="puzzle-meta" set:html={JSON.stringify({ game: puzzle.gameType, puzzleId: puzzle.id, grade: puzzle.difficulty })} />
   <GameHeader
     crumbs={[

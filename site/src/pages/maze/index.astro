@@ -13,7 +13,7 @@ for (const m of mazes) {
 const gradeNum = (g: string) => Number(g.replace(/\D/g, "")) || 0;
 const grades = [...byGrade.entries()].sort((a, b) => gradeNum(a[0]) - gradeNum(b[0]));
 ---
-<Base title="Mazes — Marshellis Games">
+<Base title="Mazes — Marshellis Games" description="Mazes for grades 1 to 8, to play or print, with answers. Free, no ads, no account." picture="maze">
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Mazes" }]} />
   <div class="flex items-center gap-3"><span class="text-3xl">🌀</span><h1 class="text-3xl font-extrabold tracking-tight">Mazes</h1><AgeLabel age={byId("maze")?.minAge} /></div>
   <p class="mt-2 text-slate-600">Choose a grade level.</p>

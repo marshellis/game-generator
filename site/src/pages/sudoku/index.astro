@@ -13,7 +13,7 @@ for (const s of items) {
 const gradeNum = (g: string) => Number(g.replace(/\D/g, "")) || 0;
 const grades = [...byGrade.entries()].sort((a, b) => gradeNum(a[0]) - gradeNum(b[0]));
 ---
-<Base title="Sudoku — Marshellis Games">
+<Base title="Sudoku — Marshellis Games" description="Sudoku for kids, grades 1 to 8, to play or print, with answers. Free, no ads, no account." picture="sudoku">
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Sudoku" }]} />
   <div class="flex items-center gap-3"><span class="text-3xl">🔢</span><h1 class="text-3xl font-extrabold tracking-tight">Sudoku</h1><AgeLabel age={byId("sudoku")?.minAge} /></div>
   <p class="mt-2 text-slate-600">Choose a grade level.</p>

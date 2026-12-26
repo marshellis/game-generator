@@ -17,7 +17,7 @@ export async function getStaticPaths() {
 
 const { packets, label } = Astro.props;
 ---
-<Base title={`${label} — Math Worksheets`}>
+<Base title={`Math worksheets for ${label}, to play or print`} description={`Free printable math worksheets for ${label}, with answers. No ads, no account.`} picture="math">
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Math Worksheets", href: "/math" }, { label: label }]} />
 
   <h1 class="text-3xl font-extrabold capitalize tracking-tight">{label}</h1>

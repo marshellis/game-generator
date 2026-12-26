@@ -59,7 +59,7 @@ const MASTERY: Array<{ game: string; emoji: string; label: string }> = [
   { game: "maze", emoji: "🌀", label: "Maze Master" },
   { game: "sudoku", emoji: "⭐", label: "Sudoku Star" },
   { game: "word-search", emoji: "🔎", label: "Word Hunter" },
-  { game: "kenken", emoji: "✖️", label: "KenKen King" },
+  { game: "kenken", emoji: "✖️", label: "Cage King" },
   { game: "typing", emoji: "⌨️", label: "Typing Ace" },
 ];
 const MASTERY_NEED = 5;

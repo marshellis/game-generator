@@ -1,7 +1,7 @@
 # Marshellis Games
 
 The kids' games site, https://games.marshellis.com: generated, grade-calibrated puzzle games (logic grids, math worksheets, mazes, sudoku, word
-search, KenKen), an arcade of kid-made games including multiplayer, and a **family platform** on top - parent accounts, per-child play-time
+search, Number Cages), an arcade of kid-made games including multiplayer, and a **family platform** on top - parent accounts, per-child play-time
 limits, a learning mix ("earn play time with brain breaks and puzzles"), guest limits, subscriptions and an app store.
 
 **Start with [`docs/README.md`](docs/README.md)** (index) -> [`docs/architecture.md`](docs/architecture.md) (how it fits together) ->

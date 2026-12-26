@@ -6,7 +6,7 @@ import { loadArcadeGames, playUrl } from "../lib/arcade";
 const games = loadArcadeGames().filter((g) => !g.slug.startsWith("_") && !g.tags.some((t) => /shoot|fps|war|horror|hunting|battle/.test(t)))
   .map((g) => ({ title: g.title, emoji: g.emoji, url: playUrl(g.slug), tags: g.tags }));
 ---
-<Base title="My Profile — Marshellis Games">
+<Base title="My Profile — Marshellis Games" description="Your nickname, badges and best scores on Marshellis Games.">
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "My Profile" }]} />
   <h1 class="text-3xl font-extrabold tracking-tight">My Profile</h1>
   <p class="mt-2 text-slate-600">Everything you've solved so far.</p>

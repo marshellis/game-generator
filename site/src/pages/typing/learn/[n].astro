@@ -6,7 +6,7 @@ import { LESSONS } from "../../../games/typing/keys";
 export const getStaticPaths = () => LESSONS.map((l) => ({ params: { n: String(l.n) }, props: { l } }));
 const { l } = Astro.props;
 ---
-<Base title={`${l.title} — Typing — Marshellis Games`}>
+<Base title={`${l.title} — Typing — Marshellis Games`} description="A typing lesson. Free, no ads, no account." picture="typing">
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Typing", href: "/typing" }, { label: `Lesson ${l.n}` }]} />
   <h1 class="sr-only">Lesson {l.n}: {l.title}</h1>
   <div id="typing" class="ty" data-mode="learn" data-lesson={l.n}><p class="text-slate-600">Loading…</p></div>

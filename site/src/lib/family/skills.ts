@@ -28,7 +28,7 @@ export const SKILLS: Skill[] = [
   { id: "logic.seq", subject: "logic", label: "Number patterns", grades: [1, 8], prereqs: [], ask: true },
   { id: "logic.grid", subject: "logic", label: "Logic grids", grades: [1, 8], prereqs: [], ask: false, game: "logic-grid" },
   { id: "logic.sudoku", subject: "logic", label: "Sudoku", grades: [1, 8], prereqs: [], ask: false, game: "sudoku" },
-  { id: "logic.kenken", subject: "logic", label: "KenKen", grades: [3, 8], prereqs: ["math.mul"], ask: false, game: "kenken" },
+  { id: "logic.kenken", subject: "logic", label: "Number Cages", grades: [3, 8], prereqs: ["math.mul"], ask: false, game: "kenken" },
   { id: "language.unscramble", subject: "language", label: "Spelling", grades: [1, 8], prereqs: [], ask: true },
   { id: "language.vocab", subject: "language", label: "Vocabulary", grades: [1, 8], prereqs: [], ask: true },
   { id: "science.facts", subject: "science", label: "Science", grades: [1, 8], prereqs: [], ask: true },

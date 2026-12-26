@@ -13,7 +13,7 @@ const { id } = Astro.params;
 const entry = await getEntry("packets", id!);
 const packet = entry!.data;
 ---
-<Base title={`${packet.title} — Math Worksheets`}>
+<Base title={`${packet.title} — Math Worksheets`} description="A short math worksheet. Play it here or print it, with the answers. Free, no ads, no account." picture="math">
   <script type="application/json" id="puzzle-meta" set:html={JSON.stringify({ game: packet.gameType, puzzleId: packet.id, grade: packet.difficulty })} />
   <GameHeader
     crumbs={[

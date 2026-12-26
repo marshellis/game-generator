@@ -10,19 +10,19 @@ export async function getStaticPaths() {
 const { id } = Astro.params;
 const k = (await getEntry("kenkens", id!))!.data;
 ---
-<Base title={`KenKen ${k.size}×${k.size} — Marshellis Games`}>
+<Base title={`Number Cages ${k.size}×${k.size} — Marshellis Games`} description="A Number Cages puzzle: sudoku with sums. Play it here or print it, with the answers. Free, no ads, no account." picture="kenken">
   <script type="application/json" id="puzzle-meta" set:html={JSON.stringify({ game: k.gameType, puzzleId: k.id, grade: k.difficulty })} />
   <GameHeader
     crumbs={[
       { label: "Games", href: "/" },
-      { label: "KenKen", href: "/kenken" },
-      { label: k.gradeLabel, href: `/kenken/grade/${k.difficulty}` },
+      { label: "Number Cages", href: "/number-cages" },
+      { label: k.gradeLabel, href: `/number-cages/grade/${k.difficulty}` },
     ]}
-    title={`KenKen ${k.size}×${k.size}`}
+    title={`Number Cages ${k.size}×${k.size}`}
     blurb={`Fill 1–${k.size} so each row and column has no repeats, and every cage hits its target.`}
     date={k.createdAt}
-    printHref={`/kenken/${k.id}/print`}
-    answerHref={`/kenken/${k.id}/answer`}
+    printHref={`/number-cages/${k.id}/print`}
+    answerHref={`/number-cages/${k.id}/answer`}
     showCheck={true} showClear={true} revealNoun="solution"
   />
   <div class="mt-6">

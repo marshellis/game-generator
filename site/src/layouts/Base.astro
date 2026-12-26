@@ -7,9 +7,11 @@ import title800 from "../fonts/grandstander-800.woff2?url";
 import text from "../fonts/atkinson-next.woff2?url";
 import { testCopy } from "../lib/e2e";
 import { areaFor } from "../lib/report/areas";
-interface Props { title: string; noindex?: boolean; /** The dark shelf look, for pages that show games. Puzzles and parents get paper. */ night?: boolean; }
-const { title, noindex = false, night = false } = Astro.props;
+import { sharePicture } from "../lib/covers";
+interface Props { title: string; /** One or two sentences: what a search result and a shared link say. Every page people may find needs one. */ description?: string; /** The game whose cover a shared link shows; left out, the site's own picture. */ picture?: string; noindex?: boolean; /** The dark shelf look, for pages that show games. Puzzles and parents get paper. */ night?: boolean; }
+const { title, description, picture, noindex = false, night = false } = Astro.props;
 const here = Astro.url.pathname.replace(/\/$/, "") || "/";
+const address = new URL(here, Astro.site).href, art = noindex ? "" : new URL(await sharePicture(picture), Astro.site).href;
 ---
 <!doctype html>
 <html lang="en" class="h-full">
@@ -21,6 +23,19 @@ const here = Astro.url.pathname.replace(/\/$/, "") || "/";
     <link rel="preload" href={title800} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={text} as="font" type="font/woff2" crossorigin />
     {noindex && <meta name="robots" content="noindex,nofollow" />}
+    {!noindex && <>
+      <meta name="description" content={description} />
+      <link rel="canonical" href={address} />
+      <meta property="og:type" content="website" />
+      <meta property="og:site_name" content="Marshellis Games" />
+      <meta property="og:title" content={title} />
+      <meta property="og:description" content={description} />
+      <meta property="og:url" content={address} />
+      <meta property="og:image" content={art} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta name="twitter:card" content="summary_large_image" />
+    </>}
     <slot name="head" />
   </head>
   <body data-area={areaFor(Astro.url.pathname)} class:list={["min-h-full antialiased", night ? "night" : "paper"]}>

@@ -36,7 +36,7 @@ const PUZZLES: [id: string, title: string, emoji: string, short: string, words: 
   ["maze", "Mazes", "🌀", "Drag your finger from start to finish.", ["path"]],
   ["word-search", "Word Search", "🔎", "Hunt for words hidden in the letters.", ["letters", "reading", "spelling"]],
   ["math", "Math Worksheets", "➕", "A fresh mix of quick number puzzles.", ["maths", "numbers", "homework"]],
-  ["kenken", "KenKen", "✖️", "Sudoku with sums. Make every cage add up.", ["maths", "numbers"]],
+  ["kenken", "Number Cages", "✖️", "Sudoku with sums. Make every cage add up.", ["maths", "numbers", "sudoku", "sums"]], // the id is older than the name: finished puzzles are saved under it
 ];
 
 /** A game made in the site itself, neither a folder nor a printed puzzle: on the shelf as soon as its page is there. */
@@ -47,6 +47,8 @@ const pageThere = (id: string) => fs.existsSync(path.resolve(process.cwd(), `src
 
 /** "Bailey, for Ellis" was made for Ellis: it belongs on their page. The credit itself is shown as written. */
 export const makersOf = (author: string): string[] => author.replace(/^Bailey, for /, "").split(/ and |, |&/).map((s) => s.trim()).filter(Boolean);
+/** "Made by Ellis. ", for the line under a shared link. */
+export const madeBy = (g: Pick<CatalogueGame, "author">): string => (g.author ? `Made by ${g.author}. ` : "");
 export const makerSlug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 /** The sign on the card: the camera if it has one, else what works on every device, else keys. */
@@ -63,8 +65,10 @@ export const card = (g: ArcadeGame, now = new Date()): CatalogueGame => ({
   shelf: g.shelf ?? "adventure", input: sign(g.input), inputs: g.input, players: playersText(g.players), friends: !!(g.players?.online || g.players?.sameDevice), phone: g.phone === "yes", notes: g.notes, words: g.tags, controls: g.controls, minAge: g.minAge,
 });
 
+/** Where a puzzle's pages are, when that is not its id. */
+const PUZZLE_URL: Record<string, string> = { kenken: "/number-cages" };
 const page = ([id, title, emoji, short, words]: (typeof PUZZLES)[number]): CatalogueGame => ({
-  id, url: `/${id}`, title, short, emoji, author: "", makers: [], createdAt: "2026-06-01", isNew: false, shelf: "puzzles", input: "keys", inputs: ["keys"], players: "1 player", friends: false, phone: true, notes: [], words, minAge: 5,
+  id, url: PUZZLE_URL[id] ?? `/${id}`, title, short, emoji, author: "", makers: [], createdAt: "2026-06-01", isNew: false, shelf: "puzzles", input: "keys", inputs: ["keys"], players: "1 player", friends: false, phone: true, notes: [], words, minAge: 5,
 });
 
 let made: CatalogueGame[] | undefined;
