@@ -15,8 +15,16 @@ test("lose, answer 2, keep playing; saved after a reload; nothing for sale", asy
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message));
   let f = await open(page);
   await f.locator("#more15").click();
-  await expect(f.locator(".game i")).toHaveCount(5);
-  await expect(f.locator("#games")).toContainText("Coming soon");
+  await expect(f.locator(".game")).toHaveCount(15);
+  await expect(f.locator(".game i")).toHaveCount(0);
+  await expect(f.locator("#games")).not.toContainText("Coming soon");
+  for (const id of ["fit", "stars", "guard", "golf", "drop"]) {   // the five big games really open
+    await f.locator(`[data-game=${id}]`).click();
+    await expect(f.locator("#arc")).toBeVisible();
+    expect(await f.evaluate("window.__omf.arcade.game.id")).toBe(id);
+    await f.locator("#arcX").click();
+  }
+  await page.screenshot({ path: "test-results/omf-games.png" });
   await expect(f.locator("#games")).not.toContainText(/family plan|premium|\$/i);
   await f.locator("[data-game=gate]").click();
   await f.locator("#ac").click({ position: { x: 200, y: 400 } });
