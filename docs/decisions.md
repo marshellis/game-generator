@@ -3,6 +3,12 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-26: Test copies have no real data (Bailey, for Jonathan)
+
+- **A copy of the site for trying a change uses memory, decided in the code**, not by its settings: Vercel gives every copy the real database's key, and one forgotten setting
+  would have let a half-finished change write to real families' records.
+- **Made when somebody wants one, not for every pull request.** The free plan allows 100 deploys a day and one share link in all, so the link carries the project's bypass key instead.
+
 ## 2026-12-26: The big games' files are not in git (Bailey, for Jonathan)
 
 - **Unity and Godot builds are downloads on this repository's GitHub release `game-builds`**, named by what is in them. In git a game is its `game.json`, which names the build
