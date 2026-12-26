@@ -60,6 +60,9 @@ export function encrypt(plain, publicKeyPem) {
   return Buffer.concat([len, header, body]);
 }
 
+/** The private key as a PEM. The vault hands a runner one-line values only, so there it is the PKCS#8 key as base64 on one line. */
+export const keyPem = (raw) => (raw.includes("PRIVATE KEY") ? raw : crypto.createPrivateKey({ key: Buffer.from(raw.trim(), "base64"), format: "der", type: "pkcs8" }).export({ type: "pkcs8", format: "pem" }));
+
 export function decrypt(blob, privateKeyPem) {
   const hl = blob.readUInt32BE(0);
   const h = JSON.parse(blob.subarray(4, 4 + hl).toString());

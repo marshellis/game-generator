@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import crypto from "node:crypto";
 // @ts-expect-error plain .mjs module
-import { dump, restore, encrypt, decrypt, shouldSkip } from "../src/lib/backup.mjs";
+import { dump, restore, encrypt, decrypt, keyPem, shouldSkip } from "../src/lib/backup.mjs";
 
 /** A fake with the Upstash method names the backup uses, backed by Maps. */
 function fakeRedis() {
@@ -77,5 +77,16 @@ describe("backup", () => {
     expect(empty.s.get("user:ava")).toEqual({ pinHash: "NEWER" });
     await restore(empty, snap, { apply: true, overwrite: true });
     expect(empty.s.get("user:ava")).toEqual(original.s.get("user:ava"));
+  });
+});
+
+describe("the key as the vault gives it", () => {
+  it("opens a backup as base64 on one line, and as a PEM", () => {
+    const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 3072 });
+    const line = privateKey.export({ type: "pkcs8", format: "der" }).toString("base64"), pem = String(privateKey.export({ type: "pkcs8", format: "pem" }));
+    const blob = encrypt(JSON.stringify({ count: 1 }), String(publicKey.export({ type: "spki", format: "pem" })));
+    expect(line).not.toContain("\n");
+    expect(line.length).toBeLessThan(2800); // the vault's limit for one value
+    for (const k of [line, pem]) expect(decrypt(blob, keyPem(k))).toEqual({ count: 1 });
   });
 });
