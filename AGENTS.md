@@ -13,8 +13,9 @@ these norms so concurrent merges stay clean.
   red.
 
 ## Merging
-- Open a PR and enable auto-merge with squash:
-  `gh pr create ... && gh pr merge --auto --squash`.
+- Open a PR, then add it to the queue: `gh pr create ...` then
+  `gh pr merge <n> -R marshellis/game-generator --auto`. No `--squash` or
+  `--delete-branch`: the queue squashes, and `--delete-branch` is refused.
 - The merge queue serializes merges and re-runs `test` against the combined
   result, so `main` never goes red from two PRs that each passed against an
   older `main`. Don't try to merge manually/bypass the queue.
@@ -38,4 +39,4 @@ changing per-grade tuning.
 
 ## If a merge is rejected
 `main` requires the queue + squash. If `gh pr merge` is rejected, use:
-`gh pr merge --auto --squash` (adds the PR to the queue; it merges once `test` is green).
+`gh pr merge <n> -R marshellis/game-generator --auto` (adds the PR to the queue; it merges once `test` is green).
