@@ -34,11 +34,11 @@ describe("without an email sender (today)", () => {
     expect((await record(w)).consent).toMatchObject({ textVersion: CONSENT_VERSION, ts: w.now, before: [then] });
     expect((await mum.b.post(`${F}profiles`, child)).status).toBe(201);
   });
-  it("asks again only when what we keep changed, and then says what is new", async () => {
+  it("does not ask again for better words, or for saving games, which every notice since 2026-12-25 named", async () => {
     const w = createWorld(), mum = await Parent.signup(w, who), p = await record(w);
     const view = async (textVersion: string) => { await w.kv.set(`parentid:${p.id}`, { ...p, consent: { ts: 5, textVersion, method: "attestation" } }); return (await mum.b.get(`${F}household`)).json.consent; };
     expect(await view("2026-12-26")).toMatchObject({ agreed: true, news: [] });                                       // the same in other words
-    const before = await view("2026-12-25"); expect(before.agreed).toBe(false); expect(before.news).toHaveLength(1); expect(before.news[0]).toMatch(/how far your child is in each game/);
+    expect(await view("2026-12-25")).toMatchObject({ agreed: true, news: [] });
     expect(await view("2026-10-30-draft")).toMatchObject({ agreed: false, news: [] });                                // too long ago: all of it is new
   });
 });

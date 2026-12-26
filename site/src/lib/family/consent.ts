@@ -11,13 +11,12 @@ import { signToken, verifyToken } from "./token";
 
 /** The version a parent agrees to. Any change of NOTICE needs a new one (a letter is enough: "2026-12-26b"): their record says which words they read. */
 export const CONSENT_VERSION = "2026-12-26b";
-/** Older versions that describe the SAME keeping and sharing in other words. A yes to one of these still counts, so better words never cost a parent
- *  a second question. When WHAT WE KEEP about a child, or who gets it, changes: empty this list and add a line to CHANGES. */
-const SAME_PRACTICE = ["2026-12-26"];
+/** Older versions a yes to which still counts: the same in other words, or something ordinary that a parent who read them expects a games site to do
+ *  (they all said "saving their games", so how far a child is in a game is no news). Only when a parent would be SURPRISED (a new kind of
+ *  information about a child, somebody new who gets it, a new use): empty this list and add a line to CHANGES. */
+const SAME_PRACTICE = ["2026-12-26", "2026-12-25"];
 /** What was new, by the version that brought it. Somebody who agreed before that sees these lines first, not the whole notice as if it were new. */
-const CHANGES = [
-  { version: "2026-12-26", text: "We can now save how far your child is in each game, so they can go on from another device. That can include something they typed in a game, like a hero's name." },
-];
+const CHANGES: { version: string; text: string }[] = [];
 const FIRST_VERSION = "2026-12-25";
 /** Short on purpose, and complete: 312.4(c)(1) wants all of this in the notice itself, not behind a link. The words before the colon are shown in bold. */
 export const NOTICE = [
