@@ -50,4 +50,5 @@ export const HOSTS: { host: RegExp; who: string; sees: string }[] = [
   { host: /^canopy\.dimagi\.com$/, who: "Canopy (tells us when the site breaks)", sees: "Totals and errors. No names, and nothing about one person" },
   { host: /^api\.resend\.com$/, who: "Resend (sends email to parents, once we switch it on)", sees: "The parent's email address and our message. Nothing about a child" },
   { host: /^api\.stripe\.com$/, who: "Stripe (would take payments; nothing is for sale today)", sees: "Nothing today" },
+  { host: /^api\.revenuecat\.com$/, who: "RevenueCat (would tell us about purchases made in our apps; nothing is for sale today)", sees: "Nothing today" },
 ];

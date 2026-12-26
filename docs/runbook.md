@@ -13,10 +13,11 @@ Operating games.marshellis.com. Architecture first: [architecture.md](architectu
 | `GUEST_PLAY_MIN` | optional | Guest daily allowance in minutes (default 15; `off` = unlimited). |
 | `BACKUP_TOKEN`, `BACKUP_PUBLIC_KEY` | for backups | Bearer token for `/api/admin/backup`; RSA public key the dump is encrypted to. The private key is NOT on the server. |
 | `CANOPY_SIGNING_KEY` | for reporting | Ed25519 private key (PKCS#8 DER, base64) the site signs its canopy reports with. Unset = nothing is sent. [logging.md](logging.md) |
-| `REPORT_TOKEN` | for reporting | Bearer token (32+ chars) for `/api/admin/canopy-report`, `/api/admin/counts`, `/api/admin/retention` `/api/admin/games` (stops a game) and `/api/admin/gifts` (makes a gift code). After changing it, call `?schedule=1` again. |
+| `REPORT_TOKEN` | for reporting | Bearer token (32+ chars) for `/api/admin/canopy-report`, `/api/admin/counts`, `/api/admin/retention` `/api/admin/games` (stops a game), `/api/admin/purchases` (reads purchases back from the shops) and `/api/admin/gifts` (makes a gift code). After changing it, call `?schedule=1` again. |
 | `QSTASH_URL`, `QSTASH_TOKEN` | for reporting | The five-minute report and the daily clean-up (set by the Upstash QStash integration). |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL` | billing | See [setup-checklist.md](setup-checklist.md). Unset = the website sells nothing. What is sold is [money.md](money.md); prices are in Stripe. |
 | `REVENUECAT_WEBHOOK_SECRET` | app-store billing | Authorization header secret for the RevenueCat webhook. |
+| `REVENUECAT_API_KEY`, `REVENUECAT_PROJECT_ID` | app-store billing | Reading purchases back from Apple and Google ([money.md](money.md) § If purchases are lost). A v2 key, read only. |
 | `REVENUECAT_TEST_HOUSEHOLDS` | app-store billing | Comma list of household ids whose TEST (sandbox) purchases count: ours, and the account a store's reviewer signs in with. Everybody else's test purchase is ignored. |
 | `STORE_OPEN` | app store | The store is closed unless this is exactly `on`. Leave it unset: `docs/publishing.md` says what has to be true first. |
 | `STORE_PUBLISHER_EMAILS`, `STORE_ADMIN_EMAILS`, `STORE_INVITE_ONLY` | app store | Who may submit / review third-party games. |
@@ -92,6 +93,7 @@ Details and cutover/rollback: [arcade-origin.md](arcade-origin.md).
 |---|---|
 | Something fails and you want to know what | Vercel logs, `"level":"error"`; the same `request_id` is in the answer's `X-Request-Id`. [logging.md](logging.md) |
 | canopy says the site stopped reporting | The QStash schedule: `POST /api/admin/canopy-report?schedule=1` makes it again. |
+| A family paid and does not have it | `GET /api/admin/purchases`, then `POST`: [money.md](money.md) § If purchases are lost. |
 | Every login/leaderboard call is 500 | `/api/health`: `storage: failed` -> Redis down or the integration was removed (this happened once). Restore from backup if the DB is empty. |
 | Everyone suddenly signed out | `SESSION_SECRET` changed or became shorter/missing: `/api/health`. |
 | A game won't load / blank | Browser console on the play page: CSP `frame-ancestors`, `play.` DNS, `PUBLIC_ARCADE_ORIGIN`. Run `live-smoke`. |

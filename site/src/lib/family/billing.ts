@@ -23,7 +23,9 @@ export function setFetch(f: Fetch): void { fetchImpl = f; priced = null; }
 
 const env = (k: string) => process.env[k] ?? "";
 
-async function stripe(path: string, params: Record<string, string> = {}, method = "POST"): Promise<any> {
+/** Any shop's address, through the same network the tests replace. */
+export const shopFetch: Fetch = (...a) => fetchImpl(...a);
+export async function stripe(path: string, params: Record<string, string> = {}, method = "POST"): Promise<any> {
   const r = await fetchImpl(`${STRIPE}${path}`, {
     method, headers: { authorization: `Bearer ${env("STRIPE_SECRET_KEY")}`, "content-type": "application/x-www-form-urlencoded" },
     body: method === "GET" ? undefined : new URLSearchParams(params).toString(),
@@ -169,7 +171,7 @@ export function verifyStripeSignature(raw: string, header: string | undefined, s
  * Write one message about one purchase, in the family's lock. `next` gets what we knew about it. Returns why it was not used, or null.
  * A message older than the last one used changes nothing.
  */
-const note = (hid: string, id: string, at: number, d: FamilyDeps, next: (prev: Purchase | undefined, all: Purchase[]) => Purchase | string) => locked(`lock:ent:${hid}`, d, async () => {
+export const note = (hid: string, id: string, at: number, d: FamilyDeps, next: (prev: Purchase | undefined, all: Purchase[]) => Purchase | string) => locked(`lock:ent:${hid}`, d, async () => {
   const all = await purchases(d.kv, hid, d.now), prev = all.find((p) => p.id === id);
   if ((prev?.eventAt ?? 0) > at) return "older";
   const p = next(prev, all);
@@ -178,15 +180,15 @@ const note = (hid: string, id: string, at: number, d: FamilyDeps, next: (prev: P
   return null;
 });
 /** What this purchase gives: the product as it is today, and for the same product never less than before. A product we no longer list keeps what it gave. */
-function given(id: string | undefined, product: Product | undefined, prev: Purchase | undefined): Pick<Purchase, "product" | "gives"> | null {
+export function given(id: string | undefined, product: Product | undefined, prev: Purchase | undefined): Pick<Purchase, "product" | "gives"> | null {
   if (!product || !id) return prev ? { product: prev.product, gives: prev.gives } : null;
   if (prev?.product !== id) return { product: id, gives: grantOf(product) };
   return { product: id, gives: givesNow(prev) };
 }
 /** Somebody paid for something we do not know. Failing makes the shop send it again, and shows in its list: better than money for nothing. */
-class UnknownProduct extends Error {}
+export class UnknownProduct extends Error {}
 
-async function stripeSub(sub: any, hid: string, at: number, d: FamilyDeps): Promise<void> {
+export async function stripeSub(sub: any, hid: string, at: number, d: FamilyDeps): Promise<void> {
   const item = sub.items?.data?.[0], price = item?.price, end = sub.current_period_end ?? item?.current_period_end; // newer Stripe versions keep it with the item
   // "unpaid": Stripe has stopped trying. If they pay after all, it says "active" again.
   const status = ({ active: "active", trialing: "trialing", past_due: "past_due", unpaid: "canceled", canceled: "canceled" } as Record<string, Purchase["status"]>)[sub.status] ?? "none";
@@ -199,14 +201,14 @@ async function stripeSub(sub: any, hid: string, at: number, d: FamilyDeps): Prom
     return {
       ...what, id: sub.id, source: "stripe", kind: "subscription", status, stripeCustomerId: sub.customer, stripeSubscriptionId: sub.id,
       // Over is over: a subscription stopped at once does not run on to the end it had.
-      currentPeriodEnd: status === "canceled" ? Math.min(at, end ? end * 1000 : at) : end ? end * 1000 : prev?.currentPeriodEnd,
+      currentPeriodEnd: status === "canceled" ? Math.min(sub.ended_at ? sub.ended_at * 1000 : at, end ? end * 1000 : at) : end ? end * 1000 : prev?.currentPeriodEnd,
       cancelAtPeriodEnd: !!sub.cancel_at_period_end || !!sub.cancel_at,
       price: price ? { amountCents: price.unit_amount, interval: price.recurring?.interval === "year" ? "year" : "month", currency: price.currency } : prev?.price, updatedAt: d.now,
     };
   });
 }
 /** A payment made once: `over` when it was paid back or taken back by the bank. That can arrive before the payment itself. */
-async function stripeOnce(payment: string, meta: any, over: boolean, more: Partial<Purchase>, at: number, d: FamilyDeps): Promise<void> {
+export async function stripeOnce(payment: string, meta: any, over: boolean, more: Partial<Purchase>, at: number, d: FamilyDeps): Promise<void> {
   const hid = meta?.household;
   if (!hid || !payment || !(await d.kv.get(householdKey(hid)))) return;
   await note(hid, payment, at, d, (prev) => {
@@ -249,7 +251,7 @@ export async function stripeWebhook(r: Req, d: FamilyDeps): Promise<FamilyResult
 
 const STORES: Record<string, "apple" | "google"> = { APP_STORE: "apple", MAC_APP_STORE: "apple", PLAY_STORE: "google" };
 /** Families whose TEST purchases count: ours, and the one a store's reviewer signs in with. Everybody else's test purchase gives nothing. */
-const testers = () => env("REVENUECAT_TEST_HOUSEHOLDS").split(",").map((s) => s.trim()).filter(Boolean);
+export const testers = () => env("REVENUECAT_TEST_HOUSEHOLDS").split(",").map((s) => s.trim()).filter(Boolean);
 
 /**
  * RevenueCat -> Apple/Google. The Authorization header must equal REVENUECAT_WEBHOOK_SECRET; app_user_id is the household id.
