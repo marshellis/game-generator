@@ -27,9 +27,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - id: pick
-        env: { EVENT: "${{ github.event_name }}", BASE: "${{ github.event.pull_request.base.sha }}" }
+        env: { EVENT: "${{ github.event_name }}", BASE: "${{ github.event.pull_request.base.sha }}", GH_TOKEN: "${{ github.token }}" }
         run: |
-          if [ "$EVENT" = merge_group ]; then games=skip       # it passed on the pull request; the queue's own gate is `test`
+          if [ "$EVENT" = merge_group ]; then .github/scripts/passed-on-pr.sh e2e && games=skip || games=all   # passed on the pull request: not again
           elif [ "$EVENT" != pull_request ]; then games=all
           elif ! git diff --name-only "$BASE...HEAD" | grep -qE '^(site/|[.]github/workflows/e2e[.]yml)'; then games=skip
           else games=$(git diff --name-only "$BASE...HEAD" | node site/e2e/which.mjs); fi

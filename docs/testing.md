@@ -105,6 +105,9 @@ The REAL site (`astro dev`, in-memory storage via `E2E_MEMORY=1` - never active 
 - `guest.spec.ts` - guests play every game with no wall; the guest limit blocks and offers a profile (fast-forwarded via the e2e-only
   `/api/e2e/guest-spend`, which 404s outside `E2E_MEMORY`).
 
+In the merge queue `e2e` and `multiplayer` do not run again if they passed on the pull request's newest commit
+(`.github/scripts/passed-on-pr.sh`). If they had not finished there, the queue runs them all itself.
+
 ## 5. Multiplayer e2e (`site/e2e/multiplayer/`)
 See its [README](../site/e2e/multiplayer/README.md): real servers cloned from the org, production hosts redirected to them, real browsers **and** scripted virtual
 players with real passes. Covers hide-and-seek, battle-royale, galaga, nexus (private server), snowball-arena, net-rally, ragdoll-siege: lobbies, host rules, host
