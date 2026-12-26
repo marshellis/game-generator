@@ -6,7 +6,7 @@ import { catalogue, makers, type CatalogueGame } from "./catalogue";
 export const listed = (g: Pick<CatalogueGame, "minAge">): boolean => (g.minAge ?? 99) <= FOR_EVERYBODY;
 
 export function sitemapPaths(puzzlePages: string[]): string[] {
-  return [...new Set(["/", "/privacy", "/terms", ...catalogue().filter(listed).map((g) => g.url), ...makers().filter((m) => m.games.some(listed)).map((m) => `/made-by/${m.slug}`), ...puzzlePages])];
+  return [...new Set(["/", "/teachers", "/lacrosse", "/privacy", "/terms", ...catalogue().filter(listed).map((g) => g.url), ...makers().filter((m) => m.games.some(listed)).map((m) => `/made-by/${m.slug}`), ...puzzlePages])];
 }
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const sitemapXml = (origin: string, paths: string[]): string =>

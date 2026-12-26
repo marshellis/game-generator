@@ -1,0 +1,49 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import Crumbs from "../components/Crumbs.astro";
+
+const KINDS = [
+  ["Mazes", "maze", "mazes"], ["Word search", "word-search", "wordsearches"], ["Math worksheets", "math", "packets"],
+  ["Sudoku", "sudoku", "sudokus"], ["Number Cages", "number-cages", "kenkens"], ["Logic grids", "logic-grid", "puzzles"],
+] as const;
+const sets = await Promise.all(KINDS.map(async ([name, path, from]) => ({ name, path, grades: (await getCollection(from)).map((p) => p.data.difficulty) })));
+const total = sets.reduce((n, s) => n + s.grades.length, 0);
+const grades = [...new Set(sets.flatMap((s) => s.grades))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+const last = grades.at(-1)!.slice(1);
+---
+<Base title={`Free printable puzzles for grades 1 to ${last}`} description={`${total} mazes, word searches, sudokus, logic puzzles and math worksheets to print or play, by grade, with answers. Free, no ads, no account.`} picture="maze">
+  <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "For teachers" }]} />
+  <h1 class="text-3xl font-extrabold tracking-tight">Free puzzles for your class</h1>
+  <p class="mt-2 max-w-2xl text-slate-600">{total} puzzles for grades 1 to {last}, to print or to play on a screen. Each one has an answer page. For teachers, homeschool families and rainy days.</p>
+  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {grades.map((g) => (
+      <section aria-labelledby={`grade-${g}`} class="rounded-2xl border border-slate-200 bg-white p-5">
+        <h2 id={`grade-${g}`} class="text-lg font-bold text-slate-900">Grade {g.slice(1)}</h2>
+        <ul class="mt-1">
+          {sets.map((s) => { const n = s.grades.filter((x) => x === g).length; return n > 0 && (
+            <li><a href={`/${s.path}/grade/${g}`} class="flex min-h-11 items-center justify-between gap-2 text-brand-600 underline-offset-4 hover:underline"><span>{s.name}<span class="sr-only"> for grade {g.slice(1)}</span></span><span class="text-sm text-slate-600">{n}</span></a></li>
+          ); })}
+        </ul>
+      </section>
+    ))}
+  </div>
+  <div class="mt-10 grid gap-8 lg:grid-cols-2">
+    <section aria-labelledby="how">
+      <h2 id="how" class="text-xl font-bold">How to use them</h2>
+      <ul class="mt-2 ml-5 list-disc space-y-2 text-slate-700">
+        <li><b>On paper:</b> open a puzzle and press Print. The answers are on a page of their own.</li>
+        <li><b>On a screen:</b> send the link to a puzzle. Children can start right away, without signing in.</li>
+        <li><b>Typing:</b> our <a class="text-brand-600 underline" href="/typing">typing lessons</a> start at the very beginning. No account needed.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="know">
+      <h2 id="know" class="text-xl font-bold">Good to know</h2>
+      <ul class="mt-2 ml-5 list-disc space-y-2 text-slate-700">
+        <li>No ads, and nothing to buy.</li>
+        <li>Children do not need an account. We do not ask for a name, an email or an age. <a class="text-brand-600 underline" href="/privacy">What we keep</a></li>
+        <li>This site also has arcade games. The front page leaves out the ones for ages 10 and up, and guests get a set time to play them each day. Puzzles have no time limit.</li>
+      </ul>
+    </section>
+  </div>
+</Base>
