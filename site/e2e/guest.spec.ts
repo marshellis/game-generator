@@ -1,6 +1,6 @@
 // Guests are first-class: every game plays with no account, no sign-in wall, no learning gate, nothing to create.
 import { test, expect, type Page } from "@playwright/test";
-import { gameFrame } from "./helpers";
+import { arcadeEntry, gameFrame } from "./helpers";
 
 // Its tests do not share anything, so they can be dealt out one by one to the parallel parts of a CI run.
 test.describe.configure({ mode: "parallel" });
@@ -88,7 +88,7 @@ test("guest play is limited: when the guest allowance is used the game is blocke
   // the offered way on works: a profile has no guest cap (it is a normal account)
   await context.request.post("/api/auth/signup", { data: { username: `g${Date.now().toString(36).slice(-6)}`, pin: "1234" } });
   await page.reload();
-  await expect(page.locator("#game-frame")).toHaveAttribute("src", /flappy\/index\.html/, { timeout: 15_000 });
+  await expect(page.locator("#game-frame")).toHaveAttribute("src", new RegExp(arcadeEntry("flappy").file), { timeout: 15_000 });
   await expect(page.locator(".mg-ov")).toHaveCount(0);
 });
 
