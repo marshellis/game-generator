@@ -46,7 +46,7 @@ test("galaga: the page keeps asking the site for a fresh pass while its room is 
   await kid.page.goto("/arcade/galaga/play#play");
   await gameFrame(kid.page, "galaga"); await kid.page.waitForTimeout(6000);
   await kid.page.frameLocator("#game-frame").locator("canvas").first().click({ force: true });
-  await kid.page.keyboard.press("c");                                    // CREATE ROOM
+  await kid.page.keyboard.press("c"); await kid.page.waitForTimeout(500); await kid.page.keyboard.press("Enter");   // CREATE ROOM, in the first mode
   await expect.poll(() => kid.net.sockets.filter((s) => s.open).length, { timeout: 60_000 }).toBeGreaterThan(0);
   const joined = passes; expect(joined).toBeGreaterThan(0);
   await expect.poll(() => passes, { timeout: 30_000 }).toBeGreaterThan(joined);
