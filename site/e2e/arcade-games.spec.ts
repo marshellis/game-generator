@@ -100,10 +100,12 @@ test("the play page frames its own game and nothing else", async ({ page }) => {
   await page.goto("/arcade/flappy/play#play");
   await expect(page.locator("#game-frame")).toHaveAttribute("src", /flappy/);
   const inFrame = () => page.frames().filter((f) => f !== page.mainFrame()).map((f) => f.url());
-  await expect.poll(inFrame).toEqual([`${ORIGINS.PLAY}/arcade/flappy/index.html`]);
+  const own = (await page.locator("#game-frame").getAttribute("data-src")) ?? "";
+  expect(own).toMatch(/\/arcade\/_r\/flappy\/[0-9a-f]+\/index\.html$/);
+  await expect.poll(inFrame).toEqual([own]);
   for (const to of [`${ORIGINS.SITE}/family`, `${ORIGINS.PLAY}/arcade/bounce/index.html`, "https://example.com/"]) {
     await page.goto("/arcade/flappy/play#play");
-    await expect.poll(inFrame).toEqual([`${ORIGINS.PLAY}/arcade/flappy/index.html`]);
+    await expect.poll(inFrame).toEqual([own]);
     await page.frames().find((f) => f.url().includes("/flappy/"))!.evaluate((u) => { setTimeout(() => { location.href = u; }, 0); }, to);
     await page.waitForTimeout(1500);
     expect(inFrame().some((u) => u.startsWith(to)), `the frame went to ${to}`).toBe(false);
