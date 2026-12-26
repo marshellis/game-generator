@@ -1,0 +1,45 @@
+// Is the site really up? Run by .github/workflows/health.yml: node site/scripts/health-probe.mjs
+// It asks what a visitor would see, not only for a status code: the front page must list games, and a game's page must hold the game.
+// Prints one line per check. With GITHUB_OUTPUT set, writes fail=<what is wrong> (empty = healthy). No page text is ever printed.
+import fs from "node:fs";
+import { pathToFileURL } from "node:url";
+
+const GAME = "flappy", MIN_GAMES = 10;
+
+export async function probe({ site = "https://games.marshellis.com", play = "https://play.marshellis.com", timeoutMs = 20_000, log = () => {} } = {}) {
+  const fails = [];
+  const check = async (name, url, wrong) => {
+    let why;
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { "user-agent": "MarshellisRobot/1.0 (health)" } }); // follows redirects: where it ends is what counts
+      const body = await r.text();
+      why = r.status !== 200 ? String(r.status) : wrong(body, r);
+    } catch (e) { why = e.name === "TimeoutError" ? "timeout" : "no-answer"; }
+    log(`${name}: ${why || "ok"}`);
+    if (why) fails.push(`${name}=${why}`);
+  };
+  const says = (body, key) => { try { const j = JSON.parse(body); return (j.checks ?? j)[key] === "ok"; } catch { return false; } };
+  const listsGames = (body, r) => {
+    if (new URL(r.url).origin !== new URL(site).origin) return "left-the-site";
+    const n = new Set([...body.matchAll(/href="\/arcade\/([a-z0-9-]+)/g)].map((m) => m[1])).size;
+    return n < MIN_GAMES ? `only-${n}-games` : "";
+  };
+  await Promise.all([
+    check("/api/health", `${site}/api/health`, (b) => ["storage", "sessionSecret", "passSecret"].filter((k) => !says(b, k)).map((k) => `${k}-not-ok`).join(",")),
+    check("/", `${site}/`, listsGames),
+    check("/arcade", `${site}/arcade`, listsGames), // an old address people still have: it goes to the front page
+    check("/family", `${site}/family`, (b) => (b.includes("</html>") ? "" : "empty-page")),
+    check("/api/leaderboard", `${site}/api/leaderboard?game=${GAME}&limit=1`, (b) => { try { return typeof JSON.parse(b) === "object" ? "" : "not-json"; } catch { return "not-json"; } }),
+    check("game-page", `${site}/arcade/${GAME}/play`, (b) => (b.includes(`${play}/arcade/${GAME}/index.html`) ? "" : "no-game-in-it")),
+    check("game-files", `${play}/arcade/${GAME}/index.html`, (b, r) =>
+      !/<script/i.test(b) ? "empty-page" : !(r.headers.get("content-security-policy") ?? "").includes(`frame-ancestors ${site}`) ? "csp-missing" : ""),
+  ]);
+  return fails.sort();
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const fails = await probe({ log: console.log });
+  console.log(fails.length ? `NOT HEALTHY: ${fails.join(" ")}` : "healthy");
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `fail=${fails.join(" ")}\n`);
+  else process.exitCode = fails.length ? 1 : 0;
+}

@@ -1,6 +1,7 @@
 name: Health monitor
 
-# Every 30 minutes: is the site up, is storage alive, are the secrets sane? A failed run emails the repo's watchers
+# Is the site up, is storage alive, are the secrets sane? Asked for every 30 minutes; GitHub starts it when it has room, in practice every
+# 4 to 8 hours. A failed run emails the repo's watchers
 # (GitHub's own notification) and opens/updates a single "Site health" issue so it is visible and not duplicated.
 on:
   schedule:
@@ -15,23 +16,10 @@ jobs:
   health:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Probe
         id: probe
-        run: |
-          set -u
-          fail=""
-          h=$(curl -s -m 20 -w '\n%{http_code}' https://games.marshellis.com/api/health); code=${h##*$'\n'}; body=${h%$'\n'*}
-          echo "health: $code $body"
-          [ "$code" = 200 ] || fail="$fail /api/health=$code"
-          echo "$body" | grep -q '"sessionSecret":"ok"' || fail="$fail session-secret-not-ok"
-          echo "$body" | grep -q '"passSecret":"ok"' || fail="$fail pass-secret-not-ok"
-          for u in https://games.marshellis.com/arcade https://games.marshellis.com/family "https://games.marshellis.com/api/leaderboard?game=flappy&limit=1"; do
-            c=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$u"); echo "$u -> $c"; [ "$c" = 200 ] || fail="$fail $u=$c"
-          done
-          c=$(curl -s -o /dev/null -m 20 -w '%{http_code}' https://play.marshellis.com/arcade/flappy/index.html); echo "play -> $c"; [ "$c" = 200 ] || fail="$fail play-origin=$c"
-          csp=$(curl -sI -m 20 https://play.marshellis.com/arcade/flappy/index.html | grep -i '^content-security-policy' || true)
-          echo "$csp" | grep -q 'frame-ancestors https://games.marshellis.com' || fail="$fail play-csp-missing"
-          echo "fail=$fail" >> "$GITHUB_OUTPUT"
+        run: node site/scripts/health-probe.mjs # what it checks, and test/health-probe.test.ts proves it still fails on a real outage
       - name: Open or update the health issue on failure
         if: steps.probe.outputs.fail != ''
         env: { GH_TOKEN: "${{ github.token }}", FAIL: "${{ steps.probe.outputs.fail }}" }
