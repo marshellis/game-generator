@@ -41,7 +41,7 @@ describe("the list of areas", () => {
     }
   });
   it("every page and API route belongs to an area, or is on this short list", () => {
-    const none = ["/404", "/api/beacon", "/api/health", "/api/admin/backup", "/api/admin/canopy-report", "/api/admin/counts", "/api/admin/games", "/api/admin/gifts", "/api/admin/retention", "/api/e2e/guest-spend", "/.well-known/jwks.json", "/.well-known/apple-app-site-association"];
+    const none = ["/404", "/api/beacon", "/api/health", "/api/admin/backup", "/api/admin/canopy-report", "/api/admin/counts", "/api/admin/games", "/api/admin/gifts", "/api/admin/purchases", "/api/admin/retention", "/api/e2e/guest-spend", "/.well-known/jwks.json", "/.well-known/apple-app-site-association"];
     const pages = all(path.join(__dirname, "../src/pages")).map((f) => f.slice(path.join(__dirname, "../src/pages").length).replace(/\.(astro|ts)$/, "").replace(/\/index$/, "") || "/")
       .filter((p) => !p.startsWith("/api/family/")).map((p) => p.replace(/\[[^\]]+\]/g, "x"));
     for (const p of [...pages, ...ROUTES.filter((r) => r.startsWith("/api/family/"))]) if (!none.includes(p)) expect(areaFor(p.replace("*", "x")), p).toBeTruthy();
@@ -236,7 +236,7 @@ describe("the signed request", () => {
   it("the five-minute caller is only made when both tokens exist", async () => {
     expect(await ensureSchedule({})).toBe("not-configured"); const got: any[] = [];
     expect(await ensureSchedule({ QSTASH_TOKEN: "q", REPORT_TOKEN: "r" }, (async (u: string, i: any) => { got.push({ u, h: i.headers }); return new Response("{}"); }) as never)).toBe("scheduled");
-    expect(got.map((g) => [g.h["upstash-cron"], g.u.split("/v2/schedules/")[1]])).toEqual([["*/5 * * * *", "https://games.marshellis.com/api/admin/canopy-report"], ["23 9 * * *", "https://games.marshellis.com/api/admin/retention"]]);
+    expect(got.map((g) => [g.h["upstash-cron"], g.u.split("/v2/schedules/")[1]])).toEqual([["*/5 * * * *", "https://games.marshellis.com/api/admin/canopy-report"], ["23 9 * * *", "https://games.marshellis.com/api/admin/retention"], ["43 9 * * *", "https://games.marshellis.com/api/admin/purchases"]]);
   });
   it("a changed list of timed calls registers itself, once; a refusal is tried again", async () => {
     const env = { QSTASH_TOKEN: "q", REPORT_TOKEN: "r" }; let calls = 0, status = 500;

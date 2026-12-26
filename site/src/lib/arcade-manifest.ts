@@ -207,7 +207,7 @@ export function loadBundles(dir: string): Bundle[] {
     if (!f.isDirectory() || /^[_.]/.test(f.name)) continue;
     const at = (p: string) => path.join(dir, f.name, p);
     try {
-      if (!fs.existsSync(at("index.html"))) fail("missing index.html");
+      if (!fs.existsSync(at("index.html"))) fail("missing index.html (a big game? its files are not in git: npm run games)");
       if (!fs.existsSync(at("game.json"))) fail("missing game.json");
       let raw: unknown;
       try { raw = JSON.parse(fs.readFileSync(at("game.json"), "utf8")); } catch (e) { fail(`game.json is not valid JSON — ${(e as Error).message}`); }
