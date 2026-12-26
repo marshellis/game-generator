@@ -1,4 +1,4 @@
-// Is the site really up? Run every 15 minutes by canopy (.canopy/jobs.yaml) and by .github/workflows/health.yml: node site/scripts/health-probe.mjs
+// Is the site really up? Run by .github/workflows/health.yml and at the end of every deploy (canopy could run it too: .canopy/jobs.yaml): node site/scripts/health-probe.mjs
 // It asks what a visitor would see, not only for a status code: the front page must list games, and a game's page must hold the game.
 // Prints one line per check. With GITHUB_OUTPUT set, writes fail=<what is wrong> (empty = healthy). No page text is ever printed.
 import fs from "node:fs";

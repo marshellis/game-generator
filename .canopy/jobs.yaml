@@ -1,4 +1,5 @@
 # Commands canopy runs on a schedule, on its own machines and with no model (canopy: docs/architecture/runner-flags-and-schedules.md § Plain jobs).
+# NOT RUNNING YET: canopy cannot fetch this repository (docs/runbook.md § Is it healthy?).
 # `health` is the outside look at the site, every 15 minutes: if it fails, canopy puts it on the owner's "Waiting on you" list. docs/runbook.md § Is it healthy?
 version: 1
 jobs:
