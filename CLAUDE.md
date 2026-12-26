@@ -66,6 +66,8 @@ What every arcade change must respect (all enforced by tests):
   exceptions. There is no list elsewhere to edit; an unknown key fails; what a game does not declare it does not get.
 - `"isolated": true` (new web games without a camera; the template has it): no storage of its own, saves with `mg.save()`, served from a release
   that never changes. A game that uses `localStorage` needs `"storage": [its keys]` and `_sdk/storage.js` with it, or players lose their saves. What a game may load is made from its `game.json`: `npm run policy`.
+- **A built game carries a label** (`"source"`: repository, commit, what the files were), written by `npm run label <game> <checkout>`; never edit its files here. Unity and Godot builds are
+  not in git: that command uploads them and `npm ci` fetches them. A game folder with only `game.json` in it needs `npm run games`.
 - Games run on the **isolated origin** (`play.marshellis.com`) in a sandboxed iframe: no cookies, no direct site/API access. The wrapper page
   (`src/pages/arcade/[slug]/play.astro`) is the host: it owns the play clock, the time-up screen, brain breaks and the "Who's playing?" picker, and
   relays an allowlist (`_sdk/marshellis.js`). Never widen the relay without a test in `site/test/sim/isolation.sim.test.ts`.

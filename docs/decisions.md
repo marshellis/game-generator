@@ -3,6 +3,14 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-26: The big games' files are not in git (Bailey, for Jonathan)
+
+- **Unity and Godot builds are downloads on this repository's GitHub release `game-builds`**, named by what is in them. In git a game is its `game.json`, which names the build
+  and the source it was made from. Free, no new account, and no size limit we could meet (2 GB a file). A deploy fetches and checks them.
+- **Why:** every new build added its whole 5 to 50 MB to the repository for ever. It was 1.9 GB.
+- **The history stays as it is.** Making it smaller means rewriting it, which breaks every open branch and copy. `git clone --filter=blob:none` skips it.
+- **Not Cloudflare R2:** it needs an account and a card. It is still the plan for games from outside (2026-12-25).
+
 ## 2026-12-26: Half the games are walled off from each other (Bailey, for Jonathan)
 
 - **Every web game that can run without an origin now does**, including ones written for `localStorage`: a small stand-in gives them the same storage,
