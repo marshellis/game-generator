@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
+  "isolated": true,
   "capabilities": {
     "connect": ["wss://hide-and-seek-server.fly.dev"],
     "rooms": ["hide-and-seek"]

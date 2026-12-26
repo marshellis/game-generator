@@ -3,7 +3,8 @@ import { test, expect, type Frame, type Page } from "@playwright/test";
 import { gameFrame, until } from "./helpers";
 
 test.use({ viewport: { width: 390, height: 760 }, hasTouch: true, deviceScaleFactor: 1 });
-const open = async (page: Page) => { await page.goto("/arcade/one-more-floor/play#play"); const f = await gameFrame(page, "one-more-floor"); await until(f, "window.__omf", 30_000); return f; };
+const opened = async (page: Page) => { const f = await gameFrame(page, "one-more-floor"); await until(f, "window.__omf", 30_000); return f; };
+const open = async (page: Page) => { await page.goto("/arcade/one-more-floor/play#play"); return opened(page); };
 const answer = async (f: Frame) => {
   for (let i = 0; i < 2; i++) { await expect(f.locator("#quizStop")).toBeHidden(); await f.waitForFunction((n) => (window as any).__omf.quiz.at === n && !(document.querySelector("#quizA button") as HTMLButtonElement).disabled, i); await f.page().waitForTimeout(500); const right = await f.evaluate("window.__omf.quiz.q.answer") as string; await f.locator("#quizA button").getByText(right, { exact: true }).click(); }
   await f.locator("#quizNext").getByText("Keep playing").click();
@@ -42,7 +43,7 @@ test("lose, answer 2, keep playing; saved after a reload; nothing for sale", asy
   await f.evaluate(() => { const s = (window as any).__omf.arcade.s; s.score = 4; s.over = true; });
   await expect(f.locator("#quiz")).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(500);
-  await page.reload(); f = await open(page);
+  await page.reload(); f = await opened(page);   // the reload is enough: going there again cuts off its requests, which Safari reports as errors
   expect(await f.evaluate("window.__omf.rec.arcade.gate.best")).toBe(9);
   expect(await f.evaluate("window.__omf.rec.grade")).toBe(3);
   await f.locator("#play").click();

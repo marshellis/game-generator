@@ -1,6 +1,8 @@
 {
   "schema": 2,
   "engine": "web",
+  "isolated": true,
+  "storage": ["brSave", "brSettings", "brDisplayName"],
   "capabilities": {
     "connect": ["wss://battle-royale-server.fly.dev", "https://battle-royale-server.fly.dev"],
     "rooms": ["battle-royale"]

@@ -83,6 +83,7 @@ describe("what a play page may frame", () => {
   it("only its own game's folder on the arcade origin; itself when there is no separate origin", () => {
     expect(frameSources("flappy", `https://${PLAY}`)).toBe(`frame-src https://${PLAY}/arcade/flappy/`);
     expect(frameSources("flappy", `https://${PLAY}`, true)).toBe(`frame-src https://${PLAY}/arcade/_r/flappy/`);
+    expect(frameSources("flappy", `https://${PLAY}`, true, true)).toBe(`frame-src https://${PLAY}/arcade/_r/flappy/ https://${PLAY}/arcade/_saves/old.html`);
     expect(frameSources("flappy", "")).toBe("frame-src 'self'");
   });
 });
@@ -95,7 +96,7 @@ describe("what a game may load and talk to", () => {
   });
   it("every game's files answer with its own policy: its own files and its own servers, nothing else", () => {
     for (const b of bundles) for (const f of ["index.html", "x/y.js"]) {
-      const policy = policyOf(`/arcade/${b.id}/${f}`);
+      const policy = policyOf(`/arcade/${b.isolated ? `_r/${b.id}/${"ab".repeat(32)}` : b.id}/${f}`);
       expect(policy, b.id).toBe(gamePolicy(b.capabilities.connect, `https://${SITE}`)); expect(connect(policy)).toEqual(b.capabilities.connect);
     }
   });

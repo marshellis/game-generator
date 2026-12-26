@@ -21,7 +21,8 @@ site/public/arcade/<slug>/
 - **Saving:** a new game says `"isolated": true` (the template does) and saves with `await mg.save({ level: 3 })` and `await mg.load()` (anything JSON, 64 KB
   per game and player). A child in a family goes on from the same place on another device or in the phone app; a guest's save stays in their browser.
   Call `load()` once, when the game opens, and wait for it: with saves on two devices the page asks the child which one they want. An isolated game has no `localStorage`: touching it throws. A Unity or Godot build, or a game that uses the camera, cannot be isolated:
-  it leaves the key out and `localStorage` works. Do not add the key to a game that already has players' saves in `localStorage`.
+  it leaves the key out and `localStorage` works. A game that already saves in `localStorage` names its keys, `"storage": ["best"]`, and loads
+  `/arcade/_sdk/storage.js` first in `<head>`: it goes on as before, and players keep what they had.
 - **No camera or microphone** by default. A game that plays with the camera says `"camera": true` in its `game.json`; `hand-wizard` is the
   example: pictures are read on the device and never sent.
 - **Nothing in your game controls time limits.** The wrapper page meters play time, shows the time-up screen and brain breaks over the

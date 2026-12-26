@@ -335,6 +335,32 @@
       return ready.then(function () { return getInStep(true); }).then(function () { try { return JSON.parse(kept() || "null"); } catch (e) { return null; } });
     }
 
+    /** For an isolated game written for localStorage (_sdk/storage.js): puts what this player kept into the frame's name, to be there from the
+     *  first line of the game. The first time, that is what the game kept under the old address. `keys`: null for any other game. */
+    function storage(frame, keys) {
+      if (!keys) return Promise.resolve();
+      return loadSave().then(function (v) {
+        if (v && v.localStorage) return v.localStorage;
+        return oldSaves(frame, keys).then(function (old) { if (Object.keys(old).length) save({ localStorage: old }); return old; });
+      }).then(function (all) {
+        var home = frame.parentNode, next = frame.nextSibling;
+        frame.removeAttribute("src"); frame.name = JSON.stringify({ mgStorage: all });
+        home.removeChild(frame); home.insertBefore(frame, next);        // a frame takes its name only when it is made
+      });
+    }
+    function oldSaves(frame, keys) {
+      return new Promise(function (res) {
+        var at = new URL("/arcade/_saves/old.html", new URL(frame.dataset.src, root.location.href)), f = doc.createElement("iframe");
+        function done(saves) { root.removeEventListener("message", hear); f.remove(); res(saves); }
+        function hear(ev) {
+          var m = ev.data; if (ev.source !== f.contentWindow || ev.origin !== at.origin || !m || m.mg !== 1) return;
+          if (m.type === "old-ready") f.contentWindow.postMessage({ mg: 1, type: "old", keys: keys }, at.origin); else if (m.type === "old") done(m.saves || {});
+        }
+        root.addEventListener("message", hear); root.setTimeout(function () { done({}); }, 4000);
+        f.hidden = true; f.src = at.href; doc.body.appendChild(f);
+      });
+    }
+
     // ---- multiplayer game pass. Works same-origin and framed (api() relays POST /api/family/pass).
     async function getPass(room) {
       var r = await safe(api("/api/family/pass", { method: "POST", body: JSON.stringify({ room: room }) }));
@@ -655,7 +681,7 @@
     var ready = load().then(loadPicker);
     var api2 = {
       who: function () { return me; }, submitScore: submitScore, refreshBoard: refreshBoard, ready: ready,
-      getPass: getPass, save: save, load: loadSave, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, askQuestion: askOrHost, account: accountOrHost, status: status,
+      getPass: getPass, save: save, load: loadSave, storage: storage, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, askQuestion: askOrHost, account: accountOrHost, status: status,
     };
     if (opts.host) {
       // `closed`: the page's own gate said no (or onLimit has just unloaded the game), so nothing is on screen: no clock, no

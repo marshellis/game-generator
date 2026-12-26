@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Old saves</title>
+<!-- What a game kept in localStorage under this address, before it was walled off (docs/arcade-origin.md). The page around a game opens this once,
+     out of sight, and asks for that game's own keys. Only games.marshellis.com can frame it, and it only reads. -->
+<script>
+addEventListener("message", function (e) {
+  var m = e.data; if (e.source !== parent || !m || m.mg !== 1 || m.type !== "old" || !Array.isArray(m.keys)) return;
+  var out = {};
+  try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (m.keys.some(function (p) { return p.slice(-1) === "*" ? k.indexOf(p.slice(0, -1)) === 0 : k === p; })) out[k] = localStorage.getItem(k); } } catch (x) { /* storage is off */ }
+  parent.postMessage({ mg: 1, type: "old", saves: out }, e.origin);
+});
+parent.postMessage({ mg: 1, type: "old-ready" }, "*");
+</script>

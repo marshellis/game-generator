@@ -3,6 +3,13 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-26: Half the games are walled off from each other (Bailey, for Jonathan)
+
+- **Every web game that can run without an origin now does**, including ones written for `localStorage`: a small stand-in gives them the same storage,
+  kept as their save, and brings the old keys over once. This replaces "games with players' saves stay where they are" (2026-12-25) for web games.
+- **Saves from before the move stay where they were.** Nothing is deleted, so going back loses only what was played since.
+- **Unity, Godot and camera games stay.** They need a real address of their own, which is the second-domain question below.
+
 ## 2026-12-26: A child's saves go with their account (Bailey, for Jonathan)
 
 - **Only for a child in a family**, and only once the parent has agreed to the text that says so. Guests and small accounts keep theirs on the device: nobody has said yes for them.

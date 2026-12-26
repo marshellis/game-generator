@@ -65,7 +65,7 @@ What every arcade change must respect (all enforced by tests):
 - **Everything about a game is in its own folder's `game.json`** (`site/src/lib/arcade-manifest.ts`): cards, pages, boards, camera, servers, rooms, test
   exceptions. There is no list elsewhere to edit; an unknown key fails; what a game does not declare it does not get.
 - `"isolated": true` (new web games without a camera; the template has it): no storage of its own, saves with `mg.save()`, served from a release
-  that never changes. Never add it to a game whose players have saves in `localStorage`. What a game may load is made from its `game.json`: `npm run policy`.
+  that never changes. A game that uses `localStorage` needs `"storage": [its keys]` and `_sdk/storage.js` with it, or players lose their saves. What a game may load is made from its `game.json`: `npm run policy`.
 - Games run on the **isolated origin** (`play.marshellis.com`) in a sandboxed iframe: no cookies, no direct site/API access. The wrapper page
   (`src/pages/arcade/[slug]/play.astro`) is the host: it owns the play clock, the time-up screen, brain breaks and the "Who's playing?" picker, and
   relays an allowlist (`_sdk/marshellis.js`). Never widen the relay without a test in `site/test/sim/isolation.sim.test.ts`.

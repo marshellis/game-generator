@@ -34,5 +34,5 @@ const rule = (folder: string, connect: readonly string[]): HeaderRule => ({
 });
 /** The generated part of vercel.json's `headers`. A later rule wins, so the strict one comes first. */
 export const policyRules = (bundles: Bundle[]): HeaderRule[] =>
-  [rule("(.*)", []), ...bundles.filter((b) => b.capabilities.connect.length).map((b) => rule(`${b.id}/(.*)`, b.capabilities.connect))];
+  [rule("(.*)", []), ...bundles.filter((b) => b.capabilities.connect.length).map((b) => rule(`${b.isolated ? "_r/" : ""}${b.id}/(.*)`, b.capabilities.connect))];
 export const isPolicyRule = (r: { source: string }) => r.source.startsWith("/arcade/");

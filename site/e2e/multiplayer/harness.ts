@@ -8,6 +8,7 @@
 // secret as the local site, so the whole chain is real: site issues a pass -> game connects -> server verifies it.
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import WebSocket from "ws";
+import fs from "node:fs";
 import { becomeKid, makeFamily, type Family } from "../helpers";
 export { until } from "../helpers";
 
@@ -27,6 +28,13 @@ export interface WsRecord { host: string; path: string; query: URLSearchParams; 
 export interface NetObserver { sockets: WsRecord[]; http: { host: string; path: string; status: number }[] }
 export const observer = (): NetObserver => ({ sockets: [], http: [] });
 
+/** What a browser says a game's connection comes from: a walled-off game has no origin, and a server that refuses "null" refuses that game. */
+function originOf(context: BrowserContext): string {
+  const slug = context.pages().map((p) => /\/arcade\/([^/]+)\//.exec(p.url())?.[1]).find(Boolean);
+  const file = new URL(`../../public/arcade/${slug}/game.json`, import.meta.url);
+  return slug && fs.existsSync(file) && JSON.parse(fs.readFileSync(file, "utf8")).isolated ? "null" : "https://play.marshellis.com";
+}
+
 /** Send every request the page makes to a production game host to the local copy of that server instead. */
 export async function redirectToLocal(context: BrowserContext, obs: NetObserver = observer()): Promise<NetObserver> {
   const hosts = Object.keys(LOCAL_SERVERS).map((h) => h.replace(/\./g, "\\.")).join("|");
@@ -40,7 +48,7 @@ export async function redirectToLocal(context: BrowserContext, obs: NetObserver 
     const u = new URL(ws.url());
     const rec: WsRecord = { host: u.hostname, path: u.pathname, query: u.searchParams, toServer: 0, toPage: 0, open: false, lastToPage: [] };
     obs.sockets.push(rec);
-    const local = new WebSocket(`ws://127.0.0.1:${LOCAL_SERVERS[u.hostname]!.port}${u.pathname}${u.search}`, { origin: "https://play.marshellis.com" });
+    const local = new WebSocket(`ws://127.0.0.1:${LOCAL_SERVERS[u.hostname]!.port}${u.pathname}${u.search}`, { origin: originOf(context) });
     const pending: (string | Buffer)[] = [];
     local.on("open", () => { rec.open = true; for (const m of pending.splice(0)) local.send(m); });
     local.on("message", (d, isBinary) => { rec.toPage++; if (!isBinary) { rec.lastToPage!.push(d.toString().slice(0, 200)); if (rec.lastToPage!.length > 20) rec.lastToPage!.shift(); } ws.send(isBinary ? (d as Buffer) : d.toString()); });
@@ -100,7 +108,7 @@ export async function joinAsKid(browser: Browser, settings: object = { allowance
 }
 
 export async function gameFrame(page: Page, slug: string) {
-  for (let i = 0; i < 120; i++) { const f = page.frames().find((x) => x.url().includes(`/arcade/${slug}/index.html`)); if (f) return f; await page.waitForTimeout(250); }
+  for (let i = 0; i < 120; i++) { const f = page.frames().find((x) => new RegExp(`/arcade/(_r/)?${slug}/([0-9a-f]+/)?index\\.html`).test(x.url())); if (f) return f; await page.waitForTimeout(250); }
   throw new Error(`no frame for ${slug}`);
 }
 

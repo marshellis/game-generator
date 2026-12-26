@@ -28,7 +28,7 @@ const release = bundle.isolated ? GAMES.find((g) => g.slug === game.slug)!.relea
 const src = arcadeOrigin + (release ? `${releasePath(bundle.id, release)}/${game.path}` : gameUrl(game)), shown = byId(game.slug) ?? card(game);
 ---
 <Base title={`${game.title} · Marshellis Games`} night>
-  <meta slot="head" http-equiv="Content-Security-Policy" content={frameSources(game.bundle, arcadeOrigin, bundle.isolated)} />
+  <meta slot="head" http-equiv="Content-Security-Policy" content={frameSources(game.bundle, arcadeOrigin, bundle.isolated, !!bundle.storage)} />
   <Crumbs crumbs={[{ label: "Back to games", href: "/" }]} />
   <h1 class="home-title">{game.title}</h1>
   <p class="game-short">{game.short}</p>
@@ -96,7 +96,8 @@ const src = arcadeOrigin + (release ? `${releasePath(bundle.id, release)}/${game
       });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && root.classList.contains("mg-full")) leave(); });
       // ---- the game
-      function load(ok) { if (ok) frame.src = frame.dataset.src; else leave(); }
+      function show() { return mg.storage(frame, grants.storage).then(function () { frame.src = frame.dataset.src; }); }   // (what it kept goes in first)
+      function load(ok) { if (ok) return show(); leave(); }
       var mg = Marshellis.init({ game: grants.slug, board: grants.board, boards: grants.boards, rooms: grants.rooms, host: true, waits: true, frame: frame, isolated: !!frame.dataset.release, saves: grants.bundle, picker: "#mg-picker",
         // For "Challenge a friend". A race time has no unit here, so only boards where more is better.
         onScore: function (n) { if (grants.challenge) document.dispatchEvent(new CustomEvent("mg:score", { detail: n })); },
@@ -108,7 +109,7 @@ const src = arcadeOrigin + (release ? `${releasePath(bundle.id, release)}/${game
           frame.src = "about:blank"; mg.gate().then(load);
         },
         // The server points at another release of this game, or has stopped it.
-        onRelease: function (r) { var d = frame.dataset; if (d.release && r !== d.release) { d.src = d.src.replace(d.release, r); d.release = r; if (started) frame.src = d.src; } },
+        onRelease: function (r) { var d = frame.dataset; if (d.release && r !== d.release) { d.src = d.src.replace(d.release, r); d.release = r; if (started) show(); } },
         onStop: function () { stopped = true; frame.src = "about:blank"; leave(); },
         onLimit: function () { frame.src = "about:blank"; mg.gate().then(load); } });
       // Nothing of the game is loaded, and no time is counted, until somebody presses Play (components/GameStage.astro).

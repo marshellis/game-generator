@@ -13,7 +13,7 @@ for (const api of [true, false]) {
     await expect(page.getByRole("link", { name: /full ?screen/i })).toHaveCount(0);          // no link to the bare game
     await page.getByRole("button", { name: "Full screen", exact: true }).click();
     await expect.poll(() => size(page)).toEqual(FULL);
-    expect(await page.evaluate(() => document.fullscreenElement?.tagName ?? null)).toBe(api ? "HTML" : null);
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.tagName ?? null)).toBe(api ? "HTML" : null);   // the browser gets there a moment after the page does
     expect(await page.locator("#game-frame").getAttribute("sandbox")).toBe(before);
     expect(frame.isDetached()).toBe(false);                                                   // the game kept running: same frame, nothing reloaded
     await page.getByRole("button", { name: "Exit full screen" }).click();

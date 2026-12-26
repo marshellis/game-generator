@@ -1,6 +1,8 @@
 {
   "schema": 2,
   "engine": "web",
+  "isolated": true,
+  "storage": ["toa:name"],
   "capabilities": {
     "connect": ["wss://tower-of-anything-server.fly.dev"],
     "rooms": ["tower-of-anything"]

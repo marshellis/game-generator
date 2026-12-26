@@ -3,11 +3,7 @@
 // out; the parent reviews and deletes. Mirrors what the family will actually do.
 import { test, expect, type Page } from "@playwright/test";
 
-async function gameFrame(page: Page, slug: string) {
-  for (let i = 0; i < 60; i++) { const f = page.frames().find((x) => x.url().includes(`/arcade/${slug}/index.html`)); if (f) return f; await page.waitForTimeout(250); }
-  throw new Error(`no frame for ${slug}`);
-}
-import { answerBreak, becomeKid, makeFamily, PASSWORD, status, trackQuestions, uniq } from "./helpers";
+import { answerBreak, arcadeEntry, becomeKid, gameFrame, makeFamily, PASSWORD, status, trackQuestions, uniq } from "./helpers";
 
 test("parent onboarding in the UI: sign up, add a child, set rules, lock parent mode", async ({ page }) => {
   const email = `${uniq("ui")}@example.com`;
@@ -97,7 +93,7 @@ test("the kid loop: gate -> brain break -> earn time -> play -> time up (soft), 
   for (let i = 0; i < 3; i++) { await answerBreak(page, items, true); await page.waitForTimeout(900); }
   await expect(page.locator(".mg-ov .mg-q")).toContainText(/of play time/);
   await page.locator(".mg-ov .mg-go").click();
-  await expect(page.locator("#game-frame")).toHaveAttribute("src", /play\.|127\.0\.0\.1.*flappy|flappy\/index\.html/);
+  await expect(page.locator("#game-frame")).toHaveAttribute("src", new RegExp(arcadeEntry("flappy").file));
   const st = await status(context);
   expect(st.ok).toBe(true);
   expect(st.remainingSec).toBeGreaterThan(100);
@@ -113,7 +109,7 @@ test("hard limit, for real: a 1-minute allowance runs out while the child plays;
   const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 1, maxPlayMin: 1 }, enforcement: "hard" } });
   await becomeKid(context, fam);
   await page.goto("/arcade/bounce/play#play"); // a legacy game that knows nothing about time limits
-  await expect(page.locator("#game-frame")).toHaveAttribute("src", /bounce\/index\.html/);
+  await expect(page.locator("#game-frame")).toHaveAttribute("src", new RegExp(arcadeEntry("bounce").file));
 
   // ~60s of real play later the host page (not the game) raises the stop screen and unloads the game
   await expect(page.locator(".mg-ov")).toContainText(/all the play time for today/i, { timeout: 100_000 });
