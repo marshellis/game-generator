@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
+  "isolated": true,
   "capabilities": {
     "connect": ["wss://galaga-server.fly.dev", "https://galaga-server.fly.dev"],
     "rooms": ["galaga"]

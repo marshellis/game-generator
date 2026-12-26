@@ -1,6 +1,8 @@
 {
   "schema": 2,
   "engine": "web",
+  "isolated": true,
+  "storage": ["flappy:best"],
   "entries": [
     {
       "slug": "flappy",

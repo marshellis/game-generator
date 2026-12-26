@@ -1,6 +1,8 @@
 {
   "schema": 2,
   "engine": "web",
+  "isolated": true,
+  "storage": ["ra_car", "ra_map", "ra_name", "ra_srv"],
   "capabilities": {
     "connect": ["wss://rocket-arena-server.fly.dev"],
     "rooms": ["rocket-arena"]
