@@ -10,6 +10,7 @@ test("hide-and-seek: two kids on separate devices meet in one real room, with re
   for (const k of [a, b]) {
     const s = k.net.sockets.find((x) => x.host.startsWith("hide-and-seek"))!;
     expect(s, "the game opened its socket").toBeTruthy();
+    expect(s.query.get("pass"), "the game joined with a pass, not as a guest").toBeTruthy();
     const claims = passClaims(s.query.get("pass")!);
     expect(claims.u).toBe(k.fam.child);        // the server was told who this really is
     expect(claims.room).toBe("hide-and-seek");
