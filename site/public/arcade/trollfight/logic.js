@@ -68,6 +68,9 @@
     return { yaw: Math.atan2(-x, -z), pitch: Math.atan2(y, Math.hypot(x, z)) };
   }
   function turn(a, b) { var d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
+  // Browsers send a fake mouse jump when a game takes the pointer (from where it was to the middle), which left you staring at the sky.
+  // A real hand waits a moment, and never moves this far in one event.
+  function realMove(dx, dy, msSinceTaken) { return msSinceTaken > 200 && Math.abs(dx) < 240 && Math.abs(dy) < 200; }
   function chest(p) { return { x: p.x, y: p.y + 1.15, z: p.z }; }
   function sees(a, b) {
     var o = eye(a);
@@ -185,7 +188,7 @@
   }
 
   var api = { HX: HX, HZ: HZ, R: R, TALL: TALL, EYE: EYE, MAG: MAG, COOLDOWN: COOLDOWN, RELOAD: RELOAD, WIN: WIN, BOXES: BOXES, LEVELS: LEVELS, spawn: spawn, step: step, aim: aim, eye: eye, chest: chest,
-    wallAt: wallAt, bodyAt: bodyAt, shoot: shoot, toward: toward, turn: turn, sees: sees, path: path, newBot: newBot, botStep: botStep, newMatch: newMatch, point: point, nextRound: nextRound, bag: bag,
+    wallAt: wallAt, bodyAt: bodyAt, shoot: shoot, toward: toward, turn: turn, realMove: realMove, sees: sees, path: path, newBot: newBot, botStep: botStep, newMatch: newMatch, point: point, nextRound: nextRound, bag: bag,
     newCode: newCode, cleanCode: cleanCode, readMsg: readMsg };
   root.TF = api;
 })(typeof window !== "undefined" ? window : globalThis);

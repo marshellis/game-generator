@@ -30,6 +30,13 @@ describe("Trollfight: shooting", () => {
   });
 });
 
+describe("Trollfight: aiming", () => {
+  it("ignores the fake jump when the game takes the mouse, and nothing a hand does", () => {
+    expect(TF.realMove(-150, -90, 20)).toBe(false); expect(TF.realMove(-400, -250, 5000)).toBe(false);
+    for (const [x, y] of [[1, 0], [-60, 30], [180, -90]]) expect(TF.realMove(x, y, 5000)).toBe(true);
+  });
+});
+
 describe("Trollfight: the match", () => {
   it("counts a hit once, only for the round it was shot in, and stops at 7", () => {
     const m = TF.newMatch(); expect(TF.point(m, 1, 1)).toBe(true); expect(TF.point(m, 0, 1)).toBe(false); TF.nextRound(m);
