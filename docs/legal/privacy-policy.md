@@ -53,7 +53,9 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | A family's name on this site, its time zone, and which children are in it | To keep one family together and start each day at the right hour | Until the account is deleted, or not used for 12 months |
 | A family's plan, if they ever buy one (nothing is for sale today) | To give them what they paid for | Until the account is deleted, or not used for 12 months |
 | Games that a grown-up sends in, with their email (not open today) | To review them | Until the account is deleted, or not used for 12 months |
-| How many wrong PINs or passwords were tried, per account and per internet connection. The connection is a scrambled code that changes every day, not its address | To stop somebody guessing | 15 minutes |
+| How many wrong PINs, passwords or codes were tried, and how many joining codes were asked for, per account and per internet connection. The connection is a scrambled code that changes every day, not its address | To stop somebody guessing | 15 minutes |
+| While a device is joining a family: the short code on the screen, and which child's nickname it is for | So a child can play on their own phone or tablet without an email address or a password | 1 hour at most, or until it is used |
+| How often a new password was asked for today, per parent and per internet connection (the same scrambled code) | So nobody can fill a parent's mailbox | 1 day |
 | How many new accounts were made from one internet connection today (the same scrambled code) | To stop somebody making thousands | 1 day |
 | Notes the computers leave themselves so nothing is counted twice | To keep the site working | Up to 7 days, most a few seconds |
 | Gift codes we have made, scrambled, and what each one gives. Nothing about a person | So a family can use one | Until the code ends, at most 1 year |

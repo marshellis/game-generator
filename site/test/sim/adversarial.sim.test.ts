@@ -462,7 +462,7 @@ describe("guests in the real SDK: the wrapper page meters them and offers a prof
     await flush(40);
     const ov = host.doc.querySelector(".mg-ov")!;
     expect(ov.textContent).toMatch(/guest play time/i);
-    expect(ov.querySelector("a.mg-go")!.getAttribute("href")).toBe("/family");
+    expect(ov.querySelector("a.mg-go")!.getAttribute("href")).toBe("/join#ask");
     host.doc.querySelector<HTMLButtonElement>("[data-no]")!.click(); // "Not now"
     expect(await g).toBe(false);
   });

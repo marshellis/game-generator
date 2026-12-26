@@ -32,6 +32,7 @@ test("a grown-up adds them for the device, without an account", async ({ page })
 test("a child in a family gets what the parent picked for them, whatever the device says", async ({ page, context }) => {
   const f = await makeFamily(context);
   await page.goto("/family");
+  await page.locator(`#p-${f.child}`).getByText("Time limits, learning and progress").click();
   await page.locator(`#p-${f.child}`).getByLabel("Games on the shelves").selectOption("10");
   await page.locator(`#p-${f.child}`).getByRole("button", { name: /^save/i }).click();
   await expect.poll(async () => JSON.stringify(await (await context.request.get("/api/family/household")).json())).toContain('"gamesUpTo":10');

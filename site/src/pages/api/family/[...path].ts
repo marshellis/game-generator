@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { waitUntil } from "@vercel/functions";
 import { handle } from "../../../lib/family/router";
 import "../../../lib/family/register"; // registers learning / wallet / billing / store routes
 import { upstashKV } from "../../../lib/family/kv";
@@ -27,7 +28,7 @@ const run: APIRoute = async ({ request, params, cookies, url, clientAddress }) =
       childToken: readCookie(cookies, SESSION_COOKIE),
       query: Object.fromEntries(url.searchParams), headers: Object.fromEntries(request.headers),
     },
-    { kv: upstashKV(), store: upstashStore(), secret: process.env.SESSION_SECRET ?? "", now: Date.now(), place: placeFor(clientAddress), anyName: e2eMemory() },
+    { kv: upstashKV(), store: upstashStore(), secret: process.env.SESSION_SECRET ?? "", now: Date.now(), place: placeFor(clientAddress), anyName: e2eMemory(), after: waitUntil },
   );
   for (const c of res.cookies ?? []) {
     if (c.clear) clearCookie(cookies, c.name);

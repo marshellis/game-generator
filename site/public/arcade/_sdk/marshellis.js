@@ -177,7 +177,7 @@
       signing = new Promise(function (res) {
         var ov = overlay(me
           ? '<div class="mg-q">Playing as ' + esc(me.username) + '</div><button class="mg-go" data-close>Keep playing</button><button class="mg-go mg-quiet" data-out>Log out</button>'
-          : '<div class="mg-q" style="margin-top:0">Sign in</div><div class="mg-sub">You do not need an account to play. An account saves your scores.</div><form class="mg-form">' +
+          : '<div class="mg-q" style="margin-top:0">Sign in</div><div class="mg-sub">You do not need an account to play. An account saves your scores.</div><a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box;margin:0 0 12px" href="/join" target="_top">Did a grown-up add you? Join your family</a><form class="mg-form">' +
             '<label>Username<input class="mg-u" type="text" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></label>' +
             '<label>PIN (4 to 8 numbers)<input class="mg-p" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>' +
             '<div class="mg-msg err" role="alert"></div><button class="mg-go mg-login" type="submit">Sign in</button></form>' +
@@ -496,8 +496,8 @@
     async function timeUp(guest) {
       for (var again = true; again;) {
         again = await new Promise(function (res) {
-          var ov = overlay('<div class="mg-q">' + (guest ? "That\'s all the guest play time for today" : "That\'s all the play time for today") + '</div><div class="mg-sub">Come back tomorrow. For more play time, ask a grown-up to add you to a family.</div>' +
-            '<a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/family" target="_top">For grown-ups: add a child</a>' +
+          var ov = overlay('<div class="mg-q">' + (guest ? "That\'s all the guest play time for today" : "That\'s all the play time for today") + '</div><div class="mg-sub">Come back tomorrow. For more play time, ask a grown-up to set up your family.</div>' +
+            '<a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/join#ask" target="_top">Ask my grown-up</a>' +
             '<button class="mg-go" data-try style="background:#334155;color:#e2e8f0;margin-top:8px">Try a brain break</button><button class="mg-go" data-no style="background:#334155;color:#e2e8f0;margin-top:8px">Not now</button>');
           ov.querySelector("[data-try]").onclick = function () { ov.remove(); res(true); };
           ov.querySelector("[data-no]").onclick = function () { ov.remove(); res(false); };

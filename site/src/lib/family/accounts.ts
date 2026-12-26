@@ -33,7 +33,9 @@ export const HOUSEHOLD_MAX_AGE = 365 * 24 * 3600;
 
 export interface FamilyDeps { kv: KV; store: Store; secret: string; now: number; place?: string;
   /** Tests only: a typed nickname for a child. Never on the live site. */
-  anyName?: boolean; }
+  anyName?: boolean;
+  /** Work that may finish after the answer has gone out (an email). Absent: it is waited for. */
+  after?: (work: Promise<unknown>) => void; }
 export type CookieOp = { name: string; value?: string; maxAgeSec?: number; clear?: true };
 export interface FamilyResult { status: number; json?: unknown; cookies?: CookieOp[]; }
 export interface Tokens { parent?: string; household?: string; guest?: string }
@@ -41,7 +43,7 @@ export const GUEST_COOKIE = "mg_guest";
 /** A guest is remembered for as long as their day record is kept (play.ts), and no longer. */
 export const GUEST_MAX_AGE = 3 * 24 * 3600;
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const rid = () => randomBytes(8).toString("hex");
 const nowSec = (d: FamilyDeps) => Math.floor(d.now / 1000);
 const err = (status: number, error: string): FamilyResult => ({ status, json: { error } });
@@ -78,10 +80,13 @@ export async function childHousehold(childToken: string | undefined, d: FamilyDe
 /** Nobody has more children than this, whatever the settings say or whatever is wrong with them: a list without an end is an open door. */
 const MOST_CHILDREN = 20;
 const childrenLimit = async (hid: string, d: FamilyDeps) => Math.min(MOST_CHILDREN, limit(await purchases(d.kv, hid, d.now), "children", d.now));
-const deviceCookies = (p: ParentRecord, d: FamilyDeps): CookieOp[] => [
+export const deviceCookies = (p: ParentRecord, d: FamilyDeps): CookieOp[] => [
   { name: PARENT_COOKIE, value: signToken("parent", p.id, d.secret, nowSec(d)), maxAgeSec: PARENT_MAX_AGE },
   { name: HOUSEHOLD_COOKIE, value: signToken("household", p.householdId, d.secret, nowSec(d)), maxAgeSec: HOUSEHOLD_MAX_AGE },
 ];
+
+export const goodPassword = (x: string) => x.length >= 10 && x.length <= 200;
+export const hashPassword = hashSecret;
 
 // ---- parent signup / login ---------------------------------------------------------------------
 export async function signupParent(
@@ -91,7 +96,7 @@ export async function signupParent(
   const email = String(input.email ?? "").trim().toLowerCase();
   const password = String(input.password ?? "");
   if (!EMAIL_RE.test(email) || email.length > 120) return err(400, "invalid-email");
-  if (password.length < 10 || password.length > 200) return err(400, "weak-password");
+  if (!goodPassword(password)) return err(400, "weak-password");
   if (input.consent !== true) return err(400, "consent-required");
   if (input.version !== undefined && input.version !== CONSENT_VERSION) return err(409, "notice-changed");
   const householdId = rid(), id = rid();

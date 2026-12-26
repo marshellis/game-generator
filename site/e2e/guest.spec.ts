@@ -65,7 +65,7 @@ test("guest play is limited: when the guest allowance is used the game is blocke
   await page.reload();
   const ov = page.locator(".mg-ov");
   await expect(ov).toContainText(/guest play time for today/i, { timeout: 15_000 });
-  await expect(ov.getByRole("link", { name: /for grown-ups/i })).toHaveAttribute("href", "/family");
+  await expect(ov.getByRole("link", { name: "Ask my grown-up" })).toHaveAttribute("href", "/join#ask");
   expect((await page.locator("#game-frame").getAttribute("src")) ?? "").toMatch(/^(about:blank)?$/);  // the game never loaded
 
   // A brain break is there for anyone who wants one: it keeps nothing and comes back to this screen.

@@ -10,6 +10,7 @@ import type { Completion } from "./profile/types";
 import { moveSaved } from "../games/typing/saved";
 import { renderLearner } from "./learner-client";
 import { me, type Me } from "./me";
+import { players, whoIsPlaying } from "./who-client";
 
 type Meta = { game?: string; puzzleId?: string; grade?: string };
 
@@ -124,9 +125,15 @@ function renderChip(me: Me): void {
       "border:1px solid #cbd5e1;background:#fff;border-radius:9999px;padding:0 18px;min-height:44px;" +
       `font-size:16px;font-weight:600;color:#334155;cursor:pointer;transition:background .15s,border-color .15s;font-family:${FONT};`;
     btn.textContent = "Sign in";
-    btn.addEventListener("click", () => openAuthModal());
+    btn.addEventListener("click", () => void signIn());
   }
   slot.appendChild(btn);
+}
+
+/** On a device that belongs to a family a child picks themselves; anywhere else it is a username and a PIN. */
+async function signIn(): Promise<void> {
+  const list = await players();
+  if (list.length) whoIsPlaying(list, () => openAuthModal()); else openAuthModal();
 }
 
 function toggleMenu(): void {
@@ -146,12 +153,20 @@ function toggleMenu(): void {
     "border:none;background:none;border-radius:7px;font-size:16px;color:#334155;cursor:pointer;text-decoration:none;";
   menu.innerHTML =
     `<a href="/profile" style="${item}">My profile</a>` +
+    `<button type="button" data-switch hidden style="${item}display:none;">Someone else is playing</button>` +
+    `<a href="/family" style="${item}">For parents</a>` +
     `<button type="button" data-logout style="${item}color:#dc2626;">Log out</button>`;
   slot.appendChild(menu);
 
   menu.querySelector<HTMLButtonElement>("[data-logout]")!.addEventListener("click", () => {
     void fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" })
       .finally(() => location.reload());
+  });
+
+  void players().then((list) => { // only a family's own device has anybody to switch to
+    const b = menu.querySelector<HTMLButtonElement>("[data-switch]")!;
+    b.hidden = !list.some((p) => p.username !== currentMe?.username); if (b.hidden) b.style.display = "none"; else b.style.display = "block";
+    b.addEventListener("click", () => { cleanup(); whoIsPlaying(list, () => openAuthModal()); });
   });
 
   const cleanup = () => {
@@ -180,6 +195,7 @@ function openAuthModal(start: "login" | "signup" = "login"): void {
     <div role="dialog" aria-modal="true" aria-labelledby="mg-auth-title" style="max-height:100%;overflow:auto;width:100%;max-width:340px;background:#fff;border-radius:16px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.25);">
       <h2 id="mg-auth-title" style="margin:0 0 4px;font-size:20px;font-weight:800;color:#0f172a;" data-title>Sign in</h2>
       <p style="margin:0;font-size:16px;line-height:1.45;color:#475569;">Username + PIN. No email needed. <b>You don't need an account to play</b> &mdash; guests can play every game; an account just saves your scores.</p>
+      <a href="/join" style="display:block;margin-top:12px;padding:12px;border:2px solid #4f46e5;border-radius:12px;font-size:16px;font-weight:700;color:#4338ca;text-align:center;text-decoration:none;">Did a grown-up add you? Join your family</a>
       <div data-name-typed><label for="mg-username" style="${label}">Username</label>
       <input id="mg-username" data-username autocomplete="username" maxlength="20" style="${input}" /></div>
       <div data-name-picked hidden><p style="${label}margin-bottom:0;">Your nickname</p>
