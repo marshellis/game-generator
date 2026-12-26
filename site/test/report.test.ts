@@ -7,6 +7,7 @@ import { AREA_KEYS, areaFor, MANIFEST, MANIFEST_TEXT, routePattern, ROUTES } fro
 import { addUp, closeWeek, count, countPlay, DEFINITIONS, forgetCaches, GAME_SLUGS, gameCounts, gameItems, itemKeyFits, weekKeys, weekOf } from "../src/lib/report/count";
 import { kindOf, PENDING, placeOf, problemsIn, remember } from "../src/lib/report/errors";
 import { canopySend, publicJwk, requestToken, signingKey, type Answer, type Send } from "../src/lib/report/canopy";
+import { checkSite } from "../src/lib/report/site-check";
 import { runReport, sendTestError } from "../src/lib/report/send";
 import { observe } from "../src/lib/report/observe";
 import { beacon } from "../src/lib/report/beacon";
@@ -248,6 +249,26 @@ describe("the signed request", () => {
     expect(await keepSchedule(store, env, net)).toBeUndefined(); expect(calls).toBe(SCHEDULES.length);
     await store.set("rep:timers", "an older list"); expect(await keepSchedule(store, env, net)).toBe("scheduled");
     expect(await keepSchedule({ ...store, get: async () => { throw new Error("down"); } }, env, net)).toBe("failed");
+  });
+});
+
+describe("the site looks at itself", () => {
+  const sent: any[] = [], send: Send = async (kind, body) => { if (kind === "errors") sent.push(body); return ok; };
+  const round = async (fails: string[], at: number) => { const down = await checkSite(store, at, async () => fails); await runReport({ store, send, now: at, release: "" }); return down; };
+  it("tells canopy what is broken when it is broken twice running, and nothing when it is well", async () => {
+    sent.length = 0;
+    expect(await round([], MON)).toEqual([]);
+    expect(await round(["/=only-0-games"], MON + 1)).toEqual([]);                                    // once: not an outage
+    expect(await round(["game-page=404"], MON + 2)).toEqual([]);                                     // another thing: still once
+    expect(sent.every((b) => b.problems.length === 0)).toBe(true);
+    expect(await round(["/=timeout", "game-page=no-game-in-it"], MON + 3)).toEqual(["game-page"]);   // the same thing, another way
+    expect(sent.at(-1).problems).toMatchObject([{ type: "SiteCheckFailed", function: "game_page", file: "site/src/lib/site-probe.mjs", count: 1 }]);
+    expect(await round([], MON + 4)).toEqual([]); expect(sent.at(-1).problems).toEqual([]);
+    expect(await round(["/=500"], MON + 5)).toEqual([]);                                             // well in between: starts again
+  });
+  it("never stops the report", async () => {
+    expect(await checkSite(store, MON, async () => { throw new Error("x"); })).toEqual([]);
+    expect(await checkSite({ ...store, get: async () => { throw new Error("down"); } }, MON, async () => ["/=500"])).toEqual([]);
   });
 });
 

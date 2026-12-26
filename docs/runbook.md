@@ -66,11 +66,12 @@ line (with curl, pass the header on stdin: `-H @-`). If Vercel does not give the
 
 ## Is it healthy?
 - `GET /api/health` -> `{ok, checks:{storage, sessionSecret, passSecret}, version}`; 503 when storage is down or the session secret is missing.
-- `health.yml` (`site/scripts/health-probe.mjs`) probes it plus the front page (it must list games; `/arcade` must end there), `/family`, the leaderboard, a game's page and its files. GitHub starts it only every 4 to 8 hours; it keeps ONE open
+- `health.yml` (`site/scripts/health-probe.mjs`, checks in `site/src/lib/site-probe.mjs`) probes it plus the front page (it must list games; `/arcade` must end there), `/family`, the leaderboard, a game's page and its files. GitHub starts it only every 4 to 8 hours; it keeps ONE open
   issue labelled `site-health` (auto-closed when healthy).
-- **There is no faster check yet.** canopy can run the same probe every 15 minutes (`.canopy/jobs.yaml`, job `health`), but its machines only fetch
-  repositories of their own GitHub organisation, not marshellis: the first run on 2026-12-26 failed before it looked at the site. Until that changes, an
-  outage shows within hours, not minutes. Every deploy also ends with the probe.
+- **The fast one is the site's own error report to canopy** ([logging.md](logging.md) § The five-minute report). Every five minutes the site runs the same probe on
+  itself; what fails twice running arrives as the problem `SiteCheckFailed` (its "function" is the check: `front_page`, `game_page`, ...), so within about ten
+  minutes. A site that is down altogether reports nothing: canopy calls that "stopped reporting" after 30 minutes. Both go to Bailey, who looks at once and
+  hands it to the owner when it needs a person: `hand_off_failure_investigation` is the only thing that tells somebody.
 - `live-smoke.yml` (daily, Chromium/WebKit/Firefox) loads games against production in real browsers: isolation, relay, CSP.
 
 ## Backups
@@ -93,7 +94,7 @@ Details and cutover/rollback: [arcade-origin.md](arcade-origin.md).
 | Symptom | First checks |
 |---|---|
 | Something fails and you want to know what | Vercel logs, `"level":"error"`; the same `request_id` is in the answer's `X-Request-Id`. [logging.md](logging.md) |
-| canopy says the site stopped reporting | The QStash schedule: `POST /api/admin/canopy-report?schedule=1` makes it again. |
+| canopy says the site stopped reporting | First whether the site is up: `node site/scripts/health-probe.mjs`. If it is, the QStash schedule: `POST /api/admin/canopy-report?schedule=1` makes it again. |
 | A family paid and does not have it | `GET /api/admin/purchases`, then `POST`: [money.md](money.md) § If purchases are lost. |
 | Every login/leaderboard call is 500 | `/api/health`: `storage: failed` -> Redis down or the integration was removed (this happened once). Restore from backup if the DB is empty. |
 | Everyone suddenly signed out | `SESSION_SECRET` changed or became shorter/missing: `/api/health`. |
