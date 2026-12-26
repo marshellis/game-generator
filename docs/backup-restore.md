@@ -7,7 +7,7 @@ dumps its own Redis, encrypts the dump to `BACKUP_PUBLIC_KEY` (RSA-OAEP + AES-25
 stores it as a 30-day artifact. Ephemeral keys (lockouts, replay guards, health pings) are skipped. An empty database
 is refused, so a lost DB shows up as a failed run instead of a "successful" empty backup.
 
-**Last drill:** none recorded. (Write the date here as `2027-01-31` after each drill. The nightly workflow has a second job that goes red when there is no
+**Last drill:** 2026-12-26. A fresh backup opened with the key from the vault, all 37 records, nothing written. (Put the new date here, in the same form, after each drill. The nightly workflow has a second job that goes red when there is no
 date or it is more than 100 days old. It never stops the backup itself.)
 
 **Keys:** the private key is the only way to read a backup. Its one home is **Bailey's Canopy vault**, name `BACKUP_PRIVATE_KEY`: not a file on a machine, not
