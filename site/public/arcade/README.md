@@ -55,7 +55,7 @@ Everything the site knows about your game is in this one file: there is no list 
     "players": { "min": 1, "max": 4, "online": true },   // or "sameDevice": true; leave max out if you don't know
     "phone": "yes",                        // yes, no or unsure
     "tags": ["shooter"], "minAge": 7,      // minAge: 3, 5, 7, 10 or 13, the "7+" on the card (docs/ages.md says how to pick)
-    "notes": ["Scary"],                    // optional: what a parent wants to know first
+    "notes": ["Scary"],                    // what a parent wants to know first: Blood, Shooting, Fighting... (docs/ages.md)
     "controls": "Arrows to move.",         // optional
     "cover": "cover.webp",                 // optional: a picture in this folder
     "boards": [{ "id": "space-blaster" }]  // optional: see "scores" below

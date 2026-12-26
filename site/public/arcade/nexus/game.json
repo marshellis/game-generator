@@ -21,7 +21,7 @@
       "players": { "min": 1, "online": true },
       "phone": "unsure",
       "minAge": 10,
-      "notes": ["Fighting"],
+      "notes": ["Fighting", "Shooting", "Blood"],
       "boards": [
         { "id": "nexus-stairs" },
         { "id": "nexus-race", "order": "lower" }
