@@ -94,3 +94,8 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         # One archive instead of a file at a time: the plan allows 5000 uploaded files a day, and a busy day used them up.
         run: vercel deploy --prebuilt --prod --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Is the live site well?
+        # The health probe (the one that raises an outage alarm), at once: a deploy that breaks the site, or the probe, shows here and not hours later.
+        if: steps.check.outputs.ready == 'true'
+        run: env -u GITHUB_OUTPUT node "$GITHUB_WORKSPACE/site/scripts/health-probe.mjs"

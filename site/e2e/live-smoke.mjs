@@ -25,7 +25,7 @@ for (const slug of SLUGS) {
   await page.waitForSelector("#game-frame", { timeout: 10000 });
   await page.waitForFunction(() => { const f = document.getElementById("game-frame"); return f && f.src && f.src !== "about:blank" && !!f.src; }, null, { timeout: 15000 });
   const src = await page.$eval("#game-frame", (f) => f.src);
-  const findFrame = () => page.frames().find((f) => f.url().includes(`/arcade/${slug}/index.html`));
+  const findFrame = () => page.frames().find((f) => new RegExp(`/arcade/(_r/)?${slug}/([0-9a-f]+/)?index\\.html`).test(f.url()));   // a walled-off game has its release in its address
   for (let i = 0; i < 40 && !findFrame(); i++) await page.waitForTimeout(250);
   const frame = findFrame();
   await page.waitForTimeout(2500);
@@ -45,7 +45,7 @@ for (const slug of SLUGS) {
     const probe = await frame.evaluate(async (base) => {
       const get = async (u, o) => { try { const r = await fetch(u, o); return r.status; } catch (e) { return "blocked"; } };
       return {
-        cookie: document.cookie,
+        cookie: (() => { try { return document.cookie; } catch { return ""; } })(),   // a walled-off game may not even ask
         household: await get("/api/family/household"),
         crossPost: await get(base + "/api/scores", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }),
         crossCancel: await get(base + "/api/family/billing/cancel", { method: "POST", credentials: "include" }),

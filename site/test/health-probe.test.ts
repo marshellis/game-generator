@@ -20,12 +20,12 @@ async function check(broken: Record<string, Answer> = {}): Promise<string[]> {
       "/arcade": { status: 302, headers: { location: "/" } },
       "/family": { body: "<html>Family</html>" },
       "/api/leaderboard": { body: '{"entries":[]}' },
-      "/arcade/flappy/play": { body: `<iframe data-src="${base}/arcade/flappy/index.html"></iframe>` },
-      "/arcade/flappy/index.html": { body: "<script>play()</script>", headers: { "content-security-policy": `frame-ancestors ${base}` } },
+      "/arcade/flappy/play": { body: `<iframe data-src="${base}/arcade/_r/flappy/0ba8/index.html"></iframe>` },
+      "/arcade/_r/flappy/0ba8/index.html": { body: "<script>play()</script>", headers: { "content-security-policy": `frame-ancestors ${base}` } },
     };
     const a = broken[path] ?? good[path] ?? { status: 404 };
     if (a.hang) return;
-    s.writeHead(a.status ?? 200, a.headers); s.end(a.body ?? "");
+    s.writeHead(a.status ?? 200, a.headers); s.end((a.body ?? "").replace("BASE", base));
   });
   await new Promise<void>((ok) => server!.listen(0, "127.0.0.1", ok));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -45,6 +45,11 @@ describe("the health monitor", () => {
   it("is happy with a working site, where /arcade goes to the front page", async () => expect(await check()).toEqual([]));
   it("is happy when /arcade is a page of its own again", async () =>
     expect(await check({ "/arcade": { body: Array.from({ length: 10 }, (_, i) => `<a href="/arcade/g${i}">`).join("") } })).toEqual([]));
+  it("follows a game's address, walled off or not; another game's address is not it", async () => {
+    const at = (path: string): Record<string, Answer> => ({ "/arcade/flappy/play": { body: `<iframe data-src="BASE${path}">` } });
+    expect(await check({ ...at("/arcade/flappy/index.html"), "/arcade/flappy/index.html": { body: "<script></script>" } })).toEqual(["game-files=csp-missing"]);
+    expect(await check(at("/arcade/_r/bounce/0ba8/index.html"))).toEqual(["game-page=no-game-in-it"]);
+  });
 
   const down: [string, Record<string, Answer>, string[]][] = [
     ["the front page answers 500", { "/": { status: 500 } }, ["/=500", "/arcade=500"]],
@@ -55,8 +60,8 @@ describe("the health monitor", () => {
     ["/arcade goes round in circles", { "/arcade": { status: 302, headers: { location: "/arcade" } } }, ["/arcade=no-answer"]],
     ["a game's page has no game in it", { "/arcade/flappy/play": { body: "<html>Oops</html>" } }, ["game-page=no-game-in-it"]],
     ["a game's page is gone", { "/arcade/flappy/play": { status: 404 } }, ["game-page=404"]],
-    ["a game's files are empty", { "/arcade/flappy/index.html": { body: "" } }, ["game-files=empty-page"]],
-    ["a game may be framed by anybody", { "/arcade/flappy/index.html": { body: "<script></script>" } }, ["game-files=csp-missing"]],
+    ["a game's files are empty", { "/arcade/_r/flappy/0ba8/index.html": { body: "" } }, ["game-files=empty-page"]],
+    ["a game may be framed by anybody", { "/arcade/_r/flappy/0ba8/index.html": { body: "<script></script>" } }, ["game-files=csp-missing"]],
     ["storage is down", { "/api/health": { body: '{"checks":{"storage":"failed","sessionSecret":"ok","passSecret":"ok"}}' } }, ["/api/health=storage-not-ok"]],
     ["the health answer is not what we know", { "/api/health": { body: "hello" } }, ["/api/health=storage-not-ok,sessionSecret-not-ok,passSecret-not-ok"]],
     ["the parents' page is empty", { "/family": { body: "" } }, ["/family=empty-page"]],
