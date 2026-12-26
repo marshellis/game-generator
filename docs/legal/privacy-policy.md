@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last changed: December 25, 2026
+Last changed: December 26, 2026
 
 ## The short version
 
@@ -43,6 +43,7 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | Best scores of players who are on a leaderboard | To show the leaderboard | Until the player leaves the leaderboard or the account is deleted |
 | Best scores that only the player and their parent see | To show their own best | Until the account is deleted, or not used for 12 months |
 | For a child in a family: how well each skill is going, worked out from their answers | To pick the next question | Until the account is deleted, or not used for 12 months |
+| For a child in a family: how far they are in each game, as the game wrote it down. If a game lets them type something, like a name for a hero, that can be in it | To go on from another device | Until the account is deleted, or not used for 12 months |
 | Only if the parent turns it on: interests picked from our list, learning goals and badges | To pick questions and games they like | Until the parent turns it off, or as above |
 | For a child in a family: minutes played, questions answered and puzzles finished each day, and the last questions asked | To apply time limits, show the parent the week, and not repeat questions | 60 days |
 | For an account without a family: minutes played today | To apply the daily play time | 3 days |
@@ -85,7 +86,7 @@ Four cookies, all ours. We use them to sign you in and to count play time, and f
 
 <!-- /cookies -->
 
-Some things stay on your own device: the last few games you played, so the front page can show them again, and the levels and settings of a game. We do not get those. Clearing the site's data in your browser removes them.
+Some things stay on your own device: the last few games you played, so the front page can show them again, and the settings of a game. We do not get those. How far you are in a game stays there too, unless you are a child in a family: then we keep it with your account, so you can go on from another device. Clearing the site's data in your browser removes them.
 
 ## The camera
 

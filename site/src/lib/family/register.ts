@@ -6,6 +6,7 @@ export {};
 import "./billing";
 import "./gifts";
 import "./pass";
+import "./saves";
 import "./store";
 import { playStatus, playTick } from "./play";
 import { register } from "./router";

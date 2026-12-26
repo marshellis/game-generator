@@ -35,7 +35,7 @@ describe("what is stored", () => {
     const mail: string[] = []; setMailer(async (m) => !!mail.push(m.text));
     const mum = await Parent.signup(w); look(); await mum.b.post("/api/family/parent/consent", { token: /#yes=(\S+)/.exec(mail[0])![1] }); await mum.b.post("/api/family/parent/agree", { version: CONSENT_VERSION });
     const kid = await mum.addChild("wise-yeti-56", 2017), at = "/api/family/profiles/wise-yeti-56"; await mum.b.patch(at, { pin: "4821" }); await mum.b.post("/api/family/switch", { username: "wise-yeti-56", pin: "1111" });
-    await mum.b.patch(`${at}/learner`, { on: true, textVersion: NOTICE_VERSION, interests: ["space"] }); await mum.b.patch(at, { settings: { leaderboard: true } });
+    await kid.b.post("/api/family/save", { game: "dungeon-crawler", value: "{}", base: 0 }); await mum.b.patch(`${at}/learner`, { on: true, textVersion: NOTICE_VERSION, interests: ["space"] }); await mum.b.patch(at, { settings: { leaderboard: true } });
     for (let day = 0; day < 7; day++) {
       await kid.play(60); const { items } = (await kid.b.get("/api/family/learn/next?count=2")).json;
       for (const it of items) await kid.b.post("/api/family/learn/answer", { id: it.id, token: it.token, choice: it.choices[0] });
@@ -114,6 +114,6 @@ describe("the policy text", () => {
     // If this fails you changed the list or the notice. Did WHAT is kept about a child, or who gets it, change? Then raise CONSENT_VERSION
     // (every parent is asked again) and the policy's date. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-25", "e571edf8a619"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-26", "03bf59a9be66"]);
   });
 });

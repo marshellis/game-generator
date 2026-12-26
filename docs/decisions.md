@@ -3,6 +3,13 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-26: A child's saves go with their account (Bailey, for Jonathan)
+
+- **Only for a child in a family**, and only once the parent has agreed to the text that says so. Guests and small accounts keep theirs on the device: nobody has said yes for them.
+- **The device first, the account second.** A game never waits for the network, and playing without one works.
+- **Two devices that went on without each other: the child picks.** We cannot know which game is further, and "the newest wins" would delete progress without a word.
+- **We never look inside a save.** It goes back to the game that wrote it, and to a parent who downloads everything.
+
 ## 2026-12-25: The platform under the games (Bailey, for Jonathan)
 
 - **Everything about a game is in its folder** (`game.json` version 2). What it does not ask for it does not get. The lists that used to be scattered are made from it.

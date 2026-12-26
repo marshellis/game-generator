@@ -7,8 +7,8 @@ areas:
   - key: arcade
     name: Arcade games
     description: Pick a game and play it.
-    routes: [/, /arcade, /arcade/*, /made-by/*]
-    code: [site/public/arcade/**, site/src/lib/arcade.ts, site/src/pages/arcade/**]
+    routes: [/, /arcade, /arcade/*, /made-by/*, /api/family/save]
+    code: [site/src/lib/family/saves.ts, site/public/arcade/**, site/src/lib/arcade.ts, site/src/pages/arcade/**]
   - key: puzzles
     name: Daily puzzles
     description: Logic grids, sudoku, KenKen, mazes, word search and maths worksheets, on screen or printed, and learning to type.
