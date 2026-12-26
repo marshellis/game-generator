@@ -46,7 +46,7 @@ how one is counted). The busiest person's share is deliberately not sent: with t
 an empty list, which is how canopy knows we are alive; the areas if they changed; last week once it is over; this week so far every six hours. Errors wait in Redis under one report
 id until canopy has them, so a retry counts once. If Redis itself is down, that is the error it sends. A refusal changes nothing.
 
-- **Who calls it:** the QStash schedules in `report/schedule.ts`, which the report registers by itself within five minutes of a deploy that changed the list (`?schedule=1` does it at once): this one every five minutes, and the daily clean-up ([data-retention.md](data-retention.md)). GitHub's cron is no use for this: a `*/30` job really runs about every seven hours.
+- **Who calls it:** the QStash schedules in `report/schedule.ts`, which the report registers by itself within five minutes of a deploy that changed the list and once a week anyway, with a log line `timers-scheduled` or why not (`?schedule=1` does it at once): this one every five minutes, and the daily clean-up ([data-retention.md](data-retention.md)). GitHub's cron is no use for this: a `*/30` job really runs about every seven hours.
   canopy calls a product stopped after 30 quiet minutes.
 - **Identity:** each request is signed with `CANOPY_SIGNING_KEY` (Ed25519); canopy reads the public half at
   `https://games.marshellis.com/.well-known/jwks.json`. To rotate: set a new key, deploy. Nothing else to change.

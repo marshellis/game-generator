@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { log } from "./log";
 import type { ReportStore } from "./store";
 // Who calls our own machine endpoints: QStash, from the company that already keeps our database. It knows three URLs and one token.
 export const SCHEDULES = [
@@ -21,13 +22,17 @@ export async function ensureSchedule(env: Record<string, string | undefined> = p
   }
   return "scheduled";
 }
-/** Registers the callers above when the list has changed since it was last registered, so a new one needs nobody to do it. Never throws. */
+/**
+ * Registers the callers above when the list has changed, so a new one needs nobody to do it, and once a week anyway, so a lost one comes
+ * back. Says in the log what came of it: a timer that is not there makes no sound. Never throws.
+ */
 export async function keepSchedule(store: ReportStore, env: Record<string, string | undefined> = process.env, doFetch: typeof fetch = fetch): Promise<string | undefined> {
+  const said = (done: string) => { log({ event: "report", level: done === "scheduled" ? "info" : "warning", route: "/api/admin/canopy-report", error: `timers-${done}` }); return done; };
   try {
     const version = createHash("sha256").update(JSON.stringify(SCHEDULES)).digest("hex").slice(0, 16);
-    if ((await store.get("rep:schedules")) === version) return undefined;
+    if ((await store.get("rep:timers")) === version) return undefined;
     const done = await ensureSchedule(env, doFetch);
-    if (done === "scheduled") await store.set("rep:schedules", version);
-    return done;
-  } catch { return "failed"; }   // tried again five minutes later
+    if (done === "scheduled") await store.set("rep:timers", version, { ttlSec: 7 * 86400 });
+    return said(done);
+  } catch { return said("failed"); }   // tried again five minutes later
 }
