@@ -1,6 +1,8 @@
 ---
 import Crumbs from "../../components/Crumbs.astro";
 import Base from "../../layouts/Base.astro";
+import AgeLabel from "../../components/AgeLabel.astro";
+import { byId } from "../../lib/catalogue";
 import { getCollection } from "astro:content";
 const items = await getCollection("kenkens");
 const byGrade = new Map<string, { label: string; count: number }>();
@@ -10,7 +12,7 @@ const grades = [...byGrade.entries()].sort((a, b) => gradeNum(a[0]) - gradeNum(b
 ---
 <Base title="KenKen — Marshellis Games">
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "KenKen" }]} />
-  <div class="flex items-center gap-3"><span class="text-3xl">✖️</span><h1 class="text-3xl font-extrabold tracking-tight">KenKen</h1></div>
+  <div class="flex items-center gap-3"><span class="text-3xl">✖️</span><h1 class="text-3xl font-extrabold tracking-tight">KenKen</h1><AgeLabel age={byId("kenken")?.minAge} /></div>
   <p class="mt-2 text-slate-600">Choose a grade level.</p>
   <ul class="mt-8 grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
     {grades.map(([g, info]) => (

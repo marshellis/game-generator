@@ -15,7 +15,8 @@
       "shelf": "party",
       "input": ["keys"],
       "players": { "min": 1, "max": 4, "sameDevice": true },
-      "phone": "no"
+      "phone": "no",
+      "minAge": 5
     }
   ]
 }

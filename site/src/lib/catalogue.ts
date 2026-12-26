@@ -26,6 +26,8 @@ export interface CatalogueGame {
   id: string; url: string; title: string; short: string; emoji: string; author: string; makers: string[]; createdAt: string; isNew: boolean;
   /** `input` is the one sign on the card; `inputs` is everything it can be played with. */
   shelf: ShelfId; input: Input; inputs: Input[]; players: string; friends: boolean; phone: boolean; notes: string[]; words: string[]; controls?: string;
+  /** The age we think it suits: a label, never a lock (docs/ages.md). */
+  minAge?: number;
 }
 
 const PUZZLES: [id: string, title: string, emoji: string, short: string, words: string[]][] = [
@@ -58,11 +60,11 @@ export function playersText(p: Players | undefined): string {
 export const card = (g: ArcadeGame, now = new Date()): CatalogueGame => ({
   id: g.slug, url: playUrl(g.slug), title: g.title, short: g.short, emoji: g.emoji, author: g.author, makers: makersOf(g.author), createdAt: g.createdAt, isNew: isNew(g.createdAt, now),
   // A game somebody just added shows up at once, before anyone has chosen its shelf.
-  shelf: g.shelf ?? "adventure", input: sign(g.input), inputs: g.input, players: playersText(g.players), friends: !!(g.players?.online || g.players?.sameDevice), phone: g.phone === "yes", notes: g.notes, words: g.tags, controls: g.controls,
+  shelf: g.shelf ?? "adventure", input: sign(g.input), inputs: g.input, players: playersText(g.players), friends: !!(g.players?.online || g.players?.sameDevice), phone: g.phone === "yes", notes: g.notes, words: g.tags, controls: g.controls, minAge: g.minAge,
 });
 
 const page = ([id, title, emoji, short, words]: (typeof PUZZLES)[number]): CatalogueGame => ({
-  id, url: `/${id}`, title, short, emoji, author: "", makers: [], createdAt: "2026-06-01", isNew: false, shelf: "puzzles", input: "keys", inputs: ["keys"], players: "1 player", friends: false, phone: true, notes: [], words,
+  id, url: `/${id}`, title, short, emoji, author: "", makers: [], createdAt: "2026-06-01", isNew: false, shelf: "puzzles", input: "keys", inputs: ["keys"], players: "1 player", friends: false, phone: true, notes: [], words, minAge: 5,
 });
 
 let made: CatalogueGame[] | undefined;

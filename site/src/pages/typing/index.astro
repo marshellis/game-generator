@@ -1,11 +1,13 @@
 ---
 import Crumbs from "../../components/Crumbs.astro";
 import Base from "../../layouts/Base.astro";
+import AgeLabel from "../../components/AgeLabel.astro";
+import { byId } from "../../lib/catalogue";
 import "../../styles/typing.css";
 ---
 <Base title="Typing — Marshellis Games">
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Typing" }]} />
-  <div class="flex items-center gap-3"><span class="text-3xl">⌨️</span><h1 class="text-3xl font-extrabold tracking-tight">Typing</h1></div>
+  <div class="flex items-center gap-3"><span class="text-3xl">⌨️</span><h1 class="text-3xl font-extrabold tracking-tight">Typing</h1><AgeLabel age={byId("typing")?.minAge} /></div>
   <p class="mt-2 text-slate-600">Learn to type without looking, then use it to blast, race and battle.</p>
   <div id="typing" class="ty mt-6" data-mode="hub"><p class="text-slate-600">Loading…</p></div>
   <noscript><p>Typing needs JavaScript turned on.</p></noscript>

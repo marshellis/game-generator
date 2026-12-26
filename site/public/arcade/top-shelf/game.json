@@ -18,7 +18,8 @@
       "shelf": "sports",
       "input": ["keys"],
       "players": { "min": 1, "max": 20, "online": true },
-      "phone": "no"
+      "phone": "no",
+      "minAge": 7
     }
   ]
 }

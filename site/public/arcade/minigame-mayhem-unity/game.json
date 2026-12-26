@@ -16,6 +16,7 @@
       "input": ["keys"],
       "players": { "min": 1, "max": 4, "sameDevice": true },
       "phone": "unsure",
+      "minAge": 5,
       "notes": ["Early version"]
     }
   ]

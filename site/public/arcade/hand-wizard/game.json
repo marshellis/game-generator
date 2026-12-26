@@ -21,6 +21,7 @@
       "input": ["camera", "keys", "tap"],
       "players": { "min": 1, "max": 4, "online": true },
       "phone": "yes",
+      "minAge": 7,
       "cover": "covers/wizard.webp",
       "collection": true
     },
@@ -38,6 +39,7 @@
       "input": ["camera", "keys", "tap"],
       "players": { "min": 1, "max": 4, "online": true },
       "phone": "yes",
+      "minAge": 7,
       "cover": "covers/wizard.webp",
       "boards": [
         { "id": "hand-wizard" }
@@ -57,6 +59,7 @@
       "input": ["camera", "keys", "tap"],
       "players": { "min": 1, "max": 1 },
       "phone": "yes",
+      "minAge": 5,
       "cover": "covers/temple.webp",
       "boards": [
         { "id": "hand-wizard-temple" }
@@ -76,6 +79,7 @@
       "input": ["camera", "keys", "tap"],
       "players": { "min": 1, "max": 1 },
       "phone": "yes",
+      "minAge": 7,
       "cover": "covers/racer.webp",
       "boards": [
         { "id": "hand-wizard-racer" }
@@ -95,6 +99,7 @@
       "input": ["camera", "keys", "tap"],
       "players": { "min": 1, "max": 1 },
       "phone": "yes",
+      "minAge": 5,
       "cover": "covers/blade.webp",
       "boards": [
         { "id": "hand-wizard-blade" }
@@ -114,6 +119,7 @@
       "input": ["camera", "keys", "tap"],
       "players": { "min": 1, "max": 1 },
       "phone": "yes",
+      "minAge": 5,
       "cover": "covers/wings.webp",
       "boards": [
         { "id": "hand-wizard-wings" }
@@ -133,6 +139,7 @@
       "input": ["camera", "keys", "tap"],
       "players": { "min": 1, "max": 1 },
       "phone": "yes",
+      "minAge": 5,
       "cover": "covers/goalie.webp",
       "boards": [
         { "id": "hand-wizard-goalie" }
@@ -152,6 +159,7 @@
       "input": ["camera", "keys", "tap"],
       "players": { "min": 1, "max": 1 },
       "phone": "yes",
+      "minAge": 7,
       "cover": "covers/tower.webp",
       "boards": [
         { "id": "hand-wizard-tower" }
@@ -171,6 +179,7 @@
       "input": ["camera", "keys", "tap"],
       "players": { "min": 1, "max": 1 },
       "phone": "yes",
+      "minAge": 5,
       "cover": "covers/ski.webp",
       "boards": [
         { "id": "hand-wizard-ski" }
@@ -190,6 +199,7 @@
       "input": ["camera", "keys", "tap"],
       "players": { "min": 1, "max": 4, "online": true },
       "phone": "yes",
+      "minAge": 7,
       "cover": "covers/pongtower.webp",
       "boards": [
         { "id": "hand-wizard-pong-tower" }
@@ -209,6 +219,7 @@
       "input": ["camera", "keys"],
       "players": { "min": 1, "online": true },
       "phone": "no",
+      "minAge": 7,
       "cover": "covers/stick.webp",
       "boards": [
         { "id": "hand-wizard-stick" }

@@ -1,0 +1,6 @@
+---
+/** "7+": the age we think a game suits, from its game.json (a puzzle: lib/catalogue.ts). Our own guide (docs/ages.md): it stops nobody and hides nothing. */
+interface Props { age?: number }
+const { age } = Astro.props;
+---
+{age && <span class="age"><span aria-hidden="true">{age}+</span><span class="sr-only">Ages {age} and up.</span></span>}

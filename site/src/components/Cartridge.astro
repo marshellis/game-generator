@@ -3,6 +3,7 @@
  * One game on the shelf: a chunky cartridge. The coloured band says how you play it, always with an icon and a word.
  * The whole cartridge is one link. A game without a cover gets its emoji on its own colour, never a blank.
  */
+import AgeLabel from "./AgeLabel.astro";
 import Icon from "./Icon.astro";
 import { cover } from "../lib/covers";
 import { INPUT_LABEL, outOfApp, type CatalogueGame } from "../lib/catalogue";
@@ -15,6 +16,7 @@ const art = await cover(g.id);
     {art
       ? <img src={art.src} srcset={art.srcset} sizes="(max-width: 640px) 42vw, 220px" width="480" height="576" alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
       : <span class="cart-emoji" aria-hidden="true">{g.emoji}</span>}
+    <AgeLabel age={g.minAge} />
     {g.isNew && <span class="cart-new">New</span>}
     <span class="cart-how"><Icon name={g.input} size={18} />{INPUT_LABEL[g.input]}</span>
   </span>

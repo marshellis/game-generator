@@ -20,6 +20,7 @@
       "input": ["keys"],
       "players": { "min": 1, "max": 8, "online": true },
       "phone": "unsure",
+      "minAge": 7,
       "notes": ["Shooting"]
     }
   ]

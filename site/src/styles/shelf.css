@@ -29,12 +29,17 @@
 .cart-emoji { display: grid; place-items: center; aspect-ratio: 5 / 6; padding-bottom: 36px; font-size: 84px; line-height: 1; }
 .cart-how { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 10px; background: var(--band); color: var(--night); font-weight: 700; font-size: 16px; }
 .cart-new { position: absolute; top: 0; right: 0; padding: 4px 12px 5px; background: var(--yellow); color: var(--night); font-weight: 700; border-radius: 0 0 0 10px; }
+/* the age on the cover, opposite "New" */
+.age { padding: 1px 10px; border-radius: 4px; background: var(--night); color: #fff; font-weight: 700; }
+.game-signs .age { background: #fff; color: var(--night); border-color: #fff; }
+.age-note { display: block; color: var(--soft); font-weight: 400; }
+.cart-label .age, .feature .age { position: absolute; top: 0; left: 0; padding: 4px 12px 5px; border-radius: 0 0 10px 0; } .feature .age { left: auto; right: 0; border-radius: 0 0 0 10px; }
 .cart-text { display: flex; flex-direction: column; flex: 1; padding: 12px 4px 0; }
 .cart-title { font: 800 21px/1.12 "Grandstander", var(--font-sans); overflow-wrap: break-word; }
 .cart-by { margin-top: 2px; color: var(--soft); }
 .cart-short { margin-top: 6px; line-height: 1.35; }
 .cart-notes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.cart-notes span { padding: 1px 10px; border: 2px solid var(--soft); border-radius: 4px; font-weight: 700; }
+.cart-notes > span { padding: 1px 10px; border: 2px solid var(--soft); border-radius: 4px; font-weight: 700; }
 .cart-notes .cart-desk { display: none; border-style: dashed; }
 @media (hover: none) and (pointer: coarse) { .cart-notes .cart-desk { display: inline; } }
 /* the notch and its gold contacts */
