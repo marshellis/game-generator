@@ -13,7 +13,8 @@
  *       { asked: true, correct, earnedSec } or { asked: false } (a guest, no question left, asked too soon). `subject` is optional:
  *       math, logic, language, science or spatial. Open the door on { asked: false }: not everybody can be asked.
  *   await mg.account()      -> the page shows its sign-in screen (or "Log out"); resolves with who is playing now. For your own "Sign in" button.
- *   await mg.save(value) / await mg.load()   a small notebook per game and player (JSON, 64 KB), kept by the page in this browser.
+ *   await mg.save(value) / await mg.load()   a small notebook per game and player (JSON, 64 KB). The page keeps it in this browser and,
+ *       for a child in a family, with their account, so the phone app or another device goes on from the same place. Call load() once, at the start.
  *   mg.startPlaying() / await mg.roundEnded()   -> play clock + round counting for parent time limits
  *   await mg.getPass(room)  -> { pass, exp } | { noTime: true } (403: no play time left) | null (guest / error)
  *       a signed pass for your multiplayer server (see docs/game-pass.md): put it on the ws URL as ?pass=<token>.
@@ -123,8 +124,8 @@
       return new Promise(function (resolve) {
         var id = ++seq; pending[id] = resolve;
         root.parent.postMessage(Object.assign({ mg: 1, id: id, type: type }, payload), "*");
-        // "gate", "ask" and "account" wait for a person (a brain break takes as long as it takes): only the machine-speed calls time out.
-        if (type !== "gate" && type !== "ask" && type !== "account") root.setTimeout(function () { if (pending[id]) { delete pending[id]; resolve(null); } }, 45000);
+        // "gate", "ask", "account" and "load" may wait for a person (a brain break takes as long as it takes; "which game do you want?"): only the machine-speed calls time out.
+        if (type !== "gate" && type !== "ask" && type !== "account" && type !== "load") root.setTimeout(function () { if (pending[id]) { delete pending[id]; resolve(null); } }, 45000);
       });
     }
     function api(path, o) {
@@ -257,18 +258,81 @@
       boardEl.innerHTML = '<div class="mg-box mg-board"><div class="mg-title"><span>Global leaderboard</span><span style="color:#5dcaa5">● live</span></div><ol>' + rows + "</ol></div>";
     }
 
-    // ---- saves: a game's own small notebook, kept by the page in this browser, one per game and player. The only storage an isolated game has.
+    // ---- saves: a game's own small notebook, one per game and player, and the only storage an isolated game has. The page keeps it in this
+    // browser first, so it works without a network. For a child in a family it also goes to their account (lib/family/saves.ts), and what is
+    // there comes back when the game asks for its save. `mg-save-rev:` remembers which save of the account this browser's one follows.
     var SAVE_MAX = 65536;
-    function saveKey() { return "mg-save:" + (opts.saves || game) + ":" + (me ? me.username : ""); }
+    var online = null, sending = null, busy = false, apart = false;       // online: a promise for the player `online.who`. apart: another device went on without this one
+    function saveKey(kind) { return "mg-save" + (kind || "") + ":" + (opts.saves || game) + ":" + (me ? me.username : ""); }
+    function kept(kind) { try { return root.localStorage.getItem(saveKey(kind)); } catch (e) { return null; } }
+    function keep(kind, v) { try { root.localStorage.setItem(saveKey(kind), v); return true; } catch (e) { return false; } }
+    function follows() { var n = Number(kept("-rev")); return n > 0 ? n : 0; }          // 0: this browser's save was never in step with the account
+    /** Two devices went on without each other: the player knows which one they want. */
+    function whichSave(there) {
+      function when(ms) { try { return new Date(ms).toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } }
+      return new Promise(function (res) {
+        var ov = overlay('<div class="mg-q" style="margin-top:0">Which game do you want?</div><div class="mg-sub">You played on two devices. Pick the one to go on with. The other one is gone after that.</div>' +
+          '<button class="mg-go" data-pick="there">The one from my other device<br><small>' + esc(when(there.rev)) + '</small></button><button class="mg-go mg-quiet" data-pick="here">The one on this device</button>');
+        ov.firstChild.setAttribute("role", "dialog"); ov.firstChild.setAttribute("aria-modal", "true"); ov.firstChild.setAttribute("aria-label", "Which game do you want?");
+        ov.querySelectorAll("[data-pick]").forEach(function (b) { b.onclick = function () { ov.remove(); res(b.getAttribute("data-pick")); }; });
+      });
+    }
+    /** Something here that the account has not seen. A save from before this browser was ever in step counts too. */
+    function unseen() { return kept() !== null && (kept("-new") === "1" || !follows()); }
+    /** Brings this browser and the account into step, once per player. Slow or no network: the game goes on with what is here.
+     *  `asking`: the game is opening and waits, so a question may be put. Never in the middle of a game. */
+    function getInStep(asking) {
+      var who = me && me.username;
+      if (!who || !opts.host) return Promise.resolve(false);
+      if (online && online.who === who) return online;
+      apart = false;
+      var late = new Promise(function (res) { root.setTimeout(function () { res(null); }, 5000); });
+      online = Promise.race([late, safe(api("/api/family/save?game=" + encodeURIComponent(opts.saves || game))).then(function (r) { return r && r.ok ? r.json() : null; })]).then(async function (a) {
+        if (!a || !a.on || !me || me.username !== who) return false;
+        var there = a.save;
+        if (!there) keep("-rev", "0");
+        else if (there.value !== kept() && there.rev !== follows()) {
+          if (unseen()) {
+            if (!asking) { apart = true; return false; }
+            if ((await whichSave(there)) === "here") keep("-new", "1"); else { keep("", there.value); keep("-new", "0"); }
+          } else keep("", there.value);
+        }
+        if (there) keep("-rev", String(there.rev));
+        if (kept() !== null && !(there && there.value === kept())) { keep("-new", "1"); sendSoon(0); } else keep("-new", "0");
+        return true;
+      }).catch(function () { return false; });
+      online.who = who;
+      return online;
+    }
+    function sendSoon(ms) { if (!sending) sending = root.setTimeout(function () { sending = null; sendSave(false); }, ms === undefined ? 10000 : ms); }
+    async function sendSave(leaving) {
+      if (apart || !me || kept("-rev") === null || kept("-new") !== "1" || (busy && !leaving)) return;
+      var value = kept(), key = saveKey(); busy = true;
+      var r = await safe(api("/api/family/save", { method: "POST", keepalive: !!leaving && value.length < 60000, body: JSON.stringify({ game: opts.saves || game, value: value, base: follows() }) }));
+      busy = false;
+      if (key !== saveKey()) return;                                   // somebody else is playing now
+      if (r && r.ok) { keep("-rev", String((await r.json()).rev)); if (kept() === value) keep("-new", "0"); else sendSoon(); }
+      else if (r && r.status === 409) apart = true;                    // another device saved meanwhile: asked about when the game is next opened
+      else if (!r || r.status === 429 || r.status >= 500) sendSoon(30000);
+    }
+    if (opts.host) {
+      root.addEventListener("pagehide", function () { sendSave(true); });
+      doc.addEventListener("visibilitychange", function () { if (doc.visibilityState === "hidden") sendSave(true); });
+    }
     /** Keeps `value` (anything JSON can hold, 64 KB at most) in place of the last one. Resolves true when it is kept. */
     function save(value) {
       if (framed) return rpc("save", { value: value }).then(function (m) { return !!(m && m.data); });
-      try { var t = JSON.stringify(value); if (t === undefined || t.length > SAVE_MAX) return Promise.resolve(false); root.localStorage.setItem(saveKey(), t); return Promise.resolve(true); } catch (e) { return Promise.resolve(false); }
+      var t; try { t = JSON.stringify(value); } catch (e) { return Promise.resolve(false); }
+      if (t === undefined || t.length > SAVE_MAX) return Promise.resolve(false);
+      if (!keep("", t)) return Promise.resolve(false);
+      if (kept("-rev") !== null) { keep("-new", "1"); sendSoon(); }    // this player's saves go to their account
+      getInStep(false);                                                // (does nothing when the game has called load())
+      return Promise.resolve(true);
     }
     /** What was saved last, or null. */
     function loadSave() {
       if (framed) return rpc("load").then(function (m) { return m && m.data !== undefined ? m.data : null; });
-      try { return Promise.resolve(JSON.parse(root.localStorage.getItem(saveKey()) || "null")); } catch (e) { return Promise.resolve(null); }
+      return ready.then(function () { return getInStep(true); }).then(function () { try { return JSON.parse(kept() || "null"); } catch (e) { return null; } });
     }
 
     // ---- multiplayer game pass. Works same-origin and framed (api() relays POST /api/family/pass).

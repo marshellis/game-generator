@@ -23,7 +23,7 @@ any build where it is unset (previews, local).
 ## Isolated games and releases
 All games share `play.marshellis.com`, so one game's code can read what another saved there. A game that says `"isolated": true` in its
 `game.json` does not: its frame has no origin at all. It has no storage, no cookies, and nothing of any other game is in reach. It saves through the page
-(`mg.save()`, `mg.load()`: 64 KB per game and player, kept under that game's name). `dungeon-crawler`, `minecraft-2d` and `stickfigure-tower-defense`
+(`mg.save()`, `mg.load()`: 64 KB per game and player, kept under that game's name; for a child in a family also with their account, `site/src/lib/family/saves.ts`). `dungeon-crawler`, `minecraft-2d` and `stickfigure-tower-defense`
 run this way, and so will anything from outside the family.
 
 An isolated game is served from `/arcade/_r/<game>/<sha256 of its files>/`: one changed byte is another address, so browsers keep the files for a year

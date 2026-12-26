@@ -17,6 +17,7 @@ export const STORED: Stored[] = [
   { keys: /^leaderboard:/, what: "Best scores of players who are on a leaderboard", why: "To show the leaderboard", long: "until the player leaves the leaderboard or the account is deleted" },
   { keys: /^data:[^:]+:bests$/, what: "Best scores that only the player and their parent see", why: "To show their own best", long: PROGRESS },
   { keys: /^data:[^:]+:(mastery|level)$/, what: "For a child in a family: how well each skill is going, worked out from their answers", why: "To pick the next question", long: PROGRESS },
+  { keys: /^data:[^:]+:save:/, fields: ["value", "rev"], what: "For a child in a family: how far they are in each game, as the game wrote it down. If a game lets them type something, like a name for a hero, that can be in it", why: "To go on from another device", long: PROGRESS },
   { keys: /^data:[^:]+:learner$/, fields: ["consent", "learner"], what: "Only if the parent turns it on: interests picked from our list, learning goals and badges", why: "To pick questions and games they like", long: "until the parent turns it off, or as above" },
   { keys: /^data:[^:]+:(day|done|quiz)(:|$)/, ttl: 60 * DAY, what: "For a child in a family: minutes played, questions answered and puzzles finished each day, and the last questions asked", why: "To apply time limits, show the parent the week, and not repeat questions", long: "60 days" },
   { keys: /^data:[^:]+:today:/, ttl: 3 * DAY, what: "For an account without a family: minutes played today", why: "To apply the daily play time", long: "3 days" },
