@@ -86,7 +86,7 @@ Four cookies, all ours. We use them to sign you in and to count play time, and f
 
 <!-- /cookies -->
 
-Some things stay on your own device: the last few games you played, so the front page can show them again, and the settings of a game. We do not get those. How far you are in a game stays there too, unless you are a child in a family: then we keep it with your account, so you can go on from another device. Clearing the site's data in your browser removes them.
+Some things stay on your own device: the last few games you played, so the front page can show them again, which ages of games a grown-up chose to show here, and the settings of a game. We do not get those. How far you are in a game stays there too, unless you are a child in a family: then we keep it with your account, so you can go on from another device. Clearing the site's data in your browser removes them.
 
 ## The camera
 

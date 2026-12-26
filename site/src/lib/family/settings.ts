@@ -1,3 +1,4 @@
+import { FOR_EVERYBODY, UP_TO, upTo } from "../ages";
 import type { Preset, ProfileSettings } from "./types";
 
 export const SUBJECTS = ["math", "logic", "language", "spatial", "science"] as const;
@@ -15,6 +16,7 @@ export function defaultSettings(): ProfileSettings {
     gradeOffset: 0,
     // Private until a parent says otherwise: nobody outside the family sees this child's nickname or scores.
     leaderboard: false,
+    gamesUpTo: FOR_EVERYBODY,
   };
 }
 
@@ -48,6 +50,8 @@ export function sanitizeSettings(input: unknown, base: ProfileSettings = default
     subjects,
     gradeOffset: Math.round(num(i.gradeOffset, -2, 2, base.gradeOffset)),
     leaderboard: typeof i.leaderboard === "boolean" ? i.leaderboard : base.leaderboard,
+    // A profile from before this setting has none: it starts where a new one does.
+    gamesUpTo: UP_TO.includes(i.gamesUpTo) ? i.gamesUpTo : upTo(base.gamesUpTo),
   };
 }
 

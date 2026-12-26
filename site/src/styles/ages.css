@@ -1,0 +1,9 @@
+/* Games for older players are not on the shelves until a grown-up says so (lib/ages.ts). No class on <html>: up to 7+. */
+html:not(.ages-10) .row > li:has(> .cart.older-10), html:not(.ages-13) .row > li:has(> .cart.older-13),
+html:not(.ages-10) .feature.older-10, html:not(.ages-13) .feature.older-13 { display: none !important; }
+/* A shelf with nothing left on it goes too, also where the app has taken the rest (styles/in-app.css). */
+html:not(.ages-10) [data-shelf]:not(:has(.cart:not(.older))), html:not(.ages-13) [data-shelf]:not(:has(.cart:not(.older-13))),
+.in-app:not(.ages-10) [data-shelf]:not(:has(.cart:not(.older, .out-of-app))), .in-app:not(.ages-13) [data-shelf]:not(:has(.cart:not(.older-13, .out-of-app))) { display: none !important; }
+.older-note { margin-top: 32px; padding: 16px 20px; max-width: 44rem; background: var(--night-deep); border-radius: 12px; color: var(--soft); }
+.older-note a, #results-older a { color: var(--yellow); font-weight: 700; }
+.ages-13 .older-note, .ages-10 .older-note .if-7, html:not(.ages-10) .older-note .if-10 { display: none; }

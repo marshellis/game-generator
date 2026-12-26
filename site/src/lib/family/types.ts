@@ -59,4 +59,5 @@ export interface ProfileSettings {
   subjects: Record<string, boolean>; // subject id -> enabled
   gradeOffset: number; // -2..2 relative to the grade implied by birth year
   leaderboard: boolean; // show nickname on public leaderboards
+  gamesUpTo: 7 | 10 | 13; // the oldest games the shelves show this child (lib/ages.ts)
 }

@@ -3,6 +3,12 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-26: The shelves start at 7+ (Jonathan, with Bailey)
+
+- **Everybody sees games up to 7+.** A grown-up adds the 10+ and 13+ ones on `/family`: for each child, or for this device when nobody in a family is playing.
+- **Why:** a parent or teacher who arrives from a shared link should meet games for everybody first. No game was changed or removed.
+- **It decides what is shown, not what may be played.** A link straight to an older game still opens it, and the family page says so.
+
 ## 2026-12-26: Test copies have no real data (Bailey, for Jonathan)
 
 - **A copy of the site for trying a change uses memory, decided in the code**, not by its settings: Vercel gives every copy the real database's key, and one forgotten setting

@@ -1,6 +1,6 @@
 # The ages on the games
 
-Every card and game page shows a small age, like "7+". **It is a label only: it stops nobody and hides nothing.** The ages are our own.
+Every card and game page shows a small age, like "7+". **It decides what the shelves show: up to 7+ for everybody, 10+ and 13+ once a grown-up adds them on `/family`** (per child, or per device for guests; `site/src/lib/ages.ts`). It stops nobody: a link straight to an older game still opens it. The ages are our own.
 Common Sense Media has not seen, rated or approved any of these games. We read what they publish for parents, and then judged our own games.
 
 A higher number is not a worse game. It says who will enjoy it most today, and a small change can open a game to younger players.
@@ -68,7 +68,7 @@ Their ages are single numbers, so a game they put at 8 or 9 sits in our 7+. The 
 - **Glass Bridge**: one wrong step and you fall. Online, and you see other players' names. Compare [Fall Guys](https://www.commonsensemedia.org/game-reviews/fall-guys-ultimate-knockout) (8).
 - **Hide & Seek**: a water gun and a big house; you may play with people online. Compare [Splatoon 3](https://www.commonsensemedia.org/game-reviews/splatoon-3) (10), which has much more shooting in it.
 - **Decision Galaxy**: funny and gentle, but it is all reading.
-- **Minecraft 2D**: digging and building, and simple zombies at night. Compare [Minecraft](https://www.commonsensemedia.org/app-reviews/minecraft) (8).
+- **Dig Till Dawn**: digging and building, and simple zombies at night. Compare [Minecraft](https://www.commonsensemedia.org/app-reviews/minecraft) (8).
 - **Dungeon Crawler**, **Kingdom Wars**, **Stickfigure Tower Defense**: small cartoon battles with plans to make. Compare [Bloons TD 6](https://www.commonsensemedia.org/game-reviews/bloons-td-6) (8).
 - **Galaga**: spaceships shooting spaceships. Compare [Galaga Wars](https://www.commonsensemedia.org/game-reviews/galaga-wars) (8).
 

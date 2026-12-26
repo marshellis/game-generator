@@ -1,8 +1,8 @@
 // The pages we want people to find, for search engines (pages/sitemap.xml.ts). Left out: anything for one family, and games for older players.
+import { FOR_EVERYBODY } from "./ages";
 import { catalogue, makers, type CatalogueGame } from "./catalogue";
 
 /** A search engine should bring a family to games for everybody first. The older ones are on the site, just not handed out. */
-export const FOR_EVERYBODY = 7;
 export const listed = (g: Pick<CatalogueGame, "minAge">): boolean => (g.minAge ?? 99) <= FOR_EVERYBODY;
 
 export function sitemapPaths(puzzlePages: string[]): string[] {
