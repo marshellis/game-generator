@@ -1,6 +1,6 @@
 {
   "_": "What parents need to know about each game, shown on its page (docs/ages.md says how to write one). `inside`: fighting, scares and falls, in one or two plain sentences. `practice`: what playing it exercises. `meet`, for online games only: `anyone` if it can put you in a game with people you do not know, `code` if others need a code you share.",
-  "above-treeline": { "inside": "Skiing with falls: the skier tumbles after a crash or hitting a tree, then gets up. No blood.", "practice": "Steering, timing and reading a trail map." },
+  "above-treeline": { "inside": "Skiing with falls: skiers tumble realistically after a crash, lose their skis, then get up. No blood.", "practice": "Steering, timing and reading a trail map." },
   "battle-royale": { "inside": "Shooting is the whole game. No blood.", "practice": "Aim, planning and building under pressure.", "meet": "code" },
   "bedfire": { "inside": "Realistic-looking guns aimed at people for the whole game. No blood.", "practice": "Planning, aim and building." },
   "bonk-arena": { "inside": "Balls bump each other off the edge. Nobody gets hurt.", "practice": "Timing and steering." },
