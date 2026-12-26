@@ -5,15 +5,15 @@ Last changed: December 26, 2026
 ## The short version
 
 - Anybody can play as a guest. We do not ask for a name, an email or an age.
-- To make a profile for a child, a parent says yes first. We then keep a nickname that we pick, a picture, a birth year and how the child is doing. Nothing else.
+- To make a profile for a child, a parent says yes first. We then keep a nickname that we pick, a picture, a birth year, and how the child is doing in games and learning. The whole list is below.
 - No ads. We never sell anything about anybody, and we never use it to advertise.
-- Nothing about a child in a family is public unless the parent switches the leaderboard on.
+- Nothing about a child in a family is public unless the parent switches the leaderboard on. The others in an online game see the nickname.
 - A parent can see, download, change or delete all of it on the [family page](/family), at any time.
 - We delete what we no longer need. Every kind of thing has a time below.
 
 ## For kids
 
-> **What we know about you.** Your nickname, your picture, your scores, how long you play, and which questions you get right.
+> **What we know about you.** Your nickname, your picture, the year you were born if a grown-up told us, your scores, how far you are in games, how long you play, and which questions you get right.
 >
 > **What we do not know.** Your real name, where you live, your school, what you look like. Please do not tell us!
 >
@@ -125,7 +125,7 @@ These companies run computers for us. They may use what reaches them only to do 
 
 ## If you are the parent
 
-- **Your yes comes first.** Before you make a profile for a child, we show you what we keep and why. You can say no: your child can still play as a guest. When what we keep changes, we ask you again.
+- **Your yes comes first.** Before you make a profile for a child, we show you what we keep and why. You can say no: your child can still play as a guest. When we want to keep something new, or show it to somebody new, we tell you what is new and ask again. Until you agree, we do not do it.
 - **The leaderboard is a separate yes.** You can agree to a profile and keep the leaderboard off.
 - **See it and take a copy.** The [family page](/family) shows how each child is doing and has a button that downloads everything we have, in one file.
 - **Correct it.** Change a nickname, a birth year or a setting on the same page.

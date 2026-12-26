@@ -10,11 +10,11 @@ import type { FamilyDeps, FamilyResult } from "./accounts";
 import { profileKey } from "./accounts";
 import type { ProfileRecord } from "./types";
 import { verifySession } from "../profile/session";
-import { sanitizeAvatar, sanitizeColor } from "../profile/avatars";
 import { register } from "./router";
 
 export const PASS_TTL_SEC = 15 * 60;
-export interface PassClaims { u: string; a: string; c: string; room: string; exp: number; lb: boolean }
+/** Only what a server needs: we promise parents that the others in an online game see the nickname and nothing else about a child. */
+export interface PassClaims { u: string; room: string; exp: number }
 
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const mac = (body: string, secret: string) => createHmac("sha256", secret).update(body).digest("base64url");
@@ -55,9 +55,6 @@ register({
       if (st && typeof st.remainingSec === "number") ttl = Math.min(ttl, Math.max(30, st.remainingSec));
     }
     const exp = Math.floor(d.now / 1000) + ttl;
-    const claims: PassClaims = {
-      u: s.username, a: sanitizeAvatar(user.avatar), c: sanitizeColor(user.avatarColor), room, exp, lb: profile?.settings.leaderboard ?? true,
-    };
-    return { status: 200, json: { pass: signPass(claims, passSecret), exp } };
+    return { status: 200, json: { pass: signPass({ u: s.username, room, exp }, passSecret), exp } };
   },
 });

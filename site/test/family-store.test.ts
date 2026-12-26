@@ -83,7 +83,7 @@ describe("game pass", () => {
     const r: any = await call("POST", "pass", { room: "galaga" });
     expect(r.status).toBe(200);
     const c = verifyPass(r.json.pass, "passsec", Math.floor(d.now / 1000))!;
-    expect(c).toMatchObject({ u: "kida", room: "galaga" });
+    expect(c).toEqual({ u: "kida", room: "galaga", exp: r.json.exp }); // nothing else about a child goes to a game server
     expect(c.exp - Math.floor(d.now / 1000)).toBeLessThanOrEqual(15 * 60);
   });
   it("rejects tampering, wrong secret, expiry", async () => {
@@ -92,7 +92,7 @@ describe("game pass", () => {
     expect(verifyPass(t, "other", now)).toBeNull();
     expect(verifyPass(t.replace(/^./, "x"), "passsec", now)).toBeNull();
     expect(verifyPass(t, "passsec", now + 3600)).toBeNull();
-    expect(verifyPass(signPass({ u: "x", a: "", c: "", room: "r", exp: now + 5, lb: true }, "passsec"), "passsec", now)).not.toBeNull();
+    expect(verifyPass(signPass({ u: "x", room: "r", exp: now + 5 }, "passsec"), "passsec", now)).not.toBeNull();
   });
   it("is refused when the parent's play time is used up, and requires a signed-in child", async () => {
     await A.updateProfile(pub, "kida", { settings: { allowance: { freePlayMin: 0, maxPlayMin: 0 }, enforcement: "hard" } }, d);

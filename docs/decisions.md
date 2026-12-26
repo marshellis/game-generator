@@ -3,6 +3,12 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-26: A parents' notice people can read (Jonathan, with Bailey)
+
+- **Six short lines, each with a label, with every fact the rule asks for in them.** 16 CFR 312.4(c)(1) wants them in the notice itself, so only the full policy is behind a link.
+- **We ask again only when what we keep, or who gets it, changes**, and then show what is new first. Better words alone never cost a parent a second question.
+- **Why:** nobody reads a page of legal text, and a yes to something unread is worth little to a parent or to us.
+
 ## 2026-12-26: Pages for the people we invite (Jonathan, with Bailey)
 
 - **Every game page says what parents need to know**, with the things Common Sense Media looks at (`docs/ages.md`). In our own words: they have not reviewed us, and we never say or hint they have.
