@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "source": { "repo": "marshellis/checkout-unity", "commit": "27ca83689855c38be9d6d1d64d47523a240acd92", "files": "8979207941468893" },
   "entries": [
     {
       "slug": "checkout",

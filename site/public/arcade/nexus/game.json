@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
+  "source": { "repo": "marshellis/nexus", "commit": null, "files": "bba11910d16e8338" },
   "capabilities": {
     "connect": ["wss://nexus-server.fly.dev"],
     "rooms": ["nexus"]

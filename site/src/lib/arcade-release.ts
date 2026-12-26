@@ -30,6 +30,11 @@ export function releaseOf(files: Files): string {
   for (const p of [...files.keys()].sort()) h.update(`${p}\0${createHash("sha256").update(files.get(p)!).digest("hex")}\n`);
   return h.digest("hex");
 }
+/** What was built, without game.json, which is written here: `source.files` in it (scripts/label.mjs). */
+export function builtFiles(files: Files): string {
+  const built = new Map(files); built.delete("game.json");
+  return releaseOf(built).slice(0, 16);
+}
 export const releasePath = (bundle: string, release: string) => `/arcade/_r/${bundle}/${release}`;
 /** /arcade/_r/index.json: every release a deployment holds, newest first, with its files. The next build brings the older ones along. */
 export type ReleaseIndex = Record<string, { release: string; files: string[] }[]>;

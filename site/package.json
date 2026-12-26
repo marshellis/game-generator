@@ -10,6 +10,7 @@
     "test": "vitest run",
     "play": "vitest run test/play/",
     "policy": "node scripts/policy.mjs",
+    "label": "node scripts/label.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "e2e": "playwright test",
     "e2e:mp": "playwright test -c playwright.mp.config.ts",

@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "source": { "repo": "marshellis/minigame-mayhem-unity", "commit": null, "files": "a2f66a3ea763fac5" },
   "entries": [
     {
       "slug": "minigame-mayhem-unity",

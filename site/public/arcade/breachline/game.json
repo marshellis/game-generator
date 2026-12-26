@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "source": { "repo": "marshellis/breachline", "commit": "9dc77e8f9b051ef5ec7f6aabf29b02551c62c3c9", "files": "83f0f620910c5188" },
   "capabilities": {
     "connect": ["wss://breachline-server.fly.dev"]
   },

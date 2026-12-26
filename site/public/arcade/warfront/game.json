@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "source": { "repo": "marshellis/warfront", "commit": "3e13038dc356d7135ff9de9be6bfc8329f1d5ba6", "files": "476a03068470b2c9" },
   "entries": [
     {
       "slug": "warfront",
