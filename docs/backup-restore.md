@@ -19,7 +19,9 @@ been retired, and was never put in the vault. On 2026-12-25 it was not in the va
 with that pair as unreadable. Nothing was lost by it: the live database is healthy. A new pair replaces it; backups count from the first one made with the new key.
 
 ## New key pair
-1. Make the pair (RSA 4096) in memory. **Put the private key in the vault first**; an admin approves that. Nothing else happens until it can be read back from there.
+1. Make the pair (RSA 3072) in memory and file the private half with `canopy agent cred request --set BACKUP_PRIVATE_KEY=-` (value on stdin); the owner approves it.
+   File it as **PKCS#8 DER in base64, on one line**: a PEM is left out of what a runner is given, and a 4096-bit key is too long for the vault.
+   Nothing else happens until `canopy cred exec --ref BACKUP_PRIVATE_KEY -- <command>` can use it.
 2. Set `BACKUP_PUBLIC_KEY` in Vercel and redeploy.
 3. Run `backup.yml` by hand, then do the drill below on that backup, with the key from the vault.
 4. Keep the old private key, under another name, for the 30 days its backups exist.
@@ -28,14 +30,14 @@ with that pair as unreadable. Nothing was lost by it: the live database is healt
 ```
 cd site
 gh run download -R marshellis/game-generator -n games-backup           # newest artifact
-# BACKUP_PRIVATE_KEY comes from the vault as an environment variable: never type it, print it or write it to a file
-node scripts/restore.mjs games-backup-YYYY-MM-DD.enc                   # dry run: shows time + key counts, writes nothing
+# the key goes from the vault to this one command: never type it, print it or write it to a file
+canopy cred exec --ref BACKUP_PRIVATE_KEY -- node scripts/restore.mjs games-backup-YYYY-MM-DD.enc   # dry run: time + key counts, writes nothing
 ```
 Compare the time and the number of keys with the `x-backup` lines in that run's log, delete the downloaded file, and write the date in "Last drill" above.
 
 ## A real restore
 ```
-KV_REST_API_URL=... KV_REST_API_TOKEN=... node scripts/restore.mjs games-backup-YYYY-MM-DD.enc --apply
+KV_REST_API_URL=... KV_REST_API_TOKEN=... canopy cred exec --ref BACKUP_PRIVATE_KEY -- node scripts/restore.mjs games-backup-YYYY-MM-DD.enc --apply
 ```
 `--apply` keeps keys that already exist; add `--overwrite` to replace them. After restoring, `GET /api/health` must say ok, and follow
 [data-retention.md](data-retention.md) for accounts that were deleted since the backup.
