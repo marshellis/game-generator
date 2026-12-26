@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ARCADE_DIR, boardPages, coverUrl, frameSandbox, gameUrl, hostGrants, loadArcadeGames } from "../src/lib/arcade";
+import { ARCADE_DIR, boardPages, coverUrl, frameAllow, frameSandbox, gameUrl, hostGrants, loadArcadeGames } from "../src/lib/arcade";
 import { allBoards, loadBundles, parseManifest } from "../src/lib/arcade-manifest";
 import { COOP_SCORE_GAMES, LOWER_IS_BETTER, SCORE_GAMES } from "../src/lib/profile/scores";
 
@@ -65,6 +65,7 @@ describe("version 2 refuses what it does not know", () => {
   });
   it("isolated: a web game on its own, without a camera or another game's files; its frame gets no origin", () => {
     expect(parseManifest(v2(), "blast").isolated).toBe(false); expect(frameSandbox(parseManifest(v2({ isolated: true }), "blast"))).toBe("allow-scripts allow-pointer-lock");
+    expect(frameAllow(parseManifest(v2({ isolated: true }), "blast"))).toBe("fullscreen *; autoplay *; gamepad *; pointer-lock *"); expect(frameAllow(parseManifest(v2(), "blast"))).toBe("fullscreen; autoplay; gamepad; pointer-lock");
     bad(v2({ isolated: true, engine: "unity" }), /isolated/); bad(v2({ isolated: true, capabilities: { camera: true } }), /isolated/); bad(v2({ isolated: true, sharesBuildWith: ["other"] }), /isolated/); bad(v2({ isolated: "yes" }), /true or false/);
   });
   it("storage: only for a walled-off game, and only names of keys", () => {

@@ -40,9 +40,12 @@ export function playUrl(slug: string): string {
   return `/arcade/${slug}/play`;
 }
 
-/** The game iframe's permission policy (`allow=`). The camera only for a bundle that declares it (the browser still asks the player). Nobody gets the microphone. */
-export function frameAllow(b: Pick<Bundle, "capabilities">): string {
-  return "fullscreen; autoplay; gamepad; pointer-lock" + (b.capabilities.camera ? "; camera" : "");
+/** The game iframe's permission policy (`allow=`). The camera only for a bundle that declares it (the browser still asks the player). Nobody gets the microphone.
+ *  A name alone means "for the address in src". An isolated game has no address, so in Safari it got nothing (no game controllers): there it says
+ *  "for anybody", and `frame-src` sees to it that nothing but the game is ever in the frame. */
+export function frameAllow(b: Pick<Bundle, "capabilities" | "isolated">): string {
+  const to = b.isolated ? " *" : "";
+  return ["fullscreen", "autoplay", "gamepad", "pointer-lock"].map((x) => x + to).join("; ") + (b.capabilities.camera ? "; camera" : "");
 }
 
 /**
