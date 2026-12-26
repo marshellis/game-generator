@@ -74,6 +74,16 @@ export function expectRelayed(...kids: Kid[]) {
 }
 export interface Kid { context: BrowserContext; page: Page; fam: Family; net: NetObserver; /** Pages that made an RTCPeerConnection. */ rtc: string[] }
 
+/** Runs in the page: a canvas paints nothing. These tests are about rooms, passes and time limits and never look at a picture. Two
+ *  games drawn in software froze a page for over a minute; its pass then came later than the 45 s the relay waits, and the kid
+ *  joined as a guest. The game itself, its loop and its network calls run as they are. The ordinary suite does draw. */
+function skipDrawing() {
+  const off = (C: any, names: string[]) => { for (const f of names) if (C && f in C.prototype) C.prototype[f] = () => {}; };
+  const gl = ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "drawRangeElements"];
+  off(window.WebGLRenderingContext, gl); off(window.WebGL2RenderingContext, gl);
+  off(window.CanvasRenderingContext2D, ["fill", "stroke", "fillRect", "strokeRect", "fillText", "strokeText", "drawImage"]);
+}
+
 /** A separate device: its own context, its own family and signed-in child, all game-server traffic redirected local and observed. */
 export async function joinAsKid(browser: Browser, settings: object = { allowance: { freePlayMin: 60, maxPlayMin: 120 } }): Promise<Kid> {
   // Small window on purpose: several software-rendered 3D games at once would otherwise starve each other's network calls on a CI box.
@@ -81,6 +91,7 @@ export async function joinAsKid(browser: Browser, settings: object = { allowance
   const net = await redirectToLocal(context), rtc: string[] = [];
   await context.exposeBinding("__rtc", ({ frame }) => { rtc.push(frame.url()); });
   await context.addInitScript(() => { const R = window.RTCPeerConnection; if (R) window.RTCPeerConnection = new Proxy(R, { construct(t, a) { (window as any).__rtc(); return new t(...(a as [])); } }); });
+  await context.addInitScript(skipDrawing);
   const fam = await makeFamily(context, { settings });
   await becomeKid(context, fam);
   const page = await context.newPage();

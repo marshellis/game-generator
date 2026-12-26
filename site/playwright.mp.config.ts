@@ -19,8 +19,7 @@ export default defineConfig({
   testMatch: /.*\.spec\.ts/,
   testIgnore: [],
   timeout: 180_000,
-  // One test at a time: a test here is already two or three 3D games drawn in software. With a second one beside it a page
-  // froze for over a minute, its pass came later than the 45 s the relay waits, and the kid joined as a guest.
+  // One test at a time: each is already two or three games at once, and a crowded machine makes the real 45 s waits run out.
   workers: 1,
   webServer: [
     ...(Array.isArray(base.webServer) ? base.webServer : [base.webServer!]),
