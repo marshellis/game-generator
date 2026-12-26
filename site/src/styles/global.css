@@ -48,3 +48,4 @@ body { min-height: 100dvh; }
 .site-foot .site-bar { padding-block: 24px; justify-content: space-between; }
 .site-foot .site-nav { margin-left: -12px; }
 @media (max-width: 640px) { .site-head .site-nav { order: 3; width: 100%; margin-left: -12px; } }
+.test-copy { margin: 0; padding: 6px 16px; background: #ffd84d; color: #1d1a2b; font-size: 14px; text-align: center; }

@@ -1,7 +1,7 @@
 // Where counts wait until they are reported: a few Redis hashes and counters of different people (HyperLogLog, which keeps no list
 // of who). Everything is under `rep:`, expires on its own, and is left out of the backup.
 import { redisClient } from "../family/kv";
-import { e2eMemory } from "../e2e";
+import { inMemory } from "../e2e";
 
 export type Op =
   | ["hincrby", string, string, number] | ["hset", string, string, string] | ["hsetnx", string, string, string]
@@ -44,7 +44,7 @@ export function memoryReportStore(): ReportStore & { dump(): Record<string, unkn
 const str = (v: unknown): string => (typeof v === "string" ? v : JSON.stringify(v)); // the client parses JSON and numbers on read
 let memory: ReportStore | null = null;
 export function reportStore(): ReportStore {
-  if (e2eMemory()) return (memory ??= memoryReportStore());
+  if (inMemory()) return (memory ??= memoryReportStore());
   return {
     async write(ops) {
       if (!ops.length) return;
