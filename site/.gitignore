@@ -14,3 +14,35 @@ playwright-report/
 
 # releases of isolated games, made by scripts/releases.mjs at build time
 public/arcade/_r/
+
+# which build of a big game is here (scripts/games.mjs)
+.games.json
+# big games: only game.json is in git, scripts/games.mjs fetches the rest. `npm run label` adds a new Unity or Godot game
+public/arcade/bedfire/*
+!public/arcade/bedfire/game.json
+public/arcade/bonk-arena/*
+!public/arcade/bonk-arena/game.json
+public/arcade/breachline/*
+!public/arcade/breachline/game.json
+public/arcade/checkout/*
+!public/arcade/checkout/game.json
+public/arcade/gilla/*
+!public/arcade/gilla/game.json
+public/arcade/glowbug/*
+!public/arcade/glowbug/game.json
+public/arcade/grand-theft-marshall/*
+!public/arcade/grand-theft-marshall/game.json
+public/arcade/lava-run/*
+!public/arcade/lava-run/game.json
+public/arcade/minigame-mayhem-unity/*
+!public/arcade/minigame-mayhem-unity/game.json
+public/arcade/reverse-zelda/*
+!public/arcade/reverse-zelda/game.json
+public/arcade/ridge-rally/*
+!public/arcade/ridge-rally/game.json
+public/arcade/timberline/*
+!public/arcade/timberline/game.json
+public/arcade/top-shelf/*
+!public/arcade/top-shelf/game.json
+public/arcade/warfront/*
+!public/arcade/warfront/game.json

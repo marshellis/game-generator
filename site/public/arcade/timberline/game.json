@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "source": { "repo": "marshellis/timberline", "commit": "7f640ce4720f914dd77e2821adf1055a3a480c50", "files": "3e59fc7c65172cc9" },
   "entries": [
     {
       "slug": "timberline",

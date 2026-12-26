@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "source": { "repo": "marshellis/top-shelf", "commit": null, "files": "208a7ba4df992f5c" },
   "capabilities": {
     "connect": ["wss://top-shelf-server.fly.dev"]
   },

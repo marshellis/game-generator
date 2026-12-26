@@ -5,6 +5,7 @@ import "../styles/in-app.css";
 import { APP_NAME } from "../lib/in-app";
 import title800 from "../fonts/grandstander-800.woff2?url";
 import text from "../fonts/atkinson-next.woff2?url";
+import { testCopy } from "../lib/e2e";
 import { areaFor } from "../lib/report/areas";
 interface Props { title: string; noindex?: boolean; /** The dark shelf look, for pages that show games. Puzzles and parents get paper. */ night?: boolean; }
 const { title, noindex = false, night = false } = Astro.props;
@@ -24,6 +25,7 @@ const here = Astro.url.pathname.replace(/\/$/, "") || "/";
   </head>
   <body data-area={areaFor(Astro.url.pathname)} class:list={["min-h-full antialiased", night ? "night" : "paper"]}>
     <a href="#main" class="skip">Skip to the page</a>
+    {testCopy() && <p class="test-copy print:hidden">Test copy: this change is not live, and nothing you do here is kept.</p>}
     <header class="site-head print:hidden">
       <div class="site-bar">
         <a href="/" class="site-logo"><span aria-hidden="true">M</span>Marshellis Games</a>

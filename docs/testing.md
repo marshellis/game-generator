@@ -18,6 +18,16 @@ minutes). Run it after changing `src/lib/arcade-policy.ts`.
 
 Plus ops monitors that are tests of production: canopy's 15-minute `health` job and `health.yml` (every few hours) run the same probe (`test/health-probe.test.ts` proves it notices an outage) and the nightly `backup.yml`.
 
+
+## A link to try a change
+Bailey puts any branch on an address of its own, and gives a private link that opens on a phone, before the change goes live: `bin/bailey-vercel try <checkout>` in
+the Bailey repo, about a minute.
+- **It is the whole site with real server code and no real data.** Its storage is memory (`testCopy()` in `site/src/lib/e2e.ts`, `test/test-copy.test.ts`): it starts empty, and
+  what you do there is forgotten after a while. A yellow line at the top says so. Real accounts do not exist there.
+- **Online games** connect to the real servers, as a guest: the copy signs its passes with a key of its own, which they do not take.
+- **Games load from the copy itself**, not from `play.marshellis.com`, so games that are not walled off run less locked in than on the real site. The browser tests check that part.
+- The link has a key in it that opens every test copy. Give it to the person who asked. Never put it in a pull request or an issue: this repository is public.
+
 ## 1. Unit tests
 Write one beside every new function. `cd site && npm test`, `cd generator && npm test` (the generator also runs `npm run typecheck`).
 

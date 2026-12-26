@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
+  "source": { "repo": "marshellis/galaga", "commit": "57501ce0a83d7397a9a01f696a4ab828c78cc96a", "files": "b43f7b3907b7b883" },
   "isolated": true,
   "capabilities": {
     "connect": ["wss://galaga-server.fly.dev", "https://galaga-server.fly.dev"],

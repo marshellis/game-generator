@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "source": { "repo": "marshellis/glowbug", "commit": null, "files": "9e7886b5247839dd" },
   "entries": [
     {
       "slug": "glowbug",

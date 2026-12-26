@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { timingSafeEqual } from "node:crypto";
 import { redisClient } from "../../../lib/family/kv";
-import { e2eMemory } from "../../../lib/e2e";
+import { inMemory } from "../../../lib/e2e";
 // @ts-ignore plain .mjs module
 import { dump, encrypt } from "../../../lib/backup.mjs";
 
@@ -19,7 +19,7 @@ export const GET: APIRoute = async ({ request }) => {
   if (!token || !pub) return json(503, { error: "backup-not-configured" });
   const got = Buffer.from(request.headers.get("authorization") ?? ""), want = Buffer.from(`Bearer ${token}`);
   if (got.length !== want.length || !timingSafeEqual(got, want)) return json(401, { error: "unauthorized" });
-  if (e2eMemory()) return json(501, { error: "not-available-in-e2e" });
+  if (inMemory()) return json(501, { error: "not-available-in-e2e" });
   const snap = await dump(redisClient());
   if (snap.count === 0) return json(500, { error: "empty-database" });
   return new Response(encrypt(JSON.stringify(snap), pub), {

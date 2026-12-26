@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "source": { "repo": "marshellis/gilla", "commit": "873ffad3f281a594a6553ef7a0008452615bcacf", "files": "009de3b0491163fc" },
   "entries": [
     {
       "slug": "gilla",

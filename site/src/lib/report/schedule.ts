@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import type { ReportStore } from "./store";
 // Who calls our own machine endpoints: QStash, from the company that already keeps our database. It knows three URLs and one token.
 export const SCHEDULES = [
   { id: "marshellis-games-canopy-report", path: "/api/admin/canopy-report", cron: "*/5 * * * *" },
@@ -18,4 +20,14 @@ export async function ensureSchedule(env: Record<string, string | undefined> = p
     if (!r.ok) return `refused-${r.status}`;
   }
   return "scheduled";
+}
+/** Registers the callers above when the list has changed since it was last registered, so a new one needs nobody to do it. Never throws. */
+export async function keepSchedule(store: ReportStore, env: Record<string, string | undefined> = process.env, doFetch: typeof fetch = fetch): Promise<string | undefined> {
+  try {
+    const version = createHash("sha256").update(JSON.stringify(SCHEDULES)).digest("hex").slice(0, 16);
+    if ((await store.get("rep:schedules")) === version) return undefined;
+    const done = await ensureSchedule(env, doFetch);
+    if (done === "scheduled") await store.set("rep:schedules", version);
+    return done;
+  } catch { return "failed"; }   // tried again five minutes later
 }

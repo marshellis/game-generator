@@ -66,6 +66,9 @@ export interface Bundle {
   isolated: boolean;
   /** An isolated game written for localStorage (_sdk/storage.js): the names of the keys it kept there before, `*` at the end for a family of them. */
   storage: string[] | null;
+  /** Built in another repository: which, from which commit (null: nobody wrote it down), and what the built files were then (arcade-release.ts
+   *  builtFiles). None: these files are the source. Written by `npm run label`. */
+  source: { repo: string; commit: string | null; files: string } | null;
   rewards: { random: boolean; purchases: boolean };
   checks: Checks;
 }
@@ -120,13 +123,13 @@ function cut(s: string, max = 60): string {
 function version1(m: Obj, id: string): Bundle {
   const g = { title: text(m, "title"), description: text(m, "description"), emoji: text(m, "emoji"), author: text(m, "author"), createdAt: date(m) };
   return {
-    id, schema: 1, engine: "web", retiredBoards: [], sharesBuildWith: [], isolated: false, storage: null, rewards: { random: false, purchases: false },
+    id, schema: 1, engine: "web", retiredBoards: [], sharesBuildWith: [], isolated: false, storage: null, source: null, rewards: { random: false, purchases: false },
     capabilities: { camera: false, connect: [], rooms: [], peer: false }, checks: { bigFiles: [], slow: false, rounds: "helper" },
     entries: [{ ...g, slug: id, bundle: id, path: "index.html", short: cut(g.description), tags: strings(m, "tags"), input: [], notes: [], collection: false, boards: [] }],
   };
 }
 
-const TOP = ["schema", "engine", "capabilities", "entries", "retiredBoards", "sharesBuildWith", "isolated", "storage", "rewards", "checks"];
+const TOP = ["schema", "engine", "capabilities", "entries", "retiredBoards", "sharesBuildWith", "isolated", "storage", "source", "rewards", "checks"];
 const ENTRY = ["slug", "path", "title", "short", "description", "emoji", "author", "createdAt", "tags", "shelf", "input", "players", "phone", "minAge", "notes", "controls", "cover", "collection", "boards"];
 
 function entry(raw: unknown, id: string, i: number): ArcadeGame {
@@ -158,6 +161,12 @@ function entry(raw: unknown, id: string, i: number): ArcadeGame {
 }
 
 /** One parsed game.json, checked on its own. Throws an Error that says which key is wrong. */
+function source(v: unknown): Bundle["source"] {
+  const s = obj(v, '"source"', ["repo", "commit", "files"]), is = (k: string, re: RegExp) => typeof s[k] === "string" && re.test(s[k] as string);
+  if (!is("repo", /^[\w-]+\/[\w.-]+$/) || !(s.commit === null || is("commit", /^[0-9a-f]{40}$/)) || !is("files", /^[0-9a-f]{16}$/)) fail(`"source" is written by "npm run label": repo, commit (40 letters, or null), files`);
+  return s as unknown as Bundle["source"];
+}
+
 export function parseManifest(raw: unknown, id: string): Bundle {
   const m = obj(raw, "game.json");
   if (m.schema === undefined) return version1(m, id);
@@ -174,6 +183,7 @@ export function parseManifest(raw: unknown, id: string): Bundle {
   const bundle: Bundle = {
     id, schema: 2, engine: oneOf(m, "engine", ["web", "unity", "godot"] as const) ?? fail(`"engine" is required: web, unity or godot`), entries, rewards, isolated: flag(m, "isolated"),
     storage: m.storage === undefined ? null : strings(m, "storage", (s) => /^[\w:.-]{2,40}\*?$/.test(s), "names of localStorage keys"),
+    source: m.source === undefined ? null : source(m.source),
     capabilities: {
       camera: flag(c, "camera"), peer: flag(c, "peer"), rooms: strings(c, "rooms", (s) => SLUG.test(s) && s.length <= 40, "room names"),
       connect: strings(c, "connect", (s) => isOrigin(s, ["wss:", "https:"]), "wss:// or https:// hosts, nothing after the name"),
@@ -197,7 +207,7 @@ export function loadBundles(dir: string): Bundle[] {
     if (!f.isDirectory() || /^[_.]/.test(f.name)) continue;
     const at = (p: string) => path.join(dir, f.name, p);
     try {
-      if (!fs.existsSync(at("index.html"))) fail("missing index.html");
+      if (!fs.existsSync(at("index.html"))) fail("missing index.html (a big game? its files are not in git: npm run games)");
       if (!fs.existsSync(at("game.json"))) fail("missing game.json");
       let raw: unknown;
       try { raw = JSON.parse(fs.readFileSync(at("game.json"), "utf8")); } catch (e) { fail(`game.json is not valid JSON — ${(e as Error).message}`); }

@@ -73,8 +73,11 @@ cold. Learned on the first builds:
 - **10 MB limit:** the data file (43 MB) is cut into 9 MB parts listed in `Build/parts.json`; the page downloads
   and joins them. `python3 tools/site_build.py <WebGL artifact> site/public/arcade/<slug>` in the game's repo does
   it (keeping `game.json`).
-- **Size:** normal maps import at 512 px and the Unity splash is off. Every update adds ~50 MB to this repo's
-  history, so update the site copy for real releases, not every change.
+- **Size:** normal maps import at 512 px and the Unity splash is off.
+- **Label it:** `cd site && npm run label <slug> <checkout of the game's repo>`, with the checkout at the commit that was built, clean and pushed. It writes the repository and
+  commit into `game.json` and uploads the files to the GitHub release `game-builds`; **only `game.json` is in git.** Commit that. `npm run label` alone lists every built game and
+  how far its repository has gone since. Never delete a file from that release: going back to an older version of the site needs it.
+- **After pulling:** `npm run games` (part of `npm ci`) fetches the builds the `game.json` files name. It stops rather than replace a build you copied in and did not label.
 - Deploying is public, so a new game or update needs Jonathan's OK (he merges the PR).
 
 ## Runner disk
