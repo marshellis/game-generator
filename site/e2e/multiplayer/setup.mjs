@@ -28,7 +28,6 @@ for (const r of REPOS) {
   if (!fs.existsSync(dir)) run("git", [...login, "clone", "--depth", "1", url, dir]);
   else { run("git", ["remote", "set-url", "origin", url], dir); run("git", [...login, "pull", "--ff-only", "-q"], dir); } // set-url: older copies had it in there
   if (!fs.existsSync(path.join(dir, "node_modules"))) run("npm", ["ci"], dir);
-  if (r.build && !fs.existsSync(path.join(dir, "dist"))) run(r.build[0], r.build.slice(1), dir);
-  if (r.workspace && !fs.existsSync(path.join(dir, "server/dist"))) run("npm", ["run", "build", "-w", "server"], dir);
+  if (r.build) run(r.build[0], r.build.slice(1), dir);
 }
 console.log("multiplayer servers ready in", DIR);

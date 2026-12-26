@@ -22,8 +22,8 @@ leave PRs open pending approval.
 ## Deploy
 
 Push/merge to `main` → GitHub Actions (`.github/workflows/deploy.yml`) runs generator typecheck + tests, site tests + the production
-build, then `vercel pull/build/deploy --prebuilt --prod` (Node 22, asserts `nodejs22.x` functions). On pull requests the `test` job is the
-required gating check; `e2e.yml` / `e2e-multiplayer.yml` also run on PRs touching the site (not required). Live at games.marshellis.com
+build, then `vercel pull/build/deploy --prebuilt --prod` (Node 22, asserts `nodejs22.x` functions). A pull request needs three
+checks: `test`, `e2e` (real browsers) and `multiplayer` (real game servers). The last two look at what changed and pass at once when it cannot matter. Live at games.marshellis.com
 (games on play.marshellis.com). Env changes need a new deploy. Rollback and everything else operational: `docs/runbook.md`.
 
 ## Layout
@@ -91,7 +91,7 @@ which takes closed words only. A new route goes in `ROUTES` and in `.canopy/prod
 - Changing the SDK, relay, wrapper, family API or a game: `cd site && npm test` (unit + `test/sim`), then `npm run e2e` (real browsers; ONE Playwright process at a time).
 - New or changed control in a game (throw, dodge, jump, swipe): a play check (`site/test/play/`, `npm run play`; `docs/testing.md` "Play checks"): hundreds of varied
   moves at the game's own time step, and the neighbouring moves that must not set it off. Say "tested" only with its print-out.
-- Changing a multiplayer game or the pass/room kit: `npm run e2e:mp` (needs `npm run e2e:mp:setup` once).
+- Changing a multiplayer game or the pass (the servers' shared code is `marshellis/room-kit`): `npm run e2e:mp` (needs `npm run e2e:mp:setup` once).
 - Changing a generator: `cd generator && npm test && npm run typecheck`.
 - New feature: add its lifecycle step and its attacker to the simulation suite, and its routes to the fuzz table.
 - Needs Node >= 22.23.4 (Astro 7).

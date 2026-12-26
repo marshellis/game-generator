@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 // @ts-expect-error plain .mjs module
-import { probe } from "../scripts/health-probe.mjs";
+import { probe, probeTwice } from "../scripts/health-probe.mjs";
 
 // A pretend site that answers like the real one, with one thing broken at a time.
 type Answer = { status?: number; body?: string; headers?: Record<string, string>; hang?: boolean };
@@ -31,6 +31,15 @@ async function check(broken: Record<string, Answer> = {}): Promise<string[]> {
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return probe({ site: base, play: base, timeoutMs: 400 });
 }
+/** A site that answers 500 on /family the first `times` times. */
+async function flaky(times: number): Promise<string[]> {
+  let asked = 0;
+  await check(); const base = `http://127.0.0.1:${(server!.address() as AddressInfo).port}`;
+  const real = server!.listeners("request")[0] as http.RequestListener;
+  server!.removeAllListeners("request");
+  server!.on("request", (q, s) => { if (q.url === "/family" && asked++ < times) { s.writeHead(500); s.end(); } else real(q, s); });
+  return probeTwice({ site: base, play: base, timeoutMs: 400 }, 5);
+}
 
 describe("the health monitor", () => {
   it("is happy with a working site, where /arcade goes to the front page", async () => expect(await check()).toEqual([]));
@@ -54,4 +63,8 @@ describe("the health monitor", () => {
     ["the leaderboard is broken", { "/api/leaderboard": { status: 503 } }, ["/api/leaderboard=503"]],
   ];
   it.each(down)("raises the alarm when %s", async (_what, broken, fails) => expect(await check(broken)).toEqual(fails));
+  it("one bad answer is not an outage; two in a row are", async () => {
+    expect(await flaky(1)).toEqual([]); server?.close();
+    expect(await flaky(2)).toEqual(["/family=500"]);
+  });
 });

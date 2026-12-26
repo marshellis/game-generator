@@ -1,7 +1,7 @@
 # Testing and simulation
 
-Six layers, cheapest first. Layers 1-3 run in every PR's required check (`npm test` in `generator/` and `site/`, plus the production build); 4-6
-are Playwright/real-browser suites that run on PRs touching the site, nightly, or on demand. Nothing needs real money, real children's data or
+Six layers, cheapest first. Three checks are required on every PR: `test` (layers 1-3), `e2e` (layer 4) and `multiplayer` (layer 5); the last two skip what a change cannot touch.
+Layers 4-6 are real-browser suites that also run nightly or on demand. Nothing needs real money, real children's data or
 production credentials.
 
 | # | Layer | Where | Runs | Proves |
@@ -16,7 +16,7 @@ production credentials.
 `node e2e/policy-sweep.mjs [https://games.marshellis.com]` opens all games for a few seconds each and lists what their content policies refuse (about two
 minutes). Run it after changing `src/lib/arcade-policy.ts`.
 
-Plus ops monitors that are tests of production: `health.yml` (every few hours; `test/health-probe.test.ts` proves it notices an outage) and the nightly `backup.yml`.
+Plus ops monitors that are tests of production: canopy's 15-minute `health` job and `health.yml` (every few hours) run the same probe (`test/health-probe.test.ts` proves it notices an outage) and the nightly `backup.yml`.
 
 ## 1. Unit tests
 Write one beside every new function. `cd site && npm test`, `cd generator && npm test` (the generator also runs `npm run typecheck`).

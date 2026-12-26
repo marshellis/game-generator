@@ -1,0 +1,7 @@
+# Commands canopy runs on a schedule, on its own machines and with no model (canopy: docs/architecture/runner-flags-and-schedules.md § Plain jobs).
+# `health` is the outside look at the site, every 15 minutes: if it fails, canopy puts it on the owner's "Waiting on you" list. docs/runbook.md § Is it healthy?
+version: 1
+jobs:
+  health:
+    run: [node, site/scripts/health-probe.mjs]
+    timeout_minutes: 5
