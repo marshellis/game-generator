@@ -138,6 +138,8 @@
 .facts { display: grid; grid-template-columns: 3fr 2fr; gap: 24px 48px; margin-top: 32px; line-height: 1.55; } .facts h2 { font-size: 24px; margin-bottom: 8px; } .facts p { max-width: 40rem; }
 .facts dl { margin: 0; } .facts dl > div { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; min-height: 48px; border-bottom: 2px solid var(--cart); } .facts dt { color: var(--soft); } .facts dd { margin: 0; font-weight: 700; } .facts .cart-notes { margin: 6px 0; }
 .row.three { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.for-parents { margin-top: 32px; padding: 20px 24px; background: var(--night-deep); border-radius: 12px; line-height: 1.55; } .for-parents h2 { font-size: 24px; margin-bottom: 8px; } .for-parents dl { margin: 0; } .for-parents dl > div { display: grid; grid-template-columns: 10rem 1fr; gap: 2px 16px; padding: 10px 0; } .for-parents dl > div + div { border-top: 2px solid var(--cart); } .for-parents dt { color: var(--soft); } .for-parents dd { margin: 0; max-width: 44rem; }
+@media (max-width: 560px) { .for-parents { padding: 16px; } .for-parents dl > div { grid-template-columns: 1fr; } }
 @media (max-width: 860px) { .facts { grid-template-columns: 1fr; } .row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .night [data-challenge] label, .night [data-challenge] [data-said] { color: #fff; font-size: 16px; }
 @media (min-width: 641px) { .shelf-head .see-all { display: none; } } /* a laptop shows the whole shelf already */
