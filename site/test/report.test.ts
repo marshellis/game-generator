@@ -242,11 +242,11 @@ describe("the signed request", () => {
     const env = { QSTASH_TOKEN: "q", REPORT_TOKEN: "r" }; let calls = 0, status = 500;
     const net = (async () => { calls++; return new Response("{}", { status }); }) as never;
     expect(await keepSchedule(store, {}, net)).toBe("not-configured"); expect(calls).toBe(0);
-    expect(await keepSchedule(store, env, net)).toBe("refused-500"); expect(await store.get("rep:schedules")).toBeNull();
+    expect(await keepSchedule(store, env, net)).toBe("refused-500"); expect(await store.get("rep:timers")).toBeNull();
     status = 200; calls = 0;
-    expect(await keepSchedule(store, env, net)).toBe("scheduled"); expect(calls).toBe(SCHEDULES.length);
+    expect(await keepSchedule(store, env, net)).toBe("scheduled"); expect(calls).toBe(SCHEDULES.length); expect(lines.join()).toContain("timers-scheduled");
     expect(await keepSchedule(store, env, net)).toBeUndefined(); expect(calls).toBe(SCHEDULES.length);
-    await store.set("rep:schedules", "an older list"); expect(await keepSchedule(store, env, net)).toBe("scheduled");
+    await store.set("rep:timers", "an older list"); expect(await keepSchedule(store, env, net)).toBe("scheduled");
     expect(await keepSchedule({ ...store, get: async () => { throw new Error("down"); } }, env, net)).toBe("failed");
   });
 });

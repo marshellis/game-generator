@@ -24,15 +24,21 @@ export async function probe({ site = "https://games.marshellis.com", play = "htt
     const n = new Set([...body.matchAll(/href="\/arcade\/([a-z0-9-]+)/g)].map((m) => m[1])).size;
     return n < MIN_GAMES ? `only-${n}-games` : "";
   };
+  // The game's address is whatever its page says (a walled-off game's changes with every build). No page, or none in it: that is game-page's fault to report.
+  const gameAt = new RegExp(`${play.replaceAll(".", "\\.")}/arcade/(?:_r/)?${GAME}/(?:[0-9a-f]+/)?index\\.html`);
+  let game = "";
+  const gameCheck = async () => {
+    await check("game-page", `${site}/arcade/${GAME}/play`, (b) => ((game = gameAt.exec(b)?.[0] ?? "") ? "" : "no-game-in-it"));
+    if (game) await check("game-files", game, (b, r) =>
+      !/<script/i.test(b) ? "empty-page" : !(r.headers.get("content-security-policy") ?? "").includes(`frame-ancestors ${site}`) ? "csp-missing" : "");
+  };
   await Promise.all([
     check("/api/health", `${site}/api/health`, (b) => ["storage", "sessionSecret", "passSecret"].filter((k) => !says(b, k)).map((k) => `${k}-not-ok`).join(",")),
     check("/", `${site}/`, listsGames),
     check("/arcade", `${site}/arcade`, listsGames), // an old address people still have: it goes to the front page
     check("/family", `${site}/family`, (b) => (b.includes("</html>") ? "" : "empty-page")),
     check("/api/leaderboard", `${site}/api/leaderboard?game=${GAME}&limit=1`, (b) => { try { return typeof JSON.parse(b) === "object" ? "" : "not-json"; } catch { return "not-json"; } }),
-    check("game-page", `${site}/arcade/${GAME}/play`, (b) => (b.includes(`${play}/arcade/${GAME}/index.html`) ? "" : "no-game-in-it")),
-    check("game-files", `${play}/arcade/${GAME}/index.html`, (b, r) =>
-      !/<script/i.test(b) ? "empty-page" : !(r.headers.get("content-security-policy") ?? "").includes(`frame-ancestors ${site}`) ? "csp-missing" : ""),
+    gameCheck(),
   ]);
   return fails.sort();
 }
