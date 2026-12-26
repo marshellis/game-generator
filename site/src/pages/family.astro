@@ -40,7 +40,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     var msg = function (j) { return ERR[j && j.error] || "Something went wrong."; };
 
     var notice = null;
-    var noticeList = function () { return '<ul class="my-3 list-disc space-y-1 pl-5 text-sm text-slate-700">' + notice.text.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>"; };
+    var noticeList = function () { return '<ul class="my-3 list-disc space-y-1 pl-5 text-sm text-slate-700">' + notice.text.map(function (t) { var at = t.indexOf(":") + 1; return "<li><b>" + esc(t.slice(0, at)) + "</b>" + esc(t.slice(at)) + "</li>"; }).join("") + "</ul>"; };
     async function authView(mode) {
       notice = notice || (await api("notice")).json;
       if (!notice) return (root.textContent = "We could not reach the site. Reload to try again.");
@@ -48,11 +48,11 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       var make = mode === "signup";
       root.innerHTML =
         '<form id="auth" class="' + card + ' max-w-xl"><h2 class="text-lg font-bold">' + (make ? "Make a family account" : "Log in") + "</h2>" +
-        (make ? "<p class='mt-1 text-sm text-slate-600'>This is for a parent or guardian. Please read this first.</p>" + noticeList() : "<p class='mt-1 text-sm text-slate-600'>For parents and guardians.</p>") +
+        (make ? "<p class='mt-1 text-sm text-slate-600'>For a parent or guardian.</p><h3 class='mt-3 font-bold'>Before we save anything about your child</h3>" + noticeList() : "<p class='mt-1 text-sm text-slate-600'>For parents and guardians.</p>") +
         '<div class="mt-3 space-y-3">' + field("em", "Your email", 'type="email" autocomplete="username" required') +
         field("pw", make ? "Password (at least 10 characters)" : "Password", 'type="password" autocomplete="' + (make ? "new" : "current") + '-password" required') +
         (make ? field("hn", "A name for your family here (optional)", 'maxlength="40" autocomplete="off"') +
-          '<label class="flex items-start gap-2 text-sm text-slate-700"><input id="co" type="checkbox" class="mt-1"><span>I am my child\'s parent or guardian. I have read this and I agree. <a class="underline" href="/privacy" target="_blank">Privacy policy</a> · <a class="underline" href="/terms" target="_blank">Terms</a></span></label>' +
+          '<label class="flex items-start gap-2 text-sm text-slate-700"><input id="co" type="checkbox" class="mt-1"><span>I am my child\'s parent or guardian. I agree to this. <a class="underline" href="/privacy" target="_blank">Privacy policy</a> · <a class="underline" href="/terms" target="_blank">Terms</a></span></label>' +
           (notice.byEmail ? '<p class="text-sm text-slate-600">We then send you an email with a link to say yes. You can add your child after that.</p>' : "") : "") +
         '<div id="er" role="alert" class="text-sm text-red-700"></div>' +
         '<div class="flex flex-wrap items-center gap-3"><button id="' + (make ? "su" : "li") + '" class="' + btn + '">' + (make ? "Make the account" : "Log in") + '</button><button type="button" id="other" class="text-sm font-semibold text-indigo-700 underline">' + (make ? "I have an account: log in" : "New here? Make a family account") + "</button></div></div></form>";
@@ -69,14 +69,16 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     // Above the children: the text to agree to (again), or the email we are waiting for. Nothing the family already uses stops.
     function consentView() {
       if (hh.consent.agreed) return "";
-      return '<div class="' + card + ' border-amber-300"><h3 class="font-bold">' + (hh.consent.waiting ? "Check your email" : "Please read this before you add a child") + "</h3>" +
-        (hh.consent.waiting ? '<p class="mt-1 text-sm text-slate-700">We sent a link to ' + esc(hh.email) + ". Open it and press “Yes, I agree”. Then you can add your child.</p>" : "") + noticeList() +
+      return '<div class="' + card + ' border-amber-300"><h3 class="font-bold">' + (hh.consent.waiting ? "Check your email" : hh.consent.news.length ? "Something is new. Is it OK with you?" : "Before we save anything about your child") + "</h3>" +
+        (hh.consent.waiting ? '<p class="mt-1 text-sm text-slate-700">We sent a link to ' + esc(hh.email) + ". Open it and agree there. Then you can add your child.</p>" : "") +
+        hh.consent.news.map(function (t) { return '<p class="mt-2 text-slate-800">' + esc(t) + "</p>"; }).join("") +
+        (hh.consent.news.length ? '<p class="mt-2 text-sm text-slate-600">Until you agree, we do not do this, and what you have goes on as before.</p><h4 class="mt-4 text-sm font-bold">All of it, with the new part</h4>' : "") + noticeList() +
         '<button data-agree class="' + (hh.consent.waiting ? btn2 : btn) + '">' + (hh.consent.waiting ? "Send the email again" : "I am their parent or guardian, and I agree") + '</button> <a class="ml-2 text-sm underline" href="/privacy" target="_blank">Privacy policy</a><p role="alert" data-aerr class="mt-1 text-sm text-red-700"></p></div>';
     }
     // The link in our email. A person presses the button: a mail program that opens links by itself must not agree for them.
     async function yesView(token) {
       notice = notice || (await api("notice")).json;
-      root.innerHTML = '<div class="' + card + ' max-w-xl"><h2 class="text-lg font-bold">Say yes for your child</h2>' + noticeList() + '<button id="yes" class="' + btn + '">Yes, I agree</button> <a class="ml-2 text-sm underline" href="/privacy" target="_blank">Privacy policy</a><p id="er" role="alert" class="mt-2 text-sm text-red-700"></p><p class="mt-2 text-sm text-slate-600">If you do not agree, close this page. We delete your address after 7 days.</p></div>';
+      root.innerHTML = '<div class="' + card + ' max-w-xl"><h2 class="text-lg font-bold">Before we save anything about your child</h2>' + noticeList() + '<button id="yes" class="' + btn + '">I am their parent or guardian, and I agree</button> <a class="ml-2 text-sm underline" href="/privacy" target="_blank">Privacy policy</a><p id="er" role="alert" class="mt-2 text-sm text-red-700"></p><p class="mt-2 text-sm text-slate-600">If you do not agree, close this page. We delete your address after 7 days.</p></div>';
       document.getElementById("yes").onclick = async function () {
         var r = await api("parent/consent", "POST", { token: token });
         if (!r.ok) return (document.getElementById("er").textContent = msg(r.json));
@@ -201,7 +203,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         '<div class="' + card + '"><h2 class="font-bold">Your family\'s data</h2><p class="mt-1 text-sm text-slate-600">' + (hh.consent.agreed ? "You agreed on " + new Date(hh.consent.ts).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) + ". " : "") + 'Read our <a class="underline" href="/privacy">privacy policy</a>.</p><div class="mt-3 flex flex-wrap gap-2"><button id="allout" class="' + btn2 + '">Download everything</button><button id="withdraw" class="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700 hover:bg-red-50">Take back my yes and delete everything</button></div></div>';
       note = "";
       var ag = root.querySelector("[data-agree]");
-      if (ag) ag.onclick = async function () { ag.disabled = true; var ra = await api("parent/agree", "POST", { version: notice.version }); if (ra.ok) { note = ra.json.consent.agreed ? "Thank you. You can add a child now." : "We sent you an email."; return load(); } ag.disabled = false; root.querySelector("[data-aerr]").textContent = msg(ra.json); };
+      if (ag) ag.onclick = async function () { ag.disabled = true; var ra = await api("parent/agree", "POST", { version: notice.version }); if (ra.ok) { note = ra.json.consent.agreed ? (hh.profiles.length ? "Thank you. We saved your yes." : "Thank you. You can add a child now.") : "We sent you an email."; return load(); } ag.disabled = false; root.querySelector("[data-aerr]").textContent = msg(ra.json); };
       document.getElementById("allout").onclick = async function () { var ro = await api("household/export"); if (!ro.ok) return alert(msg(ro.json)); download("family-data.json", ro.json); };
       document.getElementById("withdraw").onclick = async function () {
         if (!confirm("This deletes your account" + (hh.profiles.length ? ", " + hh.profiles.join(", ") : "") + ", all scores and all progress, for good. Nobody can bring them back.")) return;

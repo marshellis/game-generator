@@ -34,6 +34,24 @@ describe("without an email sender (today)", () => {
     expect((await record(w)).consent).toMatchObject({ textVersion: CONSENT_VERSION, ts: w.now, before: [then] });
     expect((await mum.b.post(`${F}profiles`, child)).status).toBe(201);
   });
+  it("asks again only when what we keep changed, and then says what is new", async () => {
+    const w = createWorld(), mum = await Parent.signup(w, who), p = await record(w);
+    const view = async (textVersion: string) => { await w.kv.set(`parentid:${p.id}`, { ...p, consent: { ts: 5, textVersion, method: "attestation" } }); return (await mum.b.get(`${F}household`)).json.consent; };
+    expect(await view("2026-12-26")).toMatchObject({ agreed: true, news: [] });                                       // the same in other words
+    const before = await view("2026-12-25"); expect(before.agreed).toBe(false); expect(before.news).toHaveLength(1); expect(before.news[0]).toMatch(/how far your child is in each game/);
+    expect(await view("2026-10-30-draft")).toMatchObject({ agreed: false, news: [] });                                // too long ago: all of it is new
+  });
+});
+
+describe("the notice itself", () => {
+  const all = NOTICE.join(" ");
+  it("holds what 312.4(c)(1) asks for, in the notice and not behind a link", () => {
+    for (const must of [/birth year/, /scores/, /play time/, /typed in a game/, /We use it to:/, /Who sees it:/, /companies that run our computers/, /Leaderboards are a separate choice/, /If you say no: we make no profile/, /delete everything/]) expect(all).toMatch(must);
+  });
+  it("is short enough to read: six labelled lines, at most 160 words, no long sentences", () => {
+    expect(NOTICE).toHaveLength(6); expect(all.split(/\s+/).length).toBeLessThanOrEqual(160);
+    for (const n of NOTICE) { expect(n).toMatch(/^[A-Z][a-z ]{4,25}: \S/); for (const s of n.split(/(?<=\.) /)) expect(s.split(" ").length, s).toBeLessThanOrEqual(36); }
+  });
 });
 
 describe("with an email sender", () => {

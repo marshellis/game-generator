@@ -9,7 +9,7 @@ test("parent onboarding in the UI: sign up, add a child, set rules, lock parent 
   const email = `${uniq("ui")}@example.com`;
   await page.goto("/family");
   await page.getByRole("button", { name: "New here? Make a family account" }).click();
-  await expect(page.locator("#auth")).toContainText("We need your yes before we make a profile for your child");
+  await expect(page.locator("#auth")).toContainText("Before we save anything about your child");
   await page.locator("#em").fill(email);
   await page.locator("#pw").fill(PASSWORD);
   await page.locator("#hn").fill("The E2E Family");
