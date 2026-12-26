@@ -114,6 +114,6 @@ describe("the policy text", () => {
     // If this fails you changed the list or the notice. Did WHAT is kept about a child, or who gets it, change? Then raise CONSENT_VERSION
     // (every parent is asked again) and the policy's date. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-26", "03bf59a9be66"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-26", "8b0cd817445c"]);
   });
 });

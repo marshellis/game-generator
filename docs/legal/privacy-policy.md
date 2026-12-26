@@ -117,6 +117,7 @@ These companies run computers for us. They may use what reaches them only to do 
 | Canopy (tells us when the site breaks) | Totals and errors. No names, and nothing about one person |
 | Resend (sends email to parents, once we switch it on) | The parent's email address and our message. Nothing about a child |
 | Stripe (would take payments; nothing is for sale today) | Nothing today |
+| RevenueCat (would tell us about purchases made in our apps; nothing is for sale today) | Nothing today |
 
 <!-- /hosts -->
 
