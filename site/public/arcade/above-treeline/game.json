@@ -1,0 +1,43 @@
+{
+  "schema": 2,
+  "engine": "web",
+  "source": { "repo": "marshellis/above-treeline", "commit": "e63bd1865cdef7f059a7c63f71e3276b7d78eaa1", "files": "16b93efdcb861319" },
+  "isolated": true,
+  "entries": [
+    {
+      "slug": "above-treeline",
+      "path": "index.html",
+      "title": "Above Treeline",
+      "short": "Ski a real Colorado mountain, bump by bump.",
+      "description": "Ski the real Arapahoe Basin, built from a laser survey of the mountain: every run, lift and tree is where it stands in Colorado. Carve groomers, bash moguls, hit jumps, ride the lifts, and take your skis off to walk into the lodges.",
+      "emoji": "⛷️",
+      "author": "Marshall",
+      "createdAt": "2026-12-26",
+      "tags": [
+        "3d",
+        "skiing",
+        "sports",
+        "realistic",
+        "leaderboard"
+      ],
+      "shelf": "sports",
+      "input": [
+        "keys",
+        "tap"
+      ],
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "phone": "unsure",
+      "minAge": 7,
+      "controls": "Arrows to turn, tuck and stop. Hold Space and let go to jump. In the air, arrows spin and flip. F takes your skis off, E rides a lift, M is the map.",
+      "cover": "cover.webp",
+      "boards": [
+        {
+          "id": "above-treeline"
+        }
+      ]
+    }
+  ]
+}
