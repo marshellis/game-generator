@@ -1,7 +1,7 @@
 // Co-op through the relay, with a host-authoritative simulation: the host runs the world, the guest streams aim/fire and renders the host's state.
-import { test, expect, joinAsKid, gameFrame, expectRelayed, type Kid } from "./harness";
+import { test, expect, until as wait, joinAsKid, gameFrame, expectRelayed, type Kid } from "./harness";
 
-const until = (f: import("@playwright/test").Frame, expr: string, timeout = 120_000) => f.waitForFunction(expr, null, { timeout, polling: 500 });
+const until = (f: import("@playwright/test").Frame, expr: string, timeout = 120_000) => wait(f, expr, timeout);
 const click = (f: import("@playwright/test").Frame, id: string) => f.evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
 
 async function open(kid: Kid) {

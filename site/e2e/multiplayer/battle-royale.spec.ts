@@ -1,8 +1,7 @@
 // Colyseus game type: matchmaking by party code -> a lobby -> the leader starts a match -> everyone is seated in the same room.
-import { test, expect, joinAsKid, gameFrame, type Kid } from "./harness";
+import { test, expect, until, joinAsKid, gameFrame, type Kid } from "./harness";
 
 const FRAME = "battle-royale";
-const until = (f: import("@playwright/test").Frame, expr: string, timeout = 90_000) => f.waitForFunction(expr, null, { timeout, polling: 500 });
 const click = (f: import("@playwright/test").Frame, id: string) => f.evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
 
 async function open(kid: Kid) {

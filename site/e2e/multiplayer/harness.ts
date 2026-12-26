@@ -9,6 +9,7 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import WebSocket from "ws";
 import { becomeKid, makeFamily, type Family } from "../helpers";
+export { until } from "../helpers";
 
 export const PASS_SECRET = "e2e-pass-secret-e2e-pass-secret";
 // Ports match what each game picks when it is served from localhost (galaga and glass-bridge: ws://localhost:2567, nexus: :8081),

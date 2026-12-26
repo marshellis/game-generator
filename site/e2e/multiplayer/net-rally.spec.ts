@@ -1,7 +1,6 @@
 // Co-op through the relay: one kid hosts and shows a code, a friend types it, the rally starts the moment they connect (needs both to be signed in).
-import { test, expect, joinAsKid, gameFrame, expectRelayed, type Kid } from "./harness";
+import { test, expect, until, joinAsKid, gameFrame, expectRelayed, type Kid } from "./harness";
 
-const until = (f: import("@playwright/test").Frame, expr: string, timeout = 90_000) => f.waitForFunction(expr, null, { timeout, polling: 500 });
 const click = (f: import("@playwright/test").Frame, id: string) => f.evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
 const menuText = (f: import("@playwright/test").Frame) => f.evaluate("document.getElementById('menu').innerText") as Promise<string>;
 

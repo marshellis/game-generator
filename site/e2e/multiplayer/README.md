@@ -12,7 +12,7 @@ the site issues a pass, the game presents it, the server verifies it (and drops 
 parent's time limit - runs out).
 
 Adding a game: find what the game exposes (a global like `Net.lobby`, or the socket traffic in `kid.net.sockets`), then follow
-`hide-and-seek.spec.ts`. Use `polling: 500` in `waitForFunction` (3D games starve requestAnimationFrame polling) and a
+`hide-and-seek.spec.ts`. Wait with `until(frame, "text")` from the harness, never `waitForFunction("text")` (the policy on a game's files refuses it), and use a
 small window (joinAsKid does this) so software-rendered games don't starve each other.
 
 ## Two kinds of player
