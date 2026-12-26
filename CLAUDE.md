@@ -89,6 +89,8 @@ which takes closed words only. A new route goes in `ROUTES` and in `.canopy/prod
 
 ## Tests - run the right layer (`docs/testing.md`)
 - Changing the SDK, relay, wrapper, family API or a game: `cd site && npm test` (unit + `test/sim`), then `npm run e2e` (real browsers; ONE Playwright process at a time).
+- New or changed control in a game (throw, dodge, jump, swipe): a play check (`site/test/play/`, `npm run play`; `docs/testing.md` "Play checks"): hundreds of varied
+  moves at the game's own time step, and the neighbouring moves that must not set it off. Say "tested" only with its print-out.
 - Changing a multiplayer game or the pass/room kit: `npm run e2e:mp` (needs `npm run e2e:mp:setup` once).
 - Changing a generator: `cd generator && npm test && npm run typecheck`.
 - New feature: add its lifecycle step and its attacker to the simulation suite, and its routes to the fuzz table.

@@ -5,10 +5,11 @@
 // Everything after the hand tracker is the real game. Exit 1 = something failed.
 import { chromium } from "playwright-core";
 import fs from "node:fs";
+import { oneOf, tally } from "../test/play-check.mjs";
 const [out = ".", base = "http://127.0.0.1:8791", only = ""] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const wide = +(process.env.WIDE || 800), p = await b.newPage({ viewport: { width: wide, height: +(process.env.TALL || Math.round((wide * 9) / 16)) } }), errors = []; let bad = 0;
-const check = (ok, text) => { console.log(`${ok ? "PASS" : "FAIL"}  ${text}`); if (!ok) bad++; };
+const wide = +(process.env.WIDE || 800), p = await b.newPage({ viewport: { width: wide, height: +(process.env.TALL || Math.round((wide * 9) / 16)) } }), errors = [];
+const { check, done } = tally();
 p.on("pageerror", (e) => errors.push(e.message.slice(0, 200))); p.on("console", (m) => { if (/error|warn/.test(m.type()) && !/Failed to load|404|WebGL|GPU|GL Driver|marshellis\.com\/api\//i.test(m.text())) errors.push(m.text().slice(0, 300)); });
 await p.addInitScript(() => { window.WebSocket = class { constructor() { window.net = this; this.readyState = 1; this.sent = []; setTimeout(() => this.onmessage?.({ data: '{"t":"hi","id":1}' }), 1); } send(m) { this.sent.push(m); } close() {} }; window.frames_ = []; window.requestAnimationFrame = (f) => window.frames_.push(f); localStorage.setItem("hand-wizard:taught", "camera"); if (!localStorage.getItem("hand-wizard:beaten")) localStorage.setItem("hand-wizard:beaten", "400"); });
 await p.goto(`${base}/arcade/hand-wizard/index.html#wizard`); await p.waitForFunction(() => window.HandWizard, null, { timeout: 60000 });
@@ -35,6 +36,7 @@ const lvl = +(process.env.STAGE || 1); // STAGE=10 plays every weapon at its las
 if (lvl > 1) await run((n) => { for (const id of ["fire", "shield", "ice", "meteor", ...HandWizard.SPELLS.map((q) => q.id)]) HandWizard.setStage(id, n); }, lvl);
 const film = !!process.env.FILM; if (film) await p.addStyleTag({ content: "#hud, #pip, #banner { visibility: hidden }" }); // FILM=1 takes three pictures of every spell, to see how it moves
 const LOOK = { blade: 230, punch: 450, geyser: 750, stars: 500, swords: 800, hole: 900, rock: 800, laser: 700, blizzard: 1200, storm: 1300, ice: 250, meteor: 1000, bolt: 60, gun: 30, wind: 900, quake: 350, beam: 1300, web: 200 };
+for (const word of only ? only.split(",") : []) oneOf("The third argument", word, ["screens", "friends", "evolve", "bosses", ...Object.keys(LOOK)]); // a word it does not know would check nothing
 for (const id of only ? only.split(",").filter((k) => LOOK[k]) : Object.keys(LOOK)) {
   const r = await run((id) => R.cast(id), id); await run(([ms, two]) => { if (!two) R.hands = R.hands.map((h) => ({ ...h, g: h.g === "open" ? "none" : h.g })); R.wait(ms); }, [film ? LOOK[id] * 0.35 : LOOK[id], ["laser", "beam"].includes(id)]); if (film) for (const [n, k] of [[0, 0.65], [1, 0.5], [2, 0]]) { await shot(`film-${id}-${n}`); await run((ms) => R.wait(ms), LOOK[id] * k); } else await shot(`spell-${id}`); await run(() => R.wait(3600)); const hurt = Math.round(await run(() => R.hurt()));
   check(r.used && hurt > 0, `${id}: the hand move casts it and it hurts (${hurt})${r.others.length ? `, also cast ${r.others}` : ""}`); if (["blade", "punch", "geyser", "swords", "stars", "hole", "rock", "laser", "blizzard", "storm"].includes(id) && r.others.length) check(false, `${id} set off nothing else`);
@@ -80,4 +82,4 @@ if (!only || only === "friends") {
     say({ t: "m", f: 2, d: { k: "c", s: "constructor", x: 0.5, y: 0.5, dir: 1 } }); say({ t: "m", f: 2, d: { k: "c", s: "ray", x: 0.5, y: 0.5, dir: 1 } }); R.wait(100); R.field(); window.net.sent.length = 0; window.dispatchEvent(new KeyboardEvent("keydown", { key: HandWizard.SPELLS.find((q) => q.id === "hole").key })); R.wait(300); out.sent = window.net.sent.some((m) => m.includes('"s":"hole"')); R.wait(400); return out; });
   check(r.on && r.drew.length === total, `a friend's spells all show up (${r.drew.length} of ${total})`); check(!r.hurt.length, `and hurt nothing on this screen ${r.hurt}`); check(r.sent, "my new spells are sent to friends"); await shot("95-friends");
 }
-check(!errors.length, `no errors ${[...new Set(errors)].slice(0, 3).join(" | ")}`); await b.close(); process.exit(bad ? 1 : 0);
+await b.close(); process.exit(done(errors));

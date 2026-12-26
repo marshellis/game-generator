@@ -65,4 +65,4 @@ async function check([game, film, button, name]) {
 const todo = [...GAMES], results = [];
 await Promise.all([1, 2, 3].map(async () => { while (todo.length) results.push(await check(todo.shift())); }));
 fs.rmSync(tmp, { recursive: true });
-process.exit(results.every(Boolean) ? 0 : 1);
+if (!results.length) console.log("FAIL  no camera game matched, so nothing was checked"); process.exit(results.length && results.every(Boolean) ? 0 : 1);

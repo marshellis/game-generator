@@ -8,6 +8,7 @@
     "build": "node scripts/releases.mjs && astro build",
     "preview": "astro preview",
     "test": "vitest run",
+    "play": "vitest run test/play/",
     "policy": "node scripts/policy.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "e2e": "playwright test",

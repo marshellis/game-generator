@@ -5,10 +5,11 @@
 // The game is drawn in software here (about a frame a second), so the robot waits for the game's frames, not the clock. Exit 1 = something failed.
 import { chromium } from "playwright-core";
 import fs from "node:fs";
-const [what = "practice", out = ".", base = "http://127.0.0.1:8791", secs = "75"] = process.argv.slice(2), stop = Date.now() + secs * 1000; fs.mkdirSync(out, { recursive: true });
+import { tally, oneOf } from "../test/play-check.mjs";
+const [what = "practice", out = ".", base = "http://127.0.0.1:8791", secs = "75"] = process.argv.slice(2), stop = Date.now() + secs * 1000; oneOf("The first argument", what, ["practice", "throws", "match", "goalie", "mouse"]); fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const p = await b.newPage({ viewport: { width: +(process.env.WIDE || 640), height: (+(process.env.WIDE || 640) * 9) / 16 } }), errors = []; let bad = 0, n = 0;
-const check = (ok, text) => { console.log(`${ok ? "PASS" : "FAIL"}  ${text}`); if (!ok) bad++; };
+const p = await b.newPage({ viewport: { width: +(process.env.WIDE || 640), height: (+(process.env.WIDE || 640) * 9) / 16 } }), errors = []; let n = 0;
+const { check, done } = tally();
 p.on("pageerror", (e) => errors.push(e.message.slice(0, 200))); p.on("console", (m) => { if (/exception|NullReference/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
 await p.goto(`${base}/arcade/hand-wizard/stick/index.html`); await p.waitForFunction(() => window.Game?.unity, null, { timeout: 90000 }); console.log("game loaded");
 const shot = (name) => p.screenshot({ path: `${out}/${what}-${String(++n).padStart(2, "0")}-${name}.png` });
@@ -49,4 +50,4 @@ else if (what === "match") {
     else if (called++ % 3 === 2) await R("up"); else await R("run", 4); }
   console.log(`had the ball: ${had}, passed: ${passed}`); await shot("end"); check(/match|faceoff|over/.test((await st()).where), "the match is still going");
 } else { await p.waitForTimeout(6000); await shot("menu"); check(true, "the mouse version opens"); }
-console.log("said:", (await pops()).join(" / ")); check(!errors.length, `no errors ${errors.slice(0, 3).join(" | ")}`); await b.close(); process.exit(bad ? 1 : 0);
+console.log("said:", (await pops()).join(" / ")); await b.close(); process.exit(done(errors));

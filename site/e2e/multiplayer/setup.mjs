@@ -22,9 +22,11 @@ fs.mkdirSync(DIR, { recursive: true });
 for (const r of REPOS) {
   const dir = path.join(DIR, r.name);
   if (r.private && !process.env.GH_TOKEN) { console.log(`skip ${r.name} (private; set GH_TOKEN to include it)`); continue; }
-  const url = r.private ? `https://x-access-token:${process.env.GH_TOKEN}@github.com/marshellis/${r.name}.git` : `https://github.com/marshellis/${r.name}.git`;
-  if (!fs.existsSync(dir)) run("git", ["clone", "--depth", "1", url, dir]);
-  else run("git", ["pull", "--ff-only", "-q"], dir);
+  // Never put the token in the address: git saves it in the clone. A private repo asks for the login when it needs it (GH_TOKEN stays in the environment).
+  const login = r.private ? ["-c", "credential.https://github.com.helper=", "-c", `credential.https://github.com.helper=!f() { test "$1" = get || exit 0; echo username=x-access-token; echo "password=$GH_TOKEN"; }; f`] : [];
+  const url = `https://github.com/marshellis/${r.name}.git`;
+  if (!fs.existsSync(dir)) run("git", [...login, "clone", "--depth", "1", url, dir]);
+  else { run("git", ["remote", "set-url", "origin", url], dir); run("git", [...login, "pull", "--ff-only", "-q"], dir); } // set-url: older copies had it in there
   if (!fs.existsSync(path.join(dir, "node_modules"))) run("npm", ["ci"], dir);
   if (r.build && !fs.existsSync(path.join(dir, "dist"))) run(r.build[0], r.build.slice(1), dir);
   if (r.workspace && !fs.existsSync(path.join(dir, "server/dist"))) run("npm", ["run", "build", "-w", "server"], dir);

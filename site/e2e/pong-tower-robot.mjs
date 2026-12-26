@@ -4,9 +4,10 @@
 // It makes up body points and hands them to the page's own reader, so everything after the body tracker is real. Exit 1 = something failed.
 import { chromium } from "playwright-core";
 import fs from "node:fs";
-const [out = ".", base = "http://127.0.0.1:8791", only = "all", server = "ws://127.0.0.1:18090"] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), W = +(process.env.WIDE || 800), H = +(process.env.TALL || Math.round((W * 9) / 16)), errors = []; let bad = 0;
-const check = (ok, text) => { console.log(`${ok ? "PASS" : "FAIL"}  ${text}`); if (!ok) bad++; }, nap = (ms) => new Promise((r) => setTimeout(r, ms));
+import { tally, oneOf } from "../test/play-check.mjs";
+const [out = ".", base = "http://127.0.0.1:8791", only = "all", server = "ws://127.0.0.1:18090"] = process.argv.slice(2); oneOf("The third argument", only, ["all", "solo", "powers", "online", "worlds"]); fs.mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), W = +(process.env.WIDE || 800), H = +(process.env.TALL || Math.round((W * 9) / 16)), errors = [];
+const { check, done } = tally(), nap = (ms) => new Promise((r) => setTimeout(r, ms));
 async function player(name) {
   const c = await b.newContext({ viewport: { width: W, height: H }, bypassCSP: server !== "live" }), p = await c.newPage(); p.on("pageerror", (e) => errors.push(name + ": " + e.message.slice(0, 200))); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load|404|\/api\//.test(m.text())) errors.push(name + ": " + m.text().slice(0, 300)); });
   if (server !== "live") await p.addInitScript((url) => { const Real = window.WebSocket; window.WebSocket = class extends Real { constructor(u) { super(u.replace(/^wss:\/\/[^/]+/, url)); } }; }, server);
@@ -76,4 +77,4 @@ if (only === "all" || only === "online") {
   const teams = await Promise.all(trio.map((p) => p.run(() => [...document.querySelectorAll("#roomTeams div")].map((d) => d.textContent.replace(" (you)", "")).join("|")))); check(new Set(teams).size === 1 && /Robot/.test(teams[0]), `everyone sees the same teams (${teams[0]})`); await A.run(() => document.getElementById("roomStart").click()); await nap(400); await step(trio, 20); const hit = new Set(); for (let i = 0; i < 160; i++) { await step(trio, 4); const w = await A.run(() => Game.G.g.m.by); if (w !== undefined) hit.add(w); if (i === 40) await A.pic("17-2v2"); if (hit.size === 4) break; } q = await Promise.all(trio.map(state)); check(hit.size === 4 && q.every((x) => x.rally === q[0].rally || Math.abs(x.rally - q[0].rally) <= 1), `all four take turns ${JSON.stringify([...hit])}`);
   await C.run(() => Game.s.goMenu()); await nap(300); const r0 = (await state(A)).rally; q = await match([A, B], (x) => x.rally > r0 + 1, 220, true); check(q.every((x) => x.rally > r0 + 1), `when one of four leaves, a robot takes over ${JSON.stringify(q.map((x) => [x.rally, x.score]))}`);
 }
-check(!errors.length, `no errors ${[...new Set(errors)].slice(0, 6).join(" | ")}`); await b.close(); process.exit(bad ? 1 : 0);
+await b.close(); process.exit(done(errors));

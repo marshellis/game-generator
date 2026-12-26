@@ -4,10 +4,11 @@
 // It makes up body points (no camera) and hands them to the page's own reader, so everything after the body tracker is real. Exit 1 = something failed.
 import { chromium } from "playwright-core";
 import fs from "node:fs";
+import { tally } from "../test/play-check.mjs";
 const [out = ".", base = "http://127.0.0.1:8791"] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const p = await b.newPage({ viewport: { width: +(process.env.WIDE || 800), height: Math.round((+(process.env.WIDE || 800) * 9) / 16) } }), errors = []; let bad = 0, n = 0;
-const check = (ok, text) => { console.log(`${ok ? "PASS" : "FAIL"}  ${text}`); if (!ok) bad++; };
+const p = await b.newPage({ viewport: { width: +(process.env.WIDE || 800), height: Math.round((+(process.env.WIDE || 800) * 9) / 16) } }), errors = []; let n = 0;
+const { check, done } = tally();
 p.on("pageerror", (e) => errors.push(e.message.slice(0, 200))); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load|404/.test(m.text())) errors.push(m.text().slice(0, 300)); });
 await p.goto(`${base}/arcade/hand-wizard/tower/index.html`); await p.waitForFunction(() => window.Game, null, { timeout: 60000 });
 const shot = (name) => p.screenshot({ path: `${out}/tower-${String(++n).padStart(2, "0")}-${name}.png` });
@@ -41,4 +42,4 @@ await pic("jab-coming", () => { R.low(500); const a = R.attack("jab"); R.to(a.wi
 await pic("jab-blocked", () => { R.guard(700); R.attack("jab"); let i = 0; while (window.Game.G.g.phase !== "rest" && i++ < 80) R.to(33, {}); R.to(66, {}); });
 await pic("hook-coming", () => { R.guard(500); const a = R.attack("hook"); R.to(a.wind * 800, {}); }); await pic("slam-coming", () => { R.low(900); const a = R.attack("slam"); R.to(a.wind * 800, {}); }); await pic("slam-lands", () => { let i = 0; while (window.Game.G.g.phase !== "rest" && i++ < 80) R.to(33, {}); });
 for (const [k, ms] of [["straight", 330], ["straight", 100], ["hook", 100], ["uppercut", 330], ["uppercut", 100]]) { await run(([k, ms]) => { R.guard(1500); R.fight(); const { G } = window.Game, hp = G.g.hp; const o = R.to; let hit = false; R.to = (t, q) => { if (hit) return; const m = Math.max(1, Math.round(t / 33)); if (t <= 330 && q.r) { o(t, q); } else for (let i = 0; i < m && !hit; i++) o(33, i ? {} : q); if (G.g.hp < hp) { hit = true; } }; R.punch(k, ms); R.to = o; R.to(33, {}); R.draw(); }, [k, ms]); await shot(`${ms < 200 ? "fast" : "slow"}-${k}`); }
-check(!errors.length, `no errors ${errors.slice(0, 3).join(" | ")}`); await b.close(); process.exit(bad ? 1 : 0);
+await b.close(); process.exit(done(errors));
