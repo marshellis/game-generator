@@ -1,16 +1,40 @@
 name: E2E multiplayer (real game servers)
 
 # Boots the REAL game servers (cloned from the marshellis org) beside the local site and drives several kids on separate
-# devices through them. See site/e2e/multiplayer/README.md. Slow; not a required check.
+# devices through them. See site/e2e/multiplayer/README.md. Like e2e.yml it starts on every pull request, looks at what changed, and ends in
+# one check, `multiplayer`, that always says how it went: a required one.
 on:
   pull_request:
-    paths: ["site/e2e/multiplayer/**", "site/playwright.mp.config.ts", "site/public/arcade/**", "site/src/lib/family/**", ".github/workflows/e2e-multiplayer.yml"]
+  merge_group:
   schedule:
     - cron: "17 10 * * *"
   workflow_dispatch:
 
+concurrency:
+  group: mp-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  multiplayer:
+  which:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.pick.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: pick
+        env: { EVENT: "${{ github.event_name }}", BASE: "${{ github.event.pull_request.base.sha }}" }
+        run: |
+          if [ "$EVENT" = merge_group ]; then go=skip         # it passed on the pull request
+          elif [ "$EVENT" != pull_request ]; then go=run
+          else go=$(git diff --name-only "$BASE...HEAD" | node site/e2e/which.mjs --multiplayer); fi
+          echo "go=$go" | tee -a "$GITHUB_OUTPUT"
+
+  play:
+    needs: which
+    if: needs.which.outputs.go != 'skip'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -35,3 +59,21 @@ jobs:
             site/playwright-report
             site/test-results
           retention-days: 7
+
+  # The live servers, once a day: all up, and all on the same shared code (marshellis/room-kit).
+  live-servers:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: marshellis/room-kit }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node bin/status.mjs
+
+  multiplayer:
+    needs: [which, play]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: '[ "${{ needs.which.result }}" = success ] && { [ "${{ needs.play.result }}" = success ] || [ "${{ needs.play.result }}" = skipped ]; }'

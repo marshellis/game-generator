@@ -116,18 +116,22 @@ const Net = {
   connect() {
     if (!SERVER_URL) return;
     // Marshellis game pass (docs/game-pass.md): real nickname + the parent's play-time limit. Guests just connect.
-    fetch('/api/family/pass', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: 'hide-and-seek' }) })
-      .then(r => r.status === 403 ? 'NO-TIME' : r.ok ? r.json().then(j => j.pass) : undefined, () => undefined)
-      .then(pass => {
-        if (pass === 'NO-TIME') { this.notice = 'No play time left today. Do a brain break to earn more!'; this.failed = true; return; }
-        this.open(pass);
-      });
+    this.getPass().then(pass => {
+      if (pass === 'NO-TIME') { this.notice = 'No play time left today. Do a brain break to earn more!'; this.failed = true; return; }
+      this.open(pass);
+      // A pass lasts 15 minutes: hand the server a fresh one before that. Out of time: none comes, and the server ends it.
+      if (pass) this.renewing = setInterval(() => this.getPass().then(p => { if (p && p !== 'NO-TIME') this.send({ type: 'renew', pass: p }); }), window.PASS_RENEW_MS || 10 * 60 * 1000);
+    });
+  },
+  getPass() {
+    return fetch('/api/family/pass', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: 'hide-and-seek' }) })
+      .then(r => r.status === 403 ? 'NO-TIME' : r.ok ? r.json().then(j => j.pass) : undefined).catch(() => undefined);
   },
   open(pass) {
     try { this.ws = new WebSocket(SERVER_URL.replace(/\/$/, '') + '/?room=' + encodeURIComponent(QS.get('room') || 'public') + (pass ? '&pass=' + encodeURIComponent(pass) : '')); } catch (e) { return; }
     this.ws.onopen = () => { this.connected = true; this.send({ type: 'join', hex: player.hex, shape: player.shape }); };
     this.ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
-    this.ws.onclose = () => { const was = this.connected; if (!was) this.failed = true; this.connected = false; this.lobby.endsAt = 0; if (was) onNetClosed(); };
+    this.ws.onclose = () => { clearInterval(this.renewing); const was = this.connected; if (!was) this.failed = true; this.connected = false; this.lobby.endsAt = 0; if (was) onNetClosed(); };
   },
   send(o) { if (this.connected && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); },
 };

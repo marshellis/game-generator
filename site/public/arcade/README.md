@@ -133,7 +133,7 @@ allowlist gets a 403. New games should use the SDK instead. Games from outside p
 
 ## Multiplayer
 Realtime servers verify a signed game pass: [`docs/game-pass.md`](../../../docs/game-pass.md) and the copy-paste server kit in
-[`docs/room-kit/`](../../../docs/room-kit/README.md). Peer-to-peer (WebRTC) games need `NETRALLY_ICE_SERVERS` for strict NATs.
+[`marshellis/room-kit`](https://github.com/marshellis/room-kit). Peer-to-peer (WebRTC) games need `NETRALLY_ICE_SERVERS` for strict NATs.
 Test it: [`site/e2e/multiplayer/README.md`](../../e2e/multiplayer/README.md).
 
 ## Big engines (Godot, Unity, ...)

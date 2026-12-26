@@ -65,8 +65,10 @@ line (with curl, pass the header on stdin: `-H @-`). If Vercel does not give the
 
 ## Is it healthy?
 - `GET /api/health` -> `{ok, checks:{storage, sessionSecret, passSecret}, version}`; 503 when storage is down or the session secret is missing.
-- `health.yml` (`site/scripts/health-probe.mjs`) probes it plus the front page (it must list games; `/arcade` must end there), `/family`, the leaderboard, a game's page and its files. It is asked for every 30 minutes, but GitHub starts it only every 4 to 8 hours in practice, and keeps ONE open issue labelled
-  `site-health` (auto-closed when healthy).
+- `health.yml` (`site/scripts/health-probe.mjs`) probes it plus the front page (it must list games; `/arcade` must end there), `/family`, the leaderboard, a game's page and its files. GitHub starts it only every 4 to 8 hours; it keeps ONE open
+  issue labelled `site-health` (auto-closed when healthy).
+- **The fast one: canopy runs the same probe every 15 minutes** on its own machines (`.canopy/jobs.yaml`, job `health`; Bailey's schedule "Is games.marshellis.com up?").
+  It fails only when the same thing is wrong twice, a minute apart. Then canopy puts a task on the owner's "Waiting on you" list; the next good run closes it.
 - `live-smoke.yml` (daily, Chromium/WebKit/Firefox) loads games against production in real browsers: isolation, relay, CSP.
 
 ## Backups

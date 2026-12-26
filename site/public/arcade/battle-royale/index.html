@@ -3572,11 +3572,24 @@ async function getPass() {
   } catch (e) { return undefined; }
 }
 
+// The server ends a pass's time after 15 minutes: hand it a fresh one before that, for as long as this room is open. Out of time: no fresh
+// pass, and the server closes the room when the old one runs out.
+function keepPass(room) {
+  const timer = setInterval(async () => {
+    try {
+      const r = await fetch('/api/family/pass', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: 'battle-royale' }) });
+      if (r.ok) room.send('renew', { pass: (await r.json()).pass });
+    } catch (e) { /* offline for a moment: the next one may work */ }
+  }, PASS_RENEW_MS);
+  room.onLeave(() => clearInterval(timer));
+}
+const PASS_RENEW_MS = window.PASS_RENEW_MS || 10 * 60 * 1000; // (a test sets it short)
+
 async function createParty() {
   const client = new Colyseus.Client(SERVER_URL);
   const pass = await getPass();
   if (pass === 'NO-TIME') return;
-  partyClient = await client.joinOrCreate('party', { displayName: pass ? 'Player' : getDisplayName(), pass });
+  partyClient = await client.create('party', { displayName: pass ? 'Player' : getDisplayName(), pass });
   wirePartyClient();
 }
 
@@ -3595,6 +3608,7 @@ async function joinParty(code) {
 }
 
 function wirePartyClient() {
+  keepPass(partyClient);
   partyClient.onStateChange(renderPartyLobby);
   document.getElementById('btnStartMatch')?.addEventListener('click', () => partyClient.send('start-match'));
   document.getElementById('btnLeaveParty')?.addEventListener('click', () => {
@@ -3620,6 +3634,7 @@ let activeReviveTargetId = null; // sessionId we're currently channeling a reviv
 async function connectToMatch(reservation) {
   const client = new Colyseus.Client(SERVER_URL);
   matchClient = await client.consumeSeatReservation(reservation);
+  keepPass(matchClient);
 
   document.getElementById('overlay').style.display = 'none';
   state.phase = 'playing';

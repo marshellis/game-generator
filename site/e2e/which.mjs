@@ -1,6 +1,7 @@
 // Which games a change can break: prints "all", or the changed games' folders ("flappy,hand-wizard"), or "none".
 //   node e2e/which.mjs <file>...        (or the file names on stdin, one a line)
-// Used by .github/workflows/e2e.yml. A test of the site, the shared kit or a test itself means every game.
+//   node e2e/which.mjs --multiplayer    the same question for the multiplayer tests: prints "run" or "skip"
+// Used by .github/workflows/e2e.yml and e2e-multiplayer.yml. A test of the site, the shared kit or a test itself means every game.
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadBundles } from "../src/lib/arcade-manifest.ts";
@@ -18,7 +19,15 @@ export function which(files, bundles = loadBundles(fileURLToPath(new URL("../pub
   }
   return [...games].sort().join(",") || "none";
 }
+/** The games e2e/multiplayer/ plays (test/e2e-which.test.ts holds this list to the files there). */
+export const MULTIPLAYER = ["battle-royale", "galaga", "hide-and-seek", "net-rally", "nexus", "ragdoll-siege", "snowball-arena", "trollfight"];
+/** Its own files are quiet for the ordinary suite where they are scripts, never here. */
+export function multiplayer(files, bundles) {
+  const games = which(files, bundles);
+  return games === "all" || files.some((f) => f.startsWith("site/e2e/multiplayer/") || f === ".github/workflows/e2e-multiplayer.yml") || games.split(",").some((g) => MULTIPLAYER.includes(g));
+}
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const given = process.argv.slice(2);
-  console.log(which(given.length ? given : fs.readFileSync(0, "utf8").split("\n").filter(Boolean)));
+  const given = process.argv.slice(2), mp = given[0] === "--multiplayer"; if (mp) given.shift();
+  const files = given.length ? given : fs.readFileSync(0, "utf8").split("\n").filter(Boolean);
+  console.log(mp ? (multiplayer(files) ? "run" : "skip") : which(files));
 }

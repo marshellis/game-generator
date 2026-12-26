@@ -29,7 +29,6 @@ arcade origin (it relays `POST /api/family/pass`). It resolves `{ pass, exp }`, 
   page still meters whatever game it is showing. Tested in `site/e2e/multiplayer/` (a forged pass can never claim someone's nickname).
 
 ## Server code
-Copy [`docs/room-kit/pass.js`](room-kit/pass.js) (CommonJS, no dependencies, tested): `verifyPass`, `identify`
-(with the room check) and `watchPass` (the timeup/4003 close and the renew rule). See
-[`docs/room-kit/README.md`](room-kit/README.md) for usage and the Fly conventions (`/health`, one machine).
+Every server has the same shared code, whose one master copy is [`marshellis/room-kit`](https://github.com/marshellis/room-kit) (`kit/pass.js`: `verifyPass`, `identify` with the
+room check, `watchPass` for time up and renewing). Its README says how to use it, start a new server, and roll a change out to all of them.
 The verifier is the same algorithm as `verifyPass` in `site/src/lib/family/pass.ts`.
