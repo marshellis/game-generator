@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "source": { "repo": "marshellis/ridge-rally", "commit": null, "files": "9f8cfb3fd66c4bfd" },
   "entries": [
     {
       "slug": "ridge-rally",

@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "source": { "repo": "marshellis/grand-theft-marshall", "commit": "4ddd772c06c552f74050266b04b6be44cefcc532", "files": "2fc9e7c4a73229ed" },
   "entries": [
     {
       "slug": "grand-theft-marshall",

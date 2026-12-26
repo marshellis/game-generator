@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "engine": "unity",
+  "source": { "repo": "marshellis/bedfire", "commit": "77e6b73920d14a5605b98b2a43056d4e1e813c99", "files": "91664d5013e193d7" },
   "checks": { "slow": true },
   "entries": [
     {
