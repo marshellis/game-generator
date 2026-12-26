@@ -30,7 +30,10 @@ describe("inside the phone app", () => {
   it("a game with shooting, blood or scares in it is never offered there (the app's age rating counts on it)", () => {
     const there = catalogue().filter((g) => !outOfApp(g));
     expect(there.length).toBeGreaterThan(15);
-    for (const g of there) expect(g.notes.filter((n) => /shoot|blood|scary|hunt/i.test(n)), `${g.id}: raise the age rating in both stores first (marshellis-games-app docs/store), or say phone: "no"`).toEqual([]);
+    for (const g of there) expect(g.notes.filter((n) => /shoot|blood|scary|hunt/i.test(n)), `${g.id}: raise the age rating in both stores first (marshellis-games-app docs/store)`).toEqual([]);
+    const ids = there.map((g) => g.id);
+    for (const id of ["ragdoll-siege", "trollfight"]) expect(ids).not.toContain(id); // they work on a phone, so only their signs keep them out
+    for (const id of ["flappy", "dungeon-crawler", "checkout"]) expect(ids).toContain(id);
   });
   it("a link to any game opens the app on an iPhone that has it; a parent's links stay in the browser (Apple 4.7.4)", async () => {
     const { applinks } = await (links as unknown as () => Response)().json(), rules: { "/": string; "exclude"?: boolean }[] = applinks.details[0].components;

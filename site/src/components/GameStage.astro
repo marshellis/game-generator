@@ -5,12 +5,12 @@
  */
 import Icon from "./Icon.astro";
 import { wideCover } from "../lib/covers";
-import { INPUT_LABEL, outOfApp, type CatalogueGame } from "../lib/catalogue";
+import { INPUT_LABEL, outOfApp, tooOldForApp, type CatalogueGame } from "../lib/catalogue";
 interface Props { game: CatalogueGame }
 const { game: g } = Astro.props;
 const art = await wideCover(g.id);
 ---
-{outOfApp(g) && <div class="app-note app-only"><p>{g.input === "camera" ? "This game watches you move with a camera" : "This game needs a keyboard"}, so it is not in the app yet.</p><p>You can play it on a computer, at games.marshellis.com.</p><p><a href="/">Pick another game</a></p></div>}
+{outOfApp(g) && <div class="app-note app-only"><p>{g.input === "camera" ? "This game watches you move with a camera" : !g.phone ? "This game needs a keyboard" : tooOldForApp(g) && "This game is for older players"}, so it is not in the app yet.</p><p>You can play it on a computer, at games.marshellis.com.</p><p><a href="/">Pick another game</a></p></div>}
 <div class:list={["stage", `in-${g.input}`, { "out-of-app": outOfApp(g) }]} id="stage">
   <button type="button" id="play-now" class:list={["stage-cover", { plain: !art }]} aria-label={`Play ${g.title}`}>
     {art ? <img src={art.src} srcset={art.srcset} sizes="(max-width: 1220px) 100vw, 1180px" width="960" height="528" alt="" fetchpriority="high" decoding="async" /> : <span class="cart-emoji" aria-hidden="true">{g.emoji}</span>}

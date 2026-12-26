@@ -22,6 +22,7 @@
       "players": { "min": 1, "max": 4, "online": true },
       "phone": "yes",
       "minAge": 7,
+      "notes": ["Fighting"],
       "cover": "covers/wizard.webp",
       "collection": true
     },
@@ -40,6 +41,7 @@
       "players": { "min": 1, "max": 4, "online": true },
       "phone": "yes",
       "minAge": 7,
+      "notes": ["Fighting"],
       "cover": "covers/wizard.webp",
       "boards": [
         { "id": "hand-wizard" }
@@ -160,6 +162,7 @@
       "players": { "min": 1, "max": 1 },
       "phone": "yes",
       "minAge": 7,
+      "notes": ["Fighting"],
       "cover": "covers/tower.webp",
       "boards": [
         { "id": "hand-wizard-tower" }

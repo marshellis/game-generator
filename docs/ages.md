@@ -12,6 +12,17 @@ A higher number is not a worse game. It says who will enjoy it most today, and a
 - Play the game and look at what is really in it, not at its name: how real the fighting looks, blood, scary moments, words, guns that look
   real, other players online, buying, reading, and how hard it is. When you are between two, pick the older one. Add a line below.
 
+## The "Good to know" notes
+
+Next to the age, a game can carry short notes (`notes` in `game.json`). They say what is in the game, whatever its age:
+
+- **Blood**: any blood is drawn, even a small puff, a cartoon splash or another color.
+- **Shooting**: aiming a gun at people, animals or ships is a main part, even when nobody gets hurt. Toy ones say what they are: **Water guns**.
+- **Fighting**: hitting, spells or battles are a main part. **Hunting**, **Scary** and **A bit creepy** mean what they say.
+- One small game inside a big collection (a foam blaster round in Minigame Mayhem, Star Blaster in One More Floor) does not need a note. Blood always does.
+
+A game with Blood, Shooting, Scary or Hunting is left out of our phone app, because of the app's age rating (`tooOldForApp` in `catalogue.ts`).
+
 ## What we read
 
 Common Sense Media's own pages on [what they look at in a game](https://www.commonsensemedia.org/about-us/our-mission/about-our-ratings/games), and on
@@ -64,7 +75,7 @@ Their ages are single numbers, so a game they put at 8 or 9 sits in our 7+. The 
 ### 10+
 - **Trollfight** (was 7+): nobody gets hurt and every hit is a joke, but you do aim a pistol at a person. Compare [Splatoon 3](https://www.commonsensemedia.org/game-reviews/splatoon-3) (10), which shoots paint.
 - **Checkout**: no fighting at all; a quiet hotel where things go strange, and that is spooky. Compare [Poppy Playtime](https://www.commonsensemedia.org/game-reviews/poppy-playtime) (12), which has blood and a monster.
-- **NEXUS**: ten games in one, some with fantasy fights, and people online. Compare [Terraria](https://www.commonsensemedia.org/game-reviews/terraria) (11).
+- **NEXUS**: ten games in one, some with fantasy fights, one with space lasers, one a bike crash down the stairs with red cartoon blood, and people online. Compare [Terraria](https://www.commonsensemedia.org/game-reviews/terraria) (11).
 - **Reverse Zelda**: sword fights in a fantasy world. Compare [Breath of the Wild](https://www.commonsensemedia.org/game-reviews/the-legend-of-zelda-breath-of-the-wild) (10).
 - **Tower of Anything**: you type any move you like, so it takes reading and imagination. Rude words are not repeated back. Quick match finds other players. Compare [Scribblenauts](https://www.commonsensemedia.org/game-reviews/scribblenauts) (11).
 - **Ragdoll Siege**: archery between plain grey stick people, with small red splashes. Compare [Bowmasters](https://www.commonsensemedia.org/app-reviews/bowmasters) (14), which shows a lot more.

@@ -20,7 +20,8 @@
       "input": ["keys"],
       "players": { "min": 1, "max": 7, "online": true },
       "phone": "unsure",
-      "minAge": 7
+      "minAge": 7,
+      "notes": ["Water guns"]
     }
   ],
   "checks": {
