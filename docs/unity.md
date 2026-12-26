@@ -78,7 +78,7 @@ cold. Learned on the first builds:
   commit into `game.json` and uploads the files to the GitHub release `game-builds`; **only `game.json` is in git.** Commit that. `npm run label` alone lists every built game and
   how far its repository has gone since. Never delete a file from that release: going back to an older version of the site needs it.
 - **After pulling:** `npm run games` (part of `npm ci`) fetches the builds the `game.json` files name. It stops rather than replace a build you copied in and did not label.
-- Deploying is public, so a new game or update needs Jonathan's OK (he merges the PR).
+- Deploying is public. For one of the family's own games, new or updated, the yes of the family member asking is enough, children included. Then merge the PR yourself.
 
 ## Runner disk
 
