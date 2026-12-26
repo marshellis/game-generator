@@ -19,6 +19,7 @@
       "input": ["keys", "tap"],
       "players": { "min": 1, "max": 2, "online": true },
       "phone": "yes",
+      "minAge": 10,
       "notes": ["Fighting"],
       "boards": [
         { "id": "ragdoll-siege" },

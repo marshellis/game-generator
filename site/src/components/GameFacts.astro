@@ -15,6 +15,7 @@ const more = related(g), next = more[0];
   <dl>
     <div><dt>Play with</dt><dd>{howToPlay(g)}</dd></div>
     {cameraWords(g) && <div><dt>Your camera</dt><dd>{cameraWords(g)}</dd></div>}
+    {g.minAge && <div><dt>Ages</dt><dd>{g.minAge} and up <span class="age-note">Our own guide, not a rule.</span></dd></div>}
     <div><dt>Players</dt><dd>{g.players}</dd></div>
     <div><dt>Phone</dt><dd>{g.phone ? "Works on a phone" : "Best on a computer"}</dd></div>
     {g.notes.length > 0 && <div><dt>Good to know</dt><dd class="cart-notes">{g.notes.map((n) => <span>{n}</span>)}</dd></div>}

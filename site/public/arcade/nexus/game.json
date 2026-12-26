@@ -20,6 +20,7 @@
       "input": ["keys"],
       "players": { "min": 1, "online": true },
       "phone": "unsure",
+      "minAge": 10,
       "notes": ["Fighting"],
       "boards": [
         { "id": "nexus-stairs" },

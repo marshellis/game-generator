@@ -1,5 +1,6 @@
 ---
 /** The games at the very top: a wide picture and one button. */
+import AgeLabel from "./AgeLabel.astro";
 import Icon from "./Icon.astro";
 import { wideCover } from "../lib/covers";
 import { INPUT_LABEL, outOfApp, type CatalogueGame } from "../lib/catalogue";
@@ -14,5 +15,6 @@ const art = await wideCover(g.id);
     <span class="feature-name"><strong>{g.title}</strong><span>{g.short}</span></span>
     <span class="feature-play"><Icon name="play" size={18} />Play</span>
   </span>
+  <AgeLabel age={g.minAge} />
   <span class="cart-how"><Icon name={g.input} size={18} />{INPUT_LABEL[g.input]}</span>
 </a>

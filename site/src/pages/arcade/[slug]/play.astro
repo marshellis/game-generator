@@ -1,5 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
+import AgeLabel from "../../../components/AgeLabel.astro";
 import Crumbs from "../../../components/Crumbs.astro";
 import ChallengeFriend from "../../../components/ChallengeFriend.astro";
 import GameStage from "../../../components/GameStage.astro";
@@ -31,7 +32,7 @@ const src = arcadeOrigin + (release ? `${releasePath(bundle.id, release)}/${game
   <Crumbs crumbs={[{ label: "Back to games", href: "/" }]} />
   <h1 class="home-title">{game.title}</h1>
   <p class="game-short">{game.short}</p>
-  {game.notes.length > 0 && <p class="cart-notes game-signs">{game.notes.map((n) => <span>{n}</span>)}</p>}
+  {(shown.minAge || game.notes.length > 0) && <p class="cart-notes game-signs"><AgeLabel age={shown.minAge} />{game.notes.map((n) => <span>{n}</span>)}</p>}
 
   <div id="mg-picker" class="mt-4"></div>
   <GameStage game={shown}>

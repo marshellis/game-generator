@@ -7,6 +7,7 @@ import { find, readAsk, writeAsk, asksNothing, type Findable } from "../src/lib/
 import { forget, played, recent, who } from "../src/lib/recent";
 import { gameOf } from "../src/lib/play-client";
 import { loadArcadeGames } from "../src/lib/arcade";
+import { AGES } from "../src/lib/arcade-manifest";
 import home from "../src/data/home.json";
 
 const all = catalogue();
@@ -26,6 +27,12 @@ describe("the catalogue", () => {
   it("no two cards have the same title, and a card's line fits", () => {
     expect(new Set(all.map((g) => g.title)).size).toBe(all.length);
     for (const g of all) expect(g.short.length, g.title).toBeLessThanOrEqual(90);
+  });
+  it("every game says what age it suits, and the card and its page show it", () => {
+    for (const g of loadArcadeGames()) expect(AGES, `${g.slug}: add "minAge" to its game.json (docs/ages.md says how to pick)`).toContain(g.minAge);
+    for (const g of all) expect(AGES, g.title).toContain(g.minAge);
+    const read = (f: string) => fs.readFileSync(path.join(import.meta.dirname, "../src", f), "utf8");
+    for (const f of ["components/Cartridge.astro", "components/Feature.astro", "pages/arcade/[slug]/play.astro", ...["kenken", "logic-grid", "math", "maze", "sudoku", "word-search", "typing"].map((p) => `pages/${p}/index.astro`)]) expect(read(f), f).toMatch(/<AgeLabel age=/);
   });
   it("says in words how many can play", () => {
     expect([undefined, { min: 1, max: 1 }, { min: 1, max: 4, sameDevice: true as const }, { min: 1, max: 8, online: true as const }, { min: 1, online: true as const }].map(playersText))
