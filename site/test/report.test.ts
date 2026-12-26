@@ -10,7 +10,7 @@ import { canopySend, publicJwk, requestToken, signingKey, type Answer, type Send
 import { runReport, sendTestError } from "../src/lib/report/send";
 import { observe } from "../src/lib/report/observe";
 import { beacon } from "../src/lib/report/beacon";
-import { ensureSchedule } from "../src/lib/report/schedule";
+import { ensureSchedule, keepSchedule, SCHEDULES } from "../src/lib/report/schedule";
 import { formatLine } from "../src/lib/report/log";
 import { memoryReportStore } from "../src/lib/report/store";
 import { usageCounts } from "../src/lib/report/usage";
@@ -237,6 +237,17 @@ describe("the signed request", () => {
     expect(await ensureSchedule({})).toBe("not-configured"); const got: any[] = [];
     expect(await ensureSchedule({ QSTASH_TOKEN: "q", REPORT_TOKEN: "r" }, (async (u: string, i: any) => { got.push({ u, h: i.headers }); return new Response("{}"); }) as never)).toBe("scheduled");
     expect(got.map((g) => [g.h["upstash-cron"], g.u.split("/v2/schedules/")[1]])).toEqual([["*/5 * * * *", "https://games.marshellis.com/api/admin/canopy-report"], ["23 9 * * *", "https://games.marshellis.com/api/admin/retention"]]);
+  });
+  it("a changed list of timed calls registers itself, once; a refusal is tried again", async () => {
+    const env = { QSTASH_TOKEN: "q", REPORT_TOKEN: "r" }; let calls = 0, status = 500;
+    const net = (async () => { calls++; return new Response("{}", { status }); }) as never;
+    expect(await keepSchedule(store, {}, net)).toBe("not-configured"); expect(calls).toBe(0);
+    expect(await keepSchedule(store, env, net)).toBe("refused-500"); expect(await store.get("rep:schedules")).toBeNull();
+    status = 200; calls = 0;
+    expect(await keepSchedule(store, env, net)).toBe("scheduled"); expect(calls).toBe(SCHEDULES.length);
+    expect(await keepSchedule(store, env, net)).toBeUndefined(); expect(calls).toBe(SCHEDULES.length);
+    await store.set("rep:schedules", "an older list"); expect(await keepSchedule(store, env, net)).toBe("scheduled");
+    expect(await keepSchedule({ ...store, get: async () => { throw new Error("down"); } }, env, net)).toBe("failed");
   });
 });
 
