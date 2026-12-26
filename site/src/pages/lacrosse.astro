@@ -1,0 +1,33 @@
+---
+import Base from "../layouts/Base.astro";
+import Crumbs from "../components/Crumbs.astro";
+import Feature from "../components/Feature.astro";
+import { byId } from "../lib/catalogue";
+const field = byId("top-shelf")!, stick = byId("real-stick")!;
+---
+<Base title="Free lacrosse games for players and teams" night description="Play a real lacrosse match online with your team, or shoot with your own stick in front of the camera. Free, no ads, made by kids." picture="top-shelf">
+  <Crumbs crumbs={[{ label: "Back to games", href: "/" }]} />
+  <h1 class="home-title">Lacrosse games for you and your team</h1>
+  <p class="game-short">Made by the Marshellis kids. Free, no ads.</p>
+  <div class="lax">
+    <section aria-labelledby="lax-match">
+      <Feature game={field} />
+      <h2 id="lax-match">Play a match with your team</h2>
+      <p>Faceoffs, ground balls, passing, checks and overtime, from 1 v 1 up to 10 v 10.</p>
+      <ol><li>Open Top Shelf on a computer with a mouse and keyboard.</li><li>One player hosts a game and gets a 4-letter code.</li><li>Send the code to your team. The computer fills the empty spots.</li></ol>
+    </section>
+    <section aria-labelledby="lax-stick">
+      <Feature game={stick} />
+      <h2 id="lax-stick">Shoot with your own stick</h2>
+      <p>Your camera follows your real stick, so you can practice at home on a rainy day.</p>
+      <ol><li>Use a computer with a camera, and make room around you.</li><li>Step back until the camera sees you and your stick.</li><li>Shoot. No ball needed.</li></ol>
+      <p>Your picture stays on your computer. Nothing is recorded.</p>
+    </section>
+  </div>
+  <p class="older-note" style="display:block">For parents and coaches: both games are for ages 7 and up. There is no chat, and people can only join with your code. Playing as a guest needs no account, and guests get a set time each day. <a href="/family">More time for your child</a></p>
+</Base>
+<style>
+  .lax { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: 24px; line-height: 1.55; }
+  .lax h2 { font-size: 24px; margin: 20px 0 8px; } .lax ol { margin: 8px 0; padding-left: 1.4rem; list-style: decimal; } .lax li { margin: 6px 0; }
+  @media (max-width: 760px) { .lax { grid-template-columns: minmax(0, 1fr); } }
+</style>

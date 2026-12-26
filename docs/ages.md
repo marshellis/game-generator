@@ -23,6 +23,16 @@ Next to the age, a game can carry short notes (`notes` in `game.json`). They say
 
 A game with Blood, Shooting, Scary or Hunting is left out of our phone app, because of the app's age rating (`tooOldForApp` in `catalogue.ts`).
 
+## "What parents need to know"
+
+Each game's page has a part for parents, with the things Common Sense Media looks at: what is in the game, other players, ads and money, the camera, and what it is good practice for.
+`site/src/data/parents.json` holds our words for each game, and `site/src/lib/parents.ts` adds what is true of all of them. A test fails for a game without a note.
+
+- `inside`: fighting, scares, falls and packs, in one or two plain sentences. Say it as it is: a parent who finds a surprise does not come back.
+- `practice`: what playing it exercises. Never that it teaches something, unless it does.
+- `meet` (online games): `anyone` if a stranger can turn up, `code` if others need a shared code. Read the game's server to know, not its menu.
+- We say there is no chat, and that a typed name is never shown to people you do not know. A game that changes that must change `parents.ts` too.
+
 ## What we read
 
 Common Sense Media's own pages on [what they look at in a game](https://www.commonsensemedia.org/about-us/our-mission/about-our-ratings/games), and on

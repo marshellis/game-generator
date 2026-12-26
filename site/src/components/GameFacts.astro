@@ -1,7 +1,8 @@
 ---
 /** What a player and a parent want to know, in words, and three more games. After a score: one next game to choose, never started by itself. */
 import Cartridge from "./Cartridge.astro";
-import { cameraWords, howToPlay, makerSlug, related, type CatalogueGame } from "../lib/catalogue";
+import { forParents } from "../lib/parents";
+import { howToPlay, makerSlug, related, type CatalogueGame } from "../lib/catalogue";
 interface Props { game: CatalogueGame; description: string }
 const { game: g, description } = Astro.props;
 const more = related(g), next = more[0];
@@ -14,12 +15,16 @@ const more = related(g), next = more[0];
   </div>
   <dl>
     <div><dt>Play with</dt><dd>{howToPlay(g)}</dd></div>
-    {cameraWords(g) && <div><dt>Your camera</dt><dd>{cameraWords(g)}</dd></div>}
-    {g.minAge && <div><dt>Ages</dt><dd>{g.minAge} and up <span class="age-note">Our own guide, not a rule.</span></dd></div>}
     <div><dt>Players</dt><dd>{g.players}</dd></div>
     <div><dt>Phone</dt><dd>{g.phone ? "Works on a phone" : "Best on a computer"}</dd></div>
-    {g.notes.length > 0 && <div><dt>Good to know</dt><dd class="cart-notes">{g.notes.map((n) => <span>{n}</span>)}</dd></div>}
     {g.makers.length > 0 && <div><dt>Made by</dt><dd>{g.makers.map((m, i) => <>{i > 0 && ", "}<a href={`/made-by/${makerSlug(m)}`}>{m}</a></>)}</dd></div>}
+  </dl>
+</section>
+<section class="for-parents" aria-labelledby="parents-title">
+  <h2 id="parents-title">What parents need to know</h2>
+  <dl>
+    {g.minAge && <div><dt>Ages</dt><dd>{g.minAge} and up. Our own guide, not a rule.</dd></div>}
+    {forParents(g).map(([title, text]) => <div><dt>{title}</dt><dd>{text}</dd></div>)}
   </dl>
 </section>
 {more.length > 0 && <section class="shelf" data-shelf="more" aria-labelledby="more-title">

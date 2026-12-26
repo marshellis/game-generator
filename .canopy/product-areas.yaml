@@ -54,6 +54,16 @@ areas:
     description: Send a friend a link to a game, with a score to beat if you like. Counts links shared and opened, nothing more.
     routes: [] # its two counts come from the page itself (api/beacon), not from a route
     code: [site/src/lib/challenge.ts, site/src/lib/challenge-client.ts, site/src/components/ChallengeFriend.astro]
+  - key: teachers
+    name: For teachers
+    description: Every printable puzzle by grade, for a class or homeschool. Its views say whether teachers come.
+    routes: [/teachers]
+    code: [site/src/pages/teachers.astro]
+  - key: lacrosse
+    name: Lacrosse teams
+    description: The two lacrosse games and how a team plays together. Its views say whether teams come.
+    routes: [/lacrosse]
+    code: [site/src/pages/lacrosse.astro]
   - key: sign-in
     name: Signing in and choosing a player
     description: Accounts, guests and the "Who's playing?" picker.

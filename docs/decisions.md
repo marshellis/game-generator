@@ -3,6 +3,11 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-26: Pages for the people we invite (Jonathan, with Bailey)
+
+- **Every game page says what parents need to know**, with the things Common Sense Media looks at (`docs/ages.md`). In our own words: they have not reviewed us, and we never say or hint they have.
+- **`/teachers` lists every printable by grade, `/lacrosse` is for teams.** Each is its own area in `.canopy/product-areas.yaml`, so its views tell us if an invitation worked. Totals only: no tracking links.
+
 ## 2026-12-26: The shelves start at 7+ (Jonathan, with Bailey)
 
 - **Everybody sees games up to 7+.** A grown-up adds the 10+ and 13+ ones on `/family`: for each child, or for this device when nobody in a family is playing.
