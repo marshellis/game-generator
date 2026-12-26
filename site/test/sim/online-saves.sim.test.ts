@@ -72,7 +72,7 @@ describe("whose saves leave the device", () => {
   });
   it("not before the parent has agreed to the text that says so", async () => {
     const { w, mum, ipad } = await family(), id = Object.keys(w.kv.dump()).find((k) => k.startsWith("parentid:"))!, p = (await w.kv.get<any>(id))!;
-    await w.kv.set(id, { ...p, consent: { ...p.consent, textVersion: "2026-12-25" } });
+    await w.kv.set(id, { ...p, consent: { ...p.consent, textVersion: "2026-10-30-draft" } });
     const a = await open(w, ipad); await a.mg.load(); await a.mg.save(5); await a.close(); expect(stored(w)).toEqual([]);
     await mum.b.post("/api/family/parent/agree", { version: CONSENT_VERSION });
     const b = await open(w, ipad); expect(await b.mg.load()).toBe(5); await flush(30); expect(stored(w)).toEqual([KEY]);
