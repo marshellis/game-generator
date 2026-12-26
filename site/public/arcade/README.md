@@ -10,7 +10,7 @@ One folder named with the game's **slug** (kebab-case) containing `index.html`, 
 
 ```
 site/public/arcade/<slug>/
-  index.html     # runs on its own, no build step (a built bundle is fine; commit the build, keep the source in its own repo)
+  index.html     # runs on its own, no build step (a built bundle is fine: keep the source in its own repo and say which commit, see Built games)
   game.json      # manifest, below
 ```
 
@@ -27,6 +27,12 @@ site/public/arcade/<slug>/
   example: pictures are read on the device and never sent.
 - **Nothing in your game controls time limits.** The wrapper page meters play time, shows the time-up screen and brain breaks over the
   game and unloads it at the limit - for every game, whether or not it cooperates.
+
+## Built games
+
+A game made in another repository says from where: `"source"` in `game.json`, written by `npm run label <game> <checkout>` (in `site/`) each time a new build is copied here. A test
+fails when the files changed and the label did not, so never edit a built game here: change its source and build again. The files of Unity and Godot games are not in git: the same
+command uploads them, and `npm ci` or `npm run games` fetches them ([docs/unity.md](../../../docs/unity.md)).
 
 ## `game.json`
 
