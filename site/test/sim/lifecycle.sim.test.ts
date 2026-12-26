@@ -68,7 +68,7 @@ describe("family lifecycle (simulated)", () => {
     const devices = [kid, new Kid(w, again, "solo"), await mum.handDevice("solo")];
     const { freePlayMin } = defaultSettings().allowance;
     for (const k of devices) {
-      expect({ me: (await k.b.get("/api/me")).json, done: (await k.b.get("/api/me/completions")).json, trophies: (await k.b.get("/api/me/trophies")).json, board: (await k.b.get("/api/leaderboard?game=flappy")).json }).toEqual(before);
+      expect({ me: (await k.b.get("/api/me")).json, done: (await k.b.get("/api/me/completions")).json, trophies: (await k.b.get("/api/me/trophies")).json, board: (await k.b.get("/api/leaderboard?game=flappy")).json }).toEqual({ ...before, me: { ...before.me, gamesUpTo: 7 } }); // new: the parent now decides which games the shelves show
       const st = await k.status();
       expect(st.unmanaged).toBeUndefined();
       expect(st.remainingSec).toBe(freePlayMin * 60);

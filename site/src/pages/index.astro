@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import Shelf from "../components/Shelf.astro";
 import Feature from "../components/Feature.astro";
 import Finder from "../components/Finder.astro";
+import OlderNote from "../components/OlderNote.astro";
 import TrophyCase from "../components/TrophyCase.astro";
 import { SHELVES, SHELF_NOTE, byId, catalogue, makers, newest, onShelf, type ShelfId } from "../lib/catalogue";
 import home from "../data/home.json";
@@ -21,6 +22,7 @@ const kids = makers().filter((m) => m.games.length > 0);
       : id === "new" ? <Shelf id="new" title="New from the kids" games={newest()} />
       : <Shelf id={id} title={SHELVES[id as ShelfId]} note={SHELF_NOTE[id as ShelfId]} games={onShelf(id as ShelfId)} allHref={`/?shelf=${id}`} />)}
   </div>
+  <OlderNote />
   <div class="home-end">
     <section aria-labelledby="makers-title">
       <h2 id="makers-title">Meet the makers</h2>
@@ -30,6 +32,7 @@ const kids = makers().filter((m) => m.games.length > 0);
       <h2 id="parents-title">For parents</h2>
       <ul class="promise">
         <li>No ads and nothing to buy.</li>
+        <li>Games for older players stay off the shelves until you add them.</li>
         <li>Children can play as guests, without an account.</li>
         <li>You can set how long they play each day.</li>
       </ul>

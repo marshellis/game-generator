@@ -1,7 +1,9 @@
 ---
 import Base from "../../layouts/Base.astro";
 import Crumbs from "../../components/Crumbs.astro";
+import OlderNote from "../../components/OlderNote.astro";
 import Cartridge from "../../components/Cartridge.astro";
+import { olderClass } from "../../lib/ages";
 import { makers } from "../../lib/catalogue";
 export const getStaticPaths = () => makers().map((m) => ({ params: { maker: m.slug }, props: { maker: m } }));
 const { maker } = Astro.props;
@@ -12,4 +14,5 @@ const n = maker.games.length;
   <h1 class="home-title">Made by {maker.name}</h1>
   <p class="shelf-note">{n} {n === 1 ? "game" : "games"}, newest first.</p>
   <ul class="row wrap">{maker.games.map((g, i) => <li><Cartridge game={g} eager={i < 4} level="h2" /></li>)}</ul>
+  {maker.games.some((g) => olderClass(g.minAge)) && <OlderNote />}
 </Base>

@@ -4,6 +4,7 @@
  */
 import { loadArcadeGames, isNew, playUrl, type ArcadeGame, type Players } from "./arcade";
 import home from "../data/home.json";
+import { FOR_EVERYBODY, UP_TO, shownTo } from "./ages";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -17,7 +18,7 @@ export type ShelfId = keyof typeof SHELVES;
 export const SHELF_NOTE: Partial<Record<ShelfId, string>> = {
   move: "Needs a camera. Your picture stays on this device. Nothing is recorded. No camera? Each one has another way to play.",
   puzzles: "Play on the screen, or print them.",
-  battle: "For older players. The signs on each game say what is in it.",
+  battle: "The signs on each game say what is in it.",
 };
 /** What a camera game does with the picture. True because e2e/camera-privacy.mjs checks every one of them (docs/testing.md); run it before adding a camera game. */
 export const cameraWords = (g: Pick<CatalogueGame, "inputs" | "friends">) => !g.inputs.includes("camera") ? ""
@@ -26,7 +27,7 @@ export interface CatalogueGame {
   id: string; url: string; title: string; short: string; emoji: string; author: string; makers: string[]; createdAt: string; isNew: boolean;
   /** `input` is the one sign on the card; `inputs` is everything it can be played with. */
   shelf: ShelfId; input: Input; inputs: Input[]; players: string; friends: boolean; phone: boolean; notes: string[]; words: string[]; controls?: string;
-  /** The age we think it suits: a label, never a lock (docs/ages.md). */
+  /** The age we think it suits. Older than 7+ is off the shelves until a grown-up adds it; never a lock (docs/ages.md). */
   minAge?: number;
 }
 
@@ -91,8 +92,13 @@ export function onShelf(shelf: ShelfId): CatalogueGame[] {
   return catalogue().filter((g) => (shelf === "move" ? g.input === "camera" && home.camera !== "mixed" : g.shelf === shelf && (g.input !== "camera" || home.camera !== "shelf")))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
-/** "New from the kids": the latest, one shelf's games not repeated from the camera shelf, and never the Battle shelf. */
-export const newest = (n: number = home.newest): CatalogueGame[] => catalogue().filter((g) => g.input !== "camera" && g.shelf !== "puzzles" && g.shelf !== "battle").sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, n);
+/** "New from the kids": the latest, one shelf's games not repeated from the camera shelf, and never the Battle shelf. The latest `n` for
+ *  everybody, and the latest `n` of a player who is shown older games too: the page hides what is not theirs. */
+export function newest(n: number = home.newest): CatalogueGame[] {
+  const all = catalogue().filter((g) => g.input !== "camera" && g.shelf !== "puzzles" && g.shelf !== "battle").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const picked = new Set(UP_TO.flatMap((limit) => all.filter((g) => shownTo(g.minAge, limit)).slice(0, n)));
+  return all.filter((g) => picked.has(g));
+}
 export const makers = (): { name: string; slug: string; games: CatalogueGame[] }[] => {
   const by = new Map<string, CatalogueGame[]>();
   for (const g of catalogue()) for (const m of g.makers) by.set(m, [...(by.get(m) ?? []), g]);
@@ -105,8 +111,8 @@ export function howToPlay(g: CatalogueGame): string {
   const all = g.inputs.map((i) => WITH[i]), s = all.length > 1 ? `${all.slice(0, -1).join(", ")}, or ${all.at(-1)}` : all[0] ?? WITH.keys;
   return s[0]!.toUpperCase() + s.slice(1);
 }
-/** Games to try next: the same shelf first, then the newest. Never one with a sign ("Scary", "Shooting") that this game does not have, and never one that needs a computer after one that works on a phone. */
+/** Games to try next: the same shelf first, then the newest. Never one for older players than this game, never one with a sign ("Scary", "Shooting") that this game does not have, and never one that needs a computer after one that works on a phone. */
 export function related(g: CatalogueGame, n = 3): CatalogueGame[] {
-  const fits = (x: CatalogueGame) => x.id !== g.id && x.shelf !== "puzzles" && x.notes.every((s) => g.notes.includes(s)) && (x.phone || !g.phone);
+  const fits = (x: CatalogueGame) => x.id !== g.id && x.shelf !== "puzzles" && (x.minAge ?? 99) <= Math.max(g.minAge ?? FOR_EVERYBODY, FOR_EVERYBODY) && x.notes.every((s) => g.notes.includes(s)) && (x.phone || !g.phone);
   return [...new Set([...onShelf(g.input === "camera" ? "move" : g.shelf), ...newest(100)])].filter(fits).slice(0, n);
 }

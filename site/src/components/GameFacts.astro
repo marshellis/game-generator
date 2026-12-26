@@ -22,7 +22,7 @@ const more = related(g), next = more[0];
     {g.makers.length > 0 && <div><dt>Made by</dt><dd>{g.makers.map((m, i) => <>{i > 0 && ", "}<a href={`/made-by/${makerSlug(m)}`}>{m}</a></>)}</dd></div>}
   </dl>
 </section>
-{more.length > 0 && <section class="shelf" aria-labelledby="more-title">
+{more.length > 0 && <section class="shelf" data-shelf="more" aria-labelledby="more-title">
   <div class="shelf-head"><h2 id="more-title">More like this</h2><a href="/">All games</a></div>
   <ul class="row three">{more.map((x) => <li><Cartridge game={x} /></li>)}</ul>
 </section>}

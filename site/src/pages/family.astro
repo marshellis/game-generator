@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { defaultSettings } from "../lib/family/settings";
+import DeviceAges from "../components/DeviceAges.astro";
 import { FIRST, SECOND } from "../lib/profile/nicknames";
 const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers, not a copy of them
 ---
@@ -8,6 +9,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
   <h1 class="text-3xl font-extrabold tracking-tight">Family</h1>
   <p class="mt-2 text-slate-500">Parent controls: profiles, play time, learning mix and what your family has.</p>
   <div id="fam" class="mt-6">Loading…</div>
+  <DeviceAges />
   <script is:inline define:vars={{ DEFAULTS, FIRST, SECOND }}>
   (function () {
     var root = document.getElementById("fam");
@@ -83,6 +85,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     }
     var val = function (id) { return document.getElementById(id).value; };
 
+    var AGES = [[7, "Up to 7+"], [10, "Up to 10+"], [13, "All, also 13+"]];
     function profileView(p) {
       var s = p.settings, id = "p-" + p.username;
       var sel = function (name, opts, cur) { return '<select data-f="' + name + '" class="' + inp + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(cur) ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; };
@@ -100,6 +103,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         lab("Most play minutes per day", num("maxPlayMin", s.allowance.maxPlayMin, 0, 1440)) +
         lab("When time runs out", sel("enforcement", [["soft", "Offer a learning break to earn more"], ["hard", "Stop for the day"]], s.enforcement)) +
         lab("Difficulty vs age", sel("gradeOffset", [[-2, "Two grades easier"], [-1, "One easier"], [0, "Matches age"], [1, "One harder"], [2, "Two harder"]], s.gradeOffset)) +
+        lab("Games on the shelves", sel("gamesUpTo", AGES, s.gamesUpTo || 7)) +
         "</div>" +
         '<div class="mt-3 flex flex-wrap gap-4 text-sm">' + ["math", "logic", "language", "spatial", "science"].map(function (k) { return '<label><input type="checkbox" data-subj="' + k + '"' + (s.subjects[k] !== false ? " checked" : "") + "> " + k + "</label>"; }).join("") +
         '<label><input type="checkbox" data-f="leaderboard"' + (s.leaderboard ? " checked" : "") + "> Show their nickname, picture and best scores on our leaderboards, where anyone can see them (off unless you choose it)</label></div>" +
@@ -112,7 +116,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       var n = function (f) { return Number(g(f).value); };
       var subjects = {}; box.querySelectorAll("[data-subj]").forEach(function (e) { subjects[e.dataset.subj] = e.checked; });
       return { mix: { preset: g("preset").value, playPerLearn: n("playPerLearn"), dailyLearningTarget: n("dailyLearningTarget"), breakEveryRounds: n("breakEveryRounds"), questionsPerBreak: n("questionsPerBreak") },
-        allowance: { freePlayMin: n("freePlayMin"), maxPlayMin: n("maxPlayMin") }, enforcement: g("enforcement").value, gradeOffset: n("gradeOffset"), subjects: subjects, leaderboard: g("leaderboard").checked };
+        allowance: { freePlayMin: n("freePlayMin"), maxPlayMin: n("maxPlayMin") }, enforcement: g("enforcement").value, gradeOffset: n("gradeOffset"), subjects: subjects, leaderboard: g("leaderboard").checked, gamesUpTo: n("gamesUpTo") };
     }
 
     // Where a subscription was bought is where it is stopped: a store's own page for theirs, one button here for ours.

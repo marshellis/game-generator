@@ -12,6 +12,7 @@ const shot = (name: string) => (process.env.SHOTS ? { path: `${process.env.SHOTS
 test("camera and keyboard games are not offered in the app, and are everywhere else", async ({ browser }) => {
   for (const app of [true, false]) {
     const ctx = await phone(browser, app), page = await ctx.newPage();
+    await page.addInitScript(() => localStorage.setItem("mg_ages", JSON.stringify({ device: 13, now: 13 }))); // the older games too: Breachline is one
     await page.goto("/");
     await expect(page.locator(".feature").nth(1)).toBeVisible();
     await expect(page.locator(".in-camera").filter({ visible: true })).toHaveCount(app ? 0 : await page.locator(".in-camera:not([hidden] *)").count());

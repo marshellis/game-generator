@@ -4,9 +4,11 @@ import { forget, recent, who } from "./recent";
 import { arrive } from "./way-back";
 import { me } from "./me";
 import { inApp } from "./in-app";
+import { shownTo } from "./ages";
+import { agesNow, settled } from "./ages-client";
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
-const games = (JSON.parse($("#find-list").textContent || "[]") as Findable[]).filter((g) => !((g.camera || !g.phone) && inApp()));
+const every = (JSON.parse($("#find-list").textContent || "[]") as Findable[]).filter((g) => !((g.camera || !g.phone) && inApp())), games = () => every.filter((g) => shownTo(g.age, agesNow()));
 const results = $("#results"), title = $("#results-title"), q = $<HTMLInputElement>("#q"), kind = $<HTMLSelectElement>("#kind"), only = [...document.querySelectorAll<HTMLButtonElement>("[data-only]")];
 /** A copy of a game's cartridge, wherever on the shelves it stands. */
 function cartridge(id: string): HTMLLIElement | null {
@@ -17,7 +19,7 @@ function cartridge(id: string): HTMLLIElement | null {
 let ask: Ask = readAsk(location.search);
 
 function show(): void {
-  const nothing = asksNothing(ask), found = nothing ? [] : find(games, ask), none = !nothing && found.length === 0;
+  const nothing = asksNothing(ask), found = nothing ? [] : find(games(), ask), none = !nothing && found.length === 0;
   $("#front").hidden = !nothing; $("#shelves").hidden = !nothing; results.hidden = nothing;
   if (q.value.trim() !== ask.q) q.value = ask.q;
   kind.value = ask.shelf;
@@ -25,7 +27,8 @@ function show(): void {
   $("[data-all]").setAttribute("aria-pressed", String(nothing));
   if (nothing) return;
   title.textContent = none ? "No game like that. Try one of these." : `${found.length} ${found.length === 1 ? "game" : "games"}`;
-  $("#find-said").textContent = title.textContent;
+  $("#results-older").hidden = !none || find(every, ask).length === 0;
+  $("#find-said").textContent = title.textContent + ($("#results-older").hidden ? "" : " There is one for older players.");
   results.querySelector("ul")!.replaceChildren(...(none ? ["laser-hop", "flappy", "maze", "hoop-heat", "cop-chase"] : found.map((g) => g.id)).map(cartridge).filter((x) => x !== null));
 }
 function change(next: Partial<Ask>, push = true): void {
@@ -52,7 +55,7 @@ show();
 const keep = document.getElementById("keep");
 function keepPlaying(player: string): void {
   if (!keep) return;
-  const cards = recent(localStorage, player).map((id) => {
+  const cards = recent(localStorage, player).filter((id) => shownTo(every.find((g) => g.id === id)?.age, agesNow())).map((id) => {
     const li = cartridge(id); if (!li) return null;
     const name = li.querySelector(".cart-title")!.textContent, b = document.createElement("button");
     b.type = "button"; b.className = "cart-remove"; b.textContent = "Remove"; b.setAttribute("aria-label", `Remove ${name} from Keep playing`);
@@ -62,4 +65,4 @@ function keepPlaying(player: string): void {
   keep.querySelector("ul")!.replaceChildren(...cards); keep.hidden = cards.length === 0;
 }
 const back = arrive();
-void me().then((m) => { try { keepPlaying(who(m?.username)); } catch { /* storage blocked */ } back(); });
+void Promise.all([me(), settled]).then(([m]) => { show(); try { keepPlaying(who(m?.username)); } catch { /* storage blocked */ } back(); });

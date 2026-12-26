@@ -2,7 +2,9 @@
 import "../styles/global.css";
 import "../styles/shelf.css";
 import "../styles/in-app.css";
+import "../styles/ages.css";
 import { APP_NAME } from "../lib/in-app";
+import { AGES_KEY } from "../lib/ages";
 import title800 from "../fonts/grandstander-800.woff2?url";
 import text from "../fonts/atkinson-next.woff2?url";
 import { testCopy } from "../lib/e2e";
@@ -19,7 +21,10 @@ const address = new URL(here, Astro.site).href, art = noindex ? "" : new URL(awa
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <script is:inline define:vars={{ APP_NAME }}>if (navigator.userAgent.includes(APP_NAME + "/")) document.documentElement.classList.add("in-app");</script>
+    <script is:inline define:vars={{ APP_NAME, AGES_KEY }}>
+      if (navigator.userAgent.includes(APP_NAME + "/")) document.documentElement.classList.add("in-app");
+      try { var upTo = JSON.parse(localStorage.getItem(AGES_KEY) || "{}").now; if (upTo >= 10) document.documentElement.classList.add("ages-10"); if (upTo >= 13) document.documentElement.classList.add("ages-13"); } catch (e) { /* storage blocked: up to 7+ */ }
+    </script>
     <link rel="preload" href={title800} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={text} as="font" type="font/woff2" crossorigin />
     {noindex && <meta name="robots" content="noindex,nofollow" />}
@@ -70,6 +75,7 @@ const address = new URL(here, Astro.site).href, art = noindex ? "" : new URL(awa
     </footer>
     <script>
       import "../lib/profile-client.ts";
+      import "../lib/ages-client.ts";
       import "../lib/beacon-client.ts";
       import { playPage } from "../lib/play-client.ts";
       playPage();

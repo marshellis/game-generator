@@ -1,5 +1,5 @@
 // Finding a game: what the search box and the filter buttons mean. No page in here, so it can be tested.
-export interface Findable { id: string; title: string; by: string; shelf: string; shelves: string[]; camera: boolean; friends: boolean; phone: boolean; words: string[] }
+export interface Findable { id: string; title: string; by: string; shelf: string; shelves: string[]; camera: boolean; friends: boolean; phone: boolean; age?: number; words: string[] }
 export interface Ask { q: string; shelf: string; only: Set<string> }
 export const FILTERS = ["camera", "friends", "phone"] as const;
 
