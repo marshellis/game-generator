@@ -16,7 +16,7 @@ production credentials.
 `node e2e/policy-sweep.mjs [https://games.marshellis.com]` opens all games for a few seconds each and lists what their content policies refuse (about two
 minutes). Run it after changing `src/lib/arcade-policy.ts`.
 
-Plus ops monitors that are tests of production: `health.yml` (every 30 min) and the nightly `backup.yml`.
+Plus ops monitors that are tests of production: `health.yml` (every few hours; `test/health-probe.test.ts` proves it notices an outage) and the nightly `backup.yml`.
 
 ## 1. Unit tests
 Write one beside every new function. `cd site && npm test`, `cd generator && npm test` (the generator also runs `npm run typecheck`).
