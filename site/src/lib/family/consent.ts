@@ -9,16 +9,24 @@ import { deletePlayer, exportPlayer } from "../profile/records";
 import { entKey, isRenewing, purchases } from "./purchases";
 import { signToken, verifyToken } from "./token";
 
-/** Change it when WHAT WE KEEP about a child, or who gets it, changes. Every parent is then shown the new text and agrees again before adding a child. */
-export const CONSENT_VERSION = "2026-12-26";
-export const CONSENT_DATE = "December 26, 2026";
+/** The version a parent agrees to. Any change of NOTICE needs a new one (a letter is enough: "2026-12-26b"): their record says which words they read. */
+export const CONSENT_VERSION = "2026-12-26b";
+/** Older versions that describe the SAME keeping and sharing in other words. A yes to one of these still counts, so better words never cost a parent
+ *  a second question. When WHAT WE KEEP about a child, or who gets it, changes: empty this list and add a line to CHANGES. */
+const SAME_PRACTICE = ["2026-12-26"];
+/** What was new, by the version that brought it. Somebody who agreed before that sees these lines first, not the whole notice as if it were new. */
+const CHANGES = [
+  { version: "2026-12-26", text: "We can now save how far your child is in each game, so they can go on from another device. That can include something they typed in a game, like a hero's name." },
+];
+const FIRST_VERSION = "2026-12-25";
+/** Short on purpose, and complete: 312.4(c)(1) wants all of this in the notice itself, not behind a link. The words before the colon are shown in bold. */
 export const NOTICE = [
-  "We need your yes before we make a profile for your child. Without it there is no profile, and they can still play as a guest: then we count only today's play time, for a random number that is gone after 3 days.",
-  "What we keep if you say yes: a nickname that we pick, a picture they choose, their birth year, how long they play, their scores, the puzzles they finish, which skills they are good at or still learning, and how far they are in each game, so they can go on from another device. If a game lets them type something, like a name for a hero, that can be in it too.",
-  "What it is for: saving their games, applying your time limits, and picking questions that fit them. No ads. We never sell it.",
-  "Who can see it: you, your child, and us. When your child plays online, the others in that game see their nickname. The companies that run our computers handle it for us and may not use it for anything else.",
-  "Nothing is public. You can choose to put their nickname, picture and scores on our leaderboards. That is a separate choice, it starts switched off, and everything else works without it.",
-  "You can see, download, change or delete all of it on this page, or take back your yes and delete everything, at any time.",
+  "We save: a nickname we pick, a picture they choose, birth year, play time, scores, finished puzzles, what they are good at or still learning, and how far they are in each game. That can include something they typed in a game, like a hero's name.",
+  "We use it to: save their games, keep your time limits and pick questions that fit. No ads. We never sell it.",
+  "Who sees it: you, your child and us. The companies that run our computers handle it only for us. In an online game, the other players see the nickname.",
+  "Public: nothing else. Leaderboards are a separate choice, and they are off until you turn them on.",
+  "If you say no: we make no profile. Your child can still play as a guest, and we only count today's play time.",
+  "You can change your mind: see, download, correct or delete everything on your family page at any time.",
 ];
 /** How long an account waits for a yes by email before it is deleted, the parent's address included. */
 export const WAIT_SEC = 7 * 86400;
@@ -27,8 +35,11 @@ const err = (status: number, error: string): FamilyResult => ({ status, json: { 
 
 export const byEmail = () => mailer() !== null;
 /** May this parent add a child now? They agreed to the text as it is today, in the way we ask for it today. */
-export const agreed = (p: ParentRecord) => p.consent.textVersion === CONSENT_VERSION && (byEmail() ? p.consent.method === "email-plus" : p.consent.method !== "waiting");
-export const consentView = (p: ParentRecord) => ({ agreed: agreed(p), waiting: p.consent.method === "waiting" || !!p.consent.asked, ts: p.consent.ts, version: p.consent.textVersion, method: p.consent.method, latest: CONSENT_VERSION });
+const current = (version: string) => version === CONSENT_VERSION || SAME_PRACTICE.includes(version);
+export const agreed = (p: ParentRecord) => current(p.consent.textVersion) && (byEmail() ? p.consent.method === "email-plus" : p.consent.method !== "waiting");
+/** Empty for somebody who never agreed, or so long ago that this list does not tell the whole story: they read it all. */
+const news = (p: ParentRecord) => (p.consent.method === "waiting" || p.consent.textVersion < FIRST_VERSION ? [] : CHANGES.filter((c) => c.version > p.consent.textVersion).map((c) => c.text));
+export const consentView = (p: ParentRecord) => ({ agreed: agreed(p), news: news(p), waiting: p.consent.method === "waiting" || !!p.consent.asked, ts: p.consent.ts, version: p.consent.textVersion, method: p.consent.method, latest: CONSENT_VERSION });
 
 async function save(p: ParentRecord, d: FamilyDeps, ttlSec?: number) {
   await d.kv.set(A.parentIdKey(p.id), p, { ttlSec });
@@ -46,7 +57,7 @@ async function sendLink(p: ParentRecord, d: FamilyDeps): Promise<boolean> {
   const link = `${SITE}/family#yes=${signToken("consent", p.id, d.secret, Math.floor(d.now / 1000))}`;
   return mailer()!({
     to: p.email, subject: "Please say yes before your child joins Marshellis Games",
-    text: `Hello,\n\nSomebody used this address to make a family account on ${SITE}.\n\n${NOTICE.map((n) => `- ${n}`).join("\n")}\n\nOur full privacy policy: ${SITE}/privacy\n\nTo say yes, open this link and press "Yes, I agree". It works for 7 days:\n${link}\n\nIf this was not you, or you do not agree, do nothing. We then delete this address after 7 days and will not write again.\n`,
+    text: `Hello,\n\nSomebody used this address to make a family account on ${SITE}. Before we save anything about your child, we need your yes:\n\n${NOTICE.map((n) => `- ${n}`).join("\n")}\n\nOur full privacy policy: ${SITE}/privacy\n\nTo say yes, open this link and agree there. It works for 7 days:\n${link}\n\nIf this was not you, or you do not agree, do nothing. We then delete this address after 7 days and will not write again.\n`,
   });
 }
 
@@ -75,12 +86,12 @@ export async function confirm(input: { token?: unknown }, d: FamilyDeps): Promis
   const id = verifyToken("consent", String(input.token ?? ""), d.secret, Math.floor(d.now / 1000), WAIT_SEC);
   const p = id ? await d.kv.get<ParentRecord>(A.parentIdKey(id)) : null;
   if (!p) return err(410, "link-ended");
-  if (p.consent.method === "email-plus" && p.consent.textVersion === CONSENT_VERSION) return { status: 200, json: { ok: true } };
+  if (p.consent.method === "email-plus" && current(p.consent.textVersion)) return { status: 200, json: { ok: true } };
   const send = mailer();
   // The second email is part of the yes: if it cannot be sent, the yes is not recorded and the link still works.
   if (!send || !(await send({
     to: p.email, subject: "You said yes: your family on Marshellis Games",
-    text: `Hello,\n\nThank you. On ${new Date(d.now).toISOString().slice(0, 10)} you agreed that we keep what is listed here about your child, for the reasons given:\n\n${NOTICE.slice(1).map((n) => `- ${n}`).join("\n")}\n\nYou can take this back at any time. Log in at ${SITE}/family and press "Take back my yes and delete everything", or write to privacy@marshellis.com.\n\nIf you did not agree to this, write to us at that address and we will delete the account.\n`,
+    text: `Hello,\n\nThank you. On ${new Date(d.now).toISOString().slice(0, 10)} you agreed that we keep what is listed here about your child, for the reasons given:\n\n${NOTICE.map((n) => `- ${n}`).join("\n")}\n\nYou can take this back at any time. Log in at ${SITE}/family and press "Take back my yes and delete everything", or write to privacy@marshellis.com.\n\nIf you did not agree to this, write to us at that address and we will delete the account.\n`,
   }))) return err(502, "email-failed");
   await save({ ...p, consent: keep(p.consent, { ts: d.now, textVersion: CONSENT_VERSION, method: "email-plus" }) }, d);
   return { status: 200, json: { ok: true } };

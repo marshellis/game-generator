@@ -111,9 +111,10 @@ describe("the policy text", () => {
     }
   });
   it("the text a parent agrees to is as new as what we keep", () => {
-    // If this fails you changed the list or the notice. Did WHAT is kept about a child, or who gets it, change? Then raise CONSENT_VERSION
-    // (every parent is asked again) and the policy's date. Then put the new code here.
+    // If this fails you changed the list or the notice. Did WHAT is kept about a child, or who gets it, change? Then raise CONSENT_VERSION,
+    // empty SAME_PRACTICE, add a line to CHANGES (every parent is asked again, and sees that line first) and change the policy's date. Only better words?
+    // Raise CONSENT_VERSION and add the old one to SAME_PRACTICE. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-26", "8b0cd817445c"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-26b", "c96a20f8c678"]);
   });
 });

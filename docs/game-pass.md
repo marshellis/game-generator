@@ -15,6 +15,8 @@ arcade origin (it relays `POST /api/family/pass`). It resolves `{ pass, exp }`, 
   a Fly secret: `fly secrets set GAME_PASS_SECRET=...`). It is a separate secret from the site's `SESSION_SECRET` on
   purpose: a game server must never be able to forge site logins. Use `c.u` as the display name and ignore any name
   the browser sends.
+- **What is in it:** the nickname `u`, the `room` and `exp`. Nothing else about a child, on purpose: the parents' notice says other players see the nickname only. Passes before
+  2026-12-26 also carried the picture (`a`, `c`) and the leaderboard choice (`lb`), which no server ever read.
 - **Room check:** a pass carries a `room` claim. A server that passes `{room: "nexus"}` to `identify()` rejects a pass
   issued for another room (treated as invalid, so a guest unless `GAME_PASS_REQUIRED=1`).
 - **Renew (in-band):** a pass lasts 15 minutes (`PASS_TTL_SEC`, shorter when the child has less time left), but a game
