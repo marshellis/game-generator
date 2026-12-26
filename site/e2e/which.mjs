@@ -4,11 +4,14 @@
 // Used by .github/workflows/e2e.yml and e2e-multiplayer.yml. A test of the site, the shared kit or a test itself means every game.
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { loadBundles } from "../src/lib/arcade-manifest.ts";
 
 /** Files that no browser test can notice. */
 const QUIET = [/^docs\//, /^generator\/(?!src)/, /\.md$/, /^\.canopy\//, /^site\/test\//, /^site\/e2e\/[^/]+\.mjs$/, /^\.github\/workflows\/(?!e2e\.yml)/];
-export function which(files, bundles = loadBundles(fileURLToPath(new URL("../public/arcade", import.meta.url)))) {
+/** Read straight from each game.json: this runs on a bare checkout, before the big games' files are there (scripts/games.mjs). */
+const ARCADE = fileURLToPath(new URL("../public/arcade/", import.meta.url));
+const allGames = () => fs.readdirSync(ARCADE).filter((id) => !/^[_.]/.test(id) && fs.existsSync(`${ARCADE}${id}/game.json`))
+  .map((id) => ({ id, sharesBuildWith: JSON.parse(fs.readFileSync(`${ARCADE}${id}/game.json`, "utf8")).sharesBuildWith ?? [] }));
+export function which(files, bundles = allGames()) {
   const games = new Set(), ids = new Set(bundles.map((b) => b.id));
   for (const f of files) {
     if (QUIET.some((q) => q.test(f))) continue;
