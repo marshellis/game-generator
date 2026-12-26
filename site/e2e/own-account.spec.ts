@@ -44,9 +44,10 @@ test("a parent adds a child by nickname, never by name", async ({ page, context 
   const nn = page.locator("#nn"), first = await nn.innerText();
   await page.getByRole("button", { name: "Another one" }).click(); await expect(nn).not.toHaveText(first);
   const name = await nn.innerText();
-  await page.getByPlaceholder("Birth year").fill("2016"); await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.locator("#by").fill("2016"); await page.getByRole("button", { name: "Add my child" }).click();
   const child = page.locator(`#p-${name}`);
   await expect(child).toContainText("born 2016");
+  await child.getByText("Time limits, learning and progress").click();
   await expect(child.getByLabel(/leaderboards/)).not.toBeChecked();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/family.png`, fullPage: true });
 });

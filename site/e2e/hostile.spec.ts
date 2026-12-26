@@ -1,9 +1,9 @@
 // A game that means harm, really running in the frame a game from outside gets (an isolated one), with the policy its files carry. It tries what a
 // reviewer might miss; the browser and the page must stop it. The check that reads its files first is test/bundle-check.test.ts.
 import { test, expect } from "@playwright/test";
-import { arcadeEntry, becomeKid, gameFrame, makeFamily } from "./helpers";
+import { arcadeEntry, becomeKid, gameFrame, makeFamily, SITE } from "./helpers";
 
-const SLUG = "dungeon-crawler", SITE = "http://localhost:4321", GAME = arcadeEntry(SLUG).file;
+const SLUG = "dungeon-crawler", GAME = arcadeEntry(SLUG).file;
 
 /** Written into the page itself, as a game would have it (a test tool's own scripts are let off some of the policy). Every answer must be a "no". */
 const attacks = async ({ site, other }: { site: string; other: string }) => {

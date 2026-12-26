@@ -68,8 +68,8 @@ areas:
     name: Signing in and choosing a player
     description: Accounts, guests and the "Who's playing?" picker.
     kind: foundation
-    routes: [/api/auth/*, /api/me, /api/me/export, /api/family/parent/*, /api/family/picker, /api/family/switch, /api/family/profiles/claim]
-    code: [site/src/lib/family/accounts.ts, site/src/lib/family/token.ts]
+    routes: [/api/auth/*, /api/me, /api/me/export, /api/family/parent/*, /join, /api/family/device/*, /api/family/picker, /api/family/switch, /api/family/profiles/claim]
+    code: [site/src/lib/family/accounts.ts, site/src/lib/family/device.ts, site/src/lib/family/reset.ts, site/src/lib/family/token.ts, site/src/pages/join.astro]
   - key: play-time
     name: Play time clock
     description: Counts play time and applies the family's limits in every game.

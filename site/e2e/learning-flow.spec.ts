@@ -8,7 +8,6 @@ import { answerBreak, arcadeEntry, becomeKid, gameFrame, makeFamily, PASSWORD, s
 test("parent onboarding in the UI: sign up, add a child, set rules, lock parent mode", async ({ page }) => {
   const email = `${uniq("ui")}@example.com`;
   await page.goto("/family");
-  await page.getByRole("button", { name: "New here? Make a family account" }).click();
   await expect(page.locator("#auth")).toContainText("Before we save anything about your child");
   await page.locator("#em").fill(email);
   await page.locator("#pw").fill(PASSWORD);
@@ -23,7 +22,8 @@ test("parent onboarding in the UI: sign up, add a child, set rules, lock parent 
   await page.locator("#by").fill("2016");
   await page.locator("#add").click();
   const card = page.locator(`#p-${kid}`);
-  await expect(card).toBeVisible();
+  await expect(card).toContainText("is ready. How will they play?");
+  await card.getByText("Time limits, learning and progress").click();
 
   // the parent's rules: no free play, learning required; save and see the confirmation
   await card.locator('[data-f="freePlayMin"]').fill("0");
@@ -54,6 +54,7 @@ test("parent can't be impersonated by the kid's device, and destructive actions 
   const fam = await makeFamily(context);
   await page.goto("/family");
   await expect(page.locator(`#p-${fam.child}`)).toBeVisible();
+  await page.locator(`#p-${fam.child}`).getByText("Time limits, learning and progress").click();
   const prompts: string[] = [];
   page.on("dialog", async (d) => {
     prompts.push(d.type());

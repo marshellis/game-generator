@@ -21,7 +21,7 @@ Operating games.marshellis.com. Architecture first: [architecture.md](architectu
 | `REVENUECAT_TEST_HOUSEHOLDS` | app-store billing | Comma list of household ids whose TEST (sandbox) purchases count: ours, and the account a store's reviewer signs in with. Everybody else's test purchase is ignored. |
 | `STORE_OPEN` | app store | The store is closed unless this is exactly `on`. Leave it unset: `docs/publishing.md` says what has to be true first. |
 | `STORE_PUBLISHER_EMAILS`, `STORE_ADMIN_EMAILS`, `STORE_INVITE_ONLY` | app store | Who may submit / review third-party games. |
-| `EMAIL_SENDER`, `RESEND_API_KEY`, `EMAIL_FROM` | for email | `resend`, its key, and a sender such as `Marshellis Games <hello@marshellis.com>` (needs Resend's DNS records). All three set = parents say yes by email, and unused families can be written to. Unset = nothing is sent; the ticked statement stays. |
+| `EMAIL_SENDER`, `RESEND_API_KEY`, `EMAIL_FROM` | for email | `resend`, its key, and a sender such as `Marshellis Games <hello@marshellis.com>` (needs Resend's DNS records). All three set = parents say yes by email, "Forgot your password?" appears, and unused families can be written to. Unset = nothing is sent; the ticked statement stays. |
 | `RETENTION_DELETE` | by 2027-12-25 | `on` lets the daily job delete accounts unused for 12 months. Unset = it only counts them. [data-retention.md](data-retention.md) |
 | `OPERATOR_POSTAL_ADDRESS`, `OPERATOR_PHONE` | the owner's to choose | Shown at the end of `/privacy` when set (the rule asks for both). Build-time: merge any change afterwards. A PO box and a forwarding number are fine; never a home address. |
 | `E2E_MEMORY` | **never in production** | Test mode (in-memory storage). Ignored whenever `VERCEL` is set. |

@@ -1,10 +1,10 @@
 // "My child already has an account" on /family, in a real browser: errors a parent can act on, what will change said before it
 // happens, and the child's scores and puzzles still there afterwards, under the family's limits, with their old sign-in.
 import { test, expect } from "@playwright/test";
-import { makeFamily, status, uniq } from "./helpers";
+import { makeFamily, status, uniq, SITE } from "./helpers";
 
 test("a parent brings in an account their child already has", async ({ page, context, browser }) => {
-  const kidCtx = await browser.newContext({ baseURL: "http://localhost:4321" }), kid = kidCtx.request, name = uniq("solo");
+  const kidCtx = await browser.newContext({ baseURL: SITE }), kid = kidCtx.request, name = uniq("solo");
   expect((await kid.post("/api/auth/signup", { data: { username: name, pin: "7391" } })).status()).toBe(201);
   expect((await kid.post("/api/scores", { data: { game: "flappy", score: 41 } })).ok()).toBe(true);
   expect((await kid.post("/api/completions", { data: { game: "maze", puzzleId: "maze-1", grade: "g3" } })).ok()).toBe(true);
@@ -39,7 +39,7 @@ test("a parent brings in an account their child already has", async ({ page, con
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/claim-done.png`, fullPage: true });
 
   // The child's own device, signed in all along, and a fresh sign-in with the old PIN.
-  const freshCtx = await browser.newContext({ baseURL: "http://localhost:4321" });
+  const freshCtx = await browser.newContext({ baseURL: SITE });
   expect((await freshCtx.request.post("/api/auth/login", { data: { username: name, pin: "7391" } })).status()).toBe(200);
   for (const c of [kidCtx, freshCtx]) {
     const st = await status(c);

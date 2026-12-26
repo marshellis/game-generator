@@ -4,8 +4,10 @@
 // Two origins on one server model production: the site on localhost, games on 127.0.0.1 (cross-origin, no cookies).
 import { defineConfig, devices } from "@playwright/test";
 
-const SITE = "http://localhost:4321";
-const PLAY = "http://127.0.0.1:4321";
+// Several people's copies can run on one computer. E2E_PORT gives yours its own server; without it you may be testing the copy that was there first.
+const PORT = process.env.E2E_PORT ?? "4321";
+const SITE = `http://localhost:${PORT}`;
+const PLAY = `http://127.0.0.1:${PORT}`;
 const browser = process.env.BROWSER ?? "chromium";
 
 export default defineConfig({
@@ -20,7 +22,7 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: { baseURL: SITE, launchOptions: browser === "chromium" ? { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] } : {}, ...devices[browser === "webkit" ? "Desktop Safari" : browser === "firefox" ? "Desktop Firefox" : "Desktop Chrome"], trace: process.env.CI ? "on-first-retry" : "retain-on-failure", screenshot: "only-on-failure" },
   webServer: {
-    command: "npx astro dev --port 4321 --host 0.0.0.0 --ignore-lock",
+    command: `npx astro dev --port ${PORT} --host 0.0.0.0 --ignore-lock`,
     url: SITE,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -42,6 +42,8 @@ describe("what is stored", () => {
       await kid.b.post("/api/family/learn/report", { game: "maze", puzzleId: `maze-${day}` }); await kid.b.post("/api/scores", { game: "flappy", score: 10 + day }); look(); w.advance(86400e3);
     }
     await mum.login(); expect((await mum.b.patch(at, { settings: { leaderboard: false } })).ok).toBe(true); await mum.b.post("/api/family/profiles/claim", { username: "brave-fox-12", pin: "739154", birthYear: 2016, leaderboard: true });
+    const own2 = w.browser(), asked = (await own2.post("/api/family/device/ask")).json; look(); await mum.b.post("/api/family/device/give", { code: asked.code, username: "wise-yeti-56" }); look(); await own2.post("/api/family/device/take", { token: asked.token });
+    await mum.b.post("/api/family/device/offer", { username: "wise-yeti-56" }); await own2.post("/api/family/parent/forgot", { email: mum.email }); look();
     await noteSeen("player:wise-yeti-56", w, w.now); await mum.b.post("/api/family/parent/login", { email: mum.email, password: PASSWORD + "x" }); look();
     // The accounts themselves live in the other store.
     for (const u of ["brave-fox-12", "wise-yeti-56"]) kept.set(`user:${u}`, await w.store.getUser(u));
@@ -115,6 +117,6 @@ describe("the policy text", () => {
     // empty SAME_PRACTICE, add a line to CHANGES (every parent is asked again, and sees that line first) and change the policy's date. Only better words?
     // Raise CONSENT_VERSION and add the old one to SAME_PRACTICE. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-26b", "c96a20f8c678"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-26b", "6dfec65e5c37"]);
   });
 });

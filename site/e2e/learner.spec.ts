@@ -7,6 +7,7 @@ test("parent turns on the learning profile and sets a goal; the child sees it, p
   const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 0, maxPlayMin: 90 }, mix: { preset: "balanced", questionsPerBreak: 2 } } });
   await page.goto("/family");
   const panel = page.locator(`[data-learner="${fam.child}"]`);
+  await page.locator(`#p-${fam.child}`).getByText("Time limits, learning and progress").click();
   await panel.getByText("Read what is kept").click();
   await expect(panel).toContainText("What is kept");
   await panel.locator("[data-on]").click();

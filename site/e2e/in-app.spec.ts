@@ -1,10 +1,10 @@
 // The site as our phone app shows it, next to the site as everybody else sees it. Real browser, phone size.
 import { test, expect, type Browser } from "@playwright/test";
-import { makeFamily } from "./helpers";
+import { makeFamily, SITE } from "./helpers";
 import { APP_NAME } from "../src/lib/in-app";
 
 const phone = (browser: Browser, app: boolean) => browser.newContext({
-  baseURL: "http://localhost:4321", viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: test.info().project.use.browserName !== "firefox",
+  baseURL: SITE, viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: test.info().project.use.browserName !== "firefox",
   userAgent: `Mozilla/5.0 (Linux; Android 16; Pixel) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/145.0 Mobile Safari/537.36${app ? ` ${APP_NAME}/1.0.0` : ""}`,
 });
 const shot = (name: string) => (process.env.SHOTS ? { path: `${process.env.SHOTS}/${name}.png` } : null);

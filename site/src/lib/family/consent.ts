@@ -123,7 +123,7 @@ export async function deleteFamily(p: ParentRecord, hh: Household, d: FamilyDeps
   const games = await submissions(hh.id, d);
   for (const s of games) await d.kv.del(`store:sub:${s.id}`);
   if (games.length) await d.kv.set("store:index", ((await d.kv.get<string[]>("store:index")) ?? []).filter((id) => !games.some((s) => s.id === id)));
-  for (const k of [entKey(hh.id), `plock:${p.email}`, `claimlock:${p.id}`, `near:mail:${p.id}`, `seen:parent:${p.id}`, A.householdKey(hh.id), A.parentKey(p.email), A.parentIdKey(p.id)]) await d.kv.del(k);
+  for (const k of [entKey(hh.id), `plock:${p.email}`, `claimlock:${p.id}`, `near:mail:${p.id}`, `near:reset:${p.id}`, `seen:parent:${p.id}`, A.householdKey(hh.id), A.parentKey(p.email), A.parentIdKey(p.id)]) await d.kv.del(k);
 }
 /** "Take back my yes": the password again, then it is all gone. */
 export async function withdraw(t: Tokens, input: { password?: unknown }, d: FamilyDeps): Promise<FamilyResult> {

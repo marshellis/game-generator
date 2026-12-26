@@ -17,6 +17,7 @@ Start here. Each doc owns one topic; this page says which.
 | Turn the family platform features on (Stripe, passes, store) | [setup-checklist.md](setup-checklist.md) |
 | Verify a player in a multiplayer server (game pass, renew, time-up) | [game-pass.md](game-pass.md), [room-kit](https://github.com/marshellis/room-kit) |
 | Add or check brain-break questions | [learning-content.md](learning-content.md) |
+| How a child or a parent gets started, and a device joins a family | [onboarding.md](onboarding.md) |
 | Run, read or extend the tests and simulations | [testing.md](testing.md), [../site/e2e/multiplayer/README.md](../site/e2e/multiplayer/README.md) |
 | Back up / restore the database | [backup-restore.md](backup-restore.md) |
 | Understand the isolated game origin (`play.`) | [arcade-origin.md](arcade-origin.md) |

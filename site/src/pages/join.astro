@@ -1,0 +1,11 @@
+---
+// For a child: join your family on this device. Either a grown-up gave you a code (they were first), or you show them one (you were).
+import Base from "../layouts/Base.astro";
+---
+<Base title="Join your family" noindex>
+  <div id="join" class="mx-auto max-w-md" aria-live="polite">Loading…</div>
+  <noscript>This page needs JavaScript.</noscript>
+  <script>
+    import "../lib/join-client";
+  </script>
+</Base>
