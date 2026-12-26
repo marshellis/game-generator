@@ -62,7 +62,7 @@
   // ---------------------------------------------------------------- the match
   var G = { phase: "menu", mode: "bot", side: 0, t: 0, paused: false, level: "normal", match: null, score: [0, 0], round: 1 };
   var me = L.spawn(0), foe = L.spawn(1), foeTo = null, bot = null, gun = { ammo: L.MAG, wait: 0, load: 0, kick: 0 }, nextMeme = L.bag(M.MEMES.length), clock = 0, stepT = 0, sendT = 0, foeMove = 0, troll = null;
-  var keys = {}, stick = { f: 0, s: 0 }, jump = false, touch = false, locked = false;
+  var keys = {}, stick = { f: 0, s: 0 }, jump = false, touch = false, locked = false, taken = 0;
 
   function show(id) { ["menu", "wait", "pause", "over"].forEach(function (p) { $(p).hidden = p !== id; }); $("hud").hidden = G.phase === "menu" || G.phase === "wait" || G.phase === "over"; $("touch").hidden = !touch || $("hud").hidden || !!id; }
   function hud() { $("sMe").textContent = G.score[G.side]; $("sFoe").textContent = G.score[1 - G.side]; $("foeName").textContent = G.mode === "bot" ? "BOT" : "FRIEND"; $("sMe").style.background = G.side ? "#ff7a2e" : "#2e8bff"; $("sFoe").style.background = G.side ? "#2e8bff" : "#ff7a2e"; }
@@ -184,8 +184,8 @@
   function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
   function pause(on) { if (on && !inMatch()) return; G.paused = on && G.mode === "bot"; show(on ? "pause" : null); if (on) { keys = {}; stick.f = stick.s = 0; unlock(); } else { S.wake(); lock(); } }
   function look(dx, dy, k) { me.yaw -= dx * k; me.pitch = Math.max(-1.45, Math.min(1.45, me.pitch - dy * k)); }
-  document.addEventListener("pointerlockchange", function () { var was = locked; locked = !!document.pointerLockElement; if (was && !locked && inMatch() && $("pause").hidden) pause(true); });
-  document.addEventListener("mousemove", function (e) { if (!touch && $("pause").hidden && (G.phase === "play" || G.phase === "ready") && (locked || e.buttons)) look(e.movementX, e.movementY, 0.0022); });
+  document.addEventListener("pointerlockchange", function () { var was = locked; locked = !!document.pointerLockElement; taken = performance.now(); if (was && !locked && inMatch() && $("pause").hidden) pause(true); });
+  document.addEventListener("mousemove", function (e) { if (!touch && $("pause").hidden && (G.phase === "play" || G.phase === "ready") && (locked || e.buttons) && L.realMove(e.movementX, e.movementY, performance.now() - taken)) look(e.movementX, e.movementY, 0.0022); });
   $("gl").addEventListener("mousedown", function (e) { if (touch || e.button || !inMatch()) return; if (!locked) lock(); fire(); });
   window.addEventListener("keydown", function (e) {
     if (e.target.tagName === "INPUT") return;
