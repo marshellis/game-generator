@@ -80,11 +80,35 @@ One list for each family (`purchases.ts`), wherever it was bought.
 | The same thing bought in two stores | Both are kept. The parent sees it and can stop one. If one ends, the other still counts |
 | The family is deleted | The list goes too. Renewing subscriptions must be cancelled first |
 
-**A game's own app** is made in the private repo `marshellis/game-apps`. Its build for the stores stops unless it sells exactly what this file has on sale for that game. Turning something
-off here does not reach an app that is already out: also take it out of the current offering in RevenueCat.
+**A game's own app** is made in the private repo `marshellis/marshellis-games-app`, folder `game-app/` (the family app is at its root). It asks `GET /api/family/shop` what it may offer, so
+turning something off here reaches an app that is already out at a grown-up's next visit.
 
 **A game's own app has no accounts.** What is bought there belongs to the Apple or Google account, on every device with that account, and "Restore purchases" brings it back.
 We hear nothing about who bought it and store nothing. It does not reach the family's list, and the family's purchases do not reach that app. Joining them would need a parent's login in that app.
+
+## If purchases are lost
+
+The shops know who paid. Our list is made from their messages, so a lost message or an old backup leaves it wrong. `lib/family/rebuild.ts` reads the shops
+again and mends the list: missing and changed purchases, money given back, subscriptions that ended. It never takes away something a shop does not mention, and never touches gifts.
+
+- **It runs every night** (9:43 UTC, `POST /api/admin/purchases`) once a shop is set up. It answers 500, which canopy hears of, when anything was not right, also when it is now.
+- **After restoring a backup, run it by hand.** Look first (changes nothing), then write:
+
+```sh
+curl -H "Authorization: Bearer $REPORT_TOKEN" https://games.marshellis.com/api/admin/purchases
+curl -X POST -H "Authorization: Bearer $REPORT_TOKEN" https://games.marshellis.com/api/admin/purchases
+```
+
+| In the answer | Means |
+|---|---|
+| `changed` | Ours was missing or different |
+| `noFamily` | Somebody pays and we do not have the family: it signed up after the backup was made, or was deleted. Find it in the shop by its household number |
+| `unknown` | Paid for something `money.json` does not name |
+| `onlyOurs` | It counts here and the shop does not know it. Left as it is |
+| `unfinished` | More than fits in 45 seconds. Then it needs to run in steps |
+
+Stripe needs nothing more. For Apple and Google set `REVENUECAT_API_KEY` (a **v2** secret key that may only read customers and products) and `REVENUECAT_PROJECT_ID`.
+It is tested against pretend shops only, as there are no real ones yet: **try it with a test purchase before selling.**
 
 ## For code
 
