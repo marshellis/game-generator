@@ -23,7 +23,7 @@ redeployed with it that day, and none from before. The last of the unreadable on
 
 ## New key pair
 1. Make the pair (RSA 3072) in memory and file the private half with `canopy agent cred request --set BACKUP_PRIVATE_KEY=-` (value on stdin); the owner approves it.
-   File it as **PKCS#8 DER in base64, on one line**: a PEM is left out of what a runner is given, and a 4096-bit key is too long for the vault.
+   File it as **PKCS#8 DER in base64, on one line** (a PEM reaches a runner too since 2026-12-26, but the key now in the vault has this form). A 4096-bit key is too long for the vault.
    Nothing else happens until `canopy cred exec --ref BACKUP_PRIVATE_KEY -- <command>` can use it.
 2. Set `BACKUP_PUBLIC_KEY` in Vercel and redeploy.
 3. Run `backup.yml` by hand, then do the drill below on that backup, with the key from the vault.
