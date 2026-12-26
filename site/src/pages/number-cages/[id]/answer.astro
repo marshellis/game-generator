@@ -12,13 +12,13 @@ const k = (await getEntry("kenkens", id!))!.data;
 ---
 <!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8" /><title>KenKen {k.size}×{k.size} — solution</title></head>
+  <head><meta charset="utf-8" /><title>Number Cages {k.size}×{k.size} — solution</title></head>
   <body class="bg-white p-6 text-slate-900">
     <p class="no-print mb-4 text-sm text-slate-500">
-      <a href={`/kenken/${k.id}`} class="text-brand-600 no-underline hover:underline">← Back</a>
-      · Print → Save as PDF · <a href={`/kenken/${k.id}/print`} class="text-brand-600 no-underline hover:underline">Blank →</a>
+      <a href={`/number-cages/${k.id}`} class="text-brand-600 no-underline hover:underline">← Back</a>
+      · Print → Save as PDF · <a href={`/number-cages/${k.id}/print`} class="text-brand-600 no-underline hover:underline">Blank →</a>
     </p>
-    <h1 class="text-2xl font-extrabold">Solution — KenKen {k.size}×{k.size}</h1>
+    <h1 class="text-2xl font-extrabold">Solution — Number Cages {k.size}×{k.size}</h1>
     <KenKen size={k.size} cages={k.cages} solution={k.solution} showSolution={true} />
   </body>
 </html>

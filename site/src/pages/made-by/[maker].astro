@@ -7,7 +7,7 @@ export const getStaticPaths = () => makers().map((m) => ({ params: { maker: m.sl
 const { maker } = Astro.props;
 const n = maker.games.length;
 ---
-<Base title={`Made by ${maker.name} · Marshellis Games`} night>
+<Base title={`Made by ${maker.name} · Marshellis Games`} description={`Free games made by ${maker.name}. No ads, nothing to buy.`} night>
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: `Made by ${maker.name}` }]} />
   <h1 class="home-title">Made by {maker.name}</h1>
   <p class="shelf-note">{n} {n === 1 ? "game" : "games"}, newest first.</p>

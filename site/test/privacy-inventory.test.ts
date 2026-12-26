@@ -87,7 +87,7 @@ describe("outside addresses", () => {
   const known = (h: string) => HOSTS.some((x) => x.host.test(h));
   it("every address in the site's own code is on the list", () => {
     // Written in the code but never contacted: licences, and links a person may follow.
-    const LINKS = /^(www\.w3\.org|opensource\.org|github\.com|en\.wikipedia\.org|localhost|127\.0\.0\.1|server\.com|.*example\.com|play\.google\.com|apps\.apple\.com|schema\.org|resend\.com|www\.ftc\.gov)$/;
+    const LINKS = /^(www\.w3\.org|www\.sitemaps\.org|opensource\.org|github\.com|en\.wikipedia\.org|localhost|127\.0\.0\.1|server\.com|.*example\.com|play\.google\.com|apps\.apple\.com|schema\.org|resend\.com|www\.ftc\.gov)$/;
     for (const { f, t } of source) for (const m of t.matchAll(/(?:https?|wss?):\/\/([a-z0-9.-]+[a-z0-9])/gi)) expect(known(m[1]) || LINKS.test(m[1]), `${m[1]} in ${f}`).toBe(true);
   });
   it("every address a game may contact is on the list (the browser refuses the rest: game.json, vercel.json)", () => {

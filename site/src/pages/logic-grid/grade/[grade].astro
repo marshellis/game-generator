@@ -17,7 +17,7 @@ export async function getStaticPaths() {
 
 const { puzzles, label } = Astro.props;
 ---
-<Base title={`${label} — Logic Grid Puzzles`}>
+<Base title={`Logic grid puzzles for ${label}, to play or print`} description={`Free printable logic grid puzzles for ${label}, with answers. No ads, no account.`} picture="logic-grid">
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Logic Grid", href: "/logic-grid" }, { label: label }]} />
 
   <h1 class="text-3xl font-extrabold capitalize tracking-tight">{label}</h1>

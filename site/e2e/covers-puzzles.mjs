@@ -9,7 +9,7 @@ const half = (sel) => [...document.querySelectorAll(sel)].forEach((e, i) => { if
 // open = the page (an answer page already holds the solution), half = takes part of it away again, el = the board, size = its width in the 600 px picture
 const COVERS = {
   sudoku: { open: `/sudoku/${first("sudoku", "-g6-")}/answer`, el: ".sudoku > div", run: half, arg: '.sudoku-cell[data-given="0"]', size: 900, x: -20, y: -20 },
-  kenken: { open: `/kenken/${first("kenken", "-g5-")}/answer`, el: ".kenken > div", run: half, arg: ".kenken-cell .val", size: 760, x: -20, y: -20 },
+  kenken: { open: `/number-cages/${first("kenken", "-g5-")}/answer`, el: ".kenken > div", run: half, arg: ".kenken-cell .val", size: 760, x: -20, y: -20 },
   "word-search": { open: `/word-search/${first("word-search", "-g3-")}/answer`, el: ".ws-grid", run: () => document.querySelectorAll(".bg-brand-100").forEach((e) => { if (+e.dataset.r % 3 !== 1) { e.classList.remove("bg-brand-100"); e.style.background = "#fff"; } else e.style.background = "#5ce0b8"; }), size: 900, x: -20, y: -20 },
   maze: { open: `/maze/${fs.readdirSync(path.join(dist, "maze")).filter((d) => /^\d{4}/.test(d))[9]}/answer`, el: ".maze-svg", size: 860, x: -30, y: -30, run: () => { const p = document.querySelector("#solution"), pts = p.getAttribute("points").trim().split(/\s+/); p.setAttribute("points", pts.slice(0, Math.ceil(pts.length * 0.6)).join(" ")); p.setAttribute("stroke", "#e0402f"); } },
   "logic-grid": { open: `/puzzle/${fs.readdirSync(path.join(dist, "puzzle"))[0]}`, el: "table.lg", size: 1050, x: -40, y: -120, run: () => [...document.querySelectorAll("table.lg td.cell")].forEach((e, i) => { const a = i % 4, r = Math.floor(i / 4) % 4; if (i % 7 === 5) return; e.click(); if (a === (r * 3 + 1) % 4) e.click(); }) },

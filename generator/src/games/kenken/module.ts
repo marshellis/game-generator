@@ -10,7 +10,7 @@ const OP_TIER: Record<Op, number> = { "=": 0, "+": 1, "-": 2, "*": 3, "/": 4 };
 
 export const kenkenModule: GameModule = {
   id: "kenken",
-  title: "KenKen",
+  title: "Number Cages",
   emoji: "🧮",
   skill: "logic.kenken",
   grades: GRADES,

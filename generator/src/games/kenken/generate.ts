@@ -107,7 +107,7 @@ export function generateKenKen(opts: GenerateKenKenOptions): KenKen {
 
   return {
     id: `${opts.date}-kenken-${d.id}-${opts.seed}`,
-    title: "KenKen",
+    title: "Number Cages",
     gameType: "kenken",
     gradeLabel: d.readingLevel,
     difficulty: d.id,

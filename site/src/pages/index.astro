@@ -9,7 +9,7 @@ import home from "../data/home.json";
 const featured = home.featured.map(byId).filter((g) => !!g);
 const kids = makers().filter((m) => m.games.length > 0);
 ---
-<Base title="Marshellis Games" night>
+<Base title="Marshellis Games" night description="Free games made by kids: racing, sports, puzzles and games you play by moving. No ads, nothing to buy, no account needed.">
   <h1 class="home-title">Games made by the Marshellis kids</h1>
   <div id="front">
     <div class="feature-row">{featured.map((g, i) => <Feature game={g} big={i === 0} />)}</div>

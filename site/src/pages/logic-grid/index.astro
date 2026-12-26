@@ -17,7 +17,7 @@ for (const p of puzzles) {
 const gradeNum = (g: string) => Number(g.replace(/\D/g, "")) || 0;
 const grades = [...byGrade.entries()].sort((a, b) => gradeNum(a[0]) - gradeNum(b[0]));
 ---
-<Base title="Logic Grid Puzzles — Marshellis Games">
+<Base title="Logic Grid Puzzles — Marshellis Games" description="Read the clues and work out who did what. Logic grid puzzles for grades 1 to 8, to play or print. Free, no ads, no account." picture="logic-grid">
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Logic Grid Puzzles" }]} />
 
   <div class="flex items-center gap-3">

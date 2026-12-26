@@ -32,7 +32,7 @@ describe("the catalogue", () => {
     for (const g of loadArcadeGames()) expect(AGES, `${g.slug}: add "minAge" to its game.json (docs/ages.md says how to pick)`).toContain(g.minAge);
     for (const g of all) expect(AGES, g.title).toContain(g.minAge);
     const read = (f: string) => fs.readFileSync(path.join(import.meta.dirname, "../src", f), "utf8");
-    for (const f of ["components/Cartridge.astro", "components/Feature.astro", "pages/arcade/[slug]/play.astro", ...["kenken", "logic-grid", "math", "maze", "sudoku", "word-search", "typing"].map((p) => `pages/${p}/index.astro`)]) expect(read(f), f).toMatch(/<AgeLabel age=/);
+    for (const f of ["components/Cartridge.astro", "components/Feature.astro", "pages/arcade/[slug]/play.astro", ...["number-cages", "logic-grid", "math", "maze", "sudoku", "word-search", "typing"].map((p) => `pages/${p}/index.astro`)]) expect(read(f), f).toMatch(/<AgeLabel age=/);
   });
   it("says in words how many can play", () => {
     expect([undefined, { min: 1, max: 1 }, { min: 1, max: 4, sameDevice: true as const }, { min: 1, max: 8, online: true as const }, { min: 1, online: true as const }].map(playersText))

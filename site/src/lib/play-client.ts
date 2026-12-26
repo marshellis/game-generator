@@ -3,7 +3,7 @@ import { me } from "./me";
 import { played, who } from "./recent";
 import { wayBack } from "./way-back";
 
-const PUZZLE: Record<string, string> = { puzzle: "logic-grid", packet: "math", maze: "maze", sudoku: "sudoku", "word-search": "word-search", kenken: "kenken" };
+const PUZZLE: Record<string, string> = { puzzle: "logic-grid", packet: "math", maze: "maze", sudoku: "sudoku", "word-search": "word-search", "number-cages": "kenken" };
 /** The catalogue id of the game a page plays, or null: /arcade/<slug>/play, /arcade/<folder>/<game>/play, /sudoku/<puzzle>. */
 export function gameOf(pathname: string): string | null {
   const p = pathname.split("/").filter(Boolean);
