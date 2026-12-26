@@ -16,7 +16,10 @@ also has an artifact.
 
 **Can the older backups be read? No, as far as we know.** The first key pair (2026-11-01) was kept only as a file on one of Bailey's machines, which has since
 been retired, and was never put in the vault. On 2026-12-25 it was not in the vault, nor on the two machines that could be searched. So treat every backup made
-with that pair as unreadable. Nothing was lost by it: the live database is healthy. A new pair replaces it; backups count from the first one made with the new key.
+with that pair as unreadable. Nothing was lost by it: the live database is healthy.
+
+**Which key opens what.** The pair made on 2026-12-26 is in the vault (public half: sha256 `010633573a78c0fa…`). It opens backups made after the site was
+redeployed with it that day, and none from before. The last of the unreadable ones is deleted by GitHub 30 days after it was made.
 
 ## New key pair
 1. Make the pair (RSA 3072) in memory and file the private half with `canopy agent cred request --set BACKUP_PRIVATE_KEY=-` (value on stdin); the owner approves it.
