@@ -72,7 +72,7 @@ export function catalogue(now = new Date()): CatalogueGame[] {
   return (made ??= [
     ...loadArcadeGames().filter((g) => !g.collection).map((g) => card(g, now)),
     ...PUZZLES.map((p) => ({ ...page(p), input: "pencil" as const, inputs: ["tap", "keys", "pencil"] as Input[], words: ["puzzle", "print", ...p[4]] })),
-    ...PAGES.filter(([id]) => pageThere(id)).map(page),
+    ...PAGES.filter(([id]) => pageThere(id)).map((p) => ({ ...page(p), minAge: 7 })),
   ]);
 }
 
