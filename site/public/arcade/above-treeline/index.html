@@ -14,7 +14,7 @@
 #load{background:linear-gradient(#2f66b4,#c9dff6);justify-content:center;align-items:center;gap:14px}#load i{display:block;width:min(320px,70vw);height:4px;background:rgba(255,255,255,.3)}#bar{display:block;height:100%;width:0;background:#fff;transition:width .3s}
 #menu{background:linear-gradient(transparent 35%,rgba(9,28,58,.72))}h1{font-size:clamp(40px,8.5vw,104px);line-height:.92;margin:0 0 10px;font-weight:700;letter-spacing:-.035em}#menu p{max-width:46ch;margin:0 0 20px;font-size:17px}
 button{font:inherit;font-weight:650;color:#fff;background:rgba(14,34,64,.62);border:0;border-radius:6px;padding:11px 18px;cursor:pointer}button:hover{background:rgba(14,34,64,.85)}button:focus-visible{outline:3px solid #ffcf33;outline-offset:2px}#go{background:#e0471c;font-size:18px;padding:14px 30px}#go:hover{background:#f2592c}
-#mtns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}#mtns button[aria-pressed=true]{background:#fff;color:#14181d;cursor:default}
+#mtns,#how{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}#how{margin:14px 0 0}#mtns button[aria-pressed=true],#how button[aria-pressed=true]{background:#fff;color:#14181d;cursor:default}
 .keys{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:22px;font-size:14px;opacity:.95}.keys b{font-weight:700;margin-right:5px}.touch .keys{display:none}
 #hud>*{position:fixed}#sp{right:max(24px,env(safe-area-inset-right));bottom:20px;text-align:right}#mph{font-size:68px;line-height:.9;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}#sp small{font-size:15px;opacity:.9}
 #run{left:24px;top:18px;font-size:19px;font-weight:650;background:rgba(255,255,255,.88);color:#14181d;padding:5px 12px;border-radius:5px}#ri{margin-right:8px;letter-spacing:-.1em}
@@ -28,6 +28,7 @@ button{font:inherit;font-weight:650;color:#fff;background:rgba(14,34,64,.62);bor
 #dress{position:fixed;right:0;top:0;bottom:0;width:min(390px,46vw);background:rgba(244,247,251,.95);color:#14181d;display:flex;flex-direction:column}#dress h2{margin:0;padding:16px 20px 6px;font-size:26px;letter-spacing:-.02em}#rowsd{flex:1;overflow-y:auto;padding:0 20px 12px;touch-action:pan-y}#dress fieldset{border:0;margin:0;padding:9px 0;min-width:0}#dress legend{padding:0 0 6px;font-weight:650;font-size:14px}#dress fieldset div{display:flex;flex-wrap:wrap;gap:7px}
 #dress fieldset button{background:#dbe2ea;color:#14181d;padding:9px 13px}#dress fieldset button[aria-pressed=true]{background:#14181d;color:#fff}#dress .sw{width:34px;height:34px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(20,24,29,.25)}#dress .sw[aria-pressed=true]{outline:3px solid #14181d;outline-offset:2px}#dbar{display:flex;gap:10px;padding:12px 20px max(14px,env(safe-area-inset-bottom));border-top:1px solid #cdd6e0}#dbar #dok{background:#e0471c;flex:1}
 @media(max-aspect-ratio:1/1){#dress{left:0;top:auto;width:auto;height:50vh}#dress h2{font-size:21px;padding-top:12px}}
+@media(max-height:660px){h1{font-size:clamp(30px,9vh,54px)}h1 br{display:none}#menu p{margin-bottom:12px;font-size:15px}#mtns,#how{margin:2px 0 8px}#how{margin-top:8px}.keys{margin-top:10px}#menu small{margin-top:8px!important}}
 @media(max-width:560px){#top button{padding:9px 12px}#run{font-size:16px;left:12px;max-width:56vw}}
 </style>
 </head>
@@ -44,10 +45,11 @@ button{font:inherit;font-weight:650;color:#fff;background:rgba(14,34,64,.62);bor
 <div id="dress" role="dialog" aria-label="Your skier" hidden><h2>Your skier</h2><div id="rowsd"></div><div id="dbar"><button id="drand">Surprise me</button><button id="dok">Done</button></div></div>
 <div id="map" hidden><canvas id="mapc"></canvas><div id="pick"></div><button id="mapx">Close</button></div>
 <div id="menu" hidden>
-  <h1 class="sh">Above<br>Treeline</h1>
+  <h1 class="sh">Above <br>Treeline</h1>
   <div id="mtns" role="group" aria-label="Mountain"></div>
   <p class="sh" id="blurb"></p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button id="go">Drop in</button><button id="pickrun">Pick a run</button><button id="mine">Your skier</button></div>
+  <div id="how" role="group" aria-label="Skiing"><button id="easy">Easy skiing</button><button id="real">Realistic</button></div>
   <div class="keys sh"><span><b>← →</b>turn</span><span><b>↑</b>tuck, skate</span><span><b>↓</b>stop</span><span><b>Space</b>hold, let go to jump</span><span><b>In the air: ← → ↑ ↓</b>spin and flip</span><span><b>Shift</b>grab</span><span><b>E</b>lift</span><span><b>F</b>skis off, walk into a lodge (Shift runs)</span><span><b>M</b>map</span><span><b>C</b>view</span></div>
   <small class="sh" style="margin-top:18px;opacity:.85">Terrain and trees: USGS 3DEP laser survey. Photos: USDA NAIP. Runs and lifts: © OpenStreetMap contributors. Not made by or connected to the <span id="area"></span> ski area.</small>
 </div>
