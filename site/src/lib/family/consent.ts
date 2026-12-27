@@ -10,11 +10,11 @@ import { entKey, isRenewing, purchases } from "./purchases";
 import { signToken, verifyToken } from "./token";
 
 /** The version a parent agrees to. Any change of NOTICE needs a new one (a letter is enough: "2026-12-26b"): their record says which words they read. */
-export const CONSENT_VERSION = "2026-12-26b";
+export const CONSENT_VERSION = "2026-12-27";
 /** Older versions a yes to which still counts: the same in other words, or something ordinary that a parent who read them expects a games site to do
  *  (they all said "saving their games", so how far a child is in a game is no news). Only when a parent would be SURPRISED (a new kind of
  *  information about a child, somebody new who gets it, a new use): empty this list and add a line to CHANGES. */
-const SAME_PRACTICE = ["2026-12-26", "2026-12-25"];
+const SAME_PRACTICE = ["2026-12-26b", "2026-12-26", "2026-12-25"];
 /** What was new, by the version that brought it. Somebody who agreed before that sees these lines first, not the whole notice as if it were new. */
 const CHANGES: { version: string; text: string }[] = [];
 const FIRST_VERSION = "2026-12-25";

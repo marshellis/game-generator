@@ -21,7 +21,6 @@ Operating games.marshellis.com. Architecture first: [architecture.md](architectu
 | `REVENUECAT_TEST_HOUSEHOLDS` | app-store billing | Comma list of household ids whose TEST (sandbox) purchases count: ours, and the account a store's reviewer signs in with. Everybody else's test purchase is ignored. |
 | `STORE_OPEN` | app store | The store is closed unless this is exactly `on`. Leave it unset: `docs/publishing.md` says what has to be true first. |
 | `STORE_PUBLISHER_EMAILS`, `STORE_ADMIN_EMAILS`, `STORE_INVITE_ONLY` | app store | Who may submit / review third-party games. |
-| `EMAIL_SENDER`, `RESEND_API_KEY`, `EMAIL_FROM` | for email | `resend`, its key, and a sender such as `Marshellis Games <hello@marshellis.com>` (needs Resend's DNS records). All three set = parents say yes by email, "Forgot your password?" appears, and unused families can be written to. Unset = nothing is sent; the ticked statement stays. |
 | `RETENTION_DELETE` | by 2027-12-25 | `on` lets the daily job delete accounts unused for 12 months. Unset = it only counts them. [data-retention.md](data-retention.md) |
 | `OPERATOR_POSTAL_ADDRESS`, `OPERATOR_PHONE` | the owner's to choose | Shown at the end of `/privacy` when set (the rule asks for both). Build-time: merge any change afterwards. A PO box and a forwarding number are fine; never a home address. |
 | `E2E_MEMORY` | **never in production** | Test mode (in-memory storage). Ignored whenever `VERCEL` is set. |
@@ -109,3 +108,13 @@ Details and cutover/rollback: [arcade-origin.md](arcade-origin.md).
 Scores are client-trusted (friendly boards). Clearing cookies or a private window resets a guest's allowance. A kid can make a free standalone profile (unlimited).
 Online play is not gated by a pass unless a server sets `GAME_PASS_REQUIRED=1`. The backup endpoint scans the whole database in one request (fine at family
 scale; revisit past ~100k keys).
+
+## Email to parents
+canopy sends it (`site/src/lib/mail.ts`), signed with `CANOPY_SIGNING_KEY`: no other key or setting here. **The switch is in canopy**, for the owner of
+the workspace: Settings › Email › the domain › Product mail › Marshellis Games. On = parents say yes by email, "Forgot your password?" appears, and unused families can be
+written to; a parent who only ticked the box says yes by email before adding another child. Off = nothing is sent and the ticked statement stays.
+
+- **The site notices within five minutes**, with the report. Its answer says what canopy said: `"mail": {"on": false, "code": "not_enabled"}`.
+- **Only the switch turns it off again.** At the day's limit, or while canopy is away, the site stays "on" and tells the parent that the email could not be sent.
+- **A message that did not go** is a log line `mail-<canopy's code>`, never to whom. `suppressed` = that address bounced or complained before; `daily_limit` = raise it in canopy.
+- We try once more by ourselves only when that cannot send it twice.

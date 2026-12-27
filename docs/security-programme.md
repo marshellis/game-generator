@@ -46,7 +46,7 @@ A company gets something only if it has put in writing that it keeps it confiden
 | Upstash | The database | [Terms](https://upstash.com/trust/terms) bring in the [data processing agreement](https://upstash.com/trust/dpa.pdf) |
 | Fly.io | Runs the game servers; nothing is saved | [Privacy statement](https://fly.io/legal/privacy-policy) names it a processor under its data processing agreement |
 | GitHub | The encrypted backups | Cannot read them: the key is ours |
-| Resend | Parents' email addresses, once email is switched on | Read its data processing agreement before switching it on |
+| Canopy (Dimagi), which sends through Amazon SES | Counts and errors; parents' email addresses and our messages to them, once email is switched on | The owner settles Canopy's written promise before switching email on. Amazon: its [service terms](https://aws.amazon.com/service-terms/) bring in a data processing addendum |
 
 A new company needs: that promise, a line in the inventory, and, if it receives something about a child, a new yes from every parent.
 

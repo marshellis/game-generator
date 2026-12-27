@@ -46,8 +46,8 @@ Vercel env: `STORE_PUBLISHER_EMAILS` (comma list of parent emails allowed to sub
 `STORE_ADMIN_EMAILS` (who reviews at `GET/POST /api/family/store/queue|review`). Leave `STORE_INVITE_ONLY` unset (= on).
 
 ## 5. Before any of this is public
-- `/privacy` and `/terms` are live and `/family` is linked from every page (2026-12-25). Still the owner's: the postal address, the phone and the email
-  sender in [runbook.md](runbook.md), before inviting families we do not know.
+- `/privacy` and `/terms` are live and `/family` is linked from every page (2026-12-25). Still the owner's: the postal address, the phone and the switch
+  for email ([runbook.md](runbook.md#email-to-parents)), before inviting families we do not know.
 - Decide what is free and what is paid: `site/src/config/money.json` ([money.md](money.md)).
 
 

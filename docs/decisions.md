@@ -66,6 +66,12 @@ games are made or shipped.
 
   Advice: stay as we are until a maker is actually invited, then take the second.
 
+## 2026-12-27: canopy sends our email (Jonathan)
+
+- It already runs marshellis.com's mail, so there is no new company, key or DNS record. The switch is there too, not a setting here.
+- **A bad minute at canopy never changes how a parent says yes**: only the switch does.
+- **The site never sends a message again by itself when the first may have gone.** The parent can ask again.
+
 ## 2026-12-26: A child on their own phone, or on a parent's (Jonathan, with Bailey)
 
 - **Both are first class.** Own phone: a short code on one screen, answered on the other. Parent's phone: "Play on this device", which locks parent

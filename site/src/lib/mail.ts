@@ -1,21 +1,64 @@
-// Email to parents. OFF until three settings exist (docs/runbook.md): EMAIL_SENDER=resend, RESEND_API_KEY, EMAIL_FROM. Off means nothing is
-// ever sent and the site says so itself (`mailer()` is null). A message holds a parent's own address and our words: never anything about a child.
+// Email to parents, sent by canopy, which runs marshellis.com's mail (contract: canopy's connecting-a-product.md § 6). The owner switches it on and off THERE;
+// the five-minute report asks (`askMail`) and notes the answer, and every request that may write to a parent reads the note first (`readMail`).
+// Off means nothing is ever sent and the site says so itself (`mailer()` is null). A message holds a parent's own address and our words: never
+// anything about a child. A subject holds no link and no code: canopy lists subjects, and never shows what is in the message.
+import { randomUUID, type KeyObject } from "node:crypto";
+import type { KV } from "./family/kv";
+import { CANOPY, refusal, requestToken, signingKey } from "./report/canopy";
+import { log } from "./report/log";
+
 export interface Mail { to: string; subject: string; text: string }
+/** True only when canopy says it has gone. False: refused, or nobody knows; the caller must not count on it. */
 export type Mailer = (m: Mail) => Promise<boolean>;
+const URL_ = `${CANOPY}/api/product/v1/mail`, NOTE = "rep:mail", FRESH_MS = 30_000;
+interface Note { on: boolean; code: string }
+
 let forTests: Mailer | null | undefined;
 export function setMailer(m: Mailer | null | undefined): void { forTests = m; }
+let on = false, readAt = 0;
+export const forgetMail = () => { on = false; readAt = 0; };
 
-export function mailer(env: Record<string, string | undefined> = process.env, doFetch: typeof fetch = fetch): Mailer | null {
-  if (forTests !== undefined) return forTests;
-  if (env.EMAIL_SENDER !== "resend" || !env.RESEND_API_KEY || !env.EMAIL_FROM) return null;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Answers after which the message has certainly not gone, or canopy knows that it is the same one: worth one more try with the same key. */
+const AGAIN = new Set(["unreachable", "in_progress", "provider_refused"]);
+export function canopyMailer(key: KeyObject, doFetch: typeof fetch = fetch, wait: (ms: number) => Promise<unknown> = pause): Mailer {
   return async (m) => {
-    try {
-      const r = await doFetch("https://api.resend.com/emails", {
-        method: "POST", signal: AbortSignal.timeout(10_000),
-        headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-        body: JSON.stringify({ from: env.EMAIL_FROM, to: [m.to], subject: m.subject, text: m.text }),
-      });
-      return r.ok;
-    } catch { return false; }
+    const body = JSON.stringify({ to: m.to, subject: m.subject, text: m.text, idempotency_key: randomUUID() });
+    for (let last = false; ; last = true) {
+      let code = "unreachable";
+      try {
+        const r = await doFetch(URL_, { method: "POST", body, signal: AbortSignal.timeout(10_000), headers: { "content-type": "application/json", authorization: `Bearer ${requestToken(key, "POST", URL_, body, Date.now())}` } });
+        if (r.ok) return true;
+        code = await refusal(r);
+      } catch { /* no answer: it may have gone, and the key stops a second one */ }
+      if (last || !AGAIN.has(code)) { log({ event: "report", level: "warning", error: `mail-${code}` }); return false; }
+      await wait(1000);
+    }
   };
+}
+
+/** Asks canopy whether we may send, and notes it for every server. Sends nothing. Only the owner's switch turns it off again: a day's limit or a canopy
+ *  that is away for a minute must not change how a parent says yes, so then the last answer stays and a message that cannot go says so. */
+export async function askMail(kv: KV, key: KeyObject, doFetch: typeof fetch = fetch): Promise<Note> {
+  const was = (await kv.get<Note>(NOTE)) ?? { on: false, code: "" };
+  let ready = false, code = "unreachable";
+  try {
+    const r = await doFetch(URL_, { signal: AbortSignal.timeout(10_000), headers: { authorization: `Bearer ${requestToken(key, "GET", URL_, "", Date.now())}` } });
+    if (r.ok) { const a = (await r.json()) as { ready?: unknown; code?: unknown }; ready = a.ready === true; code = ready ? "ready" : /^[a-z_]{3,40}$/.test(String(a.code)) ? String(a.code) : "refused"; }
+    else code = await refusal(r);
+  } catch { /* the last answer stays */ }
+  const now = { on: ready || (was.on && code !== "not_enabled" && code !== "not_linked"), code };
+  await kv.set(NOTE, now, { ttlSec: 60 * 86400 });
+  if (now.on !== was.on) log({ event: "report", level: "info", error: now.on ? "mail-on" : "mail-off" });
+  return now;
+}
+/** Before `mailer()` in a request. One database read per server every half minute. */
+export async function readMail(kv: KV, nowMs: number): Promise<void> {
+  if (nowMs - readAt < FRESH_MS) return;
+  on = (await kv.get<Note>(NOTE))?.on === true; readAt = nowMs;
+}
+export function mailer(): Mailer | null {
+  if (forTests !== undefined) return forTests;
+  const key = on ? signingKey() : null;
+  return key && canopyMailer(key);
 }
