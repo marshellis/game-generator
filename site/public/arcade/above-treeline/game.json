@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
-  "source": { "repo": "marshellis/above-treeline", "commit": "f5bbd16e2695c2145e0d67a931484481740ecfba", "files": "59ffe9f125285fb0" },
+  "source": { "repo": "marshellis/above-treeline", "commit": "340b01f800fa38e0658be77ba60e03a4f11152c1", "files": "1f9b19fd447f811f" },
   "isolated": true,
   "entries": [
     {
@@ -9,7 +9,7 @@
       "path": "index.html",
       "title": "Above Treeline",
       "short": "Ski two real Colorado mountains, bump by bump.",
-      "description": "Ski the real Arapahoe Basin or the real Copper Mountain, built from a laser survey: every run, lift and tree is where it stands in Colorado. Carve groomers, bash moguls, hit jumps, ride the lifts past other skiers, dress your own skier, and take your skis off to walk into the lodges.",
+      "description": "Ski the real Arapahoe Basin or the real Copper Mountain, built from a laser survey: every run, lift and tree is where it stands in Colorado. Carve groomers, bash moguls, hit jumps, ride the lifts past other skiers, dress your own skier, ski through snow and a blizzard as the weather turns, and take your skis off to walk into the lodges.",
       "emoji": "⛷️",
       "author": "Marshall",
       "createdAt": "2026-12-26",
@@ -31,7 +31,7 @@
       },
       "phone": "unsure",
       "minAge": 7,
-      "controls": "Arrows to turn, tuck and stop. Hold Space and let go to jump. In the air, arrows spin and flip. F takes your skis off, E rides a lift, M is the map.",
+      "controls": "Arrows to turn, tuck and stop. Hold Space and let go to jump. In the air, arrows spin and flip. F takes your skis off, E rides a lift, M is the map, B changes the weather.",
       "cover": "cover.webp",
       "boards": [
         {
