@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createWorld, type World } from "./world";
 import { Kid, Parent, PASSWORD } from "./actors";
-import { mailer, setMailer, type Mail } from "../../src/lib/mail";
+import { setMailer, type Mail } from "../../src/lib/mail";
 import { CONSENT_VERSION, NOTICE } from "../../src/lib/family/consent";
 import { entKey } from "../../src/lib/family/purchases";
 
@@ -98,14 +98,6 @@ describe("with an email sender", () => {
     await mum.b.post(`${F}parent/consent`, { token: token() });
     expect((await record(w)).consent).toMatchObject({ method: "email-plus", before: [{ method: "attestation" }] }); expect((await record(w)).consent.asked).toBeUndefined();
     expect((await mum.b.post(`${F}profiles`, child)).status).toBe(201);
-  });
-  it("the sender is off unless all three settings are there, and sends only the message", async () => {
-    setMailer(undefined);
-    const all = { EMAIL_SENDER: "resend", RESEND_API_KEY: "k", EMAIL_FROM: "a@b.co" };
-    for (const k of Object.keys(all)) expect(mailer({ ...all, [k]: undefined })).toBeNull();
-    const calls: any[] = []; const m = mailer(all, (async (u: string, i: any) => { calls.push([u, JSON.parse(i.body)]); return new Response("{}"); }) as never)!;
-    expect(await m({ to: "x@y.co", subject: "s", text: "t" })).toBe(true);
-    expect(calls).toEqual([["https://api.resend.com/emails", { from: "a@b.co", to: ["x@y.co"], subject: "s", text: "t" }]]);
   });
 });
 

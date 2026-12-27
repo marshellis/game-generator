@@ -16,6 +16,6 @@ certificate: never say or hint otherwise, here or on the site.
 Also: [the security programme](../security-programme.md), [how long we keep things](../data-retention.md).
 
 ## How a parent's yes works
-Without an email sender: the parent reads the notice and ticks a box, and we keep the version and the time. With a sender (`EMAIL_SENDER`, `RESEND_API_KEY`, `EMAIL_FROM`) it is "email plus", 312.5(b)(2)(viii): a link by email, then
+Without an email sender: the parent reads the notice and ticks a box, and we keep the version and the time. With one (canopy; [how to switch it on](../runbook.md#email-to-parents)) it is "email plus", 312.5(b)(2)(viii): a link by email, then
 a second email that confirms it and says how to take it back. That way is allowed only while we disclose nothing about children, which is why boards
 are off by default and are a separate yes. The sender comes on before we invite families we do not know.

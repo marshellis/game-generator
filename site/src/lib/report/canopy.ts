@@ -2,7 +2,7 @@
 import { createHash, createPrivateKey, createPublicKey, randomUUID, sign, type KeyObject } from "node:crypto";
 
 export const PRODUCT = "marshellis-games", SITE = "marshellis-games", WORKSPACE = "marshellis";
-const CANOPY = "https://canopy.dimagi.com";
+export const CANOPY = "https://canopy.dimagi.com";
 const b64 = (x: string | Buffer) => Buffer.from(x).toString("base64url");
 const sha = (x: string) => createHash("sha256").update(x).digest("hex");
 export const digest = sha;
@@ -27,6 +27,11 @@ export function requestToken(key: KeyObject, method: "GET" | "POST", url: string
   return `${payload}.${b64(sign(null, Buffer.from(payload), key))}`;
 }
 
+/** canopy's own word for why it refused. */
+export async function refusal(r: Response): Promise<string> {
+  const code = String(((await r.json().catch(() => ({}))) as { detail?: unknown }).detail ?? "").split(":")[0];
+  return /^[a-z_]{3,40}$/.test(code) ? code : "refused";
+}
 /** `code` is canopy's own word for a refusal ("not_linked"), or "unreachable". */
 export interface Answer { ok: boolean; status: number; code: string }
 export type Send = (call: "errors" | "area-usage" | "manifest", body: object) => Promise<Answer>;
@@ -36,8 +41,7 @@ export function canopySend(key: KeyObject, doFetch: typeof fetch = fetch, now: (
     try {
       const r = await doFetch(url, { method: "POST", body, headers: { "content-type": "application/json", authorization: `Bearer ${requestToken(key, "POST", url, body, now())}` }, signal: AbortSignal.timeout(10_000) });
       if (r.ok) return { ok: true, status: r.status, code: "ok" };
-      const detail = String(((await r.json().catch(() => ({}))) as { detail?: unknown }).detail ?? ""), code = detail.split(":")[0];
-      return { ok: false, status: r.status, code: /^[a-z_]{3,40}$/.test(code) ? code : "refused" };
+      return { ok: false, status: r.status, code: await refusal(r) };
     } catch { return { ok: false, status: 0, code: "unreachable" }; }
   };
 }

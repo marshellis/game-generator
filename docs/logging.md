@@ -48,6 +48,7 @@ id until canopy has them, so a retry counts once. If Redis itself is down, that 
 
 - **It looks at the site first** (`report/site-check.ts`): the front page, the family page, a game's page and files, the leaderboard, health. What failed now and
   five minutes ago goes along as `SiteCheckFailed`.
+- **It asks canopy whether we may write to parents** and notes the answer for the family page ([runbook.md](runbook.md#email-to-parents)).
 - **Who calls it:** the QStash schedules in `report/schedule.ts`, which the report registers by itself within five minutes of a deploy that changed the list and once a week anyway, with a log line `timers-scheduled` or why not (`?schedule=1` does it at once): this one every five minutes, and the daily clean-up ([data-retention.md](data-retention.md)). GitHub's cron is no use for this: a `*/30` job really runs about every seven hours.
   canopy calls a product stopped after 30 quiet minutes.
 - **Identity:** each request is signed with `CANOPY_SIGNING_KEY` (Ed25519); canopy reads the public half at

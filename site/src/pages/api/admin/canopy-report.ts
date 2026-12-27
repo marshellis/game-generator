@@ -1,4 +1,6 @@
 import type { APIRoute } from "astro";
+import { upstashKV } from "../../../lib/family/kv";
+import { askMail } from "../../../lib/mail";
 import { answer, authorized } from "../../../lib/report/admin";
 import { canopySend, signingKey } from "../../../lib/report/canopy";
 import { ensureSchedule, keepSchedule } from "../../../lib/report/schedule";
@@ -17,6 +19,7 @@ export const POST: APIRoute = async ({ request, url }) => {
   if (!key) return answer(503, { error: "reporting-not-configured" });
   const send = canopySend(key), release = (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 12);
   if (url.searchParams.has("test")) return answer(200, { test: (await sendTestError(send, Date.now(), release)).code });
+  const mail = await askMail(upstashKV(), key).catch(() => undefined);   // may we write to parents? (lib/mail.ts)
   const down = await checkSite(reportStore(), Date.now());   // before the report, so that it goes along
-  return answer(200, { ...(await runReport({ store: reportStore(), send, now: Date.now(), release })), ...(schedule && { schedule }), ...(down.length && { down }) }); // 200 also when canopy refused: that is not our fault to report
+  return answer(200, { ...(await runReport({ store: reportStore(), send, now: Date.now(), release })), ...(schedule && { schedule }), ...(down.length && { down }), ...(mail && { mail }) }); // 200 also when canopy refused: that is not our fault to report
 };
