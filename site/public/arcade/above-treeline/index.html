@@ -14,6 +14,7 @@
 #load{background:linear-gradient(#2f66b4,#c9dff6);justify-content:center;align-items:center;gap:14px}#load i{display:block;width:min(320px,70vw);height:4px;background:rgba(255,255,255,.3)}#bar{display:block;height:100%;width:0;background:#fff;transition:width .3s}
 #menu{background:linear-gradient(transparent 35%,rgba(9,28,58,.72))}h1{font-size:clamp(40px,8.5vw,104px);line-height:.92;margin:0 0 10px;font-weight:700;letter-spacing:-.035em}#menu p{max-width:46ch;margin:0 0 20px;font-size:17px}
 button{font:inherit;font-weight:650;color:#fff;background:rgba(14,34,64,.62);border:0;border-radius:6px;padding:11px 18px;cursor:pointer}button:hover{background:rgba(14,34,64,.85)}button:focus-visible{outline:3px solid #ffcf33;outline-offset:2px}#go{background:#e0471c;font-size:18px;padding:14px 30px}#go:hover{background:#f2592c}
+#mtns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}#mtns button[aria-pressed=true]{background:#fff;color:#14181d;cursor:default}
 .keys{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:22px;font-size:14px;opacity:.95}.keys b{font-weight:700;margin-right:5px}.touch .keys{display:none}
 #hud>*{position:fixed}#sp{right:max(24px,env(safe-area-inset-right));bottom:20px;text-align:right}#mph{font-size:68px;line-height:.9;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}#sp small{font-size:15px;opacity:.9}
 #run{left:24px;top:18px;font-size:19px;font-weight:650;background:rgba(255,255,255,.88);color:#14181d;padding:5px 12px;border-radius:5px}#ri{margin-right:8px;letter-spacing:-.1em}
@@ -44,10 +45,11 @@ button{font:inherit;font-weight:650;color:#fff;background:rgba(14,34,64,.62);bor
 <div id="map" hidden><canvas id="mapc"></canvas><div id="pick"></div><button id="mapx">Close</button></div>
 <div id="menu" hidden>
   <h1 class="sh">Above<br>Treeline</h1>
-  <p class="sh">Ski the real Arapahoe Basin, built from a laser survey of the mountain. Every run, lift and tree is where it stands in Colorado.</p>
+  <div id="mtns" role="group" aria-label="Mountain"></div>
+  <p class="sh" id="blurb"></p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button id="go">Drop in</button><button id="pickrun">Pick a run</button><button id="mine">Your skier</button></div>
   <div class="keys sh"><span><b>← →</b>turn</span><span><b>↑</b>tuck, skate</span><span><b>↓</b>stop</span><span><b>Space</b>hold, let go to jump</span><span><b>In the air: ← → ↑ ↓</b>spin and flip</span><span><b>Shift</b>grab</span><span><b>E</b>lift</span><span><b>F</b>skis off, walk into a lodge (Shift runs)</span><span><b>M</b>map</span><span><b>C</b>view</span></div>
-  <small class="sh" style="margin-top:18px;opacity:.85">Terrain and trees: USGS 3DEP laser survey. Photos: USDA NAIP. Runs and lifts: © OpenStreetMap contributors. Not made by or connected to the Arapahoe Basin ski area.</small>
+  <small class="sh" style="margin-top:18px;opacity:.85">Terrain and trees: USGS 3DEP laser survey. Photos: USDA NAIP. Runs and lifts: © OpenStreetMap contributors. Not made by or connected to the <span id="area"></span> ski area.</small>
 </div>
 <div id="load"><div id="msg">Shaping the mountain…</div><i><span id="bar"></span></i></div>
 <script>window.SKI = {};</script>

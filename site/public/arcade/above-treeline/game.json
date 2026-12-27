@@ -1,15 +1,15 @@
 {
   "schema": 2,
   "engine": "web",
-  "source": { "repo": "marshellis/above-treeline", "commit": "3717e855901cf64cf0cbf9584aed55b6e10fea21", "files": "be773d6618643eb3" },
+  "source": { "repo": "marshellis/above-treeline", "commit": "62d9a812933ed32d76d9959dc442bbd0eb95f641", "files": "39ade852b2f5a519" },
   "isolated": true,
   "entries": [
     {
       "slug": "above-treeline",
       "path": "index.html",
       "title": "Above Treeline",
-      "short": "Ski a real Colorado mountain, bump by bump.",
-      "description": "Ski the real Arapahoe Basin, built from a laser survey of the mountain: every run, lift and tree is where it stands in Colorado. Carve groomers, bash moguls, hit jumps, ride the lifts past other skiers, dress your own skier, and take your skis off to walk into the lodges.",
+      "short": "Ski two real Colorado mountains, bump by bump.",
+      "description": "Ski the real Arapahoe Basin or the real Copper Mountain, built from a laser survey: every run, lift and tree is where it stands in Colorado. Carve groomers, bash moguls, hit jumps, ride the lifts past other skiers, dress your own skier, and take your skis off to walk into the lodges.",
       "emoji": "⛷️",
       "author": "Marshall",
       "createdAt": "2026-12-26",
