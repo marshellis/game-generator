@@ -1,6 +1,7 @@
 // A game that the server stops or points at another release, on the real page script; and a game whose frame has no origin of its own.
 import { afterEach, describe, expect, it } from "vitest";
 import { ARCADE_ORIGIN, createWorld } from "./world";
+import { Parent } from "./actors";
 import { flush, openTab, type Tab } from "./dom";
 import { changeGame, forgetGameState, GAMES } from "../../src/lib/game-state";
 const tabs: Tab[] = []; afterEach(() => { forgetGameState(); for (const t of tabs.splice(0)) t.close(); });
@@ -33,6 +34,20 @@ describe("a game the server stops", () => {
     const w = createWorld(), b = w.browser(); expect((await b.get("/api/family/play/status")).json).not.toHaveProperty("game");
     expect((await b.get("/api/family/play/status?game=zed")).json).not.toHaveProperty("game"); expect((await b.get("/api/family/play/status?game=flappy")).json.game).toEqual({});
   });
+});
+
+describe("a game that is older than a parent chose", () => {
+  it("does not open for their child, closes when the parent changes their mind, and says whose choice it is", async () => {
+    const w = createWorld(), mum = await Parent.signup(w), kid = await mum.addChild("leo", 2016), set = (gamesUpTo: number) => mum.b.patch("/api/family/profiles/leo", { settings: { gamesUpTo } });
+    const host = openTab(w, kid.b), events: string[] = []; tabs.push(host);
+    const mg = host.sdk({ game: "breachline", boards: ["breachline"], host: true, onOlder: () => events.push("older"), onLimit: () => { events.push("limit"); void mg.gate(); } }); await flush(20);
+    const ov = () => host.doc.querySelector(".mg-ov")?.textContent ?? "", ok = async () => { host.doc.querySelector<HTMLButtonElement>(".mg-ov button.mg-go")!.click(); await flush(10); };
+    const g = mg.gate(); await flush(20); expect(ov()).toContain("for older players"); await ok(); expect(await g).toBe(false); expect(events).toEqual(["older"]);
+    await set(13); expect(await mg.gate()).toBe(true); await host.fire(16); expect(ov()).toBe("");
+    await set(7); await host.fire(16); await flush(20); expect(events).toEqual(["older", "limit"]); expect(ov()).toContain("for older players"); await ok();
+    await host.fire(60); expect(events).toEqual(["older", "limit", "older"]); expect(ov()).toBe("");   // said once
+  });
+  it("a guest with the same link still plays it", async () => { const x = await page("breachline"); expect(await x.mg.gate()).toBe(true); });
 });
 
 describe("a game without an origin of its own", () => {

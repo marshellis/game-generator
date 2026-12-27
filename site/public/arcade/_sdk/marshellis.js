@@ -181,7 +181,7 @@
             '<label>Username<input class="mg-u" type="text" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></label>' +
             '<label>PIN (4 to 8 numbers)<input class="mg-p" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>' +
             '<div class="mg-msg err" role="alert"></div><button class="mg-go mg-login" type="submit">Sign in</button></form>' +
-            '<a class="mg-go mg-quiet" href="/profile#new" target="_top">New here? Make a profile</a><button class="mg-go mg-quiet" data-close>Keep playing</button>');
+            '<a class="mg-go mg-quiet" href="/join#ask" target="_top">New here? Ask my grown-up</a><button class="mg-go mg-quiet" data-close>Keep playing</button>');
         var card = ov.firstChild, form = card.querySelector("form");
         card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", me ? "Your account" : "Sign in");
         function close(who) { ov.remove(); res(who); }
@@ -582,6 +582,11 @@
         await say('<div class="mg-q">This game is taking a rest</div><div class="mg-sub">We are fixing something in it. Your scores are safe.</div><a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/" target="_top">Pick another game</a><button class="mg-go mg-quiet">OK</button>');
         return false;
       }
+      if (st.older) {                           // the parent's choice for this child; it is not about time
+        await say('<div class="mg-q">This game is for older players</div><div class="mg-sub">Your grown-up picks which games you can play. They can change it on their family page.</div><a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/" target="_top">Pick another game</a><button class="mg-go mg-quiet">OK</button>');
+        if (opts.onOlder) opts.onOlder();
+        return false;
+      }
       if (st.unmanaged) return true;            // a signed-in standalone account: no managed limits
       if (!me && !st.guest) return true;        // (platform unreachable)
       // a guest (no account) is metered too: a flat daily allowance, no way to earn more
@@ -699,7 +704,7 @@
           await tickNow(false);
           if (stopped) { closed = true; gate(); return; }
           var st = await status();
-          if (!st.ok && !st.unmanaged && opts.onLimit && !closed && !gating && !asking) { closed = true; opts.onLimit(st); }
+          if ((st.older || (!st.ok && !st.unmanaged)) && opts.onLimit && !closed && !gating && !asking) { closed = true; opts.onLimit(st); }
         }, 15000);
       });
       if (opts.frame) installProxy(opts.frame);

@@ -147,7 +147,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         lab("Most play minutes per day", num("maxPlayMin", s.allowance.maxPlayMin, 0, 1440)) +
         lab("When time runs out", sel("enforcement", [["soft", "Offer a learning break to earn more"], ["hard", "Stop for the day"]], s.enforcement)) +
         lab("Difficulty vs age", sel("gradeOffset", [[-2, "Two grades easier"], [-1, "One easier"], [0, "Matches age"], [1, "One harder"], [2, "Two harder"]], s.gradeOffset)) +
-        lab("Games on the shelves", sel("gamesUpTo", AGES, s.gamesUpTo || 7)) +
+        lab("Games they can play", sel("gamesUpTo", AGES, s.gamesUpTo || 7)) +
         "</div>" +
         '<div class="mt-3 flex flex-wrap gap-4 text-sm">' + ["math", "logic", "language", "spatial", "science"].map(function (k) { return '<label><input type="checkbox" data-subj="' + k + '"' + (s.subjects[k] !== false ? " checked" : "") + "> " + k + "</label>"; }).join("") +
         '<label><input type="checkbox" data-f="leaderboard"' + (s.leaderboard ? " checked" : "") + "> Show their nickname, picture and best scores on our leaderboards, where anyone can see them (off unless you choose it)</label></div>" +

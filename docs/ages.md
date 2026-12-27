@@ -1,6 +1,6 @@
 # The ages on the games
 
-Every card and game page shows a small age, like "7+". **It decides what the shelves show: up to 7+ for everybody, 10+ and 13+ once a grown-up adds them on `/family`** (per child, or per device for guests; `site/src/lib/ages.ts`). It stops nobody: a link straight to an older game still opens it. The ages are our own.
+Every card and game page shows a small age, like "7+". **It decides what the shelves show: up to 7+ for everybody, 10+ and 13+ once a grown-up adds them on `/family`** (per child, or per device for guests; `site/src/lib/ages.ts`). **For a child in a family it is a real limit**: a link straight to an older game does not open it either (`tooOld` in `site/src/lib/game-state.ts`). Guests and accounts without a family are not stopped, only not shown them. The ages are our own.
 Common Sense Media has not seen, rated or approved any of these games. We read what they publish for parents, and then judged our own games.
 
 A higher number is not a worse game. It says who will enjoy it most today, and a small change can open a game to younger players.

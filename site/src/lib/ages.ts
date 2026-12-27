@@ -1,5 +1,6 @@
 // Which games the shelves show. Everybody sees games up to 7+; a grown-up can add the 10+ and 13+ ones on /family, for a child or for this
-// device (guests, and players without a family). It decides what is SHOWN: a link straight to an older game still opens it (docs/ages.md).
+// device (guests, and players without a family). For a child in a family it is also what they can PLAY (tooOld in
+// game-state.ts); a guest who follows a link to an older game still gets it (docs/ages.md).
 // The page is the same for everybody: styles/ages.css hides what the class on <html> does not allow, so nothing flashes by.
 export const FOR_EVERYBODY = 7;
 export const UP_TO = [7, 10, 13] as const;

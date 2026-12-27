@@ -1,12 +1,13 @@
 // What the server says about a game while it is played: is it stopped, and which release is live. One small record, read on every tick of the
 // play clock, so that stopping a game reaches every open page within seconds and without a deploy. Written by /api/admin/games only.
+import { shownTo, upTo } from "./ages";
 import type { FamilyDeps } from "./family/accounts";
 import type { KV } from "./family/kv";
 import type { Req, Route } from "./family/router";
 
 /** From the games' game.json files and the releases in this deployment (vite.shared.mjs). `releases`: newest first; none for a game that is not isolated. */
-declare const __ARCADE_LIVE__: { slug: string; bundle: string; releases: string[] }[];
-export type LiveGame = { slug: string; bundle: string; releases: string[] };
+declare const __ARCADE_LIVE__: LiveGame[];
+export type LiveGame = { slug: string; bundle: string; releases: string[]; minAge?: number };
 export const GAMES: LiveGame[] = __ARCADE_LIVE__;
 
 export interface GameState {
@@ -31,6 +32,11 @@ export function answerFor(slug: unknown, s: GameState, games = GAMES): { stopped
   if (!g) return null;
   const live = s.live[g.bundle];
   return { ...((s.stopped[g.slug] || s.stopped[g.bundle]) && { stopped: true as const }), ...(live && live !== g.releases[0] && g.releases.includes(live) && { release: live }) };
+}
+/** Is this game for older players than the parent chose for this child? Only the page around a game names one; anything else is no game of ours. */
+export function tooOld(slug: unknown, gamesUpTo: unknown, games = GAMES): boolean {
+  const g = games.find((x) => x.slug === slug);
+  return !!g && !shownTo(g.minAge, upTo(gamesUpTo));
 }
 /** Adds `game` to the answer of the play clock's two calls. */
 export const withGame = (route: Route): Route => async (r: Req, d: FamilyDeps) => {

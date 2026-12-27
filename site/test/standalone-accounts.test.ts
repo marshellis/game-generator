@@ -1,4 +1,4 @@
-// New accounts made without a grown-up, and what every account without a family can do for itself.
+// Accounts made without a grown-up (no new ones on the live site), and what every account without a family can do for itself.
 import { describe, expect, it } from "vitest";
 import { createWorld, type Browser, type World } from "./sim/world";
 import { Kid, Parent } from "./sim/actors";
@@ -22,7 +22,17 @@ describe("picked nicknames", () => {
   });
 });
 
-describe("a new account without a grown-up", () => {
+describe("the live site makes no new account without a grown-up", () => {
+  it("says to ask one, whatever is sent, and keeps nothing; an account that exists still signs in", async () => {
+    const w = createWorld(), kid = await fresh(w, "brave-fox-12"), b = strict(w); b.live = true;
+    const before = (await w.kv.keys("")).length;
+    for (const body of [{ username: "wise-yeti-56", pin: PIN }, { username: "emma", pin: "7391" }, { username: kid.name, pin: PIN }, {}]) expect(await b.post("/api/auth/signup", body)).toMatchObject({ status: 403, json: { error: "ask-a-grown-up" } });
+    expect(await w.store.getUser("wise-yeti-56")).toBeNull(); expect((await w.kv.keys("")).length).toBe(before);
+    expect((await b.post("/api/auth/login", { username: kid.name, pin: PIN })).status).toBe(200);
+  });
+});
+
+describe("an account without a grown-up", () => {
   it("cannot have a typed name or a short PIN, and holds nothing else", async () => {
     const w = createWorld(), b = strict(w);
     expect((await b.post("/api/auth/signup", { username: "emma", pin: PIN })).json.error).toBe("pick-a-nickname");

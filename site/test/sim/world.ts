@@ -64,6 +64,8 @@ export class Browser {
   place?: string;
   /** The live site's rules for a new account's nickname and PIN. */
   strict = false;
+  /** As on the live site: nobody makes an account without a grown-up. */
+  live = false;
   constructor(readonly world: World) {}
 
   cookie(name: string): string | undefined {
@@ -91,7 +93,7 @@ export class Browser {
       return denied;
     }
     const deps = { ...this.world.deps(), place: this.place, anyName: !this.strict };
-    const pdeps = { store: this.world.store, secret: this.world.secret, now: this.world.now, kv: this.world.kv, place: this.place, anyName: !this.strict };
+    const pdeps = { store: this.world.store, secret: this.world.secret, now: this.world.now, kv: this.world.kv, place: this.place, anyName: !this.strict, alone: !this.live };
     const b = (body ?? {}) as Record<string, any>;
     const token = this.cookie(SESSION_COOKIE);
     let res: { status: number; json?: unknown; cookies?: any[]; cookie?: any };

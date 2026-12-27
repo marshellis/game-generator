@@ -17,7 +17,7 @@ const releases = Object.fromEntries(bundles.filter((b) => b.isolated).map((b) =>
 export const define = {
   __ARCADE_SLUGS__: JSON.stringify(bundles.flatMap((b) => b.entries.map((e) => e.slug))),
   __ARCADE_BOARDS__: JSON.stringify(allBoards(bundles)),
-  __ARCADE_LIVE__: JSON.stringify(bundles.flatMap((b) => b.entries.map((e) => ({ slug: e.slug, bundle: b.id, releases: releases[b.id] ?? [] })))),
+  __ARCADE_LIVE__: JSON.stringify(bundles.flatMap((b) => b.entries.map((e) => ({ slug: e.slug, bundle: b.id, releases: releases[b.id] ?? [], minAge: e.minAge })))),
 };
 
 /** `npm run dev` and the browser tests: each game answers with the policy it has on the live site, plus game servers on this machine. */

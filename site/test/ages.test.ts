@@ -43,6 +43,17 @@ describe("who decides", () => {
     await mum.b.patch(at, { settings: { gamesUpTo: 99 } }); await mum.b.patch(at, { settings: { gradeOffset: 1 } });
     expect((await kid.b.get("/api/me")).json.gamesUpTo).toBe(10);
   });
+  it("the clock says no to an older game for that child at once, and to nobody else", async () => {
+    const w = createWorld(), mum = await Parent.signup(w), kid = await mum.addChild("wise-yeti-56", 2014), at = "/api/family/profiles/wise-yeti-56";
+    const asks = async (b: typeof kid.b, game?: string) => [(await b.get(`/api/family/play/status${game ? `?game=${game}` : ""}`)).json.older, (await b.post("/api/family/play/tick", { seconds: 0, game })).json.older];
+    expect(await asks(kid.b, "flappy")).toEqual([undefined, undefined]); expect(await asks(kid.b)).toEqual([undefined, undefined]); expect(await asks(kid.b, "no-such-game")).toEqual([undefined, undefined]);
+    expect(await asks(kid.b, "breachline")).toEqual([true, true]); expect(await asks(kid.b, "nexus")).toEqual([true, true]);
+    await mum.b.patch(at, { settings: { gamesUpTo: 10 } });
+    expect(await asks(kid.b, "nexus")).toEqual([undefined, undefined]); expect(await asks(kid.b, "breachline")).toEqual([true, true]);
+    await mum.b.patch(at, { settings: { gamesUpTo: 13 } }); expect(await asks(kid.b, "breachline")).toEqual([undefined, undefined]);
+    const solo = w.browser(); await solo.post("/api/auth/signup", { username: "brave-fox-12", pin: "739154" });
+    for (const b of [w.browser(), solo]) expect(await asks(b, "breachline")).toEqual([undefined, undefined]);
+  });
   it("a player without a family is told nothing", async () => {
     const w = createWorld(), solo = w.browser(); await solo.post("/api/auth/signup", { username: "brave-fox-12", pin: "739154" });
     expect((await solo.get("/api/me")).json).not.toHaveProperty("gamesUpTo");
