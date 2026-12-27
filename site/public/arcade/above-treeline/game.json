@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
-  "source": { "repo": "marshellis/above-treeline", "commit": "cc0ac4e743968bfce0a7dd78f324ddc0584d1b59", "files": "6d45f75ecbf4d0b8" },
+  "source": { "repo": "marshellis/above-treeline", "commit": "9a12cc8cf665b1c83453bd2070c74d59587722f3", "files": "38d3d971f2116872" },
   "isolated": true,
   "capabilities": {
     "connect": ["wss://above-treeline-server.fly.dev"],
@@ -12,8 +12,8 @@
       "slug": "above-treeline",
       "path": "index.html",
       "title": "Above Treeline",
-      "short": "Ski three real Colorado mountains, alone or with friends.",
-      "description": "Ski the real Arapahoe Basin, Copper Mountain or Breckenridge, built from a laser survey: the runs, lifts and trees are where they stand in Colorado. Carve groomers, bash moguls, hit the jumps in the terrain parks, ride the lifts past other skiers, dress your own skier, ski through snow and a blizzard as the weather turns, chat with the people you meet, start a party so friends can ski and ride the lift with you, and take your skis off to walk into the lodges.",
+      "short": "Ski four real Colorado mountains, alone or with friends.",
+      "description": "Ski the real Arapahoe Basin, Copper Mountain, Breckenridge or Keystone, built from a laser survey: the runs, lifts and trees are where they stand in Colorado. Carve groomers, bash moguls, hit the jumps in the terrain parks, ride the chairlifts and gondolas past other skiers, dress your own skier, ski through snow and a blizzard as the weather turns, chat with the people you meet, start a party so friends can ski and ride the lift with you, and take your skis off to walk into the lodges.",
       "emoji": "⛷️",
       "author": "Marshall",
       "createdAt": "2026-12-26",
