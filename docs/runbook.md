@@ -22,7 +22,7 @@ Operating games.marshellis.com. Architecture first: [architecture.md](architectu
 | `STORE_OPEN` | app store | The store is closed unless this is exactly `on`. Leave it unset: `docs/publishing.md` says what has to be true first. |
 | `STORE_PUBLISHER_EMAILS`, `STORE_ADMIN_EMAILS`, `STORE_INVITE_ONLY` | app store | Who may submit / review third-party games. |
 | `RETENTION_DELETE` | by 2027-12-25 | `on` lets the daily job delete accounts unused for 12 months. Unset = it only counts them. [data-retention.md](data-retention.md) |
-| `OPERATOR_POSTAL_ADDRESS`, `OPERATOR_PHONE` | the owner's to choose | Shown at the end of `/privacy` when set (the rule asks for both). Build-time: merge any change afterwards. A PO box and a forwarding number are fine; never a home address. |
+| `OPERATOR_POSTAL_ADDRESS`, `OPERATOR_PHONE` | the owner's to choose | Shown at the end of `/privacy` (the rule asks for both). Until set, the page says they are coming. Build-time: merge any change afterwards. A PO box and a forwarding number are fine; never a home address. |
 | `E2E_MEMORY` | **never in production** | Test mode (in-memory storage). Ignored whenever `VERCEL` is set. |
 
 Fly game servers: `GAME_PASS_SECRET` (same value), optional `GAME_PASS_REQUIRED=1` (refuse guests). GitHub Actions secrets: `VERCEL_TOKEN`,
