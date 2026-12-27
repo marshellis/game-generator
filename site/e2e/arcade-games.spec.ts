@@ -84,7 +84,7 @@ for (const { slug, file, checks, isolated } of gamesToTest()) {
     });
 
     test("a child with no play time left never gets the game (host enforces, game can't opt out)", async ({ page, context }) => {
-      const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 0, maxPlayMin: 0 }, enforcement: "hard" } });
+      const fam = await makeFamily(context, { settings: { gamesUpTo: 13, allowance: { freePlayMin: 0, maxPlayMin: 0 }, enforcement: "hard" } });
       await becomeKid(context, fam);
       await blockRealtime(page);
       await page.goto(`/arcade/${slug}/play#play`);

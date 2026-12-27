@@ -12,7 +12,7 @@ Tests: `site/test/sim/devices.sim.test.ts`, `site/e2e/joining.spec.ts`.
 | Parent | The parent's | `/family` → "Play on this device": that child is signed in and parent mode is locked. The parent gets back with the password |
 
 Afterwards, on any device of the family, **Sign in** asks "Who's playing?". Anywhere else it asks for a username and PIN (older accounts), with a
-button to `/join`.
+button to `/join`. **A child cannot make an account without a grown-up** (since 2026-12-27): "New here?" leads to `/join#ask`.
 
 ## The codes
 - Six letters and numbers, no vowels, nothing that looks alike. Kept in the database as `join:<code>` with a timer; gone once used.
@@ -28,4 +28,4 @@ Shown only when the site can send email. The link works once, for an hour, and s
 address we do not know. At most 5 a day to one parent, 10 a day from one connection.
 
 ## Not built
-- No way to sign one device out from the parent's phone (a lost phone). The sign-in cookies are signed, not listed.
+- No way to sign one device out from the parent's phone (a lost phone). Decided not to: `docs/decisions.md`, 2026-12-27.

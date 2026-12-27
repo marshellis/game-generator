@@ -86,6 +86,8 @@ export interface Deps {
   place?: string;
   /** Tests only: a typed nickname makes an account under the old rules, any PIN and no limit. A picked one follows the live rules. Never set on the live site (route-helpers.ts). */
   anyName?: boolean;
+  /** Tests only: accounts without a grown-up may still be made, so that the ones that exist stay tested. The live site makes none (docs/decisions.md, 2026-12-27). */
+  alone?: boolean;
   secret: string;
   now: number; // epoch ms
 }

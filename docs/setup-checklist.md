@@ -54,8 +54,8 @@ Vercel env: `STORE_PUBLISHER_EMAILS` (comma list of parent emails allowed to sub
 ## 6. Guest play limit
 Visitors without an account ("guests") get a flat daily allowance, metered server-side against a signed `mg_guest` cookie
 (the arcade wrapper page owns the clock, so every game is covered). Default **15 minutes/day**; set `GUEST_PLAY_MIN` in Vercel
-to change it (`off` = unlimited). At the limit the game is blocked and the visitor is offered a free profile (`/profile`).
-Signed-in standalone accounts are not guests (unlimited); managed children follow their parent's rules. Clearing cookies or a
+to change it (`off` = unlimited). At the limit the game is blocked and the visitor is offered a way to their grown-up (`/join#ask`).
+Accounts without a family from before 2026-12-25 are unlimited; managed children follow their parent's rules. Clearing cookies or a
 private window starts a new guest day - that cannot be prevented without accounts.
 
 ## 7. Also see

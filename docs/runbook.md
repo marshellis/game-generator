@@ -105,7 +105,7 @@ Details and cutover/rollback: [arcade-origin.md](arcade-origin.md).
 | Backup run red | `backup.yml` log: 401 = token mismatch, 500 `empty-database` = DB is empty. Only the `drill` job red = the backup is fine, but a restore drill is due. |
 
 ## Known limits
-Scores are client-trusted (friendly boards). Clearing cookies or a private window resets a guest's allowance. A kid can make a free standalone profile (unlimited).
+Scores are client-trusted (friendly boards). Clearing cookies or a private window resets a guest's allowance. Accounts from before 2026-12-25 have no time limit; no new ones are made.
 Online play is not gated by a pass unless a server sets `GAME_PASS_REQUIRED=1`. The backup endpoint scans the whole database in one request (fine at family
 scale; revisit past ~100k keys).
 

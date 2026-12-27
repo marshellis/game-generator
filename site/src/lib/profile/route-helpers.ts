@@ -16,6 +16,7 @@ export function deps(address?: string): Deps & { kv: KV } {
     kv: upstashKV(),
     place: placeFor(address),
     anyName: e2eMemory(),
+    alone: e2eMemory(),
     secret: process.env.SESSION_SECRET ?? "",
     now: Date.now(),
   };

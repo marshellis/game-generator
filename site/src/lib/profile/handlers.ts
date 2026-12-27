@@ -30,10 +30,11 @@ export async function signup(
   input: { username?: string; pin?: string; avatar?: string; avatarColor?: string },
   deps: Deps,
 ): Promise<HandlerResult> {
+  if (!deps.alone) return { status: 403, json: { error: "ask-a-grown-up" } }; // a child gets an account from their grown-up, on /family
   const username = normalizeUsername(String(input.username ?? ""));
   const pin = String(input.pin ?? "").trim();
   if (!validateUsername(username) || !validatePin(pin)) return { status: 400, json: { error: "invalid" } };
-  // A new account without a grown-up holds nothing that says who the child is: a picked nickname, a picture, a six-number PIN.
+  // An account without a grown-up made since 2026-12-25 holds nothing that says who the child is: a picked nickname, a picture, a six-number PIN.
   const live = !deps.anyName || isNickname(username);
   if (live && !isNickname(username)) return { status: 400, json: { error: "pick-a-nickname" } };
   if (live && !isNewPin(pin)) return { status: 400, json: { error: "pin-six" } };

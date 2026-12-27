@@ -101,7 +101,7 @@ export async function joinAsKid(browser: Browser, settings: object = { allowance
   await context.exposeBinding("__rtc", ({ frame }) => { rtc.push(frame.url()); });
   await context.addInitScript(() => { const R = window.RTCPeerConnection; if (R) window.RTCPeerConnection = new Proxy(R, { construct(t, a) { (window as any).__rtc(); return new t(...(a as [])); } }); });
   await context.addInitScript(skipDrawing);
-  const fam = await makeFamily(context, { settings });
+  const fam = await makeFamily(context, { settings: { gamesUpTo: 13, ...settings } });
   await becomeKid(context, fam);
   const page = await context.newPage();
   observeDirectSockets(page, net);
@@ -140,7 +140,7 @@ export async function mintPass(context: BrowserContext, room: string): Promise<s
 /** A kid without a browser: own family + signed-in child, used only to mint passes. */
 export async function virtualKid(browser: Browser, settings?: object): Promise<{ context: BrowserContext; fam: Family; pass: (room: string) => Promise<string> }> {
   const context = await browser.newContext();
-  const fam = await makeFamily(context, { settings: settings ?? { allowance: { freePlayMin: 60, maxPlayMin: 120 } } });
+  const fam = await makeFamily(context, { settings: { gamesUpTo: 13, ...(settings ?? { allowance: { freePlayMin: 60, maxPlayMin: 120 } }) } });
   await becomeKid(context, fam);
   return { context, fam, pass: (room) => mintPass(context, room) };
 }

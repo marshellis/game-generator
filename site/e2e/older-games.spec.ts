@@ -33,7 +33,7 @@ test("a child in a family gets what the parent picked for them, whatever the dev
   const f = await makeFamily(context);
   await page.goto("/family");
   await page.locator(`#p-${f.child}`).getByText("Time limits, learning and progress").click();
-  await page.locator(`#p-${f.child}`).getByLabel("Games on the shelves").selectOption("10");
+  await page.locator(`#p-${f.child}`).getByLabel("Games they can play").selectOption("10");
   await page.locator(`#p-${f.child}`).getByRole("button", { name: /^save/i }).click();
   await expect.poll(async () => JSON.stringify(await (await context.request.get("/api/family/household")).json())).toContain('"gamesUpTo":10');
   await shot(page, "family-child");
@@ -43,5 +43,10 @@ test("a child in a family gets what the parent picked for them, whatever the dev
   await expect(card(page, "nexus").first()).toBeVisible();
   await expect(page.locator(".cart.older-13").filter({ visible: true })).toHaveCount(0);
   await expect(page.getByText("Games for ages 13 and up are not shown here.")).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 }); await page.locator(".older-note").scrollIntoViewIfNeeded(); await shot(page, "home-kid-390");
+  await page.goto("/arcade/breachline/play#play");   // from a link: this child may not
+  await expect(page.locator(".mg-ov")).toContainText("This game is for older players"); await shot(page, "older-blocked");
+  await page.locator(".mg-ov").getByRole("button", { name: "OK" }).click();
+  await expect(page.getByText("This game is for older players. A grown-up can change that")).toBeVisible();
+  expect((await page.locator("#game-frame").getAttribute("src")) ?? "").toMatch(/^(about:blank)?$/);
+  await page.goto("/"); await page.setViewportSize({ width: 390, height: 844 }); await page.locator(".older-note").scrollIntoViewIfNeeded(); await shot(page, "home-kid-390");
 });

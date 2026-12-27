@@ -1,21 +1,22 @@
-// A player without a grown-up, in a real browser: a picked nickname and a six-number PIN, a guest's play time, then looking after their
-// own account; and a parent adding a child whose name nobody typed.
+// A player without a grown-up, in a real browser: no new account, and one that exists looks after itself; and a parent adding a child whose name nobody typed.
 import { test, expect } from "@playwright/test";
 import { PASSWORD, status, uniq } from "./helpers";
 
-test("make a profile, change the nickname, download, delete", async ({ page, context }) => {
-  await page.goto("/profile#new");
-  const box = page.getByRole("dialog"), nick = box.locator("[data-nick]"), pin = box.getByLabel(/^PIN/);
-  await expect(box.getByRole("heading")).toHaveText("Create a profile");
-  await expect(box.getByLabel("Username")).toBeHidden(); // nothing to type a name into
-  const first = await nick.innerText();
-  await box.getByRole("button", { name: "Another one" }).click();
-  await expect(nick).not.toHaveText(first);
-  const name = await nick.innerText();
-  await pin.fill("123456"); await box.getByRole("button", { name: "Create profile" }).click();
-  await expect(box.getByRole("alert")).toContainText("not in a row");
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/new-profile.png` });
-  await pin.fill("739154"); await box.getByRole("button", { name: "Create profile" }).click();
+test("a new player is sent to their grown-up, not to an account of their own", async ({ page }) => {
+  await page.goto("/profile"); await page.getByRole("button", { name: "Sign in" }).last().click();
+  const box = page.getByRole("dialog"); await expect(box).toContainText("a grown-up makes it for you");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/sign-in.png` });
+  await box.getByRole("link", { name: "New here? Ask my grown-up" }).click();
+  await expect(page.getByRole("heading", { name: "Show this to your grown-up" })).toBeVisible();
+  await page.goto("/profile#new"); await expect(page).toHaveURL(/\/join$/);   // the address older pages used
+});
+
+test("an account from before: sign in, change the nickname, download, delete", async ({ page, context }) => {
+  const name = `brave-fox-${10 + Math.floor(Math.random() * 90)}`;
+  expect((await page.request.post("/api/auth/signup", { data: { username: name, pin: "739154" } })).status()).toBe(201);   // (only with in-memory storage)
+  await context.clearCookies(); await page.goto("/profile"); await page.getByRole("button", { name: "Sign in" }).last().click();
+  const box = page.getByRole("dialog"); await box.getByLabel("Username").fill(name); await box.getByLabel(/^PIN/).fill("739154");
+  await box.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("#profile-chip")).toContainText(name);
   expect(await status(context)).toMatchObject({ ok: true, alone: true });
   expect((await context.request.post("/api/completions", { data: { game: "maze", puzzleId: "maze-1", grade: "g3" } })).ok()).toBe(true);

@@ -4,7 +4,7 @@
 // silently — gameplay never depends on them.
 import { groupByGame, type GameGroup } from "./profile/completions";
 import { deriveBadges, earnedBadgeIds, currentStreak, type Badge } from "./profile/badges";
-import { AVATARS, AVATAR_COLORS, DEFAULT_AVATAR, DEFAULT_COLOR, sanitizeAvatar, sanitizeColor } from "./profile/avatars";
+import { sanitizeAvatar, sanitizeColor } from "./profile/avatars";
 import { nickname } from "./profile/nicknames";
 import type { Completion } from "./profile/types";
 import { moveSaved } from "../games/typing/saved";
@@ -183,7 +183,7 @@ function toggleMenu(): void {
 }
 
 // ---- auth modal -----------------------------------------------------------
-function openAuthModal(start: "login" | "signup" = "login"): void {
+function openAuthModal(): void {
   const overlay = document.createElement("div");
   overlay.style.cssText =
     "position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;" +
@@ -193,86 +193,25 @@ function openAuthModal(start: "login" | "signup" = "login"): void {
   const btn = "display:block;width:100%;box-sizing:border-box;padding:11px 16px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;border:none;";
   overlay.innerHTML = `
     <div role="dialog" aria-modal="true" aria-labelledby="mg-auth-title" style="max-height:100%;overflow:auto;width:100%;max-width:340px;background:#fff;border-radius:16px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.25);">
-      <h2 id="mg-auth-title" style="margin:0 0 4px;font-size:20px;font-weight:800;color:#0f172a;" data-title>Sign in</h2>
-      <p style="margin:0;font-size:16px;line-height:1.45;color:#475569;">Username + PIN. No email needed. <b>You don't need an account to play</b> &mdash; guests can play every game; an account just saves your scores.</p>
+      <h2 id="mg-auth-title" style="margin:0 0 4px;font-size:20px;font-weight:800;color:#0f172a;">Sign in</h2>
+      <p style="margin:0;font-size:16px;line-height:1.45;color:#475569;">Username + PIN. No email needed. <b>You don't need an account to play</b> &mdash; guests can play. An account keeps your scores, and a grown-up makes it for you.</p>
       <a href="/join" style="display:block;margin-top:12px;padding:12px;border:2px solid #4f46e5;border-radius:12px;font-size:16px;font-weight:700;color:#4338ca;text-align:center;text-decoration:none;">Did a grown-up add you? Join your family</a>
-      <div data-name-typed><label for="mg-username" style="${label}">Username</label>
-      <input id="mg-username" data-username autocomplete="username" maxlength="20" style="${input}" /></div>
-      <div data-name-picked hidden><p style="${label}margin-bottom:0;">Your nickname</p>
-        <div style="display:flex;align-items:center;gap:10px;"><b data-nick aria-live="polite" style="flex:1;font-size:18px;color:#0f172a;"></b>
-        <button type="button" data-reroll style="min-height:44px;padding:0 14px;border:1px solid #64748b;border-radius:10px;background:#fff;font-size:16px;font-weight:600;color:#334155;cursor:pointer;">Another one</button></div>
-        <p style="margin:4px 0 0;font-size:16px;line-height:1.45;color:#475569;">We pick it, so nobody can tell who you are. Write it down with your PIN: we can't look them up for you.</p></div>
-      <label for="mg-pin" style="${label}">PIN <span data-pin-hint style="font-weight:400;">(4 to 8 numbers)</span></label>
+      <label for="mg-username" style="${label}">Username</label>
+      <input id="mg-username" data-username autocomplete="username" maxlength="20" style="${input}" />
+      <label for="mg-pin" style="${label}">PIN <span style="font-weight:400;">(4 to 8 numbers)</span></label>
       <input id="mg-pin" data-pin inputmode="numeric" autocomplete="off" maxlength="8" style="${input}" />
-      <div data-avatar-picker hidden style="margin-top:14px;">
-        <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#334155;">Pick your character</p>
-        <div data-av-preview style="display:flex;justify-content:center;margin-bottom:10px;"></div>
-        <div data-av-grid style="display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;"></div>
-        <div data-col-row style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px;"></div>
-      </div>
-      <p data-alone hidden style="margin:14px 0 0;font-size:16px;line-height:1.45;color:#475569;">You get the same play time as a guest, and your nickname and best scores go on the leaderboards. For more play time, <a href="/family" style="color:#4338ca;font-weight:600;">ask a grown-up to add you</a>. <a href="/privacy" target="_blank" style="color:#4338ca;font-weight:600;">What we keep about you</a></p>
       <p data-error role="alert" style="margin:10px 0 0;font-size:16px;color:#b91c1c;min-height:16px;"></p>
       <button data-submit style="${btn}background:#4f46e5;color:#fff;margin-top:8px;">Sign in</button>
-      <button data-toggle style="background:none;border:none;margin-top:8px;min-height:44px;width:100%;font-size:16px;font-weight:600;color:#4338ca;cursor:pointer;">New here? Create a profile</button>
+      <a href="/join#ask" style="display:flex;align-items:center;justify-content:center;margin-top:8px;min-height:44px;font-size:16px;font-weight:600;color:#4338ca;">New here? Ask my grown-up</a>
       <button data-cancel style="background:none;border:none;min-height:44px;width:100%;font-size:16px;color:#475569;cursor:pointer;">Keep playing as a guest</button>
     </div>`;
   document.body.appendChild(overlay);
 
-  let mode: "login" | "signup" = "login";
   const $ = <T extends HTMLElement>(sel: string) => overlay.querySelector<T>(sel)!;
   const error = $("[data-error]");
   const submit = $<HTMLButtonElement>("[data-submit]");
   const usernameEl = $<HTMLInputElement>("[data-username]");
   const pinEl = $<HTMLInputElement>("[data-pin]");
-
-  // Avatar picker (signup only). Defaults to a random character so each new kid
-  // starts unique. Selection is held locally and sent with the signup request.
-  const picker = $("[data-avatar-picker]");
-  const preview = $("[data-av-preview]");
-  const avGrid = $("[data-av-grid]");
-  const colRow = $("[data-col-row]");
-  let selAvatar = AVATARS[Math.floor(Math.random() * AVATARS.length)] ?? DEFAULT_AVATAR;
-  let selColor = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)] ?? DEFAULT_COLOR;
-  const syncSel = () => {
-    preview.innerHTML = avatarCircle(selAvatar, selColor, 52);
-    avGrid.querySelectorAll<HTMLElement>("[data-av-opt]").forEach((el) => {
-      const on = el.getAttribute("data-av-opt") === selAvatar;
-      el.style.borderColor = on ? "#4f46e5" : "transparent";
-      el.style.background = on ? "#eef2ff" : "#f8fafc";
-    });
-    colRow.querySelectorAll<HTMLElement>("[data-col-opt]").forEach((el) => {
-      el.style.borderColor = el.getAttribute("data-col-opt") === selColor ? "#0f172a" : "#e2e8f0";
-    });
-  };
-  for (const a of AVATARS) {
-    const b = document.createElement("button");
-    b.type = "button"; b.textContent = a; b.setAttribute("data-av-opt", a); b.setAttribute("aria-label", `Character ${a}`);
-    b.style.cssText = "display:flex;align-items:center;justify-content:center;height:44px;border-radius:9px;border:2px solid transparent;background:#f8fafc;font-size:20px;line-height:1;cursor:pointer;";
-    b.addEventListener("click", () => { selAvatar = a; syncSel(); });
-    avGrid.appendChild(b);
-  }
-  for (const c of AVATAR_COLORS) {
-    const b = document.createElement("button");
-    b.type = "button"; b.setAttribute("data-col-opt", c); b.setAttribute("aria-label", `Colour ${colRow.children.length + 1}`);
-    b.style.cssText = `width:44px;height:44px;border-radius:9999px;background:${c};border:2px solid #e2e8f0;cursor:pointer;`;
-    b.addEventListener("click", () => { selColor = c; syncSel(); });
-    colRow.appendChild(b);
-  }
-  syncSel();
-
-  const setMode = (m: "login" | "signup") => {
-    mode = m;
-    $("[data-title]").textContent = m === "login" ? "Sign in" : "Create a profile";
-    submit.textContent = m === "login" ? "Sign in" : "Create profile";
-    $("[data-toggle]").textContent = m === "login" ? "New here? Create a profile" : "Have a profile? Sign in";
-    picker.hidden = m === "login";
-    for (const [sel, on] of [["[data-name-typed]", m === "login"], ["[data-name-picked]", m === "signup"], ["[data-alone]", m === "signup"]] as const) $(sel).hidden = !on;
-    $("[data-pin-hint]").textContent = m === "login" ? "(4 to 8 numbers)" : "(6 numbers)";
-    pinEl.maxLength = m === "login" ? 8 : 6;
-  };
-  const nick = $("[data-nick]"), reroll = () => { nick.textContent = nickname(); };
-  reroll();
-  $("[data-reroll]").addEventListener("click", reroll);
 
   const from = document.activeElement as HTMLElement | null;
   const close = () => {
@@ -284,21 +223,20 @@ function openAuthModal(start: "login" | "signup" = "login"): void {
   document.addEventListener("keydown", onKey);
   overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
   $("[data-cancel]").addEventListener("click", close);
-  $("[data-toggle]").addEventListener("click", () => { setMode(mode === "login" ? "signup" : "login"); (mode === "login" ? usernameEl : pinEl).focus(); });
   // PINs are numeric only — strip anything else as the player types.
   pinEl.addEventListener("input", () => { pinEl.value = pinEl.value.replace(/\D/g, ""); });
 
   const doSubmit = async () => {
-    const username = mode === "login" ? usernameEl.value.trim() : nick.textContent!;
+    const username = usernameEl.value.trim();
     const pin = pinEl.value.trim();
     error.textContent = "";
     submit.disabled = true;
     try {
-      const r = await fetch(`/api/auth/${mode}`, {
+      const r = await fetch("/api/auth/login", {
         method: "POST",
         credentials: "same-origin",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(mode === "signup" ? { username, pin, avatar: selAvatar, avatarColor: selColor } : { username, pin }),
+        body: JSON.stringify({ username, pin }),
       });
       if (r.ok) {
         // Save a solve the player made before signing in, then refresh everything.
@@ -306,14 +244,9 @@ function openAuthModal(start: "login" | "signup" = "login"): void {
         location.reload();
         return;
       }
-      const why = ((await r.json().catch(() => null)) as { error?: string } | null)?.error;
-      if (r.status === 409) reroll();
       error.textContent =
-        r.status === 409 ? "Somebody has that nickname already. Here is another one." :
         r.status === 401 ? "Wrong username or PIN." :
-        why === "too-many-new" ? "Too many new profiles from here today. Try again tomorrow." :
         r.status === 429 ? "Too many tries. Wait 15 minutes." :
-        why === "pin-six" ? "Pick 6 numbers for your PIN, not in a row like 123456." :
         "Check your username (3-20) and PIN (4-8 digits).";
     } catch {
       error.textContent = "Network error — try again.";
@@ -325,8 +258,7 @@ function openAuthModal(start: "login" | "signup" = "login"): void {
   for (const el of [usernameEl, pinEl]) {
     el.addEventListener("keydown", (e) => { if (e.key === "Enter") void doSubmit(); });
   }
-  setMode(start);
-  (start === "login" ? usernameEl : pinEl).focus();
+  usernameEl.focus();
 }
 
 // ---- solve recording + sign-in nudge --------------------------------------
@@ -602,8 +534,8 @@ async function init(): Promise<void> {
   void renderHomeCount();
   void renderProfile(currentMe);
   if (currentMe) void renderOwnAccount(currentMe);
-  // A game's "Make a profile" link lands here.
-  if (!currentMe && location.hash === "#new") openAuthModal("signup");
+  // Older pages of ours had a "Make a profile" link that lands here.
+  if (!currentMe && location.hash === "#new") location.replace("/join");
   if (currentMe) void renderLearner(document.getElementById("learner-root"));
 }
 

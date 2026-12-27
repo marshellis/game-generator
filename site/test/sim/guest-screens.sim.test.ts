@@ -41,7 +41,7 @@ describe("signing in is a screen of our page, never of the game", () => {
     const x = await framed();
     expect(x.game.doc.querySelectorAll("input")).toHaveLength(0);      // nothing to type into inside a game
     x.game.doc.querySelector<HTMLButtonElement>("#c button")!.click(); await flush(10);
-    expect(x.ov()).toHaveLength(1); expect(x.ov()[0]!.querySelector('a[href="/profile#new"]')).not.toBeNull();
+    expect(x.ov()).toHaveLength(1); expect(x.ov()[0]!.querySelector('a[href="/join#ask"]')).not.toBeNull();
     await x.typeIn("emma", "0000"); expect(x.ov()[0]!.textContent).toContain("Wrong username or PIN"); expect(x.inGame.who()).toBeNull();
     await x.typeIn("emma", "7391");
     expect(x.ov()).toHaveLength(0); expect(x.inGame.who()?.username).toBe("emma"); expect(x.game.doc.querySelector("#c")!.textContent).toContain("emma");

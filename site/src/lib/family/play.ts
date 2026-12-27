@@ -1,4 +1,5 @@
 // Learning + play-time endpoints for the signed-in child.
+import { tooOld } from "../game-state";
 import type { FamilyDeps, FamilyResult } from "./accounts";
 import { dataKey, householdKey, profileKey, GUEST_COOKIE, GUEST_MAX_AGE, parentFrom } from "./accounts";
 import type { Household, ProfileRecord } from "./types";
@@ -51,7 +52,7 @@ export async function ctx(r: Req, d: FamilyDeps): Promise<Ctx | "unmanaged" | "o
 // ---- guests: no account, one flat daily allowance, tracked by a signed cookie ---------------------------------------
 // A guest identity is just a random id in a signed cookie. Clearing cookies or using a private window gives a fresh
 // allowance - that cannot be prevented without accounts - but it makes casual sharing/reloading count, and the way to
-// keep playing is the thing we want: make a (free) profile.
+// keep playing is the thing we want: ask a grown-up to set up a family.
 const guestDayKey = (id: string, nowMs: number) => `guest:${id}:day:${new Date(nowMs).toISOString().slice(0, 10)}`;
 
 function guestIdentity(r: Req, d: FamilyDeps): { id: string; cookies?: FamilyResult["cookies"] } {
@@ -150,12 +151,15 @@ async function statusFor(c: Ctx, day: W.Day, d: FamilyDeps): Promise<W.PlayStatu
   return st;
 }
 
+/** Set when the game that is asking is for older players than this child's parent chose: the page does not open it, and closes it when it was open. */
+const older = (c: Ctx, game: unknown) => tooOld(game, c.profile.settings.gamesUpTo) && { older: true };
+
 export async function playStatus(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const c = await ctx(r, d);
   if (c === "orphaned") return err(409, "household-missing");
   if (!c) return guestPlay(r, d, false);
   if (c === "unmanaged") return ownPlay(r, d, false);
-  return { status: 200, json: await statusFor(c, await loadDay(c, d), d) };
+  return { status: 200, json: { ...(await statusFor(c, await loadDay(c, d), d)), ...older(c, r.query.game) } };
 }
 
 export async function playTick(r: Req, d: FamilyDeps): Promise<FamilyResult> {
@@ -167,7 +171,7 @@ export async function playTick(r: Req, d: FamilyDeps): Promise<FamilyResult> {
     let day = W.tick(await loadDay(c, d), Number(r.body.seconds) || 0, d.now);
     if (r.body.round === true) day = { ...day, rounds: day.rounds + 1 };
     await saveDay(c, day, d);
-    return { status: 200, json: await statusFor(c, day, d) };
+    return { status: 200, json: { ...(await statusFor(c, day, d)), ...older(c, r.body.game) } };
   });
 }
 

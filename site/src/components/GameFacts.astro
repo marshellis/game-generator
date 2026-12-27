@@ -23,7 +23,7 @@ const more = related(g), next = more[0];
 <section class="for-parents" aria-labelledby="parents-title">
   <h2 id="parents-title">What parents need to know</h2>
   <dl>
-    {g.minAge && <div><dt>Ages</dt><dd>{g.minAge} and up. Our own guide, not a rule.</dd></div>}
+    {g.minAge && <div><dt>Ages</dt><dd>{g.minAge} and up. This is our own guide. On your family page you choose which ages your child can play.</dd></div>}
     {forParents(g).map(([title, text]) => <div><dt>{title}</dt><dd>{text}</dd></div>)}
   </dl>
 </section>

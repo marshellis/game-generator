@@ -16,7 +16,7 @@ for (const { slug, checks } of gamesToTest().filter((e) => e.checks.rounds === "
   test(`${slug}: a finished round reaches the child's brain break`, async ({ page, context }) => {
     test.setTimeout(checks.slow ? 150_000 : 60_000);
     await page.route(/\.fly\.dev|peerjs|stun\.|metered\.|googleapis/i, (r) => r.abort());
-    const fam = await makeFamily(context, { settings: { allowance: { freePlayMin: 30, maxPlayMin: 90 }, mix: { preset: "balanced", breakEveryRounds: 1, dailyLearningTarget: 50, questionsPerBreak: 2 } } });
+    const fam = await makeFamily(context, { settings: { gamesUpTo: 13, allowance: { freePlayMin: 30, maxPlayMin: 90 }, mix: { preset: "balanced", breakEveryRounds: 1, dailyLearningTarget: 50, questionsPerBreak: 2 } } });
     await becomeKid(context, fam);
     const ticks: { round?: boolean }[] = [];
     page.on("request", (r) => { if (r.url().includes("/api/family/play/tick") && r.method() === "POST") { try { ticks.push(JSON.parse(r.postData() ?? "{}")); } catch { /* ignore */ } } });

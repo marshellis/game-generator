@@ -3,6 +3,25 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-27: No new accounts without a grown-up (Jonathan, with Bailey)
+
+- **The site no longer offers a child an account of their own.** "New here?" leads to `/join#ask`, where a code brings their grown-up in. The server says no too (`ask-a-grown-up`).
+- **Guests play as before, and accounts that exist keep working**: sign in, new nickname, download, delete, or be brought into a family.
+- **Why:** a parent's yes comes before we keep anything new about a child, and there is one simple way to get an account.
+- Tests and the browser tests may still make one (`alone`, only with in-memory storage), so the existing ones stay tested.
+
+## 2026-12-27: A parent's age choice is a real limit for their child (Jonathan, with Bailey)
+
+- **A child in a family cannot play a game older than their parent chose**, from a link either: the play clock's answer says `older`, and the page around the game does not open it (or closes it).
+  Changing the choice counts at once. This replaces "a link still opens it" from 2026-12-26 for them.
+- **Guests and accounts without a family are not stopped**: nobody we know chose for them. The shelves still start at 7+.
+- A game's own files can still be opened by somebody who knows their address, as with the time limit.
+
+## 2026-12-27: The first app release is free, and no list of devices (Jonathan, with Bailey)
+
+- **The first release of the phone app sells nothing.** Buying comes later, in an update.
+- **We do not build "sign this one device out".** For a lost phone it is the least of a family's worries, and a parent's own area is behind their password.
+
 ## 2026-12-26: A parents' notice people can read (Jonathan, with Bailey)
 
 - **Six short lines, each with a label, with every fact the rule asks for in them.** 16 CFR 312.4(c)(1) wants them in the notice itself, so only the full policy is behind a link.

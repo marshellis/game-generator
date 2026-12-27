@@ -53,7 +53,7 @@ export function status(s: ProfileSettings, day: Day, canLearn = true): PlayStatu
   };
 }
 
-/** Guests (no account) get one flat daily allowance and cannot earn more; the only way on is to make a profile. */
+/** Guests (no account) get one flat daily allowance and cannot earn more; the only way on is a grown-up's family. */
 export const DEFAULT_GUEST_MIN = 15;
 /** Seconds of guest play per day from GUEST_PLAY_MIN (default 15; "off" = unlimited => null). */
 export function guestLimitSec(raw: string | undefined): number | null {
