@@ -18,6 +18,7 @@ export const PASS_SECRET = "e2e-pass-secret-e2e-pass-secret";
 export const LOCAL_SERVERS: Record<string, { port: number; name: string }> = {
   "battle-royale-server.fly.dev": { port: 2568, name: "battle-royale" },
   "hide-and-seek-server.fly.dev": { port: 8083, name: "hide-and-seek" },
+  "above-treeline-server.fly.dev": { port: 8084, name: "above-treeline" },
   "nexus-server.fly.dev": { port: 8081, name: "nexus" },
   "galaga-server.fly.dev": { port: 2567, name: "galaga" },
   // also the relay (/peer) of the two-player games

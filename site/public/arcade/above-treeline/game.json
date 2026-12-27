@@ -1,15 +1,19 @@
 {
   "schema": 2,
   "engine": "web",
-  "source": { "repo": "marshellis/above-treeline", "commit": "504282b21500c4b169aa8b80a83845828ba89560", "files": "acbe8b34daa92a24" },
+  "source": { "repo": "marshellis/above-treeline", "commit": "752d185979c93b1605f033a70214112614c8b802", "files": "d9143a2694bf0b3f" },
   "isolated": true,
+  "capabilities": {
+    "connect": ["wss://above-treeline-server.fly.dev"],
+    "rooms": ["above-treeline"]
+  },
   "entries": [
     {
       "slug": "above-treeline",
       "path": "index.html",
       "title": "Above Treeline",
-      "short": "Ski two real Colorado mountains, bump by bump.",
-      "description": "Ski the real Arapahoe Basin or the real Copper Mountain, built from a laser survey: every run, lift and tree is where it stands in Colorado. Carve groomers, bash moguls, hit the jumps in the terrain parks, ride the lifts past other skiers, dress your own skier, ski through snow and a blizzard as the weather turns, and take your skis off to walk into the lodges.",
+      "short": "Ski two real Colorado mountains, alone or with friends.",
+      "description": "Ski the real Arapahoe Basin or the real Copper Mountain, built from a laser survey: every run, lift and tree is where it stands in Colorado. Carve groomers, bash moguls, hit the jumps in the terrain parks, ride the lifts past other skiers, dress your own skier, ski through snow and a blizzard as the weather turns, chat with the people you meet, start a party so friends can ski and ride the lift with you, and take your skis off to walk into the lodges.",
       "emoji": "⛷️",
       "author": "Marshall",
       "createdAt": "2026-12-26",
@@ -18,7 +22,8 @@
         "skiing",
         "sports",
         "realistic",
-        "leaderboard"
+        "leaderboard",
+        "multiplayer"
       ],
       "shelf": "sports",
       "input": [
@@ -27,11 +32,12 @@
       ],
       "players": {
         "min": 1,
-        "max": 1
+        "max": 8,
+        "online": true
       },
       "phone": "unsure",
       "minAge": 7,
-      "controls": "Arrows to turn, tuck and stop. Hold Space and let go to jump. In the air, arrows spin and flip. F takes your skis off, E rides a lift, M is the map, B changes the weather.",
+      "controls": "Arrows to turn, tuck and stop. Hold Space and let go to jump. In the air, arrows spin and flip. F takes your skis off, E rides a lift, M is the map, B changes the weather, T talks to people, P opens your party.",
       "cover": "cover.webp",
       "boards": [
         {
