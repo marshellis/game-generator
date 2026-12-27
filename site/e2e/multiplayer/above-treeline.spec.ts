@@ -11,7 +11,7 @@ test("above-treeline: one kid starts a ski party, another types the code, and bo
   expect(code).toMatch(/^[B-Z]{5}$/);
   await fb.locator("#friends").click();
   await fb.locator("#party input").fill(code.toLowerCase());
-  await fb.locator("#party form button").click();
+  await fb.locator("#party .type button").click();
   await expect(fb.locator("#party .pals b")).toHaveText(a.fam.child, { timeout: 60_000 });
   await expect(fa.locator("#party .pals b")).toHaveText(b.fam.child, { timeout: 60_000 });
   await until(fa, "[...__ski.party.pals.values()].every((p) => p.here)");   // where the friend is came through too

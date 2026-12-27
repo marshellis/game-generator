@@ -23,7 +23,7 @@ export function which(files, bundles = allGames()) {
   return [...games].sort().join(",") || "none";
 }
 /** The games e2e/multiplayer/ plays (test/e2e-which.test.ts holds this list to the files there). */
-export const MULTIPLAYER = ["battle-royale", "galaga", "hide-and-seek", "net-rally", "nexus", "ragdoll-siege", "snowball-arena", "trollfight"];
+export const MULTIPLAYER = ["above-treeline", "battle-royale", "galaga", "hide-and-seek", "net-rally", "nexus", "ragdoll-siege", "snowball-arena", "trollfight"];
 /** Its own files are quiet for the ordinary suite where they are scripts, never here. */
 export function multiplayer(files, bundles) {
   const games = which(files, bundles);
