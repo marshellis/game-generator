@@ -22,6 +22,8 @@ export const arcadeEntries = () => BUNDLES.flatMap((b) => b.entries.map((e) => (
 /** The ones to run the once-per-game tests on: all of them, or (E2E_GAMES="flappy,hand-wizard", set by e2e/which.mjs) the folders a change touched. */
 const ONLY = process.env.E2E_GAMES && process.env.E2E_GAMES !== "all" ? process.env.E2E_GAMES.split(",") : null;
 export const gamesToTest = () => arcadeEntries().filter((e) => !ONLY || ONLY.includes(e.bundle));
+/** For a test about one game only: does this run touch it? A change to another game must not wait for, or fail on, this one. */
+export const touches = (slug: string) => gamesToTest().some((e) => e.slug === slug);
 export const arcadeEntry = (slug: string) => arcadeEntries().find((e) => e.slug === slug)!;
 export const arcadeSlugs = (): string[] => arcadeEntries().map((e) => e.slug);
 /** The frame a play page loaded its game into. */

@@ -1,6 +1,6 @@
 // One More Floor on the real site: lose, answer 2 questions (no way to skip them), keep playing, and the save is still there after a reload.
 import { test, expect, type Frame, type Page } from "@playwright/test";
-import { gameFrame, until } from "./helpers";
+import { gameFrame, touches, until } from "./helpers";
 
 test.use({ viewport: { width: 390, height: 760 }, hasTouch: true, deviceScaleFactor: 1 });
 const opened = async (page: Page) => { const f = await gameFrame(page, "one-more-floor"); await until(f, "window.__omf", 30_000); return f; };
@@ -11,7 +11,7 @@ const answer = async (f: Frame) => {
   await expect(f.locator("#quiz")).toBeHidden();
 };
 
-test("lose, answer 2, keep playing; saved after a reload; nothing for sale", async ({ page }) => {
+if (touches("one-more-floor")) test("lose, answer 2, keep playing; saved after a reload; nothing for sale", async ({ page }) => {
   test.setTimeout(150_000);
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message));
   let f = await open(page);
