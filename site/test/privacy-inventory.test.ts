@@ -89,7 +89,7 @@ describe("outside addresses", () => {
   const known = (h: string) => HOSTS.some((x) => x.host.test(h));
   it("every address in the site's own code is on the list", () => {
     // Written in the code but never contacted: licences, and links a person may follow.
-    const LINKS = /^(www\.w3\.org|www\.sitemaps\.org|opensource\.org|github\.com|en\.wikipedia\.org|localhost|127\.0\.0\.1|server\.com|.*example\.com|play\.google\.com|apps\.apple\.com|schema\.org|resend\.com|www\.ftc\.gov)$/;
+    const LINKS = /^(www\.w3\.org|www\.sitemaps\.org|opensource\.org|github\.com|en\.wikipedia\.org|localhost|127\.0\.0\.1|server\.com|.*example\.com|play\.google\.com|apps\.apple\.com|schema\.org|www\.ftc\.gov)$/;
     for (const { f, t } of source) for (const m of t.matchAll(/(?:https?|wss?):\/\/([a-z0-9.-]+[a-z0-9])/gi)) expect(known(m[1]) || LINKS.test(m[1]), `${m[1]} in ${f}`).toBe(true);
   });
   it("every address a game may contact is on the list (the browser refuses the rest: game.json, vercel.json)", () => {
@@ -117,6 +117,6 @@ describe("the policy text", () => {
     // new use)? Then raise CONSENT_VERSION, empty SAME_PRACTICE, add a line to CHANGES (every parent is asked again, and sees that line first) and change the
     // policy's date. Better words, or an ordinary part of a games site? Raise CONSENT_VERSION and add the old one to SAME_PRACTICE. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-26b", "6dfec65e5c37"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-27", "7f552d495d7c"]);
   });
 });

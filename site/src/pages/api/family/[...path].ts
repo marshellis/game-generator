@@ -3,6 +3,7 @@ import { waitUntil } from "@vercel/functions";
 import { handle } from "../../../lib/family/router";
 import "../../../lib/family/register"; // registers learning / wallet / billing / store routes
 import { upstashKV } from "../../../lib/family/kv";
+import { readMail } from "../../../lib/mail";
 import { upstashStore } from "../../../lib/profile/store";
 import { PARENT_COOKIE, HOUSEHOLD_COOKIE, GUEST_COOKIE } from "../../../lib/family/accounts";
 import { SESSION_COOKIE } from "../../../lib/profile/session";
@@ -21,6 +22,7 @@ const run: APIRoute = async ({ request, params, cookies, url, clientAddress }) =
     raw = await request.text();
     try { const j = JSON.parse(raw); if (j && typeof j === "object") body = j; } catch { /* non-JSON bodies (webhooks) use raw */ }
   }
+  await readMail(upstashKV(), Date.now());
   const res = await handle(
     {
       method: request.method, path: (params.path ?? "").split("/").filter(Boolean), body, raw,
