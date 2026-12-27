@@ -124,7 +124,7 @@ These companies run computers for us. They may use what reaches them only to do 
 
 ## If you are the parent
 
-- **Your yes comes first.** Before you make a profile for a child, we show you what we keep and why. You can say no: your child can still play as a guest. When we want to keep something new, or show it to somebody new, we tell you what is new and ask again. Until you agree, we do not do it.
+- **Your yes comes first.** Before you make a profile for a child, we show you what we keep and why. You can say no: your child can still play as a guest. When we want to keep a new kind of information, use it in a new way, or show it to somebody new, we tell you what is new and ask again. Until you agree, we do not do it.
 - **The leaderboard is a separate yes.** You can agree to a profile and keep the leaderboard off.
 - **See it and take a copy.** The [family page](/family) shows how each child is doing and has a button that downloads everything we have, in one file.
 - **Correct it.** Change a nickname, a birth year or a setting on the same page.
@@ -137,4 +137,4 @@ Everything travels encrypted. PINs and passwords are scrambled so that nobody ca
 
 ## When this changes
 
-We put the new date at the top. If we want to keep something new about children, or show it to somebody new, we ask parents again first.
+We put the new date at the top. If we want to keep a new kind of information about children, use it in a new way, or show it to somebody new, we ask parents again first.
