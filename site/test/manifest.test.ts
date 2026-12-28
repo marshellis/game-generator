@@ -29,6 +29,7 @@ describe("today's lists, read from the games' folders", () => {
     expect(fs.readFileSync(new URL("../src/components/TrophyCase.astro", import.meta.url), "utf8")).toContain("boardPages(loadArcadeGames())"); // a trophy links to the game its board belongs to
     for (const b of allBoards(bundles)) if (!b.retired) expect(slugs.has(/^\/arcade\/(.+)\/play$/.exec(pages[b.id].url)![1]), b.id).toBe(true);
     expect(pages["nexus-race"].url).toBe("/arcade/nexus/play");
+    expect([pages["above-treeline"].title, pages["above-treeline-yeti"].title]).toEqual(["Above Treeline", "Above Treeline: Yeti Run"]); // nine rows with one name would say nothing
     expect(pages["hand-wizard-blade"]).toMatchObject({ title: "Blade Storm", url: "/arcade/blade-storm/play" });
     expect(pages["hand-wizard"].url).toBe("/arcade/hand-wizard-game/play");
   });

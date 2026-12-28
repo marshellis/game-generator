@@ -126,7 +126,7 @@ your own call `await mg.account()`; it resolves with who is playing now. **Guest
 guest as "unlimited". The "Who's playing?" picker lives on the wrapper page, not in your game (a game cannot switch profiles).
 
 To post scores, list the board in `game.json`: `"boards": [{ "id": "<folder>" }, { "id": "<folder>-race", "order": "lower" }]`. A game can only touch
-boards it lists, and their names start with its folder's name. `"order": "lower"` is for race times (whole numbers > 0). Scores are client-trusted
+boards it lists, and their names start with its folder's name. `"order": "lower"` is for race times (whole numbers > 0). `"title": "Races"` names a board in the trophy case, for a game with several. Scores are client-trusted
 (friendly boards).
 
 ### Your game's own server

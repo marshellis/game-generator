@@ -8,6 +8,7 @@
  *   await mg.submitScore(n) -> { best } | null     (guests: no-op, keep best on the device)
  *   await mg.submitScore(n, "<game>-race")          optional sub-board: must be your game slug or start with "<slug>-"
  *   mg.refreshBoard([board])
+ *   await mg.top([board])   -> the ten best as [{ rank, username, score }] for a game that draws its own board, or null (no answer)
  *   await mg.gate()         -> true when allowed to start a round (shows learning breaks / time-up screens)
  *   await mg.askQuestion({ subject })   -> one question as part of play (a power-up, a door):
  *       { asked: true, correct, earnedSec } or { asked: false } (a guest, no question left, asked too soon). `subject` is optional:
@@ -244,13 +245,18 @@
       refreshBoard(b);
       return out;
     }
+    /** The ten best of a board as [{ rank, username, score }], for a game that draws its own. null: no answer (or not this game's board). */
+    async function topScores(board) {
+      var b = board == null ? game : board;
+      if (!boardOk(b)) return null;
+      var r = await safe(api("/api/leaderboard?game=" + encodeURIComponent(b) + "&limit=10"));
+      if (!r || !r.ok) return null;
+      return (await r.json()).top || [];
+    }
     async function refreshBoard(board) {
       if (!boardEl) return;
-      var b = board == null ? game : board;
-      if (!boardOk(b)) return;
-      var r = await safe(api("/api/leaderboard?game=" + encodeURIComponent(b) + "&limit=10"));
-      if (!r || !r.ok) return;
-      var top = (await r.json()).top || [];
+      var top = await topScores(board);
+      if (!top) return;
       var rows = top.length ? top.map(function (row) {
         return "<li" + (me && row.username === me.username ? ' class="me"' : "") + '><span class="mg-rk">' + row.rank +
           '</span><span class="mg-nm">' + esc(row.username) + '</span><span class="mg-sc">' + row.score + "</span></li>";
@@ -685,7 +691,7 @@
 
     var ready = load().then(loadPicker);
     var api2 = {
-      who: function () { return me; }, submitScore: submitScore, refreshBoard: refreshBoard, ready: ready,
+      who: function () { return me; }, submitScore: submitScore, refreshBoard: refreshBoard, top: topScores, ready: ready,
       getPass: getPass, save: save, load: loadSave, storage: storage, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, askQuestion: askOrHost, account: accountOrHost, status: status,
     };
     if (opts.host) {
