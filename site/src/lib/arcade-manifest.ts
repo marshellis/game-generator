@@ -21,7 +21,7 @@ export const AGES = [3, 5, 7, 10, 13] as const;
 export type Order = "higher" | "lower";
 export interface Players { min: number; /** Left out when nobody has counted. */ max?: number; online?: true; sameDevice?: true }
 /** `pairs`: a co-op board, kept for two players together. */
-export interface Board { id: string; order: Order; pairs?: true }
+export interface Board { id: string; order: Order; pairs?: true; /** What it is for, where a game has several: the trophy case shows it after the game's name. */ title?: string }
 
 /** One thing to play: what a card and a play page show. */
 export interface ArcadeGame {
@@ -147,9 +147,9 @@ function entry(raw: unknown, id: string, i: number): ArcadeGame {
   const listed = e.boards === undefined ? [] : e.boards;
   if (!Array.isArray(listed)) return fail(`"boards" must be an array`);
   const boards = listed.map((b) => {
-    const o = obj(b, '"boards"', ["id", "order", "pairs"]), board = text(o, "id");
+    const o = obj(b, '"boards"', ["id", "order", "pairs", "title"]), board = text(o, "id");
     if (!ownBoard(id, board)) fail(`board "${board}" must be "${id}" or start with "${id}-"`);
-    return { id: board, order: oneOf<Order>(o, "order", ["higher", "lower"]) ?? "higher", ...(flag(o, "pairs") && { pairs: true as const }) };
+    return { id: board, order: oneOf<Order>(o, "order", ["higher", "lower"]) ?? "higher", ...(flag(o, "pairs") && { pairs: true as const }), ...(o.title !== undefined && { title: text(o, "title", 40) }) };
   });
   return {
     slug, bundle: id, path: file, title: text(e, "title", 60), short: text(e, "short", 60), description: text(e, "description"), emoji: text(e, "emoji", 16), author: text(e, "author", 60),

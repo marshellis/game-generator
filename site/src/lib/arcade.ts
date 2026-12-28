@@ -69,5 +69,5 @@ export function hostGrants(b: Bundle, g: ArcadeGame): { slug: string; bundle: st
 
 /** For the trophy case: which page a leaderboard belongs to. */
 export function boardPages(games: ArcadeGame[]): Record<string, { title: string; emoji: string; url: string }> {
-  return Object.fromEntries(games.flatMap((g) => [...new Set([...(g.collection ? [] : [g.slug]), ...g.boards.map((b) => b.id)])].map((id) => [id, { title: g.title, emoji: g.emoji, url: playUrl(g.slug) }])));
+  return Object.fromEntries(games.flatMap((g) => [...new Set([...(g.collection ? [] : [g.slug]), ...g.boards.map((b) => b.id)])].map((id) => [id, { title: [g.title, g.boards.find((b) => b.id === id)?.title].filter(Boolean).join(": "), emoji: g.emoji, url: playUrl(g.slug) }])));
 }

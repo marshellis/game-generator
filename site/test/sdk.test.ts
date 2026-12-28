@@ -117,6 +117,16 @@ describe("mg.submitScore / refreshBoard sub-boards", () => {
     await mg.refreshBoard("nexusx"); await mg.refreshBoard("nexus_"); await mg.refreshBoard("flappy");
     expect(urls).toEqual(["/api/leaderboard?game=nexus-race&limit=10"]);
   });
+  it("top(board) gives a game its rows; no answer is null; a foreign board sends nothing", async () => {
+    const urls: string[] = []; let status = 200;
+    const mg = tab((w) => { w.fetch = async (u: string) => { urls.push(u); return u === "/api/me" ? reply(401, {})() : reply(status, { top: [{ rank: 1, username: "ava", score: 9 }] })(); }; });
+    await mg.ready; urls.length = 0;
+    expect(await mg.top("nexus-race")).toEqual([{ rank: 1, username: "ava", score: 9 }]);
+    expect(urls).toEqual(["/api/leaderboard?game=nexus-race&limit=10"]);
+    status = 503; expect(await mg.top()).toBeNull(); urls.length = 0;
+    for (const b of BAD) expect(await mg.top(b as any), String(b)).toBeNull();
+    expect(urls).toEqual([]);
+  });
   it("framed: the board is relayed; a refused board sends nothing", async () => {
     const seen: any[] = [];
     const dom = new JSDOM("<body></body>", { url: "https://play.marshellis.com/arcade/x/index.html", runScripts: "outside-only" });
