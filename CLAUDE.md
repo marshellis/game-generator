@@ -17,6 +17,8 @@ leave PRs open pending approval.
   full concurrent-merge norms (rebase-first, watch for merge-queue cancellations).
 - **This repository is public: nobody's personal email address goes in a commit (author or message) or a pull request.** `test` refuses one
   (`.github/scripts/no-addresses.sh`). Commit as an `@users.noreply.github.com` address, and `Requested-by:` takes a first name only.
+  Bailey opens pull requests as its GitHub App (`GH_TOKEN="$(bin/bailey-gh-token)"`): GitHub signs the merged change with the address of the
+  account that opened the pull request.
 - The **only** gate is **green CI** (the `test` job: generator + site test suites). Never
   merge red. If tests fail, fix them, then merge.
 - Quality still matters: keep using TDD and the spec → plan → build flow for features. The
