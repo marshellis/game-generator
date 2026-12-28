@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last changed: December 27, 2026
+Last changed: December 28, 2026
 
 ## The short version
 
@@ -43,7 +43,7 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | Best scores of players who are on a leaderboard | To show the leaderboard | Until the player leaves the leaderboard or the account is deleted |
 | Best scores that only the player and their parent see | To show their own best | Until the account is deleted, or not used for 12 months |
 | For a child in a family: how well each skill is going, worked out from their answers | To pick the next question | Until the account is deleted, or not used for 12 months |
-| For a child in a family: how far they are in each game, as the game wrote it down. If a game lets them type something, like a name for a hero, that can be in it | To go on from another device | Until the account is deleted, or not used for 12 months |
+| For a child in a family: how far they are in each game, as the game wrote it down. If a game lets them type something, like a name for a hero, that can be in it. In Above Treeline, also the nicknames of the friends they said yes to | To go on from another device | Until the account is deleted, or not used for 12 months |
 | Only if the parent turns it on: interests picked from our list, learning goals and badges | To pick questions and games they like | Until the parent turns it off, or as above |
 | For a child in a family: minutes played, questions answered and puzzles finished each day, and the last questions asked | To apply time limits, show the parent the week, and not repeat questions | 60 days |
 | For an account without a family: minutes played today | To apply the daily play time | 3 days |
@@ -102,6 +102,8 @@ If you play Hand Wizard or Ping Pong Tower online with friends, their screens sh
 
 **Playing online**, the others in the same game see the player's nickname, or something like "Player 12" for a guest. There is no chat with free words and no way to send a picture. In Tower of Anything players type a move, and the other player is shown only the words the game knows, so a name or an address does not get through. All online games go through our own servers, so players do not see each other's internet address.
 
+**Friends in Above Treeline.** Two players who are skiing in the same party can become friends, if both say yes. After that each can see when the other has the game open, at which mountain, and whether they are in a party, and can join that party without a code. Nobody can look for a player or be added without saying yes. Either one can end it at any time in the Friends list, and then neither sees the other. The list is kept with the player's own save of the game.
+
 Those are the only ways to show something to others here. We pick nicknames so that they do not say who somebody is.
 
 ## Who else handles it
@@ -114,7 +116,7 @@ These companies run computers for us. They may use what reaches them only to do 
 | --- | --- |
 | Vercel (runs this site) | Every page and request, as any web host does, including your internet address. Its request logs are deleted after 1 hour |
 | Upstash (keeps our database, and starts our daily clean-up) | Everything in the first table |
-| Fly.io (runs our online game servers) | Your internet address while you play online, your nickname for that match, and your moves. Our servers save nothing; Fly.io deletes their logs after 7 days |
+| Fly.io (runs our online game servers) | Your internet address while you play online, your nickname for that match, your moves, and in Above Treeline which of your friends are here. Our servers save nothing; Fly.io deletes their logs after 7 days |
 | GitHub (keeps our code and the nightly backup) | The backup, locked with a key GitHub does not have. It is deleted after 30 days |
 | Canopy (tells us when the site breaks, and sends our email to parents once we switch that on) | Totals and errors, with no names. For an email: the parent's address and our message, passed on through Amazon's mail service. Nothing about a child |
 | Stripe (would take payments; nothing is for sale today) | Nothing today |
