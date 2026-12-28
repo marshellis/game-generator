@@ -3,6 +3,10 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-28: The privacy work follows the FTC's guidance, not a lawyer (Jonathan)
+
+- Jonathan: "We aren't going to be getting a lawyer, there are good best practices available online". The check is `docs/legal/ftc-check.md`; do it again with every change to what we keep or show.
+
 ## 2026-12-27: No new accounts without a grown-up (Jonathan, with Bailey)
 
 - **The site no longer offers a child an account of their own.** "New here?" leads to `/join#ask`, where a code brings their grown-up in. The server says no too (`ask-a-grown-up`).

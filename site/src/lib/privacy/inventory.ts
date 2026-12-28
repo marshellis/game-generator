@@ -49,7 +49,7 @@ export const HOSTS: { host: RegExp; who: string; sees: string }[] = [
   { host: /\.upstash\.io$/, who: "Upstash (keeps our database, and starts our daily clean-up)", sees: "Everything in the first table" },
   { host: /^[a-z-]+-server\.fly\.dev$/, who: "Fly.io (runs our online game servers)", sees: "Your internet address while you play online, your nickname for that match, your moves, and in Above Treeline which of your friends are here. Our servers save nothing; Fly.io deletes their logs after 7 days" },
   { host: /^(api\.)?github\.com$/, who: "GitHub (keeps our code and the nightly backup)", sees: "The backup, locked with a key GitHub does not have. It is deleted after 30 days" },
-  { host: /^canopy\.dimagi\.com$/, who: "Canopy (tells us when the site breaks, and sends our email to parents once we switch that on)", sees: "Totals and errors, with no names. For an email: the parent's address and our message, passed on through Amazon's mail service. Nothing about a child" },
+  { host: /^canopy\.dimagi\.com$/, who: "Canopy (tells us when the site breaks, and sends our email to parents)", sees: "Totals and errors, with no names. For an email: the parent's address and our message, passed on through Amazon's mail service. Nothing about a child" },
   { host: /^api\.stripe\.com$/, who: "Stripe (would take payments; nothing is for sale today)", sees: "Nothing today" },
   { host: /^api\.revenuecat\.com$/, who: "RevenueCat (would tell us about purchases made in our apps; nothing is for sale today)", sees: "Nothing today" },
 ];

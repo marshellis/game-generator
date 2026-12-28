@@ -118,7 +118,7 @@ These companies run computers for us. They may use what reaches them only to do 
 | Upstash (keeps our database, and starts our daily clean-up) | Everything in the first table |
 | Fly.io (runs our online game servers) | Your internet address while you play online, your nickname for that match, your moves, and in Above Treeline which of your friends are here. Our servers save nothing; Fly.io deletes their logs after 7 days |
 | GitHub (keeps our code and the nightly backup) | The backup, locked with a key GitHub does not have. It is deleted after 30 days |
-| Canopy (tells us when the site breaks, and sends our email to parents once we switch that on) | Totals and errors, with no names. For an email: the parent's address and our message, passed on through Amazon's mail service. Nothing about a child |
+| Canopy (tells us when the site breaks, and sends our email to parents) | Totals and errors, with no names. For an email: the parent's address and our message, passed on through Amazon's mail service. Nothing about a child |
 | Stripe (would take payments; nothing is for sale today) | Nothing today |
 | RevenueCat (would tell us about purchases made in our apps; nothing is for sale today) | Nothing today |
 
