@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
-  "source": { "repo": "marshellis/above-treeline", "commit": "c8aeb708a5ae9f06f1b70676c089d50b18cedd14", "files": "e75d4ca05b43f63b" },
+  "source": { "repo": "marshellis/above-treeline", "commit": "173e797ee8a21b00b9026d89aa3d4a8294acccf2", "files": "c90d7fb896a51d2b" },
   "isolated": true,
   "capabilities": {
     "connect": ["wss://above-treeline-server.fly.dev"],
@@ -12,8 +12,8 @@
       "slug": "above-treeline",
       "path": "index.html",
       "title": "Above Treeline",
-      "short": "Ski or snowboard five real Colorado mountains with friends.",
-      "description": "Ski or snowboard the real Arapahoe Basin, Copper Mountain, Breckenridge, Keystone or Vail, built from a laser survey: the runs, lifts and trees are where they stand in Colorado. Carve groomers, bash moguls, hit the jumps and slide the rails in the terrain parks, ride the chairlifts and gondolas past other skiers, dress your own skier, ski through snow and a blizzard as the weather turns, chat with the people you meet, start a party so friends can ski and ride the lift with you, take out your phone for a map that finds your friends and gives directions or to play one of its five little games, and take your skis off to walk into the lodges.",
+      "short": "Ski or snowboard six real Colorado mountains with friends.",
+      "description": "Ski or snowboard the real Arapahoe Basin, Copper Mountain, Breckenridge, Keystone, Vail or Beaver Creek, built from a laser survey: the runs, lifts and trees are where they stand in Colorado. Carve groomers, bash moguls, hit the jumps and slide the rails in the terrain parks, ride the chairlifts and gondolas past other skiers, dress your own skier, ski through snow and a blizzard as the weather turns, chat with the people you meet, start a party so friends can ski and ride the lift with you, take out your phone for a map that finds your friends and gives directions or to play one of its five little games, and take your skis off to walk into the lodges.",
       "emoji": "⛷️",
       "author": "Marshall",
       "createdAt": "2026-12-26",
