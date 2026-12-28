@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
-  "source": { "repo": "marshellis/above-treeline", "commit": "982399abc18a850db40b8cd3ceb289d0288d1d40", "files": "cf4179c9d9e18232" },
+  "source": { "repo": "marshellis/above-treeline", "commit": "9b9f6053109fd0dbf10bfce03e7dca81273f1664", "files": "9fc5ad95214a906a" },
   "isolated": true,
   "capabilities": {
     "connect": ["wss://above-treeline-server.fly.dev"],
@@ -13,7 +13,7 @@
       "path": "index.html",
       "title": "Above Treeline",
       "short": "Ski, race and throw tricks on 11 real mountains.",
-      "description": "Ski or snowboard 11 real mountains built from laser surveys, with the runs, lifts and trees where they really stand: Arapahoe Basin, Copper Mountain, Breckenridge, Keystone, Vail and Beaver Creek in Colorado, Park City in Utah, Jackson Hole in Wyoming, and Zermatt, Val d'Isère and St. Anton in the Alps. Carve groomers, bash moguls, race through gates on real runs, throw corks, rodeos and flips with ten different grabs off a huge jump on every mountain, fly from wall to wall in the superpipe, slide rails and a cannon in the terrain parks, win medals, ride the chairlifts and gondolas past other skiers, dress your own skier, ski through snow and a blizzard as the weather turns, chat with the people you meet, make friends and join each other with one press to ski and ride the lift together, take out your phone for a map that finds your friends and gives directions, a ski tracker that shows your speed and the miles to go, or one of its five little games, and take your skis off to walk into the lodges.",
+      "description": "Ski or snowboard 11 real mountains built from laser surveys, with the runs, lifts and trees where they really stand: Arapahoe Basin, Copper Mountain, Breckenridge, Keystone, Vail and Beaver Creek in Colorado, Park City in Utah, Jackson Hole in Wyoming, and Zermatt, Val d'Isère and St. Anton in the Alps. Carve groomers, bash moguls, race through gates on real runs, throw corks, rodeos and flips with ten different grabs off a huge jump on every mountain, fly from wall to wall in the superpipe, slide rails and a cannon in the terrain parks, win medals, ride the chairlifts and gondolas past other skiers, dress your own skier, ski through snow and a blizzard as the weather turns, chat with the people you meet, make friends and join each other with one press to ski and ride the lift together, take out your phone for a map that finds your friends and gives directions, a ski tracker that shows your speed and the miles to go, or one of its nine little games, and take your skis off to walk into the lodges.",
       "emoji": "⛷️",
       "author": "Marshall",
       "createdAt": "2026-12-26",
