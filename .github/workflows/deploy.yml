@@ -26,6 +26,11 @@ jobs:
     timeout-minutes: 15   # it takes 2; a runner that hangs must not hold the merge queue for an hour
     steps:
       - uses: actions/checkout@v4
+      - name: No personal email addresses (this repository is public)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/no-addresses.sh ${{ github.repository }} ${{ github.event.pull_request.number }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
