@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
-  "source": { "repo": "marshellis/above-treeline", "commit": "85ca06b7957c60f1884eed7a30a088e51f2c0860", "files": "b840fceaa2a52118" },
+  "source": { "repo": "marshellis/above-treeline", "commit": "b71ad4474dad9b6e4d89644dcaa37fda70c9fd24", "files": "9a83a223af864a9a" },
   "isolated": true,
   "capabilities": {
     "connect": ["wss://above-treeline-server.fly.dev"],
@@ -12,8 +12,8 @@
       "slug": "above-treeline",
       "path": "index.html",
       "title": "Above Treeline",
-      "short": "Ski, race and throw tricks on six real Colorado mountains.",
-      "description": "Ski or snowboard the real Arapahoe Basin, Copper Mountain, Breckenridge, Keystone, Vail or Beaver Creek, built from a laser survey: the runs, lifts and trees are where they stand in Colorado. Carve groomers, bash moguls, race through gates on real runs, throw corks, rodeos and flips with ten different grabs off a huge jump on every mountain, fly from wall to wall in the superpipe, slide rails and a cannon in the terrain parks, win medals, ride the chairlifts and gondolas past other skiers, dress your own skier, ski through snow and a blizzard as the weather turns, chat with the people you meet, make friends and join each other with one press to ski and ride the lift together, take out your phone for a map that finds your friends and gives directions or to play one of its five little games, and take your skis off to walk into the lodges.",
+      "short": "Ski, race and throw tricks on 11 real mountains.",
+      "description": "Ski or snowboard 11 real mountains built from laser surveys, with the runs, lifts and trees where they really stand: Arapahoe Basin, Copper Mountain, Breckenridge, Keystone, Vail and Beaver Creek in Colorado, Park City in Utah, Jackson Hole in Wyoming, and Zermatt, Val d'Isère and St. Anton in the Alps. Carve groomers, bash moguls, race through gates on real runs, throw corks, rodeos and flips with ten different grabs off a huge jump on every mountain, fly from wall to wall in the superpipe, slide rails and a cannon in the terrain parks, win medals, ride the chairlifts and gondolas past other skiers, dress your own skier, ski through snow and a blizzard as the weather turns, chat with the people you meet, make friends and join each other with one press to ski and ride the lift together, take out your phone for a map that finds your friends and gives directions or to play one of its five little games, and take your skis off to walk into the lodges.",
       "emoji": "⛷️",
       "author": "Marshall",
       "createdAt": "2026-12-26",
