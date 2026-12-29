@@ -14,7 +14,7 @@ This is our own reading, not legal advice and not a certificate. Do it again aft
 | 4. A real way for the parent to say yes | By email, and a second email that confirms it ("email plus") | Yes, while we disclose nothing (below) |
 | 4. A separate yes for showing things to others | Leaderboards are off until the parent turns them on | Yes |
 | 5. See, correct, delete, take back the yes | Buttons on the family page | Yes |
-| 6. Written safety plan, promises from the companies we use, a time limit on everything | [security-programme.md](../security-programme.md), [data-retention.md](../data-retention.md) | Yes |
+| 6. Written safety plan, promises from the companies we use, a time limit on everything | [security-programme.md](../security-programme.md), [data-retention.md](../data-retention.md). Vercel's written promise covers paid plans only, and we are on the free one | **Open: Vercel's promise** |
 | Information kept without a parent's yes: get the yes or delete it (question H.6) | No new accounts without a grown-up since 2026-12-27. The older ones still work, but since 2026-12-29 they are on no leaderboard. When to delete the ones no parent claims is not decided | **Open: a date to delete them** |
 
 ## Does a nickname count as personal information?

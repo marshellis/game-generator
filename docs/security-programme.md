@@ -42,7 +42,7 @@ A company gets something only if it has put in writing that it keeps it confiden
 
 | Company | What it holds | Their written promise |
 |---|---|---|
-| Vercel | Runs the site; request logs | [Terms](https://vercel.com/legal/terms) section 11 brings in the [data processing addendum](https://vercel.com/legal/dpa): security measures, confidentiality, notice of an incident |
+| Vercel | Runs the site; request logs | [Terms](https://vercel.com/legal/terms) section 11 brings in the [data processing addendum](https://vercel.com/legal/dpa): security measures, confidentiality, notice of an incident. **Open: it covers the Pro and Enterprise plans only, and we are on the free Hobby plan (found 2026-12-29). Moving to Pro is Jonathan's decision** |
 | Upstash | The database | [Terms](https://upstash.com/trust/terms) bring in the [data processing agreement](https://upstash.com/trust/dpa.pdf) |
 | Fly.io | Runs the game servers; nothing is saved | [Privacy statement](https://fly.io/legal/privacy-policy) names it a processor under its data processing agreement |
 | GitHub | The encrypted backups | Cannot read them: the key is ours |
