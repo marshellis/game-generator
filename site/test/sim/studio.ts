@@ -16,8 +16,9 @@ export const SLUG = "star-catcher", SESSION = "11111111-2222-4333-8444-555555555
 
 /** Canopy, with what each person typed: `typed.push(time)`. */
 export function fakeCanopy() {
-  const c = { subs: [] as string[], typed: [] as number[], other: {} as Record<string, number[]>, whileAsked: null as null | (() => Promise<unknown>), down: false, asked: [] as string[][] };
+  const c = { subs: [] as string[], typed: [] as number[], other: {} as Record<string, number[]>, forgot: [] as string[], whileAsked: null as null | (() => Promise<unknown>), down: false, asked: [] as string[][] };
   const l: Line = {
+    async forget(subs) { if (c.down) return null; c.forgot.push(...subs); return subs; },
     async pass(sub, now) { if (c.down) return null; c.subs.push(sub); return { token: `pass-${c.subs.length}`, expires_at: new Date(now + 1800e3).toISOString() }; },
     async typed(_t, sessions, since) { c.asked.push(sessions); await c.whileAsked?.(); return c.down ? null : sessions.flatMap((s) => c.other[s] ?? (s === SESSION ? c.typed : [])).filter((t) => t >= since); },
   };

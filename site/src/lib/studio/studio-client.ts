@@ -58,9 +58,14 @@ function list(s: Studio): void {
   document.title = "Game studio · Marshellis Games";
   const said = h("p", { role: "status", class: "studio-said" });
   const make = async () => { const r = await api("POST", "/games", {}); if (r.ok) open(r.json.id); else said.textContent = say(r); };
+  const clear = () => {
+    const pw = passwordField(), no = h("p", { role: "alert", class: "studio-said" });
+    const d = dialog("Delete all messages?", h("form", { onsubmit: async (e: Event) => { e.preventDefault(); const r = await api("POST", "/forget", { password: pw.input.value }); if (!r.ok) { no.textContent = say(r); return; } said.textContent = r.json.done ? "All messages are deleted." : "The messages are being deleted. That can take until tomorrow."; d.close(); } },
+      h("p", {}, "Everything your family typed to Game Maker, and its answers, is gone for good. Your games stay."), pw.row, no, h("div", { class: "studio-row" }, h("button", { class: "studio-go" }, "Delete all messages"), button("Cancel", () => d.close()))));
+  };
   root.replaceChildren(h("h1", { class: "home-title" }, "Game studio"), h("p", { class: "game-short" }, "Tell Game Maker about a game. It builds it, you play it, and you say what to change."),
     s.chat.ok ? button("Make a new game", make, "studio-go") : h("p", { class: "studio-said" }, WORDS[s.chat.why!] ?? ""), said,
-    s.games.length ? h("ul", { class: "studio-games" }, ...s.games.map((g) => h("li", {}, h("a", { href: `/studio?g=${g.id}` }, h("span", { class: "studio-emoji", "aria-hidden": "true" }, g.emoji), h("span", {}, h("b", {}, g.title), h("span", {}, sign(g)), h("span", {}, `Changed ${when(g.updatedAt)}`)))))) : h("p", {}, "Your games will be here."));
+    s.games.length ? h("ul", { class: "studio-games" }, ...s.games.map((g) => h("li", {}, h("a", { href: `/studio?g=${g.id}` }, h("span", { class: "studio-emoji", "aria-hidden": "true" }, g.emoji), h("span", {}, h("b", {}, g.title), h("span", {}, sign(g)), h("span", {}, `Changed ${when(g.updatedAt)}`)))))) : h("p", {}, "Your games will be here."), ...(s.grownUp && s.notice.agreed ? [h("p", { class: "studio-clear" }, button("Delete all messages to Game Maker", clear, "studio-quiet"))] : []));
 }
 const open = (id: string) => location.assign(`/studio?g=${id}`);
 

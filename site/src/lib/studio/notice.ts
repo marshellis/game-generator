@@ -1,7 +1,7 @@
 // What a family's grown-up reads and agrees to before the first word is typed in the studio. A yes of its own, beside the family's own
 // (family/consent.ts), because here somebody new gets what a child types.
 /** Change it whenever NOTICE changes: the studio then waits until the grown-up has read the new words. */
-export const NOTICE_VERSION = "2026-12-29b";
+export const NOTICE_VERSION = "2026-12-29c";
 export const NOTICE = [
   "Who you talk to: Game Maker, a computer program (AI), not a person. It can be wrong.",
   "What we save: every message typed to Game Maker and its answers, the games you make with it, and pictures and sounds you add to them. Everybody in your family who uses the studio sees the same games and messages.",
@@ -10,5 +10,5 @@ export const NOTICE = [
   "What not to type or add: real names, school, address, photos of people, recordings of a voice, or anything else about yourself or a friend. Please tell your child too.",
   "Putting a game on the site: only you can, with your password if your child is signed in. Then anybody can play it. It shows a made-up maker name, never a real one. Look through the game first.",
   "Play time: time in the studio does not count as play time.",
-  "How long: the games until you delete them, or your family account. To have the messages deleted too, write to privacy@marshellis.com.",
+  "How long: the games until you delete them, or your family account. The messages until you press \"Delete all messages\" here, or delete your family account: then Canopy deletes them too.",
 ];

@@ -6,6 +6,7 @@ import { admin } from "../../src/lib/studio/admin";
 import { assertion, canopyLine, setLine } from "../../src/lib/studio/canopy";
 import { today } from "../../src/lib/studio/chat";
 import { exportStudio, shelf } from "../../src/lib/studio/games";
+import { forgetWaiting } from "../../src/lib/studio/forget";
 import { NOTICE_VERSION } from "../../src/lib/studio/notice";
 import { draftToken, hidesErrors, serve, servedHere, spokenAbout, watched } from "../../src/lib/studio/serve";
 import { publicJwk } from "../../src/lib/report/canopy";
@@ -219,6 +220,28 @@ describe("making and changing", () => {
     let last = "Dodge the spiky rocks."; for (const n of ["one", "two", "three"]) { await change(mum.b, id, last, `Rocks ${n}.`); last = `Rocks ${n}.`; }
     expect((await mum.b.get(at(id))).json.drafts).toHaveLength(2); expect(Object.keys(w.kv.dump()).filter((k) => k.startsWith("studio:files:"))).toHaveLength(3);   // two drafts, and the one on the site
     expect((await get(await livePath(id))).body).toContain("spiky");
+  });
+});
+
+describe("deleting what was typed", () => {
+  const forgetting = async () => ((await admin({}, w.deps())).json as any).forgetting;
+  it("the grown-up's button, with the password: canopy is asked, the games stay, and their old conversation is forgotten", async () => {
+    const mum = await studioParent(w), kid = await mum.addChild("kid", 2016), { id } = await make(mum.b); await mum.b.post(at(id, "chat"), { session: SESSION }); await mum.b.post("/api/family/studio/pass"); const sub = canopy.subs[0];
+    expect((await kid.b.post("/api/family/studio/forget", { password: PASSWORD })).status).toBe(401); expect((await mum.b.post("/api/family/studio/forget", { password: "wrong-one" })).ok).toBe(false); expect(canopy.forgot).toEqual([]);
+    expect((await mum.b.post("/api/family/studio/forget", { password: PASSWORD })).json).toEqual({ done: true }); expect(canopy.forgot).toEqual([sub]); expect((await mum.b.get(at(id))).json).toMatchObject({ session: null, playable: true });
+  });
+  it("deleting the family deletes them too; canopy down: asked again until it is done", async () => {
+    const mum = await studioParent(w); await make(mum.b); await mum.b.post("/api/family/studio/pass"); const sub = canopy.subs[0]!; canopy.down = true;
+    expect((await mum.b.delete("/api/family/household", { password: PASSWORD })).ok).toBe(true); expect(await forgetting()).toBe(1); expect(await forgetWaiting(w.deps())).toBe(1);
+    canopy.down = false; expect(await forgetWaiting(w.deps())).toBe(0); expect(canopy.forgot).toEqual([sub]); expect(Object.keys(w.kv.dump()).filter((k) => k === "studio:forget")).toEqual([]);
+  });
+  it("the request is the one canopy's contract asks for, and only its word that somebody is gone counts", async () => {
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519"), sent: [string, any][] = []; let answer: object = {};
+    const l = canopyLine(privateKey, (async (u: string, i: any) => { sent.push([u, i]); return Response.json(answer); }) as never), now = 1_800_000_000_000;
+    answer = { results: [{ sub: "a", status: "erased" }, { sub: "b", status: "not_found" }, { sub: "c", status: "refused" }, { sub: "z", status: "erased" }] }; expect(await l.forget(["a", "b", "c"], now)).toEqual(["a", "b"]); answer = { ok: true }; expect(await l.forget(["a"], now)).toBeNull();
+    const [url, init] = sent[0]!, [head, body, sig] = (init.body as string).split("."), read = (x: string) => JSON.parse(Buffer.from(x, "base64url").toString()); expect(url).toBe("https://canopy.dimagi.com/api/sites/contacts/erase"); expect(init.headers["content-type"]).toBe("application/jwt");
+    expect(read(head!)).toMatchObject({ typ: "canopy-contact-erase+jwt", alg: "EdDSA", kid: expect.any(String) }); expect(read(body!)).toEqual({ iss: "marshellis-games", aud: url, iat: now / 1000, exp: now / 1000 + 60, jti: expect.stringMatching(/.{16}/), subs: ["a", "b", "c"], canopy_workspace: "marshellis" });
+    expect(verify(null, Buffer.from(`${head}.${body}`), publicKey, Buffer.from(sig!, "base64url"))).toBe(true);
   });
 });
 

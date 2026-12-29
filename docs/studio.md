@@ -52,10 +52,12 @@ file is kept once, in the same database as everything else: 3 MB a file, 8 MB a 
 The chat is canopy's own panel. Our server vouches for the family with a signed note that holds one random id (`family-<32 hex>`), the same every time for one
 family account and made for this only. No name, email, age, or which child it is. Canopy keeps the conversation; a game remembers which one is its own.
 
+**Deleting the messages** (`forget.ts`): the grown-up's button "Delete all messages", or deleting the family, asks canopy to erase everything under that random
+id. When canopy does not answer, the request waits in `studio:forget` and the daily clean-up asks again; `GET /api/admin/studio` says how many wait (`forgetting`).
+
 ## Limits
 `site/src/data/studio.json`, and `studio:limits` over it without a deploy (runbook). Messages are counted from canopy when a pass is made (every half hour at
 most), so a family can go over by what it types in that time.
 
 ## Not done
-- Deleting a family here does not delete its conversations in canopy: canopy has no call for that yet. The notice says to write to privacy@marshellis.com.
 - Made games are not in the site's search, have no leaderboard, and their saves stay on the device.

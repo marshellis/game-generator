@@ -60,6 +60,7 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | A game made in the studio: its name and description, its versions, the names of its pictures and sounds, the made-up maker name, and which conversation it was made in | To go on with it on any device, and to put an old version back | Until the family deletes the game or the account, or as above |
 | The files of a game made in the studio: anything they asked Game Maker to write in it | To play it and change it | Until the family deletes the game or the account, or as above |
 | Pictures, sounds, fonts and 3D models a family adds to its game in the studio. We ask for no photos of people and no voices | To show and play them in the game | Until no version of the game uses it, or the family deletes the game or the account, or as above |
+| The random numbers of families whose messages to Game Maker Canopy has still to delete | So the deletion is asked for again until it is done | Until it is done, most a few seconds |
 | The games from the studio that are on the site now, each with its made-up maker name | To show them to everybody | Until the family or we take the game off the site |
 | How many messages a family sent to Game Maker today, and how many versions it made | To stop at a daily number | 3 days |
 | How many wrong PINs, passwords or codes were tried, and how many joining codes were asked for, per account and per internet connection. The connection is a scrambled code that changes every day, not its address | To stop somebody guessing | 15 minutes |
@@ -115,7 +116,7 @@ What is typed, and the game, goes to Canopy, which runs Game Maker for us, and f
 
 The family can also add its own pictures, sounds, fonts and 3D models to a game. They stay with us: Canopy and Anthropic get their names, not the files. We ask for no photos of people and no recordings of a voice. A photo is made anew on your device before it is sent, so the place and time a camera writes into it stay behind, and before a game goes on the site the parent sees and hears everything that was added.
 
-Everybody in the family who opens the studio sees the same games and messages. A parent can delete a game there, and downloads the games with everything else on the [family page](/family). To have the messages deleted, write to [privacy@marshellis.com](mailto:privacy@marshellis.com).
+Everybody in the family who opens the studio sees the same games and messages. A parent can delete a game there, and downloads the games with everything else on the [family page](/family). A parent can also delete all the messages there; Canopy then deletes them too, and the same happens when the family account is deleted.
 
 ## What other people can see
 

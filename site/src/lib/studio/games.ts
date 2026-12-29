@@ -7,6 +7,7 @@ import type { KV } from "../family/kv";
 import type { ArcadeGame } from "../arcade-manifest";
 import { familyKey, forgetAccess, studioFamily, type Limits, type StudioFamily } from "./access";
 import { dropAsset, getAsset, type Asset } from "./assets";
+import { forget } from "./forget";
 import { dropFiles, getFiles } from "./files";
 
 /** What a card and a play page show. Never game.json's "author": that is typed, and could be anybody's name. */
@@ -122,4 +123,10 @@ export async function deleteStudio(hid: string, d: FamilyDeps): Promise<void> {
   if (!f) return;
   for (const g of await gamesOf(f, d.kv)) await deleteGame(g, d);
   await d.kv.del(familyKey(hid));
+  await forget(f.sub, d);
+}
+/** Only the conversations: the games stay, and the next message starts a new one. */
+export async function forgetMessages(f: StudioFamily, d: FamilyDeps): Promise<boolean> {
+  for (const id of f.games) await changeGame(id, d, async ({ session: _s, ...now }) => ({ game: now, result: true }));
+  return forget(f.sub, d);
 }

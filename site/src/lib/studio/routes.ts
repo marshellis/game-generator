@@ -11,7 +11,7 @@ import { kindOf, putAsset, readAsset, weight, type Asset } from "./assets";
 import { line, SESSION } from "./canopy";
 import { chatOpened, countBuild, mayBuild, mayChat, passFor, type Why } from "./chat";
 import { applyChange, check, type Change, forReading, getFiles, nameOf, putFiles, readList, SLUG, whole } from "./files";
-import { changeGame, deleteGame, factsOf, gamesOf, getGame, liveVersion, newGame, setAgreed, shelf, stopGame, type Draft, type Game } from "./games";
+import { changeGame, deleteGame, factsOf, forgetMessages, gamesOf, getGame, liveVersion, newGame, setAgreed, shelf, stopGame, type Draft, type Game } from "./games";
 import { kitFor } from "./kit";
 import { NOTICE, NOTICE_VERSION } from "./notice";
 import { draftToken, FOLDER, NOW } from "./serve";
@@ -183,6 +183,11 @@ register({
     if (r.body.version !== NOTICE_VERSION) return err(409, "notice-changed");
     await setAgreed(m.hid, NOTICE_VERSION, d);
     return ok({ ok: true });
+  }),
+  /** Always allowed to the family's grown-up, also when the studio was taken away. */
+  "POST studio/forget": members(async (m, r, d) => {
+    if (!m.parent) return err(401, "parent-required");
+    return (await A.confirmPassword(r.tokens, r.body.password, d)) ?? ok({ done: await forgetMessages(m.family, d) });
   }),
   "POST studio/pass": members(async (m, _r, d) => {
     const l = line();
