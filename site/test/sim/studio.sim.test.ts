@@ -7,7 +7,7 @@ import { assertion, canopyLine, setLine } from "../../src/lib/studio/canopy";
 import { today } from "../../src/lib/studio/chat";
 import { exportStudio, shelf } from "../../src/lib/studio/games";
 import { NOTICE_VERSION } from "../../src/lib/studio/notice";
-import { serve, servedHere, watched } from "../../src/lib/studio/serve";
+import { draftToken, hidesErrors, serve, servedHere, spokenAbout, watched } from "../../src/lib/studio/serve";
 import { publicJwk } from "../../src/lib/report/canopy";
 import { setMailer } from "../../src/lib/mail";
 import { at, change, fakeCanopy, make, MAKER, publish, SESSION, SLUG, starGame, studioParent, studioRoutes } from "./studio";
@@ -262,6 +262,16 @@ describe("the files", () => {
   });
   it("only on the host for games, and never as a page by itself", () => {
     expect(servedHere("play.marshellis.com", "iframe", false)).toBe(true); expect(servedHere("play.marshellis.com", "document", false)).toBe(false); expect(servedHere("games.marshellis.com", "iframe", false)).toBe(false); expect(servedHere(null, null, false)).toBe(false);
+  });
+  it("in Safari a draft's scripts come as files, the same ones in the same order, because it hides what goes wrong inside a page", async () => {
+    const html = '<script src="a.js"></script><script>one()</script><SCRIPT type="module">two("<b>")</SCRIPT><script type="application/json">{}</script><script type=text/javascript>three()</script>';
+    expect(spokenAbout(html, "a/index.html")).toBe('<script src="a.js"></script><script src="index.html~0.js" crossorigin></script><script type="module" src="index.html~1.js" crossorigin></script><script type="application/json">{}</script><script type=text/javascript src="index.html~2.js" crossorigin></script>');
+    const mum = await studioParent(w), files = starGame(), { id, release } = await make(mum.b, files), t = `d/${draftToken(id, release, w.deps())}`, page = files.find((f) => f.path === "index.html")!.text;
+    const plain = await serve(`${t}/index.html`, w.deps()), split = await serve(`${t}/index.html`, { ...w.deps(), hidesErrors: true }), one = await serve(`${t}/index.html~0.js`, w.deps());
+    expect(plain.body).not.toContain("~0.js"); expect(split.body).toContain('src="index.html~0.js" crossorigin'); expect(one.status).toBe(200); expect(one.headers["content-type"]).toMatch(/javascript/); expect(page).toContain(`<script>${one.body}</script>`);
+    for (const p of ["index.html~99.js", "cover.svg~0.js", "game.json~0.js"]) expect((await serve(`${t}/${p}`, w.deps())).status).toBe(404);
+    await publish(mum.b, id, release); expect((await serve(await livePath(id, "index.html~0.js"), w.deps())).status).toBe(404);
+    const safari = "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"; expect([safari, "Mozilla/5.0 (X11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0 Safari/537.36", null].map(hidesErrors)).toEqual([true, false, false]);
   });
   it("the watcher goes in first, whatever the page looks like", () => { for (const h of ["<!doctype html><script>1</script>", "<html><head lang=x><script>1</script>", "<p>hi<script>1</script>"]) expect(watched(h).indexOf("studio-try")).toBeLessThan(h.indexOf("<script>") + 40); expect(watched("<header>x</header>")).toMatch(/^<script/); });
 });
