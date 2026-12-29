@@ -28,6 +28,18 @@ site/public/arcade/<slug>/
 - **Nothing in your game controls time limits.** The wrapper page meters play time, shows the time-up screen and brain breaks over the
   game and unloads it at the limit - for every game, whether or not it cooperates.
 
+## Shared libraries
+
+Libraries the site hosts once, for every game: load them with a script tag and do not copy them into your folder.
+
+```html
+<script src="/arcade/_lib/three-0.128.0/three.min.js"></script>      <!-- the global THREE -->
+<script src="/arcade/_lib/three-0.128.0/GLTFLoader.js"></script>     <!-- only if you load .glb models -->
+```
+The list, with what each one gives, is `site/src/lib/arcade-libs.ts`. **To add one:** a new folder `_lib/<name>-<version>/` with the file as its makers
+publish it, its `LICENSE.txt`, and a line in that list. Game Maker reads the list each time it opens a game, so it knows a new library as soon as it is deployed.
+A folder never changes: a newer version is a new folder, and the old one stays for the games that use it.
+
 ## Built games
 
 A game made in another repository says from where: `"source"` in `game.json`, written by `npm run label <game> <checkout>` (in `site/`) each time a new build is copied here. A test
@@ -131,7 +143,7 @@ boards it lists, and their names start with its folder's name. `"order": "lower"
 
 ### Your game's own server
 Name it: `"capabilities": { "connect": ["wss://my-game-server.fly.dev"] }`, then run `npm run policy` (it writes the game's line in `vercel.json`; a test
-fails if you forget). The browser lets a game load its own files and talk to its own servers, nothing else: put libraries and fonts in the game's folder, with
+fails if you forget). The browser lets a game load its own files and talk to its own servers, nothing else: put fonts, and libraries that are not [shared](#shared-libraries), in the game's folder, with
 their licence. A game without a server needs none of this.
 
 ### Games that call the API themselves (legacy)

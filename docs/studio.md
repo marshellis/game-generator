@@ -38,6 +38,10 @@ Game Maker calls `changeGame` on the page -> `POST .../try` applies the edits to
 the page runs it for a few seconds out of sight, presses Play and collects what the browser complains about (`try-client.ts`) -> no errors: `POST .../keep`, and it is
 the version they play. Errors go back to Game Maker, and the maker keeps the good version.
 
+`readGame` also returns the `kit` (`kit.ts`): the shared libraries, the limits, and what a game here can and cannot use. That is how Game Maker learns of
+something new: **a feature that reaches the studio is added to `kit.ts` in the same pull request.** A big game's big files come as a name and a size, and are
+asked for by path; `changeGame` takes edits, whole files and files to remove, so nobody has to send a whole game again.
+
 ## What the site tells canopy
 The chat is canopy's own panel. Our server vouches for the family with a signed note that holds one random id (`family-<32 hex>`), the same every time for one
 family account and made for this only. No name, email, age, or which child it is. Canopy keeps the conversation; a game remembers which one is its own.
