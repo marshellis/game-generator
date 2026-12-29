@@ -3,6 +3,11 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-29: No leaderboard without a parent's yes (Jonathan)
+
+- **Accounts without a family are on no leaderboard.** Their scores are kept for them, and go up when a parent brings them into a family and says yes to that. The daily job takes off anybody who has no yes.
+- **Why:** their names were typed by a child and no parent had agreed to show them.
+
 ## 2026-12-28: The privacy work follows the FTC's guidance, not a lawyer (Jonathan)
 
 - Jonathan: "We aren't going to be getting a lawyer, there are good best practices available online". The check is `docs/legal/ftc-check.md`; do it again with every change to what we keep or show.

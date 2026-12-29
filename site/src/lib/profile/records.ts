@@ -8,10 +8,10 @@ export interface Held { kv: KV; store: Store }
 const bestsKey = (u: string) => `data:${u}:bests`;
 export type Bests = Record<string, number>;
 
-/** May this player's nickname and scores be on a leaderboard? A family's child: only when the parent's switch is on. */
+/** May this player's nickname and scores be on a leaderboard? Only with a parent's yes: an account without a family is on none (docs/legal/ftc-check.md). */
 export async function scoresArePublic(u: string, kv: KV): Promise<boolean> {
   const p = await kv.get<{ settings?: { leaderboard?: boolean } }>(`profile:${u}`);
-  return !p || p.settings?.leaderboard === true;
+  return p?.settings?.leaderboard === true;
 }
 /** Best scores that only the player and their parent can see. */
 export const privateBests = async (u: string, kv: KV): Promise<Bests> => (await kv.get<Bests>(bestsKey(u))) ?? {};
@@ -33,6 +33,14 @@ export async function takeOffBoards(u: string, d: Held): Promise<void> {
     await d.store.removeScore(g, u);
   }
   await removePairs(u, d.store);
+}
+/** Everybody on a board without a parent's yes leaves it: accounts from before 2026-12-27 that have no family were on them. Safe to run again. */
+export async function onlyYesOnBoards(d: Held): Promise<number> {
+  const gone = new Set<string>();
+  for (const g of [...SCORE_GAMES, ...COOP_SCORE_GAMES]) for (const row of await d.store.topScores(g, 100_000)) for (const u of row.username.split("&")) {
+    if (!gone.has(u) && !(await scoresArePublic(u, d.kv))) { await takeOffBoards(u, d); gone.add(u); }
+  }
+  return gone.size;
 }
 /** The switch went on: their own bests go up. */
 export async function putOnBoards(u: string, d: Held): Promise<void> {

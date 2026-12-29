@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { createWorld, type Browser, type World } from "./sim/world";
 import { Kid, PASSWORD, Parent } from "./sim/actors";
+import { onlyYesOnBoards } from "../src/lib/profile/records";
 import { network, NEW_PER_PLACE, placeOf, WRONG_PER_PLACE } from "../src/lib/profile/place";
 
 const board = async (w: World, g = "flappy") => (await w.browser().get(`/api/leaderboard?game=${g}&limit=50`)).json.top.map((e: any) => e.username);
@@ -28,7 +29,8 @@ describe("the leaderboard switch", () => {
     expect((await kid.b.get("/api/me/trophies")).json.games.find((r: any) => r.game === "flappy").score).toBe(12);
   });
   it("a team score needs a yes for both names, and leaves when one of them goes private", async () => {
-    const w = createWorld(), mum = await Parent.signup(w), leo = await mum.addChild("leo", 2016), ann = await player(w, "ann");
+    const w = createWorld(), mum = await Parent.signup(w), leo = await mum.addChild("leo", 2016), ann = await mum.addChild("ann", 2015);
+    await mum.b.patch("/api/family/profiles/ann", { settings: { leaderboard: true } });
     const team = () => ann.b.post("/api/scores", { game: "net-rally-duo", score: 7, partner: "leo" });
     expect((await team()).json.private).toBe(true); expect(await board(w, "net-rally-duo")).toEqual([]);
     await mum.b.patch("/api/family/profiles/leo", { settings: { leaderboard: true } });
@@ -36,12 +38,24 @@ describe("the leaderboard switch", () => {
     await mum.b.patch("/api/family/profiles/leo", { settings: { leaderboard: false } });
     expect(await board(w, "net-rally-duo")).toEqual([]); void leo;
   });
-  it("bringing in an account without the yes takes it off the boards and keeps its best", async () => {
+  it("an account without a family is on no board; bringing it in keeps its best, and the parent's yes puts it up", async () => {
     const w = createWorld(), solo = await player(w, "solo"), mum = await Parent.signup(w);
-    await solo.b.post("/api/scores", { game: "flappy", score: 41 }); expect(await board(w)).toEqual(["solo"]);
+    await solo.b.post("/api/scores", { game: "flappy", score: 41 }); expect(await board(w)).toEqual([]);
     expect((await mum.b.post("/api/family/profiles/claim", { username: "solo", pin: "739154", birthYear: 2016 })).status).toBe(201);
     expect(await board(w)).toEqual([]);
     expect((await solo.b.get("/api/me/trophies")).json.games[0]).toMatchObject({ game: "flappy", score: 41, private: true });
+    await mum.b.patch("/api/family/profiles/solo", { settings: { leaderboard: true } }); expect(await board(w)).toEqual(["solo"]);
+    const pal = await player(w, "pal"); await pal.b.post("/api/scores", { game: "flappy", score: 50 });
+    expect((await mum.b.post("/api/family/profiles/claim", { username: "pal", pin: "739154", birthYear: 2015, leaderboard: true })).status).toBe(201); expect(await board(w)).toEqual(["pal", "solo"]);
+  });
+  it("accounts that were on a board from before leave it, with their best kept; a child with a yes stays", async () => {
+    const w = createWorld(), mum = await Parent.signup(w), leo = await mum.addChild("leo", 2016), old = await player(w, "old");
+    await mum.b.patch("/api/family/profiles/leo", { settings: { leaderboard: true } }); await leo.b.post("/api/scores", { game: "flappy", score: 5 });
+    await w.store.bumpScore("flappy", "old", 30); await w.store.bumpScore("nexus-race", "old", 4100); await w.store.bumpScore("net-rally-duo", "leo&old", 7); // as the site kept them
+    expect(await board(w)).toEqual(["old", "leo"]);
+    expect(await onlyYesOnBoards(w)).toBe(1); expect(await onlyYesOnBoards(w)).toBe(0);
+    expect(await board(w)).toEqual(["leo"]); expect(await board(w, "nexus-race")).toEqual([]); expect(await board(w, "net-rally-duo")).toEqual([]);
+    expect((await old.b.get("/api/me/export")).json.bests).toEqual({ flappy: 30, "nexus-race": 4100 });
   });
   it("a player can remove a private best too", async () => {
     const w = createWorld(), mum = await Parent.signup(w), kid = await mum.addChild("leo", 2016);
@@ -53,7 +67,8 @@ describe("the leaderboard switch", () => {
 
 describe("download and delete", () => {
   it("a download holds scores and team scores, and never a PIN hash; a delete leaves the name nowhere", async () => {
-    const w = createWorld(), mum = await Parent.signup(w), leo = await mum.addChild("leo-x9", 2016), ann = await player(w, "ann");
+    const w = createWorld(), mum = await Parent.signup(w), leo = await mum.addChild("leo-x9", 2016), ann = await mum.addChild("ann", 2015);
+    await mum.b.patch("/api/family/profiles/ann", { settings: { leaderboard: true } });
     await mum.b.patch("/api/family/profiles/leo-x9", { settings: { leaderboard: true }, pin: "4821" });
     await leo.b.post("/api/scores", { game: "flappy", score: 12 });
     await ann.b.post("/api/scores", { game: "net-rally-duo", score: 7, partner: "leo-x9" });

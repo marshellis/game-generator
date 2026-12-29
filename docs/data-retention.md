@@ -11,7 +11,7 @@ Written for 16 CFR 312.10: nothing about a child is kept for ever. The full tabl
 Backups are deleted after 30 days. The game servers save nothing. Vercel's request logs last 1 hour, Fly.io's 7 days.
 
 ## The daily job
-QStash calls `POST /api/admin/retention` at 9:23 UTC (`lib/privacy/retention.ts`). It gives a timer to short-lived things that have none, and **counts** unused accounts. It deletes them only when `RETENTION_DELETE=on` is set in Vercel. Look without changing anything:
+QStash calls `POST /api/admin/retention` at 9:23 UTC (`lib/privacy/retention.ts`). It gives a timer to short-lived things that have none, takes anybody without a parent's yes off the leaderboards (`off_boards`, should be 0), and **counts** unused accounts. It deletes them only when `RETENTION_DELETE=on` is set in Vercel. Look without changing anything:
 
     curl -H "Authorization: Bearer $REPORT_TOKEN" https://games.marshellis.com/api/admin/retention
 

@@ -67,12 +67,12 @@ describe("looking after my own account", () => {
   async function played(w: World) {
     const kid = await fresh(w, "brave-fox-12"), pal = await fresh(w, "calm-owl-34");
     await kid.b.post("/api/scores", { game: "flappy", score: 12 }); await kid.b.post("/api/me/completions", { game: "maze", puzzleId: "maze-1", grade: "g3" });
-    await pal.b.post("/api/scores", { game: "net-rally-duo", score: 7, partner: "brave-fox-12" }); await kid.play(60);
+    await w.store.bumpScore("net-rally-duo", "brave-fox-12&calm-owl-34", 7); await kid.play(60); // a team score from before 2026-12-29
     return { kid, pal };
   }
   it("download holds all of it and no PIN", async () => {
     const w = createWorld(), { kid } = await played(w), out = (await kid.b.get("/api/me/export")).json;
-    expect(out).toMatchObject({ account: { username: "brave-fox-12", pinHash: "(set)" }, leaderboards: { flappy: 12 }, teamScores: [{ score: 7 }], completions: { "maze:maze-1": { grade: "g3" } } });
+    expect(out).toMatchObject({ account: { username: "brave-fox-12", pinHash: "(set)" }, leaderboards: {}, bests: { flappy: 12 }, teamScores: [{ score: 7 }], completions: { "maze:maze-1": { grade: "g3" } } });
     expect(Object.keys(out).some((k) => k.startsWith("today:"))).toBe(true); expect(JSON.stringify(out)).not.toContain("scrypt");
     expect((await w.browser().get("/api/me/export")).status).toBe(401);
   });
@@ -90,7 +90,7 @@ describe("looking after my own account", () => {
     expect((await kid.b.patch("/api/me", { nickname: "calm-owl-34", pin: PIN })).json.error).toBe("taken");
     expect((await kid.b.patch("/api/me", { nickname: "wise-yeti-56", pin: PIN })).status).toBe(200);
     expect((await kid.b.get("/api/me")).json.username).toBe("wise-yeti-56");
-    expect((await kid.b.get("/api/me/export")).json).toMatchObject({ leaderboards: { flappy: 12 }, teamScores: [{ member: "calm-owl-34&wise-yeti-56", score: 7 }], completions: { "maze:maze-1": {} } });
+    expect((await kid.b.get("/api/me/export")).json).toMatchObject({ bests: { flappy: 12 }, teamScores: [{ member: "calm-owl-34&wise-yeti-56", score: 7 }], completions: { "maze:maze-1": {} } });
     expect((await kid.status()).remainingSec).toBeLessThan(15 * 60); // not a way to a new day
     expect(await holding(w, "brave-fox-12")).toEqual([]); expect(await w.store.getUser("brave-fox-12")).toBeNull(); void pal;
   });

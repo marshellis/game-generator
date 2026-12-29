@@ -55,7 +55,8 @@ describe("family lifecycle (simulated)", () => {
     expect(await kid.status()).toMatchObject({ unmanaged: true });
     const before = { me: (await old.get("/api/me")).json, done: (await old.get("/api/me/completions")).json, trophies: (await old.get("/api/me/trophies")).json, board: (await old.get("/api/leaderboard?game=flappy")).json };
     expect(before.done.total).toBe(1);
-    expect(before.board.top).toHaveLength(1);
+    expect(before.board.top).toEqual([]); expect(before.trophies.games).toMatchObject([{ game: "flappy", score: 41, private: true }]); // on no board without a parent's yes
+    const board = { ...before.board, top: [{ rank: 1, username: "solo", score: 41 }] }; // the yes puts their best up
 
     const mum = await Parent.signup(w);
     expect((await mum.b.post("/api/family/profiles", { nickname: "solo", birthYear: 2016 })).json.error).toBe("taken");
@@ -68,7 +69,7 @@ describe("family lifecycle (simulated)", () => {
     const devices = [kid, new Kid(w, again, "solo"), await mum.handDevice("solo")];
     const { freePlayMin } = defaultSettings().allowance;
     for (const k of devices) {
-      expect({ me: (await k.b.get("/api/me")).json, done: (await k.b.get("/api/me/completions")).json, trophies: (await k.b.get("/api/me/trophies")).json, board: (await k.b.get("/api/leaderboard?game=flappy")).json }).toEqual({ ...before, me: { ...before.me, gamesUpTo: 7 } }); // new: the parent now decides which games the shelves show
+      expect({ me: (await k.b.get("/api/me")).json, done: (await k.b.get("/api/me/completions")).json, trophies: (await k.b.get("/api/me/trophies")).json, board: (await k.b.get("/api/leaderboard?game=flappy")).json }).toEqual({ ...before, board, trophies: { ...before.trophies, firsts: 1, games: [{ game: "flappy", score: 41, rank: 1, total: 1, first: true, leader: null }] }, me: { ...before.me, gamesUpTo: 7 } }); // new: the parent now decides which games the shelves show
       const st = await k.status();
       expect(st.unmanaged).toBeUndefined();
       expect(st.remainingSec).toBe(freePlayMin * 60);
