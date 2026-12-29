@@ -4,17 +4,12 @@
  */
 import { loadArcadeGames, isNew, playUrl, type ArcadeGame, type Players } from "./arcade";
 import home from "../data/home.json";
-import { FOR_EVERYBODY, UP_TO, shownTo, tooOldForApp } from "./ages";
+import { FOR_EVERYBODY, UP_TO, shownTo } from "./ages";
+import { outOfApp, tooOldForApp, SHELVES, INPUT_LABEL, type CatalogueGame, type Input, type ShelfId } from "./signs";
+export { outOfApp, tooOldForApp, SHELVES, INPUT_LABEL, type CatalogueGame, type Input, type ShelfId };
 import fs from "node:fs";
 import path from "node:path";
 
-export type Input = "camera" | "keys" | "tap" | "pencil";
-export const INPUT_LABEL: Record<Input, string> = { camera: "Camera", keys: "Keys", tap: "Tap", pencil: "Puzzle" };
-export const SHELVES = {
-  move: "Move to play", puzzles: "Puzzles", racing: "Racing and driving", sports: "Sports", jump: "Jump and dodge",
-  party: "Party and friends", adventure: "Adventure and build", think: "Think and choose", battle: "Battle",
-} as const;
-export type ShelfId = keyof typeof SHELVES;
 export const SHELF_NOTE: Partial<Record<ShelfId, string>> = {
   move: "Needs a camera. Your picture stays on this device. Nothing is recorded. No camera? Each one has another way to play.",
   puzzles: "Play on the screen, or print them.",
@@ -23,14 +18,6 @@ export const SHELF_NOTE: Partial<Record<ShelfId, string>> = {
 /** What a camera game does with the picture. True because e2e/camera-privacy.mjs checks every one of them (docs/testing.md); run it before adding a camera game. */
 export const cameraWords = (g: Pick<CatalogueGame, "inputs" | "friends">) => !g.inputs.includes("camera") ? ""
   : `Your picture stays on this device. Nothing is recorded.${g.friends ? " Friends' games get your moves, never your picture." : ""}`;
-export interface CatalogueGame {
-  id: string; url: string; title: string; short: string; emoji: string; author: string; makers: string[]; createdAt: string; isNew: boolean;
-  /** `input` is the one sign on the card; `inputs` is everything it can be played with. */
-  shelf: ShelfId; input: Input; inputs: Input[]; players: string; friends: boolean; phone: boolean; notes: string[]; words: string[]; controls?: string;
-  /** The age we think it suits. Older than 7+ is off the shelves until a grown-up adds it; never a lock (docs/ages.md). */
-  minAge?: number;
-}
-
 const PUZZLES: [id: string, title: string, emoji: string, short: string, words: string[]][] = [
   ["logic-grid", "Logic Grid", "🧩", "Read the clues. Work out who did what.", ["detective", "clues"]],
   ["sudoku", "Sudoku", "🔢", "Fill the grid. Every number once.", ["numbers"]],
@@ -81,10 +68,6 @@ export function catalogue(now = new Date()): CatalogueGame[] {
   ]);
 }
 
-/** A sign the app's age rating in both stores says no to (marshellis-games-app docs/store). */
-export { tooOldForApp };
-/** Not in our phone app (lib/in-app.ts): it has no camera, most people who use it have no keyboard, and its age rating leaves some games out. */
-export const outOfApp = (g: Pick<CatalogueGame, "input" | "phone" | "notes">): boolean => g.input === "camera" || !g.phone || tooOldForApp(g);
 export const byId = (id: string): CatalogueGame | undefined => catalogue().find((g) => g.id === id);
 
 /** The games of one shelf, newest first. Camera games stand on "Move to play" and, if home.json says so, on their own shelf too. */
