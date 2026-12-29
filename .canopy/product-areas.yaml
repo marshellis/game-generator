@@ -7,7 +7,7 @@ areas:
   - key: arcade
     name: Arcade games
     description: Pick a game and play it.
-    routes: [/, /arcade, /arcade/*, /made-by/*, /api/family/save]
+    routes: [/, /arcade, /arcade/*, /made-by/*, /made/*, /api/made, /api/family/save]
     code: [site/src/lib/family/saves.ts, site/public/arcade/**, site/src/lib/arcade.ts, site/src/pages/arcade/**]
   - key: puzzles
     name: Daily puzzles
@@ -49,6 +49,11 @@ areas:
     description: Submit a game and have it reviewed and listed.
     routes: [/store, /store/*, /api/family/store/*]
     code: [site/src/lib/family/store.ts, site/src/pages/store/**]
+  - key: game-studio
+    name: Game studio
+    description: Families we give it to make a game by talking to Game Maker, change it, and put it on the site.
+    routes: [/studio, /studio/*, /api/family/studio, /api/family/studio/*]
+    code: [site/src/lib/studio/**, site/src/pages/studio/**, site/src/pages/made/**]
   - key: sharing
     name: Challenge a friend
     description: Send a friend a link to a game, with a score to beat if you like. Counts links shared and opened, nothing more.

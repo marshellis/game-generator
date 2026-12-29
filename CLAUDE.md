@@ -90,6 +90,10 @@ username accounts. **What is sold is data: `site/src/config/money.json` ([docs/m
 adding it there). Rules of the road: the server is the source of truth for time; destructive parent actions need the password; every state-changing
 request is Origin-checked; `SESSION_SECRET` and `GAME_PASS_SECRET` stay separate; fail closed.
 
+## Game studio (`docs/studio.md`)
+Families we gave access to make games at `/studio` with Game Maker (an agent in canopy) and publish them to `/made/<id>`; code in `site/src/lib/studio/`. The page never tells
+the agent about publishing. A change to what is typed, kept or sent: `notice.ts`, `NOTICE_VERSION` and the privacy inventory first.
+
 ## Logging and usage counts (`docs/logging.md`)
 Every API route is wrapped by `src/middleware.ts` (request id, clean 500, count per area, one log line). Never use `console.*` in server code: use `report/log.ts`,
 which takes closed words only. A new route goes in `ROUTES` and in `.canopy/product-areas.yaml`; a test fails if you forget.

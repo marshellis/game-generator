@@ -24,6 +24,6 @@ export const GET: APIRoute = async ({ request }) => {
   if (snap.count === 0) return json(500, { error: "empty-database" });
   return new Response(encrypt(JSON.stringify(snap), pub), {
     status: 200,
-    headers: { "content-type": "application/octet-stream", "cache-control": "no-store", "x-backup-keys": String(snap.count), "x-backup-taken-at": snap.takenAt },
+    headers: { "content-type": "application/octet-stream", "cache-control": "no-store", "x-backup-keys": String(snap.count), "x-backup-taken-at": snap.takenAt, "x-backup-files-left": String(snap.left ?? 0) },
   });
 };

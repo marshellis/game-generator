@@ -63,6 +63,16 @@ line (with curl, pass the header on stdin: `-H @-`). If Vercel does not give the
    **Not tried live yet:** on 2026-12-25 every isolated game had one release. Do it when one next gets a second.
 8. `GET` the list again: it must equal step 2. Open the game once more and see it draw.
 
+## The game studio
+What it is: [studio.md](studio.md). `/api/admin/studio` takes the same bearer token as above. `GET` lists the families with access, the games on the site and the limits.
+```
+A=https://games.marshellis.com/api/admin/studio
+{"action":"owners","emails":["..."]}               # who may open /studio/access: family accounts, at most 5; replaces the list
+{"action":"give","email":"..."}  {"action":"take","email":"..."}
+{"action":"stop","game":"<id in /made/<id>>"}      # off the site at once, and the family cannot put it back; "start" allows it again
+{"action":"limits","limits":{"messagesPerDay":60}} # names as in site/src/data/studio.json; 0 messages closes the chat for everybody
+```
+
 ## Is it healthy?
 - `GET /api/health` -> `{ok, checks:{storage, sessionSecret, passSecret}, version}`; 503 when storage is down or the session secret is missing.
 - `health.yml` (`site/scripts/health-probe.mjs`, checks in `site/src/lib/site-probe.mjs`) probes it plus the front page (it must list games; `/arcade` must end there), `/family`, the leaderboard, a game's page and its files. GitHub starts it only every 4 to 8 hours; it keeps ONE open

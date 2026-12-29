@@ -1,7 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 export function normalizeUsername(raw: string): string {
-  return raw.trim().toLowerCase();
+  return typeof raw === "string" ? raw.trim().toLowerCase() : "";   // from a request: it may be anything
 }
 
 const USERNAME_RE = /^[a-z0-9_-]{3,20}$/;

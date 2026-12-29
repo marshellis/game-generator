@@ -5,6 +5,10 @@ import { createWorld, type Res } from "./world";
 import { Parent, Cheater } from "./actors";
 import { mulberry32 } from "../../src/lib/family/questions";
 import { sell } from "../strategies";
+import { changeAccess, setOwners } from "../../src/lib/studio/access";
+import { setLine } from "../../src/lib/studio/canopy";
+import { NOTICE_VERSION } from "../../src/lib/studio/notice";
+import { fakeCanopy, make, studioRoutes } from "./studio";
 
 beforeEach(() => sell("subscription")); // limits are only there when something that lifts them is for sale
 
@@ -63,8 +67,10 @@ describe(`API fuzz (seed ${SEED})`, () => {
     await legacy.post("/api/auth/signup", { username: "legacy", pin: "9999" });
     const browsers = [mum.b, kid.b, w.browser(), legacy];
 
+    // The game studio: this family has it, so junk gets as far as it can.
+    fakeCanopy(); await changeAccess("give", "fuzz@x.com", w.deps()); await setOwners(w.kv, ["fuzz@x.com"]); await mum.b.post("/api/family/studio/agree", { version: NOTICE_VERSION }); const made = await make(mum.b);
     const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
-    const junk = () => pick<any>([undefined, null, "", "x", "../../etc/passwd", "<script>", -1, 0, 1.5, 1e21, NaN, "9".repeat(500), [], {}, { a: 1 }, true, "__proto__", "fuzzy", "pinned", "legacy"]);
+    const junk = () => pick<any>([undefined, null, "", "x", "../../etc/passwd", "<script>", -1, 0, 1.5, 1e21, NaN, "9".repeat(500), [], {}, { a: 1 }, true, "__proto__", "fuzzy", "pinned", "legacy", made.release, [{ path: "index.html", text: "<p>" }], [{ path: "index.html", old: "a", new: "b" }], "star-catcher", "brave-fox-12"]);
     const routes: [string, string][] = [
       ["POST", "/api/family/parent/signup"], ["POST", "/api/family/parent/login"], ["POST", "/api/family/parent/lock"],
       ["GET", "/api/family/household"], ["GET", "/api/family/picker"], ["POST", "/api/family/switch"], ["POST", "/api/family/profiles"],
@@ -77,10 +83,11 @@ describe(`API fuzz (seed ${SEED})`, () => {
       ["POST", "/api/family/store/submit"], ["GET", "/api/family/store/mine"], ["GET", "/api/family/store/queue"], ["POST", "/api/family/store/review"], ["GET", "/api/family/store/games"],
       ["POST", "/api/auth/login"], ["POST", "/api/auth/signup"], ["POST", "/api/auth/logout"], ["GET", "/api/me"], ["GET", "/api/me/completions"], ["POST", "/api/me/completions"],
       ["GET", "/api/me/trophies"], ["POST", "/api/scores"], ["DELETE", "/api/scores"], ["GET", "/api/leaderboard?game=flappy&limit=abc"],
+      ...studioRoutes(made.id), ["GET", `/api/family/play/status?game=made-${made.id}`],
     ];
-    const keys = ["email", "password", "username", "nickname", "pin", "birthYear", "game", "score", "partner", "id", "token", "choice", "seconds", "round", "settings", "puzzleId", "room", "consent", "interval", "decision", "notes", "grade", "slug"];
+    const keys = ["email", "password", "username", "nickname", "pin", "birthYear", "game", "score", "partner", "id", "token", "choice", "seconds", "round", "settings", "puzzleId", "room", "consent", "interval", "decision", "notes", "grade", "slug", "files", "edits", "release", "maker", "session", "version", "action", "n"];
     const failures: string[] = [];
-    for (let i = 0; i < 1500; i++) {
+    for (let i = 0; i < 2200; i++) {
       const [m, url] = pick(routes);
       const body: Record<string, unknown> = {};
       for (let k = 0; k < Math.floor(rand() * 5); k++) body[pick(keys)] = junk();
@@ -91,6 +98,6 @@ describe(`API fuzz (seed ${SEED})`, () => {
       } catch (e) { failures.push(`${m} ${url} ${JSON.stringify(body)} threw ${(e as Error).message}`); }
       if (rand() < 0.02) w.advance(Math.floor(rand() * 3600) * 1000);
     }
-    expect(failures.slice(0, 5)).toEqual([]);
+    expect(failures.slice(0, 5)).toEqual([]); setLine(undefined);
   });
 });

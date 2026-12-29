@@ -4,7 +4,7 @@ import { forget, recent, who } from "./recent";
 import { arrive } from "./way-back";
 import { me } from "./me";
 import { inApp } from "./in-app";
-import { shownTo } from "./ages";
+import { olderClass, shownTo, tooOldForApp } from "./ages";
 import { agesNow, settled } from "./ages-client";
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -66,3 +66,20 @@ function keepPlaying(player: string): void {
 }
 const back = arrive();
 void Promise.all([me(), settled]).then(([m]) => { show(); try { keepPlaying(who(m?.username)); } catch { /* storage blocked */ } back(); });
+
+// ---- Made by families: put on the site from the studio, so they are not in the built page (docs/studio.md) ----
+const made = document.getElementById("made")!;
+interface Made { id: string; title: string; short: string; emoji: string; maker: string; minAge: number; phone: boolean; notes: string[]; cover?: string }
+void fetch("/api/made").then((r) => (r.ok ? r.json() : { games: [] })).then(({ games: list }: { games: Made[] }) => {
+  const el = (tag: string, cls: string, text = "") => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };   // their words are only ever text
+  made.querySelector("ul")!.replaceChildren(...list.map((g) => {
+    const li = document.createElement("li"), a = el("a", `cart in-tap ${olderClass(g.minAge) ?? ""} ${!g.phone || tooOldForApp(g) ? "out-of-app" : ""}`) as HTMLAnchorElement, label = el("span", "cart-label"), text = el("span", "cart-text");
+    a.href = `/made/${g.id}`; a.dataset.id = `made-${g.id}`;
+    if (g.cover) { const img = document.createElement("img"); img.src = made.dataset.origin + g.cover; img.alt = ""; img.width = 480; img.height = 576; img.loading = "lazy"; label.append(img); } else label.append(el("span", "cart-emoji", g.emoji));
+    const age = el("span", "age", `${g.minAge}+`); age.setAttribute("aria-label", `Ages ${g.minAge} and up`); age.setAttribute("role", "img"); label.append(age);
+    text.append(el("h3", "cart-title", g.title), el("span", "cart-by", `by ${g.maker}`), el("span", "cart-short", g.short));
+    if (g.notes.length || !g.phone) { const n = el("span", "cart-notes"); n.append(...g.notes.map((x) => el("span", "", x)), ...(g.phone ? [] : [el("span", "cart-desk", "Best on a computer")])); text.append(n); }
+    a.append(label, text, el("span", "cart-pins")); li.append(a); return li;
+  }));
+  made.hidden = list.length === 0;
+}).catch(() => { /* the shelf stays away */ });

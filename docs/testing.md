@@ -91,6 +91,7 @@ The REAL site (`astro dev`, in-memory storage via `E2E_MEMORY=1` - never active 
 (`127.0.0.1`) exactly like production's `play.` host. `npm run e2e` (`BROWSER=webkit` for Safari's engine; first time `npx playwright install chromium`).
 **Run one Playwright process at a time** (a shared dev server and shared `test-results/`).
 
+- `studio.spec.ts` - the [game studio](studio.md): make, change, come back, publish, play signed out, take down, and who is refused. Canopy's chat panel is a stand-in.
 - `arcade-games.spec.ts` - EVERY arcade game: loads on the isolated origin, renders, survives generic input, no uncaught errors, no cookies, no site
   access; a child with no time left never gets the game. Heavy 3D/wasm games get a lighter check (software GL is slow). (Found a real dungeon-crawler crash.)
 - `hostile.spec.ts` - a game that means harm really runs in an isolated frame and tries everything: storage, cookies, the network, the camera, moving the

@@ -1,0 +1,54 @@
+---
+// A game a family made in the studio and put on the site (docs/studio.md). Asked from the database every time: taken down means gone now.
+import Base from "../../layouts/Base.astro";
+import AgeLabel from "../../components/AgeLabel.astro";
+import Crumbs from "../../components/Crumbs.astro";
+import GameHost from "../../components/GameHost.astro";
+import GameStage from "../../components/GameStage.astro";
+import { frameAllow, frameSandbox } from "../../lib/arcade";
+import { INPUT_LABEL, type CatalogueGame, type Input } from "../../lib/catalogue";
+import { upstashKV } from "../../lib/family/kv";
+import { getGame, liveVersion } from "../../lib/studio/games";
+import { FOLDER, publishedPath } from "../../lib/studio/serve";
+
+export const prerender = false;
+const id = String(Astro.params.id), v = liveVersion(await getGame(upstashKV(), id));
+if (!v) return new Response(null, { status: 404 });
+Astro.response.headers.set("cache-control", "no-store");
+const origin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/, ""), at = (file: string) => origin + publishedPath(id, v.release, file);
+const all = v.input as Input[], input: Input = all.includes("tap") ? "tap" : all[0] === "pencil" ? "pencil" : "keys", age = v.minAge;
+const shown: CatalogueGame = { id: `made-${id}`, url: `/made/${id}`, title: v.title, short: v.short, emoji: v.emoji, author: v.maker, makers: [], createdAt: "", isNew: false, shelf: "adventure", input, inputs: all, players: "1 player", friends: false, phone: v.phone, notes: v.notes, words: [], minAge: age };
+const box = { isolated: true, capabilities: { camera: false, connect: [], rooms: [], peer: false } }, slug = `made-${id}`;
+---
+<Base title={`${v.title} · Marshellis Games`} noindex night>
+  <meta slot="head" http-equiv="Content-Security-Policy" content={origin ? `frame-src ${origin}${FOLDER}/` : "frame-src 'self'"} />
+  <Crumbs crumbs={[{ label: "Back to games", href: "/" }]} />
+  <h1 class="home-title">{v.title}</h1>
+  <p class="game-short">{v.short}</p>
+  <p class="cart-notes game-signs"><AgeLabel age={age} />{v.notes.map((n) => <span>{n}</span>)}</p>
+  <div id="mg-picker" class="mt-4"></div>
+  <GameStage game={shown} picture={v.cover && at(v.cover)}>
+    <iframe id="game-frame" data-src={at(v.path)} data-release={v.release} title={v.title} sandbox={frameSandbox(box)} allow={frameAllow(box)} class="stage-frame" loading="lazy"></iframe>
+    <button id="full-off" type="button" hidden>Exit full screen</button>
+  </GameStage>
+  <div class="stage-bar"><button id="full-on" type="button" class="btn-line">Full screen</button></div>
+  <section class="facts" aria-labelledby="facts-title">
+    <div><h2 id="facts-title">About this game</h2><p>{v.description}</p></div>
+    <dl>
+      <div><dt>Play with</dt><dd>{all.map((i) => INPUT_LABEL[i]).join(", ")}</dd></div>
+      {v.controls && <div><dt>Controls</dt><dd>{v.controls}</dd></div>}
+      <div><dt>Phone</dt><dd>{v.phone ? "Works on a phone" : "Best on a computer"}</dd></div>
+      <div><dt>Made by</dt><dd>{v.maker}</dd></div>
+    </dl>
+  </section>
+  <section class="for-parents" aria-labelledby="parents-title">
+    <h2 id="parents-title">What parents need to know</h2>
+    <dl>
+      <div><dt>Who made it</dt><dd>A family on this site, with the help of an AI. A grown-up in that family looked at it and put it here.</dd></div>
+      <div><dt>Ages</dt><dd>{age} and up, says its maker. On your family page you choose which ages your child can play.</dd></div>
+      <div><dt>What it can do</dt><dd>It runs locked in: it cannot reach the internet, see who is playing, or keep anything except its own save on this device.</dd></div>
+      <div><dt>Something wrong?</dt><dd>Write to <a class="underline" href="mailto:games@marshellis.com">games@marshellis.com</a> and we take it off the site.</dd></div>
+    </dl>
+  </section>
+  <GameHost grants={{ slug, bundle: slug, board: slug, boards: [], rooms: [], challenge: false, storage: null }} />
+</Base>

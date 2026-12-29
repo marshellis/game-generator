@@ -1,5 +1,5 @@
 // Learning + play-time endpoints for the signed-in child.
-import { tooOld } from "../game-state";
+import { tooOldFor } from "../game-state";
 import type { FamilyDeps, FamilyResult } from "./accounts";
 import { dataKey, householdKey, profileKey, GUEST_COOKIE, GUEST_MAX_AGE, parentFrom } from "./accounts";
 import type { Household, ProfileRecord } from "./types";
@@ -152,14 +152,14 @@ async function statusFor(c: Ctx, day: W.Day, d: FamilyDeps): Promise<W.PlayStatu
 }
 
 /** Set when the game that is asking is for older players than this child's parent chose: the page does not open it, and closes it when it was open. */
-const older = (c: Ctx, game: unknown) => tooOld(game, c.profile.settings.gamesUpTo) && { older: true };
+const older = async (c: Ctx, game: unknown, d: FamilyDeps) => (await tooOldFor(game, c.profile.settings.gamesUpTo, d.kv)) && { older: true };
 
 export async function playStatus(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const c = await ctx(r, d);
   if (c === "orphaned") return err(409, "household-missing");
   if (!c) return guestPlay(r, d, false);
   if (c === "unmanaged") return ownPlay(r, d, false);
-  return { status: 200, json: { ...(await statusFor(c, await loadDay(c, d), d)), ...older(c, r.query.game) } };
+  return { status: 200, json: { ...(await statusFor(c, await loadDay(c, d), d)), ...(await older(c, r.query.game, d)) } };
 }
 
 export async function playTick(r: Req, d: FamilyDeps): Promise<FamilyResult> {
@@ -171,7 +171,7 @@ export async function playTick(r: Req, d: FamilyDeps): Promise<FamilyResult> {
     let day = W.tick(await loadDay(c, d), Number(r.body.seconds) || 0, d.now);
     if (r.body.round === true) day = { ...day, rounds: day.rounds + 1 };
     await saveDay(c, day, d);
-    return { status: 200, json: { ...(await statusFor(c, day, d)), ...older(c, r.body.game) } };
+    return { status: 200, json: { ...(await statusFor(c, day, d)), ...(await older(c, r.body.game, d)) } };
   });
 }
 

@@ -24,3 +24,5 @@ export function settle(s: Pick<Storage, "getItem" | "setItem">, me: { gamesUpTo?
   write(s, { device, now }); return now;
 }
 export function chooseForDevice(s: Pick<Storage, "getItem" | "setItem">, v: unknown): void { const { now } = readAges(s); write(s, { device: upTo(v), now }); }
+/** Games the phone app leaves out because of what its age rating says it holds. */
+export const tooOldForApp = (g: { notes: string[] }): boolean => g.notes.some((n) => /shoot|blood|scary|hunt/i.test(n));

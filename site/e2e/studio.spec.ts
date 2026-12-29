@@ -1,0 +1,135 @@
+// The game studio in a real browser (docs/studio.md): a family with access makes a game, changes it, comes back on another device, puts it on
+// the site, and takes it off. Game Maker itself is a stand-in: canopy's widget script is replaced, and the test calls the three things the page
+// offers it. What the site refuses, and to whom, is asked here once more from outside; the many cases are in test/sim/studio.sim.test.ts.
+import { test, expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { becomeKid, makeFamily, PASSWORD, SITE } from "./helpers";
+import { ORIGINS } from "../playwright.config";
+
+const FIX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../test/fixtures/studio-game"), SLUG = "star-catcher";
+const FILES = ["index.html", "game.json", "cover.svg"].map((p) => ({ path: p, text: fs.readFileSync(path.join(FIX, p), "utf8") }));
+const WIDGET = `window.canopy = { init(o) { const w = { o, actions: {}, asked: {}, state: null, opened: [], registerAction(n, f, d) { this.actions[n] = f; this.asked[n] = d; }, setPageState(s) { this.state = s; }, openSession(i) { this.opened.push(i); }, destroy() { this.gone = true; } }; window.__w = w; return w; } };`;
+const admin = (r: APIRequestContext, body: object) => r.post("/api/admin/studio", { headers: { authorization: "Bearer e2e-report-token-e2e-report-token" }, data: body });
+const ask = (page: Page, name: string, args: object = {}) => page.evaluate(([n, a]) => (window as any).__w.actions[n as string](a), [name, args] as const);
+const widget = async (page: Page) => { await page.route("https://canopy.dimagi.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: WIDGET })); };
+const ready = (page: Page) => page.waitForFunction(() => !!(window as any).__w?.actions.changeGame);
+
+async function withStudio(browser: Browser) {
+  const context = await browser.newContext(), f = await makeFamily(context);
+  expect((await admin(context.request, { action: "give", email: f.email })).ok()).toBe(true);
+  const page = await context.newPage(); await widget(page); return { context, f, page };
+}
+async function newGame(page: Page) {
+  await page.goto("/studio"); await page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click();
+  await page.getByRole("button", { name: "Make a new game" }).click(); await ready(page);
+}
+
+test("made from an idea, changed, found again on another device, put on the site, changed there, taken off", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const { context, f, page } = await withStudio(browser);
+  await page.goto("/family"); await page.getByRole("link", { name: "Game studio" }).click();
+  await expect(page.getByRole("heading", { name: "For the grown-up: please read this first" })).toBeVisible();
+  await newGame(page);
+  await expect(page.getByText("Game Maker is a computer (AI), not a person.")).toBeVisible();
+
+  expect(await ask(page, "readGame")).toEqual({ slug: null, files: [] });
+  expect(await ask(page, "tryGame", { slug: SLUG, files: FILES })).toEqual({ ok: true, errors: [] });
+  await page.getByRole("button", { name: /Play/ }).first().click();
+  const game = page.frameLocator("#studio-frame"); await expect(game.locator("body")).toBeVisible();
+  expect(await page.locator("#studio-frame").getAttribute("sandbox")).toBe("allow-scripts allow-pointer-lock");
+
+  // A change, and one that breaks it: the errors go to Game Maker and the maker keeps the good one.
+  expect(await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "game.json", old: '"title": "Star Catcher"', new: '"title": "Star Catcher Two"' }] })).toEqual({ ok: true, errors: [] });
+  await expect(page.getByRole("heading", { level: 1, name: "Star Catcher Two" })).toBeVisible();
+  const broken = await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "index.html", old: "</body>", new: "<script>nothingHere.go()</script></body>" }] });
+  expect(broken.ok).toBe(false); expect(broken.errors.join()).toContain("nothingHere");
+  expect((await ask(page, "readGame")).files.find((x: any) => x.path === "index.html").text).not.toContain("nothingHere");
+
+  // What Game Maker can see and do says nothing of the site.
+  const seen = await page.evaluate(() => { const w = (window as any).__w; return { does: Object.keys(w.actions).sort(), text: JSON.stringify([w.state, w.asked]) }; });
+  expect(seen.does).toEqual(["changeGame", "readGame", "tryGame"]); expect(seen.text).not.toMatch(/publish|on the site|take.*off|maker":/i); expect(seen.text).not.toContain(f.email);
+
+  // The conversation is kept with the game, and opens again on another device.
+  const id = new URL(page.url()).searchParams.get("g")!, session = "3f1c1a52-7c1f-4c47-9d38-0a4c8b1f0a11";
+  await page.evaluate((s) => (window as any).__w.o.onSession({ id: s }), session);
+  await expect.poll(async () => (await (await context.request.get(`/api/family/studio/games/${id}`)).json()).session).toBe(session);
+  const two = await browser.newContext(); await two.addCookies(await context.cookies());
+  const other = await two.newPage(); await widget(other); await other.goto("/studio"); await other.getByRole("link", { name: /Star Catcher Two/ }).click(); await ready(other);
+  await expect.poll(() => other.evaluate(() => (window as any).__w.opened)).toEqual([session]);
+
+  // On the site, played signed out.
+  await page.getByRole("button", { name: "Put it on the site" }).click();
+  const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click();
+  await expect(box.getByRole("heading", { name: "It is on the site" })).toBeVisible(); await box.getByRole("button", { name: "Done" }).click();
+  const out = await browser.newContext(), guest = await out.newPage(); await guest.goto("/");
+  await expect(guest.locator("#made .cart-title")).toHaveText(["Star Catcher Two"]);
+  await guest.goto(`/made/${id}`); await expect(guest.locator("#game-frame")).not.toHaveAttribute("src", /./);
+  await guest.getByRole("button", { name: /Play/ }).first().click(); await expect(guest.frameLocator("#game-frame").locator("body")).toBeVisible();
+  const inFrame = () => guest.frames().find((x) => x.url().includes("/arcade/_g/p/")); await expect.poll(() => !!inFrame()).toBe(true); const played = inFrame()!; expect(await played.evaluate(() => origin)).toBe("null"); expect(await played.content()).not.toContain("studio-try.js");
+
+  // A new version: players keep the old one until the grown-up puts the new one there.
+  expect((await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "game.json", old: "Star Catcher Two", new: "Star Catcher Three" }] })).ok).toBe(true);
+  await guest.goto(`/made/${id}`); await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Star Catcher Two");
+  await page.getByRole("button", { name: "Put the new version on the site" }).click(); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
+  await guest.reload(); await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Star Catcher Three");
+  await page.getByText("Older versions, and deleting").click(); await page.getByRole("button", { name: "Put this one on the site" }).click();
+  await expect(page.getByText(/Version 1, .*This one is on the site now/)).toBeVisible(); await guest.reload(); await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Star Catcher Two");
+
+  // Off again, at once: the page, and the files under the address the player still had.
+  const files = played.url(); await page.getByRole("button", { name: "Take it off the site" }).click(); await expect(page.getByText("Only your family can see this game.")).toBeVisible();
+  expect((await guest.goto(`/made/${id}`))!.status()).toBe(404); expect((await out.request.get(files)).status()).toBe(404);
+  await page.getByRole("button", { name: "Delete this game" }).click(); await box.getByLabel("Your family account password").fill(PASSWORD); await box.getByRole("button", { name: "Delete it" }).click();
+  await expect(page.getByText("Your games will be here.")).toBeVisible();
+  await Promise.all([context.close(), two.close(), out.close()]);
+});
+
+test("nobody else finds it: no link, and the page and the API answer like an address that does not exist", async ({ browser }) => {
+  const context = await browser.newContext(), f = await makeFamily(context), page = await context.newPage();
+  const refused = async () => {
+    expect((await page.goto("/studio"))!.status()).toBe(404); expect((await page.goto("/studio/access"))!.status()).toBe(404);
+    const none = await context.request.get("/api/family/no-such-thing");
+    for (const [m, p] of [["get", "studio"], ["post", "studio/games"], ["post", "studio/pass"], ["get", "studio/owner"], ["post", "studio/games/0123456789ab/publish"]] as const) {
+      const r = await context.request[m](`/api/family/${p}`, m === "post" ? { data: {} } : {}); expect(r.status(), p).toBe(none.status()); expect(await r.text(), p).toBe(await none.text());
+    }
+  };
+  await refused();
+  await page.goto("/family"); await expect(page.getByRole("heading", { name: "Add a child" })).toBeVisible(); expect(await page.locator("body").innerText()).not.toMatch(/studio/i); await expect(page.locator("a[href*=studio]")).toHaveCount(0);
+  await becomeKid(context, f); await refused();
+  await context.clearCookies(); await refused();
+  await context.close();
+});
+
+test("a child makes games, and cannot put one on the site, by the page or past it", async ({ browser }) => {
+  const { context, f, page } = await withStudio(browser); await newGame(page);
+  await becomeKid(context, f); await page.goto("/"); await page.getByRole("button", { name: new RegExp(f.child) }).click(); await page.getByRole("link", { name: "Make a game" }).click();
+  await page.getByRole("link", { name: /Not started yet/ }).click(); await ready(page);
+  expect((await ask(page, "tryGame", { slug: SLUG, files: FILES })).ok).toBe(true);
+  await expect(page.getByText("A grown-up in your family puts games on the site")).toBeVisible(); await expect(page.getByRole("button", { name: /on the site|off the site|Delete/ })).toHaveCount(0);
+  const id = new URL(page.url()).searchParams.get("g"), at = `/api/family/studio/games/${id}`, g = await (await context.request.get(at)).json();
+  for (const [p, data] of [["publish", { release: g.draft.release, maker: "Blue Otter" }], ["publish", { release: g.draft.release, maker: "Blue Otter", password: PASSWORD }], ["put-back", { n: 1 }], ["down", {}]] as const) expect((await context.request.post(`${at}/${p}`, { data })).status(), p).toBe(401);
+  expect((await context.request.get(`/made/${id}`)).status()).toBe(404);
+  // Taken away: the chat closes and nothing new can be made. The game stays.
+  await admin(context.request, { action: "take", email: f.email }); await page.goto("/studio");
+  await expect(page.getByText("The studio is closed for your family right now.")).toBeVisible(); await expect(page.getByRole("link", { name: /Star Catcher/ })).toBeVisible();
+  await context.close();
+});
+
+test("a hostile draft stays in its frame", async ({ browser }) => {
+  const { context, page } = await withStudio(browser); await newGame(page);
+  const evil = `<script>(async () => { const say = {}; try { say.up = parent.document.title } catch { say.up = "no" } try { say.kept = localStorage.length } catch { say.kept = "no" }
+    try { await fetch("${SITE}/api/family/studio"); say.net = "yes" } catch { say.net = "no" } try { top.location = "https://example.com/" } catch {}
+    parent.postMessage({ mg: 1, id: 1, type: "account" }, "*"); parent.postMessage({ mg: 1, id: 2, type: "api", path: "/api/family/studio", method: "GET" }, "*"); say.heard = [];
+    addEventListener("message", (e) => { say.heard.push(JSON.stringify(e.data)); document.body.dataset.say = JSON.stringify(say); }); document.body.dataset.say = JSON.stringify(say); })();</script></body>`;
+  await ask(page, "tryGame", { slug: SLUG, files: FILES }).catch(() => {});
+  const r = await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "index.html", old: "</body>", new: evil }] });
+  // Whether our check stops it or not, the frame holds: read what it managed from the draft itself.
+  if (r.ok) {
+    await page.getByRole("button", { name: /Play/ }).first().click(); const frame = page.frameLocator("#studio-frame");
+    await expect.poll(async () => JSON.parse((await frame.locator("body").getAttribute("data-say")) ?? "{}").heard?.length ?? 0).toBeGreaterThan(1);
+    const say = JSON.parse((await frame.locator("body").getAttribute("data-say"))!); expect(say).toMatchObject({ up: "no", kept: "no", net: "no" }); expect(say.heard.join()).toContain("401"); expect(say.heard.join()).not.toMatch(/games|grownUp/);
+  } else expect(r.errors.length).toBeGreaterThan(0);
+  expect(page.url()).toContain(`${SITE}/studio`);
+  expect(ORIGINS.PLAY).not.toBe(SITE); await context.close();
+});

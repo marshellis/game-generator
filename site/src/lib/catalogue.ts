@@ -4,7 +4,7 @@
  */
 import { loadArcadeGames, isNew, playUrl, type ArcadeGame, type Players } from "./arcade";
 import home from "../data/home.json";
-import { FOR_EVERYBODY, UP_TO, shownTo } from "./ages";
+import { FOR_EVERYBODY, UP_TO, shownTo, tooOldForApp } from "./ages";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -82,7 +82,7 @@ export function catalogue(now = new Date()): CatalogueGame[] {
 }
 
 /** A sign the app's age rating in both stores says no to (marshellis-games-app docs/store). */
-export const tooOldForApp = (g: Pick<CatalogueGame, "notes">): boolean => g.notes.some((n) => /shoot|blood|scary|hunt/i.test(n));
+export { tooOldForApp };
 /** Not in our phone app (lib/in-app.ts): it has no camera, most people who use it have no keyboard, and its age rating leaves some games out. */
 export const outOfApp = (g: Pick<CatalogueGame, "input" | "phone" | "notes">): boolean => g.input === "camera" || !g.phone || tooOldForApp(g);
 export const byId = (id: string): CatalogueGame | undefined => catalogue().find((g) => g.id === id);

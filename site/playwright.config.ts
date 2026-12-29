@@ -27,7 +27,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: {
-      E2E_MEMORY: "1", SESSION_SECRET: "e2e-session-secret-e2e-session-secret", GAME_PASS_SECRET: "e2e-pass-secret-e2e-pass-secret",
+      E2E_MEMORY: "1", REPORT_TOKEN: "e2e-report-token-e2e-report-token", SESSION_SECRET: "e2e-session-secret-e2e-session-secret", GAME_PASS_SECRET: "e2e-pass-secret-e2e-pass-secret",
       PUBLIC_ARCADE_ORIGIN: PLAY, SITE_URL: SITE,
     },
   },

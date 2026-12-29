@@ -43,7 +43,7 @@ export async function watchPolicy(page: Page): Promise<string[]> {
 
 let n = 0;
 /** A name no other test uses: one in-memory server is shared by the whole run. */
-export const uniq = (p: string) => `${p}${Date.now().toString(36).slice(-4)}${(n++).toString(36)}`.toLowerCase().slice(0, 18);
+export const uniq = (p: string) => `${p}${Date.now().toString(36).slice(-4)}${process.env.TEST_PARALLEL_INDEX ?? ""}${(n++).toString(36)}`.toLowerCase().slice(0, 18);
 
 export interface Family { email: string; child: string; parent: APIRequestContext }
 

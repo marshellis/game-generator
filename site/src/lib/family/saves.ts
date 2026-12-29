@@ -3,6 +3,7 @@
 // agreed to the text as it is today (consent.ts): for a guest, or an account without a family, it stays on the device.
 // We never look inside: a game gets back the words it gave us, and nobody else does.
 import { GAMES } from "../game-state";
+import { madeId } from "../studio/games";
 import { dataKey, parentIdKey, profileKey, householdKey, type FamilyDeps, type FamilyResult } from "./accounts";
 import { agreed } from "./consent";
 import { locked } from "./lock";
@@ -30,6 +31,7 @@ const known = (game: unknown): game is string => GAMES.some((g) => g.bundle === 
 register({
   /** `on: false`: this player's saves stay on the device. */
   "GET save": async (r, d) => {
+    if (madeId(r.query.game)) return { status: 200, json: { on: false } };   // a game from the studio: always on the device
     if (!known(r.query.game)) return err(400, "no-such-game");
     const u = await childWithYes(r, d);
     return { status: 200, json: u ? { on: true, save: await d.kv.get<GameSave>(saveKey(u, r.query.game)) } : { on: false } };

@@ -127,6 +127,7 @@ Net Rally, Ragdoll Siege, Snowball Arena and Glass Bridge's fallback need no ser
 | `near:*` | tries and new accounts per connection, under a scrambled name that changes daily (`profile/place.ts`) |
 | `rep:*` | counts and error kinds waiting to be reported ([logging.md](logging.md)); no accounts, not backed up |
 | `games:state` | which games are stopped, and which release of an isolated game is live (`src/lib/game-state.ts`) |
+| `studio:*` | the game studio: who has access, each family's games, every kept version's files ([studio.md](studio.md)) |
 | `lockout:*`, `plock:*`, `slock:*`, `claimlock:*` | brute-force counters (account PIN, parent password, profile switch, claims per parent); all go through `profile/tries.ts` |
 | `stripe-ev:*`, `store:*`, `health:ping` | webhook replay guard, app-store submissions, health probe |
 

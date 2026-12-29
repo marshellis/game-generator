@@ -10,6 +10,7 @@ import "./gifts";
 import "./pass";
 import "./saves";
 import "./store";
+import "../studio/routes";
 import { playStatus, playTick } from "./play";
 import { register } from "./router";
 import { withGame } from "../game-state";

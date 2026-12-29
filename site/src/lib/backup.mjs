@@ -11,8 +11,18 @@ import zlib from "node:zlib";
 export const SKIP = [/^lockout:/, /^plock:/, /^slock:/, /^claimlock:/, /^near:/, /^lock:/, /^guest:/, /^data:[^:]+:today:/, /^stripe-ev:/, /^health:/, /^rep:/, /^data:[^:]+:(ans|lock):/, /^data:[^:]+:lock$/, /^data:[^:]+:done:/];
 export const shouldSkip = (key) => SKIP.some((re) => re.test(key));
 
+// The files of games made in the studio could grow past what one answer of the server may hold, and then there would be no backup at all. So
+// only the version on the site and the one being worked on go in, those on the site first, up to a limit. `left` says how many did not fit.
+const FILES = /^studio:files:([a-f0-9]+):([a-f0-9]+)$/;
+export const FILES_LIMIT = 2_500_000;
+function studioFiles(out, keys) {
+  const wanted = out.filter((x) => x.k.startsWith("studio:game:") && x.v).sort((a, b) => (b.v.updatedAt ?? 0) - (a.v.updatedAt ?? 0));
+  const live = wanted.map(({ v }) => [v.id, v.published?.find((p) => p.n === v.live)?.release]), work = wanted.map(({ v }) => [v.id, v.draft ?? v.work]);
+  return [...new Set([...live, ...work].filter(([, r]) => r).map(([id, r]) => `studio:files:${id}:${r}`))].filter((k) => keys.has(k));
+}
+
 /** client: { scan(cursor,{match,count}), type(k), get(k), hgetall(k), zrange(k,0,-1,{withScores}), pttl(k) } (Upstash shape). */
-export async function dump(client, now = Date.now()) {
+export async function dump(client, now = Date.now(), filesLimit = FILES_LIMIT) {
   const keys = [];
   let cursor = 0;
   do {
@@ -21,7 +31,7 @@ export async function dump(client, now = Date.now()) {
   } while (String(cursor) !== "0");
   const out = [];
   for (const k of [...new Set(keys)].sort()) {
-    if (shouldSkip(k)) continue;
+    if (shouldSkip(k) || FILES.test(k)) continue;
     const t = await client.type(k);
     const ttl = await client.pttl(k);
     let v;
@@ -31,7 +41,13 @@ export async function dump(client, now = Date.now()) {
     else continue; // none (expired between scan and read) or a type we do not use
     out.push({ k, t, v, ttlMs: ttl > 0 ? ttl : null });
   }
-  return { version: 1, takenAt: new Date(now).toISOString(), count: out.length, keys: out };
+  let size = 0, left = 0;
+  for (const k of studioFiles(out, new Set(keys))) {
+    const v = await client.get(k), n = JSON.stringify(v ?? null).length;
+    if (!v || size + n > filesLimit) { left++; continue; }
+    size += n; out.push({ k, t: "string", v, ttlMs: null });
+  }
+  return { version: 1, takenAt: new Date(now).toISOString(), count: out.length, keys: out, ...(left && { left }) };
 }
 
 /** client: { get, set(k,v,{px}), hset, zadd, pexpire, exists }. Existing keys are kept unless overwrite. */

@@ -66,8 +66,9 @@ describe("a game's own page", () => {
   it("loads nothing of the game before Play", () => {
     const page = fs.readFileSync(path.join(import.meta.dirname, "../src/pages/arcade/[slug]/play.astro"), "utf8"), frame = page.slice(page.indexOf("<iframe"), page.indexOf("</iframe>"));
     expect(frame).toContain("data-src={src}"); expect(frame).not.toMatch(/\ssrc=/);
-    expect(page).toContain("waits: true"); // the clock too: looking at the cover is not play time
-    expect(page.indexOf("mg.ready.then")).toBeGreaterThan(page.indexOf('addEventListener("mg:play"'));
+    const host = fs.readFileSync(path.join(import.meta.dirname, "../src/components/GameHost.astro"), "utf8"); expect(page).toContain("<GameHost ");
+    expect(host).toContain("waits: true"); // the clock too: looking at the cover is not play time
+    expect(host.indexOf("mg.ready.then")).toBeGreaterThan(host.indexOf('addEventListener("mg:play"'));
   });
 });
 

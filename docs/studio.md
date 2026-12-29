@@ -1,0 +1,51 @@
+# The game studio
+
+A family we gave access to makes its own games on the site: they tell **Game Maker** (an AI agent that runs in canopy) what they want, it builds the
+game, they play it on the page and ask for changes, and a grown-up puts it on the site. No pull request, no deploy. Games in git are not touched by any of this.
+
+| Page | Who |
+|---|---|
+| `/studio` | a family with access: its games, the chat, publishing |
+| `/studio/access` | us (an "owner"): who has it, give, take away, take a game off the site |
+| `/made/<id>` | everybody: a game that is on the site. "Made by families" on the front page lists them |
+
+Everybody else gets the same 404 as for an address that does not exist, from the pages and from `/api/family/studio...`, and sees no link.
+
+## Give a family access
+On a phone: log in on **games.marshellis.com/family** with an owner's account, press **Who has the game studio**, type the email address the family logs in
+with and your own password, press **Give access**. The family then finds **Game studio** on its own family page, and a child **Make a game** in the menu
+under their name. **Take away** on the same page stops new chats and publishing at once; their games stay, and they can still take one off the site or delete it.
+Who is an owner, and the same actions for our own machines: [runbook.md](runbook.md#the-game-studio).
+
+## The rules, and where each one is kept
+All on the server (`site/src/lib/studio/`), asked on every request; `test/sim/studio.sim.test.ts` is the attacker.
+
+- **Access** is a record per family account (`access.ts`, `studio:access`), off for everybody.
+- **May this family chat now?** One function: `mayChat` in `chat.ts`. A pass for canopy is made only after it says yes. Metering by canopy goes there.
+- **A person publishes, never the agent.** The page offers Game Maker three actions (`readGame`, `tryGame`, `changeGame`) and tells it nothing about the site.
+  Publishing needs the parent's own login, and the password too when a child is signed in on the device. A child's login never does it.
+- **Every version is checked twice** with the site's own bundle check, on the server: when it comes in, and again from the stored files when it is published or
+  put back. One entry, text files only, no servers, no camera, at most the size in `studio.json`.
+- **A version never changes.** Its name is the SHA-256 of its files; publishing again makes a new one, and an old one can be put back.
+- **It runs locked in**, before and after publishing: `play.` host, sandbox without an origin, `connect-src 'self'` and nothing to connect to, no saves but its own
+  on the device (`serve.ts`; `/arcade/_g/`). A draft's address is signed and ends after 2 hours. A published file is served only while that version is live, so
+  taking a game down works at the next request.
+- **No real names.** The maker's name is one of ours (`profile/nickname`), picked when publishing.
+- **Before the first message** the parent reads and accepts `notice.ts`. Change the words, change `NOTICE_VERSION`: the studio waits until they said yes again.
+
+## How a change travels
+Game Maker calls `changeGame` on the page -> `POST .../try` applies the edits to the stored files, checks them and keeps them as the version being tried ->
+the page runs it for a few seconds out of sight, presses Play and collects what the browser complains about (`try-client.ts`) -> no errors: `POST .../keep`, and it is
+the version they play. Errors go back to Game Maker, and the maker keeps the good version.
+
+## What the site tells canopy
+The chat is canopy's own panel. Our server vouches for the family with a signed note that holds one random id (`family-<32 hex>`), the same every time for one
+family account and made for this only. No name, email, age, or which child it is. Canopy keeps the conversation; a game remembers which one is its own.
+
+## Limits
+`site/src/data/studio.json`, and `studio:limits` over it without a deploy (runbook). Messages are counted from canopy when a pass is made (every half hour at
+most), so a family can go over by what it types in that time.
+
+## Not done
+- Deleting a family here does not delete its conversations in canopy: canopy has no call for that yet. The notice says to write to privacy@marshellis.com.
+- Made games are not in the site's search, have no leaderboard, and their saves stay on the device.

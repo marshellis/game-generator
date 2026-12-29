@@ -8,6 +8,7 @@ export default defineConfig({
   output: "static", // Astro 5: static + per-route `prerender = false` is the old "hybrid"
   adapter: vercel(),
   redirects: { "/arcade": { status: 302, destination: "/" } }, // one catalogue, at the front page; every /arcade/<game>/play stays where it was
+  integrations: [{ name: "studio-files", hooks: { "astro:config:setup": ({ injectRoute }) => injectRoute({ pattern: "/arcade/_g/[...path]", entrypoint: "./src/routes/studio-files.ts", prerender: false }) } }],
   devToolbar: { enabled: !process.env.E2E_MEMORY },   // in a test run it lies over the buttons at the bottom of the page
   vite: {
     plugins: [tailwindcss(), gameHeaders(), { name: "server-source-maps", configEnvironment: (name) => (name === "ssr" ? { build: { sourcemap: "inline" } } : undefined) }],

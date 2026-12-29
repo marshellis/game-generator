@@ -5,7 +5,7 @@ import path from "node:path";
 import { getTransformedRoutes } from "@vercel/routing-utils";
 import { ARCADE_DIR, frameSources } from "../src/lib/arcade";
 import { loadBundles } from "../src/lib/arcade-manifest";
-import { gamePolicy, POLICY_HEADER, policyRules } from "../src/lib/arcade-policy";
+import { gamePolicy, MADE_POLICY, POLICY_HEADER, policyRules } from "../src/lib/arcade-policy";
 
 const SITE = "games.marshellis.com", PLAY = "play.marshellis.com";
 const conf = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../vercel.json"), "utf8"));
@@ -75,6 +75,9 @@ describe("addresses", () => {
     const r = `/arcade/_r/flappy/${"ab".repeat(16)}/index.html`;
     expect(go(PLAY, r, { "sec-fetch-dest": "document" })).toBe(`https://${SITE}/arcade/flappy/play`); expect(go(PLAY, r, { "sec-fetch-dest": "iframe" })).toBeNull();
     expect(go(SITE, r)).toBe(`https://${PLAY}${r}`);
+    const made = `/arcade/_g/p/${"ab".repeat(6)}/${"ab".repeat(32)}/index.html`, draft = "/arcade/_g/d/some.token/index.html";
+    expect(go(PLAY, made, { "sec-fetch-dest": "document" })).toBe(`https://${SITE}/made/${"ab".repeat(6)}`);
+    for (const p of [made, draft]) { expect(go(PLAY, p, { "sec-fetch-dest": "iframe" }), p).toBeNull(); expect(go(SITE, p), p).toBe(`https://${PLAY}${p}`); expect(headersOf(PLAY, p)["content-security-policy"], p).toBe(MADE_POLICY); }
   });
 
   it("no built page or asset has an address the site's host would refuse, and the kit holds scripts only", () => {

@@ -7,6 +7,7 @@ import OlderNote from "../components/OlderNote.astro";
 import TrophyCase from "../components/TrophyCase.astro";
 import { SHELVES, SHELF_NOTE, byId, catalogue, makers, newest, onShelf, type ShelfId } from "../lib/catalogue";
 import home from "../data/home.json";
+const arcadeOrigin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/, "");
 const featured = home.featured.map(byId).filter((g) => !!g);
 const kids = makers().filter((m) => m.games.length > 0);
 ---
@@ -19,7 +20,7 @@ const kids = makers().filter((m) => m.games.length > 0);
   <div id="shelves">
     {home.order.map((id) =>
       id === "keep" ? <section id="keep" class="shelf" aria-labelledby="keep-title" hidden><div class="shelf-head"><h2 id="keep-title" tabindex="-1">Keep playing</h2></div><ul class="row"></ul></section>
-      : id === "new" ? <Shelf id="new" title="New from the kids" games={newest()} />
+      : id === "new" ? <><Shelf id="new" title="New from the kids" games={newest()} /><section id="made" class="shelf" data-shelf="made" data-origin={arcadeOrigin} aria-labelledby="made-title" hidden><div class="shelf-head"><h2 id="made-title">Made by families</h2></div><ul class="row"></ul></section></>
       : <Shelf id={id} title={SHELVES[id as ShelfId]} note={SHELF_NOTE[id as ShelfId]} games={onShelf(id as ShelfId)} allHref={`/?shelf=${id}`} />)}
   </div>
   <OlderNote />
