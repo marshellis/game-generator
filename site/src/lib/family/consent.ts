@@ -8,13 +8,15 @@ import { mailer } from "../mail";
 import { deletePlayer, exportPlayer } from "../profile/records";
 import { entKey, isRenewing, purchases } from "./purchases";
 import { signToken, verifyToken } from "./token";
+import { deleteStudio, exportStudio } from "../studio/games";
 
 /** The version a parent agrees to. Any change of NOTICE needs a new one (a letter is enough: "2026-12-26b"): their record says which words they read. */
-export const CONSENT_VERSION = "2026-12-28";
+export const CONSENT_VERSION = "2026-12-29";
 /** Older versions a yes to which still counts: the same in other words, or something ordinary that a parent who read them expects a games site to do
  *  (they all said "saving their games", so how far a child is in a game is no news). Only when a parent would be SURPRISED (a new kind of
- *  information about a child, somebody new who gets it, a new use): empty this list and add a line to CHANGES. */
-const SAME_PRACTICE = ["2026-12-27", "2026-12-26b", "2026-12-26", "2026-12-25"];
+ *  information about a child, somebody new who gets it, a new use): empty this list and add a line to CHANGES. The game studio (2026-12-29) is
+ *  such a thing, but only for the few families who have it: it asks them itself, before the first word (studio/notice.ts). */
+const SAME_PRACTICE = ["2026-12-28", "2026-12-27", "2026-12-26b", "2026-12-26", "2026-12-25"];
 /** What was new, by the version that brought it. Somebody who agreed before that sees these lines first, not the whole notice as if it were new. */
 const CHANGES: { version: string; text: string }[] = [];
 const FIRST_VERSION = "2026-12-25";
@@ -109,7 +111,7 @@ export async function exportFamily(t: Tokens, d: FamilyDeps): Promise<FamilyResu
     const prof = await d.kv.get<ProfileRecord>(A.profileKey(u));
     children[u] = { profile: prof && { ...prof, pinHash: prof.pinHash ? "(set)" : undefined }, ...(await exportPlayer(u, d)) };
   }
-  return { status: 200, json: { parent, household: w.hh, bought: await purchases(d.kv, w.hh.id, d.now), games: await submissions(w.hh.id, d), children } };
+  return { status: 200, json: { parent, household: w.hh, bought: await purchases(d.kv, w.hh.id, d.now), games: await submissions(w.hh.id, d), studio: await exportStudio(w.hh.id, d), children } };
 }
 async function submissions(householdId: string, d: FamilyDeps) {
   const all = await Promise.all((await d.kv.keys("store:sub:")).map((k) => d.kv.get<{ id: string; publisherHousehold: string }>(k)));
@@ -119,6 +121,7 @@ async function submissions(householdId: string, d: FamilyDeps) {
 /** Everything one family has. Children first and the parent last, so if it stops half way the parent can log in and press it again. */
 export async function deleteFamily(p: ParentRecord, hh: Household, d: FamilyDeps): Promise<void> {
   for (const u of hh.profiles) await deletePlayer(u, d);
+  await deleteStudio(hh.id, d);
   const games = await submissions(hh.id, d);
   for (const s of games) await d.kv.del(`store:sub:${s.id}`);
   if (games.length) await d.kv.set("store:index", ((await d.kv.get<string[]>("store:index")) ?? []).filter((id) => !games.some((s) => s.id === id)));

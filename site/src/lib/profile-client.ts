@@ -153,6 +153,7 @@ function toggleMenu(): void {
     "border:none;background:none;border-radius:7px;font-size:16px;color:#334155;cursor:pointer;text-decoration:none;";
   menu.innerHTML =
     `<a href="/profile" style="${item}">My profile</a>` +
+    (currentMe?.studio ? `<a href="/studio" style="${item}">Make a game</a>` : "") +
     `<button type="button" data-switch hidden style="${item}display:none;">Someone else is playing</button>` +
     `<a href="/family" style="${item}">For parents</a>` +
     `<button type="button" data-logout style="${item}color:#dc2626;">Log out</button>`;

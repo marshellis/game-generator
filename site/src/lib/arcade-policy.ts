@@ -32,7 +32,10 @@ type HeaderRule = { source: string; has?: unknown[]; missing?: unknown[]; header
 const rule = (folder: string, connect: readonly string[]): HeaderRule => ({
   source: `/arcade/${folder}`, has: [{ type: "host", value: PLAY_HOST }], headers: [{ key: POLICY_HEADER, value: gamePolicy(connect, SITE) }],
 });
+/** Games made in the studio: no servers, ever, and no site of their own even when a file is opened outside its frame (lib/studio/serve.ts). */
+export const MADE_POLICY = `${gamePolicy([], SITE)}; sandbox allow-scripts allow-pointer-lock`;
+const made: HeaderRule = { ...rule("_g/(.*)", []), headers: [{ key: POLICY_HEADER, value: MADE_POLICY }] };
 /** The generated part of vercel.json's `headers`. A later rule wins, so the strict one comes first. */
 export const policyRules = (bundles: Bundle[]): HeaderRule[] =>
-  [rule("(.*)", []), ...bundles.filter((b) => b.capabilities.connect.length).map((b) => rule(`${b.isolated ? "_r/" : ""}${b.id}/(.*)`, b.capabilities.connect))];
+  [rule("(.*)", []), made, ...bundles.filter((b) => b.capabilities.connect.length).map((b) => rule(`${b.isolated ? "_r/" : ""}${b.id}/(.*)`, b.capabilities.connect))];
 export const isPolicyRule = (r: { source: string }) => r.source.startsWith("/arcade/");

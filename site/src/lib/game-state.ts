@@ -4,6 +4,7 @@ import { shownTo, upTo } from "./ages";
 import type { FamilyDeps } from "./family/accounts";
 import type { KV } from "./family/kv";
 import type { Req, Route } from "./family/router";
+import { getGame, liveVersion, madeId } from "./studio/games";
 
 /** From the games' game.json files and the releases in this deployment (vite.shared.mjs). `releases`: newest first; none for a game that is not isolated. */
 declare const __ARCADE_LIVE__: LiveGame[];
@@ -38,9 +39,17 @@ export function tooOld(slug: unknown, gamesUpTo: unknown, games = GAMES): boolea
   const g = games.find((x) => x.slug === slug);
   return !!g && !shownTo(g.minAge, upTo(gamesUpTo));
 }
+/** The same two answers for a game from the studio (docs/studio.md): taken down is stopped, and a new version is another release. */
+async function madeAnswer(id: string, kv: KV) { const v = liveVersion(await getGame(kv, id)); return v ? { release: v.release } : { stopped: true as const }; }
+/** `tooOld`, also for a game from the studio. */
+export async function tooOldFor(name: unknown, gamesUpTo: unknown, kv: KV): Promise<boolean> {
+  const made = madeId(name), v = made && liveVersion(await getGame(kv, made));
+  return v ? !shownTo(v.minAge, upTo(gamesUpTo)) : tooOld(name, gamesUpTo);
+}
 /** Adds `game` to the answer of the play clock's two calls. */
 export const withGame = (route: Route): Route => async (r: Req, d: FamilyDeps) => {
-  const [res, state] = await Promise.all([route(r, d), gameState(d.kv, d.now)]), game = answerFor(r.method === "GET" ? r.query.game : r.body.game, state);
+  const name = r.method === "GET" ? r.query.game : r.body.game, made = madeId(name);
+  const [res, state] = await Promise.all([route(r, d), made ? null : gameState(d.kv, d.now)]), game = state ? answerFor(name, state) : await madeAnswer(made!, d.kv);
   return game && res.status === 200 ? { ...res, json: { ...(res.json as object), game } } : res;
 };
 

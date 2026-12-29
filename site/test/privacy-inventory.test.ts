@@ -8,6 +8,10 @@ import { Kid, Parent, PASSWORD } from "./sim/actors";
 import { loadBundles } from "../src/lib/arcade-manifest";
 import { CONSENT_VERSION, NOTICE } from "../src/lib/family/consent";
 import { NOTICE_VERSION } from "../src/lib/family/learner";
+import { admin } from "../src/lib/studio/admin";
+import { setLine } from "../src/lib/studio/canopy";
+import { NOTICE_VERSION as STUDIO_VERSION } from "../src/lib/studio/notice";
+import { at, fakeCanopy, make, publish, SESSION } from "./sim/studio";
 import { setMailer } from "../src/lib/mail";
 import { COOKIES, HOSTS, STORED } from "../src/lib/privacy/inventory";
 import { TABLES, withTables } from "../src/lib/privacy/tables";
@@ -34,17 +38,22 @@ describe("what is stored", () => {
     await solo.post("/api/scores", { game: "flappy", score: 3 }); await solo.post("/api/me/completions", { game: "maze", puzzleId: "maze-1", grade: "g3" }); look();
     const mail: string[] = []; setMailer(async (m) => !!mail.push(m.text));
     const mum = await Parent.signup(w); look(); await mum.b.post("/api/family/parent/consent", { token: /#yes=(\S+)/.exec(mail[0])![1] }); await mum.b.post("/api/family/parent/agree", { version: CONSENT_VERSION });
-    const kid = await mum.addChild("wise-yeti-56", 2017), at = "/api/family/profiles/wise-yeti-56"; await mum.b.patch(at, { pin: "4821" }); await mum.b.post("/api/family/switch", { username: "wise-yeti-56", pin: "1111" });
-    await kid.b.post("/api/family/save", { game: "dungeon-crawler", value: "{}", base: 0 }); await mum.b.patch(`${at}/learner`, { on: true, textVersion: NOTICE_VERSION, interests: ["space"] }); await mum.b.patch(at, { settings: { leaderboard: true } });
+    const kid = await mum.addChild("wise-yeti-56", 2017), child = "/api/family/profiles/wise-yeti-56"; await mum.b.patch(child, { pin: "4821" }); await mum.b.post("/api/family/switch", { username: "wise-yeti-56", pin: "1111" });
+    await kid.b.post("/api/family/save", { game: "dungeon-crawler", value: "{}", base: 0 }); await mum.b.patch(`${child}/learner`, { on: true, textVersion: NOTICE_VERSION, interests: ["space"] }); await mum.b.patch(child, { settings: { leaderboard: true } });
     for (let day = 0; day < 7; day++) {
       await kid.play(60); const { items } = (await kid.b.get("/api/family/learn/next?count=2")).json;
       for (const it of items) await kid.b.post("/api/family/learn/answer", { id: it.id, token: it.token, choice: it.choices[0] });
       await kid.b.post("/api/family/learn/report", { game: "maze", puzzleId: `maze-${day}` }); await kid.b.post("/api/scores", { game: "flappy", score: 10 + day }); look(); w.advance(86400e3);
     }
-    await mum.login(); expect((await mum.b.patch(at, { settings: { leaderboard: false } })).ok).toBe(true); await mum.b.post("/api/family/profiles/claim", { username: "brave-fox-12", pin: "739154", birthYear: 2016, leaderboard: true });
+    await mum.login(); expect((await mum.b.patch(child, { settings: { leaderboard: false } })).ok).toBe(true); await mum.b.post("/api/family/profiles/claim", { username: "brave-fox-12", pin: "739154", birthYear: 2016, leaderboard: true });
     const own2 = w.browser(), asked = (await own2.post("/api/family/device/ask")).json; look(); await mum.b.post("/api/family/device/give", { code: asked.code, username: "wise-yeti-56" }); look(); await own2.post("/api/family/device/take", { token: asked.token });
     await mum.b.post("/api/family/device/offer", { username: "wise-yeti-56" }); await own2.post("/api/family/parent/forgot", { email: mum.email }); look();
     await noteSeen("player:wise-yeti-56", w, w.now); await mum.b.post("/api/family/parent/login", { email: mum.email, password: PASSWORD + "x" }); look();
+    // The game studio, from the first yes to a game on the site.
+    fakeCanopy(); await admin({ action: "owners", emails: [mum.email] }, w.deps()); await admin({ action: "give", email: mum.email }, w.deps()); await admin({ action: "limits", limits: { games: 9 } }, w.deps()); await mum.login();
+    await mum.b.post("/api/family/studio/agree", { version: STUDIO_VERSION }); const { id, release } = await make(kid.b); await kid.b.post(at(id, "chat"), { session: SESSION });
+    await kid.b.post("/api/family/studio/pass"); expect((await publish(mum.b, id, release)).ok).toBe(true); look();
+    await kid.b.post(at(id, "try"), { slug: "star-catcher", edits: [{ path: "index.html", old: "spiky", new: "pointy" }] }); look(); await admin({ action: "stop", game: id }, w.deps()); look(); setLine(undefined);
     // The accounts themselves live in the other store.
     for (const u of ["brave-fox-12", "wise-yeti-56"]) kept.set(`user:${u}`, await w.store.getUser(u));
 
@@ -61,7 +70,7 @@ describe("what is stored", () => {
   });
   it("records with typed-out fields have them all on the list", () => {
     const fieldsOf = (file: string, name: string) => { const t = source.find((s) => s.f === file)!.t, body = new RegExp(`export interface ${name} \\{([\\s\\S]*?)\\n\\}`).exec(t)![1]; return [...body.matchAll(/^  ([a-zA-Z]+)\??:/gm)].map((m) => m[1]); };
-    for (const [file, name, key] of [["src/lib/profile/types.ts", "UserRecord", "user:x"], ["src/lib/family/types.ts", "ParentRecord", "parentid:x"], ["src/lib/family/types.ts", "Household", "hh:x"], ["src/lib/family/types.ts", "ProfileRecord", "profile:x"], ["src/lib/family/purchases.ts", "Purchase", "ent:x"]] as const) {
+    for (const [file, name, key] of [["src/lib/profile/types.ts", "UserRecord", "user:x"], ["src/lib/family/types.ts", "ParentRecord", "parentid:x"], ["src/lib/family/types.ts", "Household", "hh:x"], ["src/lib/family/types.ts", "ProfileRecord", "profile:x"], ["src/lib/family/purchases.ts", "Purchase", "ent:x"], ["src/lib/studio/access.ts", "StudioFamily", "studio:family:x"]] as const) {
       expect([...STORED.find((s) => s.keys.test(key))!.fields!].sort(), name).toEqual(fieldsOf(file, name).sort());
     }
   });
@@ -117,6 +126,6 @@ describe("the policy text", () => {
     // new use)? Then raise CONSENT_VERSION, empty SAME_PRACTICE, add a line to CHANGES (every parent is asked again, and sees that line first) and change the
     // policy's date. Better words, or an ordinary part of a games site? Raise CONSENT_VERSION and add the old one to SAME_PRACTICE. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-28", "140a4f8590ca"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-29", "6b592e06274b"]);
   });
 });

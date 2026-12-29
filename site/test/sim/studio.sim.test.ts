@@ -1,0 +1,270 @@
+// The game studio, end to end on the server: who gets in, what Game Maker may do, and what a grown-up may put on the site (docs/studio.md).
+import { generateKeyPairSync, verify } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { changeAccess, setLimits, setOwners, limits } from "../../src/lib/studio/access";
+import { admin } from "../../src/lib/studio/admin";
+import { assertion, canopyLine, setLine } from "../../src/lib/studio/canopy";
+import { today } from "../../src/lib/studio/chat";
+import { shelf } from "../../src/lib/studio/games";
+import { NOTICE_VERSION } from "../../src/lib/studio/notice";
+import { serve, servedHere, watched } from "../../src/lib/studio/serve";
+import { publicJwk } from "../../src/lib/report/canopy";
+import { setMailer } from "../../src/lib/mail";
+import { at, change, fakeCanopy, make, MAKER, publish, SESSION, SLUG, starGame, studioParent, studioRoutes } from "./studio";
+import { Parent, PASSWORD } from "./actors";
+import { createWorld, type World } from "./world";
+
+let w: World, canopy: ReturnType<typeof fakeCanopy>;
+beforeEach(() => { w = createWorld(); canopy = fakeCanopy(); });
+afterEach(() => { setLine(undefined); setMailer(undefined); });
+const get = (p: string) => serve(p.replace("/arcade/_g/", ""), w.deps());
+const livePath = async (id: string, file = "index.html") => `p/${id}/${(await shelf(w.kv)).find((g) => g.id === id)?.release ?? "0".repeat(64)}/${file}`;
+
+describe("who gets in", () => {
+  it("nobody without it can tell that there is a studio: every route answers like an address that does not exist", async () => {
+    const mum = await studioParent(w), { id } = await make(mum.b);
+    const other = await Parent.signup(w, "other@x.com"), kid = await other.addChild("other-kid", 2016), alone = w.browser(); await alone.post("/api/auth/signup", { username: "alone", pin: "1234" });
+    const nowhere = await w.browser().get("/api/family/no-such-thing");
+    expect(studioRoutes(id).length).toBeGreaterThan(14);
+    for (const b of [w.browser(), other.b, kid.b, alone]) for (const [m, url] of studioRoutes(id)) {
+      const r = await b.request(m, url, m === "GET" ? undefined : { release: "x", password: PASSWORD, action: "give", email: "other@x.com", version: NOTICE_VERSION });
+      expect([url, r.status, r.json]).toEqual([url, nowhere.status, nowhere.json]);
+    }
+    expect((await other.household()).json.links).toBeUndefined(); expect((await kid.b.get("/api/me")).json.studio).toBeUndefined();
+    expect(canopy.subs).toEqual([]); expect(w.kv.dump()["studio:access"]).toSatisfy((a: object) => Object.keys(a).length === 1);
+  });
+  it("a family with the studio cannot reach another family's games", async () => {
+    const a = await studioParent(w), b = await studioParent(w, "two@x.com"), { id, release } = await make(a.b); await publish(a.b, id, release);
+    for (const [m, url] of studioRoutes(id).filter(([, u]) => u.includes(id))) expect([url, (await b.b.request(m, url, m === "GET" ? undefined : { release, maker: MAKER, password: PASSWORD, session: SESSION, slug: SLUG, files: starGame() })).status]).toEqual([url, 404]);
+    expect((await b.b.get("/api/family/studio")).json.games).toEqual([]); expect(await shelf(w.kv)).toHaveLength(1);
+  });
+  it("nothing is typed before the grown-up said yes: no game, no pass, and a child cannot say it for them", async () => {
+    const mum = await studioParent(w, "maker@x.com", false), kid = await mum.addChild("kid", 2016);
+    for (const b of [mum.b, kid.b]) for (const p of ["games", "pass"]) expect([(await b.post(`/api/family/studio/${p}`)).status, (await b.post(`/api/family/studio/${p}`)).json]).toEqual([403, { error: "agree-first" }]);
+    expect((await kid.b.post("/api/family/studio/agree", { version: NOTICE_VERSION })).status).toBe(401);
+    expect((await mum.b.post("/api/family/studio/agree", { version: "2020-01-01" })).status).toBe(409);
+    expect(canopy.subs).toEqual([]);
+    expect((await mum.b.post("/api/family/studio/agree", { version: NOTICE_VERSION })).ok).toBe(true);
+    expect((await kid.b.post("/api/family/studio/pass")).ok).toBe(true);
+    // The words changed since: everything waits for a new yes.
+    const k = Object.keys(w.kv.dump()).find((x) => x.startsWith("studio:family:"))!, f = (await w.kv.get<any>(k))!; await w.kv.set(k, { ...f, agreed: { ts: 1, textVersion: "older" } });
+    expect((await kid.b.post("/api/family/studio/pass")).json).toEqual({ error: "agree-first" });
+  });
+  it("a grown-up who has not said yes by email for the family cannot open the studio either", async () => {
+    setMailer(async () => true); const mum = await Parent.signup(w, "new@x.com"); await changeAccess("give", "new@x.com", w.deps());
+    expect((await mum.b.post("/api/family/studio/agree", { version: NOTICE_VERSION })).json).toEqual({ error: "consent-needed" });
+  });
+  it("the made-up id is the same for a family every time and on every device, another for another family, and says nothing", async () => {
+    const mum = await studioParent(w), kid = await mum.addChild("kid", 2016), two = await studioParent(w, "two@x.com");
+    await mum.b.post("/api/family/studio/pass"); w.advance(30 * 86400e3); await kid.b.post("/api/family/studio/pass"); await two.b.post("/api/family/studio/pass");
+    expect(canopy.subs[0]).toBe(canopy.subs[1]); expect(canopy.subs[2]).not.toBe(canopy.subs[0]);
+    const hid = (await mum.login()).json.household.id;
+    expect(canopy.subs[0]).toMatch(/^family-[0-9a-f]{32}$/); expect(canopy.subs[0]).not.toContain(hid);
+  });
+});
+
+describe("taking it away", () => {
+  it("stops chats, building and publishing at once; the games stay, and the grown-up can still take them down and delete them", async () => {
+    const mum = await studioParent(w), kid = await mum.addChild("kid", 2016), { id, release } = await make(kid.b); await publish(mum.b, id, release);
+    await changeAccess("take", mum.email, w.deps());
+    for (const [m, p, body] of [["POST", "pass", {}], ["POST", "games", {}], ["GET", `games/${id}/files`], ["POST", `games/${id}/try`, { slug: SLUG, files: starGame() }], ["POST", `games/${id}/keep`, { release }], ["POST", `games/${id}/publish`, { release, maker: MAKER }], ["POST", `games/${id}/put-back`, { n: 1 }]] as const)
+      expect([p, (await mum.b.request(m, `/api/family/studio/${p}`, body)).json]).toEqual([p, { error: "paused" }]);
+    const see = (await mum.b.get("/api/family/studio")).json; expect(see).toMatchObject({ access: false, chat: { ok: false, why: "paused" } }); expect(see.games).toHaveLength(1);
+    expect((await get(await livePath(id))).status).toBe(200);
+    expect((await mum.b.post(at(id, "down"))).ok).toBe(true); expect(await shelf(w.kv)).toEqual([]);
+    expect((await mum.b.delete(at(id), { password: "wrong-password" })).status).toBe(403); expect((await mum.b.delete(at(id), { password: PASSWORD })).ok).toBe(true);
+    expect((await mum.b.get("/api/family/studio")).status).toBe(404);   // nothing left to see
+    expect(Object.keys(w.kv.dump()).filter((k) => /^studio:(game|files):/.test(k))).toEqual([]);
+    await changeAccess("give", mum.email, w.deps()); expect((await kid.b.post("/api/family/studio/pass")).ok).toBe(true);
+  });
+});
+
+describe("the owners", () => {
+  it("give and take access and stop a game from their own page, with the password; an address alone is not enough", async () => {
+    const boss = await Parent.signup(w, "boss@x.com"), mum = await Parent.signup(w, "maker@x.com");
+    expect(await setOwners(w.kv, ["Boss@x.com "])).toBe(true); expect(await setOwners(w.kv, ["nope"])).toBe(false);
+    expect((await boss.household()).json.links).toEqual([{ href: "/studio/access", label: "Who has the game studio" }]);
+    const own = (body: object, b = boss.b) => b.post("/api/family/studio/owner", body);
+    expect((await own({ action: "give", email: "maker@x.com" })).status).toBe(403); expect((await own({ action: "give", email: "maker@x.com", password: "not it at all" })).status).toBe(403);
+    expect((await own({ action: "give", email: "nobody@x.com", password: PASSWORD })).json).toEqual({ error: "no-such-account" });
+    expect((await own({ action: "give", email: " Maker@X.com", password: PASSWORD })).json.families).toEqual([{ email: "maker@x.com", since: w.now, games: 0 }]);
+    expect((await mum.household()).json.links).toEqual([{ href: "/studio", label: "Game studio" }]);
+    await mum.b.post("/api/family/studio/agree", { version: NOTICE_VERSION }); const { id, release } = await make(mum.b); await publish(mum.b, id, release);
+    expect((await own({ action: "stop", game: id })).json.live).toEqual([]); expect((await own({ action: "stop", game: "0123456789ab" })).status).toBe(404);
+    expect((await publish(mum.b, id, release)).json).toEqual({ error: "stopped-by-us" }); expect((await mum.b.post(at(id, "put-back"), { n: 1 })).json).toEqual({ error: "stopped-by-us" });
+    expect((await own({ action: "take", email: "maker@x.com", password: PASSWORD })).json.families).toEqual([]);
+    w.advance(31 * 60_000); expect((await boss.b.get("/api/family/studio/owner")).status).toBe(404);
+    // Somebody who makes an account with an owner's address but cannot open its mail is nobody.
+    const w2 = createWorld(); setMailer(async () => true); const thief = await Parent.signup(w2, "boss@x.com"); await setOwners(w2.kv, ["boss@x.com"]);
+    expect((await thief.b.get("/api/family/studio/owner")).status).toBe(404);
+  });
+  it("our own machines can do the same, and set the limits; a limit out of bounds is refused", async () => {
+    await Parent.signup(w, "maker@x.com"); const d = w.deps();
+    expect((await admin({ action: "owners", emails: ["boss@x.com"] }, d)).json).toMatchObject({ owners: 1 });
+    expect((await admin({ action: "give", email: "maker@x.com" }, d)).json).toMatchObject({ families: [{ email: "maker@x.com" }] });
+    expect((await admin({ action: "limits", limits: { messagesPerDay: 5 } }, d)).json).toMatchObject({ limits: { messagesPerDay: 5 } });
+    for (const bad of [{}, { messagesPerDay: -1 }, { messagesPerDay: 1e9 }, { nope: 1 }, { games: "3" }, null]) expect(await setLimits(w.kv, bad)).toBeNull();
+    expect((await limits(w.kv)).messagesPerDay).toBe(5);
+    for (const b of [{ action: "x" }, { action: "owners" }]) expect((await admin(b, d)).status).toBe(400);
+    for (const b of [{ action: "give", email: "no@x.com" }, { action: "stop", game: "x" }]) expect((await admin(b, d)).status).toBe(404);
+  });
+});
+
+describe("the daily number of messages", () => {
+  it("counts what the family typed today, on its own calendar, and stops at the limit; tomorrow it goes on", async () => {
+    await setLimits(w.kv, { messagesPerDay: 3 }); const mum = await studioParent(w), { id } = await make(mum.b), pass = () => mum.b.post("/api/family/studio/pass");
+    await mum.b.post(at(id, "chat"), { session: SESSION });
+    canopy.typed.push(w.now - 86400e3 * 2, w.now, w.now); expect((await pass()).ok).toBe(true); expect(canopy.asked.at(-1)).toEqual([SESSION]);
+    expect((await mum.b.get("/api/family/studio")).json.chat).toEqual({ ok: true, left: 1 });
+    canopy.typed.push(w.now); const r = await pass(); expect([r.status, r.json]).toEqual([429, { error: "enough-today" }]);
+    expect((await mum.b.post("/api/family/studio/games")).json).toEqual({ error: "enough-today" });
+    expect(await change(mum.b, id, "Dodge the spiky rocks.", "Dodge the pointy rocks.")).toHaveLength(64);   // the last message still gets its answer
+    w.advance(86400e3); await mum.login(); expect((await pass()).ok).toBe(true);
+  });
+  it("canopy not answering: no pass, or the last count stands", async () => {
+    await setLimits(w.kv, { messagesPerDay: 1 }); const mum = await studioParent(w); canopy.down = true;
+    expect((await mum.b.post("/api/family/studio/pass")).json).toEqual({ error: "chat-not-available" });
+    setLine(null); expect((await mum.b.post("/api/family/studio/pass")).status).toBe(503);
+  });
+  it("too many versions in a day stop too, and so do too many games", async () => {
+    await setLimits(w.kv, { buildsPerDay: 1, games: 1 }); const mum = await studioParent(w), { id, release } = await make(mum.b);
+    expect((await mum.b.post(at(id, "try"), { slug: SLUG, files: starGame() })).json).toEqual({ error: "enough-today" });
+    expect((await mum.b.post(at(id, "keep"), { release })).ok).toBe(true); expect((await mum.b.post("/api/family/studio/games")).json).toEqual({ error: "too-many-games" });
+  });
+  it("the day starts at the family's midnight", () => {
+    const t = today("America/Denver", Date.UTC(2026, 11, 29, 6, 30)); expect(t.day).toBe("2026-12-28"); expect(new Date(t.since).toISOString()).toBe("2026-12-28T06:59:00.000Z");
+  });
+});
+
+describe("making and changing", () => {
+  it("make it, change it twice, leave, and go on from another device weeks later", async () => {
+    const mum = await studioParent(w), kid = await mum.addChild("kid", 2016), { id } = await make(kid.b);
+    await kid.b.post(at(id, "chat"), { session: SESSION });
+    await change(kid.b, id, "Dodge the spiky rocks.", "Dodge the pointy rocks."); await change(kid.b, id, "#6ee7ff", "#ff00aa");
+    w.advance(20 * 86400e3); const tablet = await mum.handDevice("kid"), see = (await tablet.b.get("/api/family/studio")).json;
+    expect(see.games).toMatchObject([{ id, title: "Star Catcher", playable: true, live: false }]);
+    const g = (await tablet.b.get(at(id))).json; expect(g).toMatchObject({ session: SESSION, slug: SLUG }); expect(g.drafts).toHaveLength(3);
+    const f = (await tablet.b.get(at(id, "files"))).json; expect(f.slug).toBe(SLUG); expect(f.files[0].text).toContain("pointy rocks"); expect(f.files[0].text).toContain("#ff00aa");
+    await change(tablet.b, id, "pointy rocks", "round rocks");
+    const first = g.drafts.at(-1).release; await tablet.b.post(at(id, "back"), { release: first });
+    expect((await tablet.b.get(at(id, "files"))).json.files[0].text).toContain("Dodge the spiky rocks."); expect(await change(tablet.b, id, "spiky", "fluffy")).toHaveLength(64);
+  });
+  it("a broken version is told, never shown: the good one stays, and the next edits go on from what was sent", async () => {
+    const mum = await studioParent(w), { id, release } = await make(mum.b), tryIt = (body: object) => mum.b.post(at(id, "try"), { slug: SLUG, ...body });
+    const bad = (await tryIt({ edits: [{ path: "index.html", old: "let state", new: "localStorage.x = 1; let state" }] })).json;
+    expect(bad.ok).toBe(false); expect(bad.errors[0]).toMatch(/^index\.html:\d+: keeps its own storage/);
+    expect((await mum.b.get(at(id))).json.draft.release).toBe(release);
+    expect((await tryIt({ edits: [{ path: "index.html", old: "localStorage.x = 1; ", new: "" }] })).json).toMatchObject({ ok: true, release });
+    // Passed the check but not kept (it failed in the browser): still not the game they see.
+    const t = (await tryIt({ edits: [{ path: "index.html", old: "let state", new: "nope(); let state" }] })).json; expect(t.ok).toBe(true); expect((await mum.b.get(at(id))).json.draft.release).toBe(release);
+    expect((await mum.b.get(at(id, "files"))).json.files[0].text).not.toContain("nope()"); expect((await mum.b.post(at(id, "keep"), { release: t.release })).status).toBe(409);
+  });
+  it.each<[string, (f: any[]) => unknown, RegExp]>([
+    ["no files", () => [], /whole game/], ["not a list", () => "x", /whole game/], ["junk", () => [{ path: 1 }], /path and a text/], ["twice", (f) => [...f, f[0]], /twice/],
+    ["too big", (f) => [...f, { path: "big.js", text: "x".repeat(400_000) }], /KB in all/], ["too many", (f) => Array.from({ length: 41 }, (_, i) => ({ path: `${i}.txt`, text: "x" })), /at most 40/],
+    ["outside address", (f) => [...f, { path: "a.js", text: 'fetch("https://evil.example.com/x")' }], /another site/], ["out of the folder", (f) => [...f, { path: "../../x.js", text: "1" }], /never outside/],
+    ["a picture that is not text", (f) => [...f, { path: "a.png", text: "PNG" }], /not a \.png/], ["camera", (f) => f.map((x) => (x.path === "game.json" ? { ...x, text: x.text.replace('"isolated": true,', '"isolated": true, "capabilities": {"camera": true},') } : x)), /camera/],
+    ["online", (f) => f.map((x) => (x.path === "game.json" ? { ...x, text: x.text.replace('"max": 1 }', '"max": 2, "online": true }') } : x)), /online/],
+    ["another slug inside", (f) => f.map((x) => (x.path === "game.json" ? { ...x, text: x.text.replace('"slug": "star-catcher"', '"slug": "flappy"') } : x)), /folder's name/],
+  ])("refuses %s, in words", async (_n, broken, words) => {
+    const mum = await studioParent(w), { id } = (await mum.b.post("/api/family/studio/games")).json, r = await mum.b.post(at(id, "try"), { slug: SLUG, files: broken(starGame()) });
+    expect(r.status).toBe(200); expect(r.json.ok).toBe(false); expect(r.json.errors.join("\n")).toMatch(words); expect((await mum.b.get(at(id))).json.draft).toBeNull();
+  });
+  it("edits: `old` exactly once, all or nothing; and only to the game that is open", async () => {
+    const mum = await studioParent(w), { id } = await make(mum.b), tryIt = async (body: object) => (await mum.b.post(at(id, "try"), { slug: SLUG, ...body })).json.errors?.[0];
+    expect(await tryIt({ edits: [{ path: "index.html", old: "const", new: "let" }] })).toMatch(/times, and must be there exactly once/); expect(await tryIt({ edits: [{ path: "index.html", old: "not in there", new: "" }] })).toMatch(/0 times/);
+    expect(await tryIt({ edits: [{ path: "nope.js", old: "a", new: "b" }] })).toMatch(/there is no nope\.js/); expect(await tryIt({ edits: [] })).toMatch(/a list of/); expect(await tryIt({ edits: [null] })).toMatch(/needs path/);
+    expect(await tryIt({ slug: "other-game", files: starGame() })).toMatch(/has "star-catcher" open/); expect(await tryIt({ slug: "../x", files: starGame() })).toMatch(/^slug/);
+  });
+  it("keeps the last few versions and throws the files of the others away", async () => {
+    await setLimits(w.kv, { draftsKept: 2 }); const mum = await studioParent(w), { id, release } = await make(mum.b); await publish(mum.b, id, release);
+    let last = "Dodge the spiky rocks."; for (const n of ["one", "two", "three"]) { await change(mum.b, id, last, `Rocks ${n}.`); last = `Rocks ${n}.`; }
+    expect((await mum.b.get(at(id))).json.drafts).toHaveLength(2); expect(Object.keys(w.kv.dump()).filter((k) => k.startsWith("studio:files:"))).toHaveLength(3);   // two drafts, and the one on the site
+    expect((await get(await livePath(id))).body).toContain("spiky");
+  });
+});
+
+describe("putting it on the site", () => {
+  it("only the family's grown-up: a child is refused, and on a device where a child is signed in the password is asked again", async () => {
+    const mum = await studioParent(w), kid = await mum.addChild("kid", 2016), { id, release } = await make(kid.b);
+    for (const p of ["publish", "put-back", "down"]) expect([p, (await kid.b.post(at(id, p), { release, maker: MAKER, n: 1, password: PASSWORD })).status]).toEqual([p, 401]);
+    expect((await kid.b.get(at(id, "check"))).status).toBe(401); expect((await kid.b.delete(at(id), { password: PASSWORD })).status).toBe(401);
+    await mum.b.post("/api/family/switch", { username: "kid" });   // the grown-up hands over the phone, less than half an hour after logging in
+    expect((await publish(mum.b, id, release)).status).toBe(403); expect((await publish(mum.b, id, release, { password: "a wrong guess" })).status).toBe(403); expect(await shelf(w.kv)).toEqual([]);
+    expect((await publish(mum.b, id, release, { password: PASSWORD })).json).toMatchObject({ live: true });
+    w.advance(31 * 60_000); expect((await mum.b.post(at(id, "down"))).status).toBe(401);
+  });
+  it("shows a picked name, never a typed one, and never what the game says about its author", async () => {
+    const mum = await studioParent(w), { id, release } = await make(mum.b, starGame().map((f) => (f.path === "game.json" ? { ...f, text: f.text.replace("A maker", "Realname Person") } : f)));
+    for (const maker of ["Realname", "", undefined, "brave-fox", "brave-fox-7"]) expect((await mum.b.post(at(id, "publish"), { release, maker })).json).toEqual({ error: "pick-a-name" });
+    await publish(mum.b, id, release); expect(JSON.stringify([await shelf(w.kv), (await mum.b.get(at(id))).json])).not.toContain("Realname"); expect((await get(await livePath(id, "game.json"))).status).toBe(404);
+  });
+  it("publish, publish again, put the old one back, take it down: everybody gets exactly the version that is on the site", async () => {
+    const mum = await studioParent(w), { id, release: one } = await make(mum.b);
+    expect((await publish(mum.b, id, "f".repeat(64))).json).toEqual({ error: "another-version" }); await publish(mum.b, id, one);
+    const two = await change(mum.b, id, "spiky rocks", "pointy rocks"); expect((await shelf(w.kv))[0]!.release).toBe(one); expect((await get(`p/${id}/${two}/index.html`)).status).toBe(404);   // a change is not on the site by itself
+    expect((await mum.b.get("/api/family/studio")).json.games[0]).toMatchObject({ live: true, changed: true });
+    expect((await publish(mum.b, id, two)).json.published.map((p: any) => [p.n, p.live])).toEqual([[2, true], [1, false]]);
+    expect((await get(await livePath(id))).body).toContain("pointy rocks"); expect((await get(`p/${id}/${one}/index.html`)).status).toBe(404);
+    expect((await mum.b.post(at(id, "put-back"), { n: 1 })).ok).toBe(true); expect((await get(await livePath(id))).body).toContain("spiky rocks"); expect((await mum.b.post(at(id, "put-back"), { n: 9 })).status).toBe(404);
+    await mum.b.post(at(id, "down")); expect(await shelf(w.kv)).toEqual([]); for (const r of [one, two]) expect((await get(`p/${id}/${r}/index.html`)).status).toBe(404);
+  });
+  it("asks the site's check again at that moment, from the files as they are", async () => {
+    const mum = await studioParent(w), { id, release } = await make(mum.b), k = `studio:files:${id}:${release}`, was = await w.kv.get(k);
+    const { gzipSync } = await import("node:zlib"); await w.kv.set(k, { z: gzipSync(JSON.stringify([{ path: "index.html", text: "<script>evil</script>" }])).toString("base64") });
+    expect((await publish(mum.b, id, release)).json.error).toBe("check-failed"); expect((await get((await mum.b.get(at(id))).json.draft.src)).status).toBe(404);
+    await w.kv.set(k, was); expect((await mum.b.get(at(id, "check"))).json).toMatchObject({ release, errors: [], title: "Star Catcher", minAge: 5 }); expect((await publish(mum.b, id, release)).ok).toBe(true);
+  });
+  it("the play clock tells an open page: taken down, or a new version; and an older game is not for a younger child", async () => {
+    const mum = await studioParent(w), kid = await mum.addChild("kid", 2016), old = starGame().map((f) => (f.path === "game.json" ? { ...f, text: f.text.replace('"minAge": 5', '"minAge": 10') } : f));
+    const { id, release } = await make(mum.b, old), status = async () => (await kid.b.get(`/api/family/play/status?game=made-${id}`)).json, tick = async () => (await kid.b.post("/api/family/play/tick", { seconds: 5, game: `made-${id}` })).json;
+    expect((await status()).game).toEqual({ stopped: true }); await publish(mum.b, id, release);
+    expect(await status()).toMatchObject({ older: true, game: { release } }); expect(await tick()).toMatchObject({ older: true });
+    await mum.settings("kid", { gamesUpTo: 10 }); expect((await status()).older).toBeUndefined(); await admin({ action: "stop", game: id }, w.deps()); expect((await tick()).game).toEqual({ stopped: true });
+    expect((await kid.b.get(`/api/family/save?game=made-${id}`)).json).toEqual({ on: false });
+  });
+});
+
+describe("the files", () => {
+  it("a draft's address is signed and ends; no other address gives a file", async () => {
+    const mum = await studioParent(w), { id, release } = await make(mum.b), src: string = (await mum.b.get(at(id))).json.draft.src;
+    const r = await get(src); expect(r.status).toBe(200); expect(r.body).toContain("<head><script src=\"/arcade/_sdk/studio-try.js\"></script>"); expect(r.headers).toMatchObject({ "cache-control": "no-store", "content-type": "text/html; charset=utf-8" });
+    expect(r.headers["Content-Security-Policy"]).toMatch(/default-src 'none'.*frame-ancestors https:\/\/games\.marshellis\.com; sandbox allow-scripts allow-pointer-lock$/); expect(r.headers["Content-Security-Policy"]).not.toContain("allow-same-origin");
+    expect((await get(src.replace("index.html", "cover.svg"))).headers["content-type"]).toBe("image/svg+xml");
+    for (const p of [src.replace("index.html", "game.json"), src.replace("index.html", "../x"), src.replace(release.slice(0, 8), "00000000"), `d/x/index.html`, `p/${id}/${release}/index.html`, "", "x/y/z", `p/${id}`, "d"]) expect([p, (await get(p)).status]).toEqual([p, 404]);
+    w.advance(2 * 3600e3 + 5000); expect((await get(src)).status).toBe(404);
+  });
+  it("a published game is handed out exactly as it was checked", async () => {
+    const mum = await studioParent(w), { id, release } = await make(mum.b); await publish(mum.b, id, release); expect((await get(await livePath(id))).body).toBe(starGame()[0]!.text);
+  });
+  it("only on the host for games, and never as a page by itself", () => {
+    expect(servedHere("play.marshellis.com", "iframe", false)).toBe(true); expect(servedHere("play.marshellis.com", "document", false)).toBe(false); expect(servedHere("games.marshellis.com", "iframe", false)).toBe(false); expect(servedHere(null, null, false)).toBe(false);
+  });
+  it("the watcher goes in first, whatever the page looks like", () => { for (const h of ["<!doctype html><script>1</script>", "<html><head lang=x><script>1</script>", "<p>hi<script>1</script>"]) expect(watched(h).indexOf("studio-try")).toBeLessThan(h.indexOf("<script>") + 40); expect(watched("<header>x</header>")).toMatch(/^<script/); });
+});
+
+describe("the family's rights", () => {
+  it("everything is in the download, and deleting the family leaves nothing, on the site or behind it", async () => {
+    const mum = await studioParent(w), hid = (await mum.household()).json.household.id, { id, release } = await make(mum.b); await publish(mum.b, id, release); await mum.b.post(at(id, "chat"), { session: SESSION }); await change(mum.b, id, "spiky", "pointy");
+    const all = (await mum.b.get("/api/family/household/export")).json.studio; expect(all.games[0].files[0].text).toContain("pointy"); expect(all.games[0].filesOnTheSite[0].text).toContain("spiky"); expect(all.agreed.textVersion).toBe(NOTICE_VERSION);
+    expect((await mum.b.delete("/api/family/household", { password: PASSWORD })).ok).toBe(true);
+    const left = Object.entries(w.kv.dump()).filter(([k]) => k.startsWith("studio:") && !/^studio:(chat|builds):/.test(k)); expect(left.map(([, v]) => v)).toEqual(left.map(() => ({}))); expect(JSON.stringify(left)).not.toContain(hid); expect((await get(`p/${id}/${release}/index.html`)).status).toBe(404);
+  });
+});
+
+describe("the line to canopy", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  it("signs who we are and one made-up id, for a minute, and nothing else", () => {
+    const [h, c, s] = assertion(privateKey, "family-abc", w.now).split(".") as [string, string, string], read = (x: string) => JSON.parse(Buffer.from(x, "base64url").toString());
+    expect(verify(null, Buffer.from(`${h}.${c}`), publicKey, Buffer.from(s, "base64url"))).toBe(true); expect(read(h)).toEqual({ alg: "EdDSA", typ: "JWT", kid: publicJwk(privateKey).kid });
+    const { jti, ...rest } = read(c), iat = w.now / 1000; expect(rest).toEqual({ iss: "marshellis-games", sub: "family-abc", aud: "https://canopy.dimagi.com", iat, exp: iat + 60, canopy_workspace: "marshellis", canopy_agent: "game-maker" }); expect(jti).toMatch(/-/);
+  });
+  it("counts only what a person typed since midnight, page by page; a refusal or a broken answer is no pass", async () => {
+    const T = w.now, m = (turn_index: number, role: string, ago: number, more = {}) => ({ turn_index, role, created_at: new Date(T - ago).toISOString(), ...more }), asked: string[] = [];
+    const page: Record<string, unknown> = { "2000000000": { messages: [m(8, "user", 1000), m(9, "assistant", 900), m(7, "user", 2000, { automatic: true })], has_more_before: true }, "7": { messages: [m(3, "user", 5000), m(2, "user", 9e8)], has_more_before: true } };
+    const f = (async (u: string) => { asked.push(u); return u.includes("contact-token") ? new Response(JSON.stringify({ token: "t", expires_at: "x" })) : u.includes("/gone/") ? new Response("", { status: 404 }) : new Response(JSON.stringify(page[new URL(u).searchParams.get("before")!])); }) as unknown as typeof fetch;
+    const l = canopyLine(privateKey, f); expect(await l.pass("family-abc", T)).toEqual({ token: "t", expires_at: "x" }); expect(await l.typed("t", ["one", "gone"], T - 1e7)).toHaveLength(2); expect(asked).toHaveLength(4);
+    const no = canopyLine(privateKey, (async () => new Response("{}", { status: 403 })) as never); expect(await no.pass("x", T)).toBeNull(); expect(await no.typed("t", ["one"], 0)).toBeNull();
+    const dead = canopyLine(privateKey, (async () => { throw new Error("down"); }) as never); expect(await dead.pass("x", T)).toBeNull(); expect(await dead.typed("t", ["one"], 0)).toBeNull();
+  });
+});

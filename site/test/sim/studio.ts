@@ -1,0 +1,48 @@
+// The game studio in the simulation: a family that has it, Game Maker's side of the page, and canopy as far as the site can tell.
+import fs from "node:fs";
+import path from "node:path";
+import { routeKeys } from "../../src/lib/family/router";
+import { NOTICE_VERSION } from "../../src/lib/studio/notice";
+import { setLine, type Line } from "../../src/lib/studio/canopy";
+import { changeAccess } from "../../src/lib/studio/access";
+import type { TextFile } from "../../src/lib/studio/files";
+import { Parent } from "./actors";
+import type { Browser, World } from "./world";
+
+const DIR = path.join(__dirname, "../fixtures/studio-game");
+/** Star Catcher, the game Game Maker starts from (its skill's starter.md). */
+export const starGame = (): TextFile[] => ["index.html", "game.json", "cover.svg"].map((p) => ({ path: p, text: fs.readFileSync(path.join(DIR, p), "utf8") }));
+export const SLUG = "star-catcher", SESSION = "11111111-2222-4333-8444-555555555555", MAKER = "brave-fox-12";
+
+/** Canopy, with what each person typed: `typed.push(time)`. */
+export function fakeCanopy() {
+  const c = { subs: [] as string[], typed: [] as number[], down: false, asked: [] as string[][] };
+  const l: Line = {
+    async pass(sub, now) { if (c.down) return null; c.subs.push(sub); return { token: `pass-${c.subs.length}`, expires_at: new Date(now + 1800e3).toISOString() }; },
+    async typed(_t, sessions, since) { c.asked.push(sessions); return c.down ? null : c.typed.filter((t) => t >= since); },
+  };
+  setLine(l); return c;
+}
+/** A family with the studio, whose grown-up said yes to it. */
+export async function studioParent(w: World, email = "maker@x.com", yes = true): Promise<Parent> {
+  const mum = await Parent.signup(w, email);
+  await changeAccess("give", email, w.deps());
+  if (yes) await mum.b.post("/api/family/studio/agree", { version: NOTICE_VERSION });
+  return mum;
+}
+const at = (id: string, what = "") => `/api/family/studio/games/${id}${what && `/${what}`}`;
+/** What the page does when Game Maker sends a whole game that runs. */
+export async function make(b: Browser, files = starGame(), slug = SLUG): Promise<{ id: string; release: string }> {
+  const { id } = (await b.post("/api/family/studio/games")).json;
+  return { id, release: await send(b, id, { slug, files }) };
+}
+export async function send(b: Browser, id: string, body: object): Promise<string> {
+  const t = await b.post(at(id, "try"), body);
+  if (!t.json.ok) throw new Error(JSON.stringify(t));
+  await b.post(at(id, "keep"), { release: t.json.release }); return t.json.release;
+}
+export const change = (b: Browser, id: string, old: string, now: string, slug = SLUG) => send(b, id, { slug, edits: [{ path: "index.html", old, new: now }] });
+export const publish = (b: Browser, id: string, release: string, more: object = {}) => b.post(at(id, "publish"), { release, maker: MAKER, ...more });
+/** Every studio route there is, from the router itself, so a new one is in the tests by being there. */
+export const studioRoutes = (id: string) => routeKeys().filter((k) => k.includes(" studio")).map((k) => { const [method, p] = k.split(" "); return [method!, `/api/family/${p!.replace("*", id)}`] as [string, string]; });
+export { at };

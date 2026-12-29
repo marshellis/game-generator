@@ -1,0 +1,17 @@
+// What our own machines may do in the studio (/api/admin/studio, docs/runbook.md): the same as an owner on the page, and say who the owners are.
+import type { FamilyDeps } from "../family/accounts";
+import { changeAccess, limits, listAccess, setLimits, setOwners } from "./access";
+import { shelf, stopGame } from "./games";
+
+export async function admin(b: Record<string, unknown>, d: FamilyDeps): Promise<{ status: number; json: object }> {
+  const no = (status: number, error: string) => ({ status, json: { error } });
+  switch (b.action) {
+    case undefined: break;
+    case "owners": if (!(await setOwners(d.kv, b.emails))) return no(400, "emails: a list of at most 5"); break;
+    case "give": case "take": if (!(await changeAccess(b.action, b.email, d))) return no(404, "no-such-account"); break;
+    case "stop": case "start": if (!(await stopGame(String(b.game), b.action === "stop", d))) return no(404, "no-such-game"); break;
+    case "limits": if (!(await setLimits(d.kv, b.limits))) return no(400, "limits: whole numbers, by their names"); break;
+    default: return no(400, "owners, give, take, stop, start or limits");
+  }
+  return { status: 200, json: { owners: ((await d.kv.get<string[]>("studio:owners")) ?? []).length, families: await listAccess(d), live: await shelf(d.kv), limits: await limits(d.kv) } };
+}

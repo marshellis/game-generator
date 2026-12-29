@@ -1,0 +1,110 @@
+// The games a family makes in the studio. Three things are kept apart: `work`, what Game Maker sent last (it may be broken); `draft`, the
+// last one that passed the site's check and ran; `published`, versions the family's grown-up put on the site, which never change.
+import { randomBytes } from "node:crypto";
+import type { FamilyDeps } from "../family/accounts";
+import { locked } from "../family/lock";
+import type { KV } from "../family/kv";
+import type { ArcadeGame } from "../arcade-manifest";
+import { familyKey, forgetAccess, studioFamily, type Limits, type StudioFamily } from "./access";
+import { dropFiles, getFiles } from "./files";
+
+/** What a card and a play page show. Never game.json's "author": that is typed, and could be anybody's name. */
+export interface Facts { path: string; title: string; short: string; description: string; emoji: string; minAge: number; input: string[]; phone: boolean; controls: string; notes: string[]; cover?: string }
+export interface Draft extends Facts { release: string; at: number }
+export interface Published extends Draft { n: number; maker: string }
+export interface Game {
+  id: string; hid: string; createdAt: number; updatedAt: number; slug?: string; name: string;
+  work?: string; trying?: Draft; drafts: Draft[]; /** The draft that is open: one of `drafts`. */ draft?: string;
+  published: Published[]; /** Which published version is on the site. Absent: none. */ live?: number;
+  /** We took it off the site: only we can undo that. */ stopped?: number;
+  maker?: string; /** canopy's id of the conversation this game is made in. */ session?: string;
+}
+export const GAME_ID = /^[a-f0-9]{12}$/;
+/** How the play clock and saves name a game made in the studio: `made-<id>`. */
+export const madeId = (name: unknown): string | null => /^made-([a-f0-9]{12})$/.exec(String(name ?? ""))?.[1] ?? null;
+const gameKey = (id: string) => `studio:game:${id}`, SHELF = "studio:shelf";
+export const factsOf = (e: ArcadeGame): Facts => ({
+  path: e.path, title: e.title, short: e.short, description: e.description.slice(0, 1000), emoji: e.emoji, minAge: e.minAge!, input: e.input, phone: e.phone === "yes", controls: (e.controls ?? "").slice(0, 300), notes: e.notes.slice(0, 6), ...(e.cover && { cover: e.cover }),
+});
+
+export const getGame = (kv: KV, id: string) => (GAME_ID.test(id) ? kv.get<Game>(gameKey(id)) : Promise.resolve(null));
+export const liveVersion = (g: Game | null): Published | null => (g && !g.stopped && g.live !== undefined ? g.published.find((p) => p.n === g.live) ?? null : null);
+
+const uses = (g: Game | null) => new Set(g ? [g.work, g.trying?.release, ...g.drafts.map((x) => x.release), ...g.published.map((x) => x.release)].filter((x): x is string => !!x) : []);
+/** Read, change, save, one at a time; then files that nothing names any more go. `change` returns null to leave it as it was. */
+export async function changeGame<T>(id: string, d: FamilyDeps, change: (g: Game) => Promise<{ game: Game; result: T } | { result: T }>): Promise<T | null> {
+  return locked(`lock:studio:${id}`, d, async () => {
+    const was = await getGame(d.kv, id);
+    if (!was) return null;
+    const out = await change(structuredClone(was));
+    if (!("game" in out)) return out.result;
+    await d.kv.set(gameKey(id), out.game);
+    const now = uses(out.game);
+    for (const r of uses(was)) if (!now.has(r)) await dropFiles(d.kv, id, r);
+    if (was.live !== undefined || out.game.live !== undefined) await onShelf(out.game, d);
+    return out.result;
+  });
+}
+const changeFamily = (hid: string, d: FamilyDeps, change: (f: StudioFamily) => StudioFamily | null) => locked(`lock:studio:${hid}`, d, async () => {
+  const next = change(await studioFamily(hid, d));
+  if (next) await d.kv.set(familyKey(hid), next);
+  return !!next;
+});
+export const setAgreed = (hid: string, textVersion: string, d: FamilyDeps) => changeFamily(hid, d, (f) => ({ ...f, agreed: { ts: d.now, textVersion } }));
+
+export async function newGame(hid: string, l: Limits, d: FamilyDeps): Promise<Game | null> {
+  const id = randomBytes(6).toString("hex");
+  const g: Game = { id, hid, createdAt: d.now, updatedAt: d.now, name: "New game", drafts: [], published: [] };
+  await d.kv.set(gameKey(id), g);
+  if (await changeFamily(hid, d, (f) => (f.games.length >= l.games ? null : { ...f, games: [...f.games, id] }))) return g;
+  await d.kv.del(gameKey(id)); return null;
+}
+export async function deleteGame(g: Game, d: FamilyDeps): Promise<void> {
+  await locked(`lock:studio:${g.id}`, d, async () => {
+    const now = (await getGame(d.kv, g.id)) ?? g;
+    await onShelf({ ...now, live: undefined }, d);
+    for (const r of uses(now)) await dropFiles(d.kv, g.id, r);
+    await d.kv.del(gameKey(g.id));
+  });
+  await changeFamily(g.hid, d, (f) => ({ ...f, games: f.games.filter((x) => x !== g.id) }));
+}
+/** Newest work first. */
+export async function gamesOf(f: StudioFamily, kv: KV): Promise<Game[]> {
+  return ((await Promise.all(f.games.map((id) => getGame(kv, id)))).filter(Boolean) as Game[]).sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+// ---- the shelf: every game that is live, in one record, so the front page costs one read
+export interface OnShelf extends Pick<Published, "title" | "short" | "emoji" | "minAge" | "maker" | "input" | "phone" | "notes" | "cover" | "release" | "at"> { id: string }
+export const shelf = async (kv: KV): Promise<OnShelf[]> => Object.values((await kv.get<Record<string, OnShelf>>(SHELF)) ?? {}).sort((a, b) => b.at - a.at);
+async function onShelf(g: Game, d: FamilyDeps): Promise<void> {
+  await locked("lock:studio:shelf", d, async () => {
+    const all = (await d.kv.get<Record<string, OnShelf>>(SHELF)) ?? {}, v = liveVersion(g);
+    if (v) all[g.id] = { id: g.id, title: v.title, short: v.short, emoji: v.emoji, minAge: v.minAge, maker: v.maker, input: v.input, phone: v.phone, notes: v.notes, cover: v.cover, release: v.release, at: v.at };
+    else if (all[g.id]) delete all[g.id]; else return;
+    await d.kv.set(SHELF, all);
+  });
+}
+
+// ---- us, in a hurry: off the site now, whatever the family does
+export const stopGame = (id: string, stop: boolean, d: FamilyDeps) => changeGame(id, d, async (g) => {
+  if (stop) g.stopped = d.now; else delete g.stopped;
+  return { game: g, result: true };
+});
+
+// ---- the family's own rights: see it all, delete it all
+export async function exportStudio(hid: string, d: FamilyDeps): Promise<object | undefined> {
+  const f = await d.kv.get<StudioFamily>(familyKey(hid));
+  if (!f) return undefined;
+  const games = await Promise.all((await gamesOf(f, d.kv)).map(async ({ hid: _h, ...g }) => {
+    const live = g.published.find((p) => p.n === g.live)?.release;
+    return { ...g, files: await getFiles(d.kv, g.id, g.draft ?? g.work), ...(live && live !== g.draft && { filesOnTheSite: await getFiles(d.kv, g.id, live) }) };
+  }));
+  return { agreed: f.agreed, idAtCanopy: f.sub, games };
+}
+export async function deleteStudio(hid: string, d: FamilyDeps): Promise<void> {
+  const f = await d.kv.get<StudioFamily>(familyKey(hid));
+  await forgetAccess(hid, d);
+  if (!f) return;
+  for (const g of await gamesOf(f, d.kv)) await deleteGame(g, d);
+  await d.kv.del(familyKey(hid));
+}

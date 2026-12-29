@@ -19,6 +19,8 @@ Last changed: December 29, 2026
 >
 > **The camera.** In the camera games, only your own computer looks at you. The pictures never go anywhere.
 >
+> **Game Maker is a computer.** If your family has the game studio, you can make a game by typing to Game Maker. It is an AI, not a person. Do not tell it your name, your school or where you live. It does not need them.
+>
 > **Who can see your scores.** If you are in a family: you and your grown-up, and other players only if your grown-up says that is OK. If you made your account alone, before we stopped that: only you.
 >
 > **You can delete it.** Go to [My profile](/profile), or ask your grown-up.
@@ -53,6 +55,12 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | A family's name on this site, its time zone, and which children are in it | To keep one family together and start each day at the right hour | Until the account is deleted, or not used for 12 months |
 | A family's plan, if they ever buy one (nothing is for sale today) | To give them what they paid for | Until the account is deleted, or not used for 12 months |
 | Games that a grown-up sends in, with their email (not open today) | To review them | Until the account is deleted, or not used for 12 months |
+| Which families we have given the game studio, since when, and the email address of the grown-up here who gives it | So only they can use it | Until we take it back, or the account is deleted |
+| For a family with the game studio: a random number that stands for the family at Canopy, which games are theirs, and when the parent said yes to the studio | To find their games again, and to prove a parent said yes | Until the account is deleted, or not used for 12 months |
+| A game made in the studio: its name and description, its versions, the made-up maker name, and which conversation it was made in | To go on with it on any device, and to put an old version back | Until the family deletes the game or the account, or as above |
+| The files of a game made in the studio: anything they asked Game Maker to write in it | To play it and change it | Until the family deletes the game or the account, or as above |
+| The games from the studio that are on the site now, each with its made-up maker name | To show them to everybody | Until the family or we take the game off the site |
+| How many messages a family sent to Game Maker today, and how many versions it made | To stop at a daily number | 3 days |
 | How many wrong PINs, passwords or codes were tried, and how many joining codes were asked for, per account and per internet connection. The connection is a scrambled code that changes every day, not its address | To stop somebody guessing | 15 minutes |
 | While a device is joining a family: the short code on the screen, and which child's nickname it is for | So a child can play on their own phone or tablet without an email address or a password | 1 hour at most, or until it is used |
 | How often a new password was asked for today, per parent and per internet connection (the same scrambled code) | So nobody can fill a parent's mailbox | 1 day |
@@ -96,6 +104,16 @@ Some games use the camera to see your hands, your body or your eyes. The browser
 
 If you play Hand Wizard or Ping Pong Tower online with friends, their screens show where your hands or your bat are. That is a few numbers about a position in the game, not a picture.
 
+## Making games with Game Maker
+
+A few families have our game studio. If yours does not, nothing in this part happens to you.
+
+In the studio somebody types what game they would like, and Game Maker builds it. Game Maker is a computer program (AI), not a person. Before the first word, a parent reads what happens with it and says yes: that is a separate yes, and without it the studio stays closed.
+
+What is typed, and the game, goes to Canopy, which runs Game Maker for us, and from there to Anthropic, whose AI (Claude) writes the answers. They get a random number for the family. We never send them a name, a nickname, an email address or an age. The page says, next to the box to type in, that this is an AI and not to type anything about yourself. We do not look for such things in what is typed, so please help your child with that.
+
+Everybody in the family who opens the studio sees the same games and messages. A parent can delete a game there, and downloads the games with everything else on the [family page](/family). To have the messages deleted, write to [privacy@marshellis.com](mailto:privacy@marshellis.com).
+
 ## What other people can see
 
 **Leaderboards** show a nickname, a picture (an animal from our list) and a score. For a child in a family they start switched off, and only the parent can switch them on. An older account made without a grown-up is not on them. Everything else works without them. Switching them off again takes the scores down at once.
@@ -103,6 +121,8 @@ If you play Hand Wizard or Ping Pong Tower online with friends, their screens sh
 **Playing online**, the others in the same game see the player's nickname, or something like "Player 12" for a guest. There is no chat with free words and no way to send a picture. In Tower of Anything players type a move, and the other player is shown only the words the game knows, so a name or an address does not get through. All online games go through our own servers, so players do not see each other's internet address.
 
 **Friends in Above Treeline.** Two players who are skiing in the same party can become friends, if both say yes. After that each can see when the other has the game open, at which mountain, and whether they are in a party, and can join that party without a code. Nobody can look for a player or be added without saying yes. Either one can end it at any time in the Friends list, and then neither sees the other. The list is kept with the player's own save of the game.
+
+**Games from the studio.** Only the parent can put a game on the site, and take it off again. Then anybody can play it. It shows a made-up maker name that we pick, like "brave-fox-12", and never who made it.
 
 Those are the only ways to show something to others here. We pick nicknames so that they do not say who somebody is.
 
@@ -118,7 +138,7 @@ These companies run computers for us. They may use what reaches them only to do 
 | Upstash (keeps our database, and starts our daily clean-up) | Everything in the first table |
 | Fly.io (runs our online game servers) | Your internet address while you play online, your nickname for that match, your moves, and in Above Treeline which of your friends are here. Our servers save nothing; Fly.io deletes their logs after 7 days |
 | GitHub (keeps our code and the nightly backup) | The backup, locked with a key GitHub does not have. It is deleted after 30 days |
-| Canopy (tells us when the site breaks, and sends our email to parents) | Totals and errors, with no names. For an email: the parent's address and our message, passed on through Amazon's mail service. Nothing about a child |
+| Canopy (tells us when the site breaks, sends our email to parents, and runs Game Maker, the AI in our game studio) | Totals and errors, with no names. For an email: the parent's address and our message, passed on through Amazon's mail service. In the game studio, only after a parent's own yes to that: what is typed to Game Maker and the game it makes, with a random number for the family, passed on to Anthropic, whose AI (Claude) writes the answers. Never a name, an email address or an age |
 | Stripe (would take payments; nothing is for sale today) | Nothing today |
 | RevenueCat (would tell us about purchases made in our apps; nothing is for sale today) | Nothing today |
 
