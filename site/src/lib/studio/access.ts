@@ -16,7 +16,7 @@ export const NOT_HERE = err(404, "not-found");
 // ---- limits: data, not code. The file is the start; /api/admin/studio changes them without a deploy.
 export type Limits = typeof defaults;
 /** The most each may ever be set to: the files are in the same database as everybody's accounts, and in its nightly backup. */
-const MOST: Limits = { messagesPerDay: 1000, buildsPerDay: 1000, games: 50, files: 100, bytes: 1_000_000, draftsKept: 20, publishedKept: 10 };
+const MOST: Limits = { messagesPerDay: 1000, buildsPerDay: 1000, games: 50, files: 200, bytes: 3_000_000, draftsKept: 20, publishedKept: 10 };
 export const limits = async (kv: KV): Promise<Limits> => ({ ...defaults, ...(await kv.get<Partial<Limits>>("studio:limits")) });
 export async function setLimits(kv: KV, change: unknown): Promise<Limits | null> {
   const given = Object.entries((change ?? {}) as object);

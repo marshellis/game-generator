@@ -10,6 +10,7 @@ import { ORIGINS } from "../playwright.config";
 
 const FIX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../test/fixtures/studio-game"), SLUG = "star-catcher";
 const FILES = ["index.html", "game.json", "cover.svg"].map((p) => ({ path: p, text: fs.readFileSync(path.join(FIX, p), "utf8") }));
+const THREE = "/arcade/_lib/three-0.128.0/three.min.js";
 const WIDGET = `window.canopy = { init(o) { const w = { o, actions: {}, asked: {}, state: null, opened: [], registerAction(n, f, d) { this.actions[n] = f; this.asked[n] = d; }, setPageState(s) { this.state = s; }, openSession(i) { this.opened.push(i); }, destroy() { this.gone = true; } }; window.__w = w; return w; } };`;
 const admin = (r: APIRequestContext, body: object) => r.post("/api/admin/studio", { headers: { authorization: "Bearer e2e-report-token-e2e-report-token" }, data: body });
 const ask = (page: Page, name: string, args: object = {}) => page.evaluate(([n, a]) => (window as any).__w.actions[n as string](a), [name, args] as const);
@@ -34,7 +35,7 @@ test("made from an idea, changed, found again on another device, put on the site
   await newGame(page);
   await expect(page.getByText("Game Maker is a computer (AI), not a person.")).toBeVisible();
 
-  expect(await ask(page, "readGame")).toEqual({ slug: null, files: [] });
+  expect(await ask(page, "readGame")).toMatchObject({ slug: null, files: [], kit: { libraries: expect.arrayContaining([expect.objectContaining({ src: THREE })]) } });
   expect(await ask(page, "tryGame", { slug: SLUG, files: FILES })).toEqual({ ok: true, errors: [] });
   await page.getByRole("button", { name: /Play/ }).first().click();
   const game = page.frameLocator("#studio-frame"); await expect(game.locator("body")).toBeVisible();
@@ -132,4 +133,19 @@ test("a hostile draft stays in its frame", async ({ browser }) => {
   } else expect(r.errors.length).toBeGreaterThan(0);
   expect(page.url()).toContain(`${SITE}/studio`);
   expect(ORIGINS.PLAY).not.toBe(SITE); await context.close();
+});
+
+test("a game in 3D, with the site's own three.js: it draws, before and after publishing", async ({ browser }) => {
+  const { context, page } = await withStudio(browser); await newGame(page);
+  const L = THREE.replace("three.min.js", ""), scene = `<script src="${THREE}"></script><script src="${L}GLTFLoader.js"></script><script src="${L}SkeletonUtils.js"></script><script src="${L}effects.js"></script>
+    <script>{ const r = new THREE.WebGLRenderer({ preserveDrawingBuffer: true }), s = new THREE.Scene(), c = new THREE.PerspectiveCamera(60, 1, .1, 10); r.setSize(64, 64); c.position.z = 2; s.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xff0000 })));
+    const f = new THREE.EffectComposer(r); f.addPass(new THREE.RenderPass(s, c)); f.render(); r.render(s, c); const p = new Uint8Array(4), g = r.getContext(); g.readPixels(32, 32, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p);
+    document.body.dataset.pixel = p.join(); document.body.dataset.has = [typeof THREE.GLTFLoader, typeof THREE.SkeletonUtils.clone, typeof THREE.UnrealBloomPass].join(); }</script></body>`;
+  const sent = FILES.map((f) => (f.path === "index.html" ? { ...f, text: f.text.replace("</body>", scene) } : f));
+  expect(await ask(page, "tryGame", { slug: SLUG, files: sent })).toEqual({ ok: true, errors: [] });
+  await page.getByRole("button", { name: /Play/ }).first().click(); const drawn = async (frame: ReturnType<Page["frameLocator"]>) => { await expect(frame.locator("body")).toHaveAttribute("data-pixel", "255,0,0,255"); await expect(frame.locator("body")).toHaveAttribute("data-has", "function,function,function"); };
+  await drawn(page.frameLocator("#studio-frame"));
+  await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
+  await page.goto(`/made/${new URL(page.url()).searchParams.get("g")}`); await page.getByRole("button", { name: /Play/ }).first().click(); await drawn(page.frameLocator("#game-frame"));
+  await context.close();
 });
