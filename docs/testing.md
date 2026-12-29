@@ -124,6 +124,13 @@ same-origin build). Read-only.
 - Real Upstash/Stripe/Vercel behaviour (faked in tests; `health.yml` and live smoke watch production).
 - Tamper-proof scores (client-trusted by design) and anything about a pass-less guest on a realtime server (see the runbook's known limits).
 
+## Camera games on real hands
+`site/test/fixtures/hands/` holds five photos of strangers' hands (skis, a wide V, pointing, a fist, open), free to share, each with its author, licence and
+source in `credits.json`; `test/hand-photos.test.ts` refuses a photo without them. **Never a photo of anybody we know: this repository is public.**
+`e2e/finger-photos.spec.ts` plays them to Finger Ski's own camera code, one picture every 33 ms of the game's clock: steering, brake, crouch, jump, pole, tricks.
+A new trick or another hand game: `openTracker()` and `show()` in `e2e/hand-photos.ts` turn, move and swap the photos. Alone, about a minute:
+`E2E_PORT=4391 npx playwright test e2e/finger-photos.spec.ts`. The made-up hands of `test/finger-ski.test.ts` are for the fine timing.
+
 ## Camera games send nothing about the picture
 `node site/e2e/camera-privacy.mjs <folder with body.jpg hands.jpg face.jpg>` opens each of the ten camera games on the live site with a pretend
 camera that shows a person, and lists everything the page sends. It fails on any request, socket, WebRTC or recording that is not the game's
