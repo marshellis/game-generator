@@ -5,7 +5,7 @@
  */
 import Icon from "./Icon.astro";
 import { wideCover } from "../lib/covers";
-import { INPUT_LABEL, outOfApp, tooOldForApp, type CatalogueGame } from "../lib/catalogue";
+import { INPUT_LABEL, outOfApp, tooOldForApp, type CatalogueGame } from "../lib/signs";
 interface Props { game: CatalogueGame; /** The address of its own picture, for a game that is not in this site's files (pages/made). */ picture?: string }
 const { game: g, picture } = Astro.props;
 const art = picture ? { src: picture, srcset: undefined } : await wideCover(g.id);
