@@ -149,3 +149,26 @@ test("a game in 3D, with the site's own three.js: it draws, before and after pub
   await page.goto(`/made/${new URL(page.url()).searchParams.get("g")}`); await page.getByRole("button", { name: /Play/ }).first().click(); await drawn(page.frameLocator("#game-frame"));
   await context.close();
 });
+
+test("a photo of their own: made smaller and without what the camera wrote, used by name, seen again before publishing", async ({ browser }) => {
+  const { context, page } = await withStudio(browser); await newGame(page); expect((await ask(page, "tryGame", { slug: SLUG, files: FILES })).ok).toBe(true);
+  // A 2000 by 1000 photo that says where it was made, as a phone writes it.
+  const photo = Buffer.from(await page.evaluate(async () => { const c = document.createElement("canvas"); c.width = 2000; c.height = 1000; const x = c.getContext("2d")!; x.fillStyle = "#00ff00"; x.fillRect(0, 0, 2000, 1000); return c.toDataURL("image/jpeg").split(",")[1]!; }), "base64");
+  const where = Buffer.from("Exif\0\0MM GPS 51.5N", "latin1"), app1 = Buffer.concat([Buffer.from([0xff, 0xe1, 0, where.length + 2]), where]), told = Buffer.concat([photo.subarray(0, 2), app1, photo.subarray(2)]);
+  await page.getByText("Pictures and sounds", { exact: true }).click(); await page.getByLabel("File").setInputFiles({ name: "Emma at home.jpg", mimeType: "image/jpeg", buffer: told }); await page.getByLabel(/What is it\?/).fill("dragon"); await page.getByRole("button", { name: "Add it to the game" }).click();
+  await expect(page.getByText("dragon.webp", { exact: true })).toBeVisible(); await expect.poll(() => page.locator(".studio-assets img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1600);
+  if (process.env.SHOTS) { await page.locator(".studio-assets").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/wide.png`, fullPage: true }); await page.setViewportSize({ width: 390, height: 800 }); await page.screenshot({ path: `${process.env.SHOTS}/phone.png`, fullPage: true }); await page.setViewportSize({ width: 1280, height: 720 }); }
+  const read = await ask(page, "readGame"); expect(read.assets).toEqual([{ path: "dragon.webp", kind: "picture", bytes: expect.any(Number), size: "1600x800" }]); expect(JSON.stringify(await page.evaluate(() => (window as any).__w.state))).not.toContain("Emma");
+  const id = new URL(page.url()).searchParams.get("g")!, g = await (await context.request.get(`/api/family/studio/games/${id}`)).json(), sent = await (await context.request.get(ORIGINS.PLAY + g.assets[0].src)).body(); expect(sent.includes("GPS")).toBe(false); expect(sent.includes("Exif")).toBe(false);
+  const draws = `<img id="mine" src="dragon.webp"><script>{ const i = document.getElementById("mine"); i.onload = () => { document.body.dataset.wide = i.naturalWidth; }; if (i.complete) i.onload(); }</script></body>`;
+  expect(await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "index.html", old: "</body>", new: draws }] })).toEqual({ ok: true, errors: [] });
+  await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#studio-frame").locator("body")).toHaveAttribute("data-wide", "1600");
+  await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await expect(box.getByRole("heading", { name: "Pictures and sounds your family added" })).toBeVisible(); await expect.poll(() => box.locator("img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1600);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/publish.png` });
+  await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
+  await page.goto(`/made/${id}`); await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#game-frame").locator("body")).toHaveAttribute("data-wide", "1600");
+  // Every message gone, on the grown-up's word. (Nobody answers for canopy here, so it is asked again later, and the page says that.)
+  await page.goto("/studio"); await page.getByRole("button", { name: "Delete all messages to Game Maker" }).click(); await box.getByLabel("Your family account password").fill(PASSWORD); await box.getByRole("button", { name: "Delete all messages" }).click();
+  await expect(page.getByText("The messages are being deleted. That can take until tomorrow.")).toBeVisible(); await expect(page.getByRole("link", { name: /Star Catcher/ })).toBeVisible();
+  await context.close();
+});

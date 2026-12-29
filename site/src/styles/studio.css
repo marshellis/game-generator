@@ -25,6 +25,9 @@
 .studio-more { display: grid; gap: 12px; margin-top: 16px; } .studio-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; } .studio-row > * { margin: 0; }
 .studio-old summary { min-height: 44px; padding: 10px 0; font-weight: 700; cursor: pointer; } .studio-old h3 { margin-top: 12px; font-weight: 700; }
 .studio-list { list-style: none; margin: 8px 0 16px; padding: 0; max-width: 46rem; } .studio-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 10px 0; border-bottom: 2px solid var(--edge); } .studio-list li > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.studio-clear { margin-top: 32px; }
+.studio-asset { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; min-width: 0; overflow-wrap: anywhere; } .studio-asset img { width: 64px; height: 64px; object-fit: contain; background: var(--night-deep); border-radius: 6px; } .studio-asset audio { width: min(15rem, 100%); height: 44px; }
+.studio-add { display: grid; gap: 14px; justify-items: start; margin: 12px 0; } .studio-add label { font-weight: 700; width: 100%; }
 .studio-dialog { width: min(36rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; margin: auto; padding: 22px; color: #fff; background: var(--night); border: 2px solid var(--edge); border-radius: 14px; line-height: 1.5; } .studio-dialog::backdrop { background: rgb(8 12 35 / .75); }
 .studio-dialog form { display: grid; gap: 14px; margin-top: 10px; justify-items: start; } .studio-dialog fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); width: 100%; } .studio-dialog legend, .studio-dialog h3 { font-weight: 700; }
 .studio-dialog fieldset label, .studio-tick { display: flex; gap: 10px; align-items: center; min-height: 44px; } .studio-dialog input[type="radio"], .studio-tick input { flex: none; width: 22px; height: 22px; }

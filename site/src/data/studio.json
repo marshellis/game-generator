@@ -4,6 +4,9 @@
   "games": 12,
   "files": 80,
   "bytes": 1500000,
+  "assetBytes": 3000000,
+  "gameAssets": 8000000,
+  "familyAssets": 15000000,
   "draftsKept": 6,
   "publishedKept": 3
 }

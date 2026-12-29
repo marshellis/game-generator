@@ -5,16 +5,21 @@ import { CANOPY, publicJwk, SITE, signingKey, WORKSPACE } from "../report/canopy
 
 export const AGENT = "game-maker", SESSION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const b64 = (x: string | Buffer) => Buffer.from(x).toString("base64url");
-export function assertion(key: KeyObject, sub: string, nowMs: number): string {
+function signed(key: KeyObject, typ: string, claims: object, nowMs: number): string {
   const iat = Math.floor(nowMs / 1000);
-  const body = `${b64(JSON.stringify({ alg: "EdDSA", typ: "JWT", kid: publicJwk(key).kid }))}.${b64(JSON.stringify({ iss: SITE, sub, aud: CANOPY, iat, exp: iat + 60, jti: randomUUID(), canopy_workspace: WORKSPACE, canopy_agent: AGENT }))}`;
+  const body = `${b64(JSON.stringify({ alg: "EdDSA", typ, kid: publicJwk(key).kid }))}.${b64(JSON.stringify({ iss: SITE, iat, exp: iat + 60, jti: randomUUID(), canopy_workspace: WORKSPACE, ...claims }))}`;
   return `${body}.${b64(sign(null, Buffer.from(body), key))}`;
 }
+export const assertion = (key: KeyObject, sub: string, nowMs: number) => signed(key, "JWT", { sub, aud: CANOPY, canopy_agent: AGENT }, nowMs);
+const ERASE = `${CANOPY}/api/sites/contacts/erase`;
+/** canopy's contract: canopy_sdk contacts.py, `erase_token`. */
+export const eraseRequest = (key: KeyObject, subs: string[], nowMs: number) => signed(key, "canopy-contact-erase+jwt", { aud: ERASE, subs }, nowMs);
 
 export interface Pass { token: string; expires_at: string }
 export interface Line {
   /** Null: canopy said no, or did not answer. */ pass(sub: string, now: number): Promise<Pass | null>;
   /** When each message a person typed in these conversations was sent, newest first, back to `since`. Null: could not be read. */ typed(token: string, sessions: string[], since: number): Promise<number[] | null>;
+  /** Deletes these families' conversations at canopy. Which of them canopy no longer has anything of; null when it did not answer. */ forget(subs: string[], now: number): Promise<string[] | null>;
 }
 export function canopyLine(key: KeyObject, doFetch: typeof fetch = fetch): Line {
   const ask = async (path: string, init: RequestInit) => {
@@ -27,6 +32,13 @@ export function canopyLine(key: KeyObject, doFetch: typeof fetch = fetch): Line 
         const { json } = await ask("auth/contact-token", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ assertion: assertion(key, sub, now), agent_slug: AGENT }) });
         const p = json as Partial<Pass> | null;
         return typeof p?.token === "string" ? { token: p.token, expires_at: String(p.expires_at ?? "") } : null;
+      } catch { return null; }
+    },
+    async forget(subs, now) {
+      try {
+        const { json } = await ask("sites/contacts/erase", { method: "POST", headers: { "content-type": "application/jwt" }, body: eraseRequest(key, subs, now) });
+        const results = (json as { results?: { sub?: string; status?: string }[] } | null)?.results;
+        return Array.isArray(results) ? subs.filter((s) => results.some((r) => r.sub === s && (r.status === "erased" || r.status === "not_found"))) : null;
       } catch { return null; }
     },
     async typed(token, sessions, since) {

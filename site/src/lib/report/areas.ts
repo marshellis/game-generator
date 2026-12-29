@@ -31,7 +31,7 @@ export const ROUTES: readonly string[] = [
   "/api/family/picker", "/api/family/play/status", "/api/family/play/tick", "/api/family/save", "/api/family/profiles", "/api/family/profiles/claim", "/api/family/profiles/*",
   "/api/family/profiles/*/export", "/api/family/profiles/*/goals", "/api/family/profiles/*/goals/*", "/api/family/profiles/*/learner", "/api/family/profiles/*/nickname", "/api/family/profiles/*/progress", "/api/family/store/games", "/api/family/store/mine", "/api/family/store/queue",
   "/api/family/store/review", "/api/family/store/submit", "/api/family/switch",
-  "/api/family/studio", "/api/family/studio/agree", "/api/family/studio/pass", "/api/family/studio/owner", "/api/family/studio/games", "/api/family/studio/games/*", "/api/family/studio/games/*/files", "/api/family/studio/games/*/try",
+  "/api/family/studio", "/api/family/studio/agree", "/api/family/studio/pass", "/api/family/studio/owner", "/api/family/studio/forget", "/api/family/studio/games", "/api/family/studio/games/*", "/api/family/studio/games/*/files", "/api/family/studio/games/*/try", "/api/family/studio/games/*/assets", "/api/family/studio/games/*/drop",
   "/api/family/studio/games/*/keep", "/api/family/studio/games/*/back", "/api/family/studio/games/*/chat", "/api/family/studio/games/*/check", "/api/family/studio/games/*/publish", "/api/family/studio/games/*/put-back", "/api/family/studio/games/*/down",
 ];
 const known = new Set(ROUTES);

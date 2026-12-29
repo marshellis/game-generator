@@ -9,10 +9,13 @@ games are made or shipped.
 - **It comes in steps.** What works today is what `site/src/lib/studio/kit.ts` says, and nothing else is promised there.
 - **Libraries are hosted once** (`/arcade/_lib/`), three.js first, and do not count to a game's size. They are the makers' own files, never changed.
 
+- **Pictures and sounds never go through the chat.** The maker adds them on the page and Game Maker uses them by name: the AI company does not get a child's
+  drawing, and big files do not slow the chat down.
+
 ## 2026-12-29: Families can make games on the site (Jonathan, with Bailey)
 - **Only family accounts we give access to**, one by one, from a page on a phone. Nobody else sees that it exists.
 - **A grown-up publishes, never the AI and never a child's login.** Publishing is a button; it needs no pull request.
-- **Games live in the database, not in git**, as text files only: small enough, one place to back up, and taking one down works at the next request.
+- **Games live in the database, not in git**: small enough, one place to back up, and taking one down works at the next request.
 - **One random id per family** goes to canopy, not one per child: Game Maker need not know who is typing, and the family shares its games anyway.
 - **A simple cap of messages a day** until canopy meters it. Nobody is charged. How it works: [studio.md](studio.md).
 

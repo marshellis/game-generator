@@ -26,8 +26,12 @@ export function readFolder(dir: string): Files {
 }
 /** The name of these files: their paths and contents, in a fixed order. */
 export function releaseOf(files: Files): string {
+  return releaseNamed(new Map([...files].map(([p, f]) => [p, createHash("sha256").update(f).digest("hex")])));
+}
+/** The same name, from each file's own SHA-256. */
+export function releaseNamed(hashes: Map<string, string>): string {
   const h = createHash("sha256");
-  for (const p of [...files.keys()].sort()) h.update(`${p}\0${createHash("sha256").update(files.get(p)!).digest("hex")}\n`);
+  for (const p of [...hashes.keys()].sort()) h.update(`${p}\0${hashes.get(p)!}\n`);
   return h.digest("hex");
 }
 /** What was built, without game.json, which is written here: `source.files` in it (scripts/label.mjs). */

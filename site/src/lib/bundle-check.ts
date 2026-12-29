@@ -24,6 +24,9 @@ const BINARY: Record<string, (f: Buffer) => boolean> = {
   woff: tag("wOFF"), woff2: tag("wOF2"), ttf: starts(0, 1, 0, 0), glb: tag("glTF"), wasm: starts(0, 0x61, 0x73, 0x6d),
 };
 
+/** The studio takes these one at a time, before there is a game around them (lib/studio/assets.ts). */
+export const isWhatItSays = (path: string, f: Buffer): boolean => !!BINARY[ext(path)]?.(f);
+
 type Rule = [rule: string, pattern: RegExp, why: string];
 /** Quoted, or in url(): an address the game would use, not one in a comment. The names w3.org gives to SVG and XML are not addresses. */
 const OUTSIDE = /(?:["'`]|url\()\s*(?:(?:https?|wss?|ftp):)?\/\/(?!www\.w3\.org\/)[a-z0-9\[][^\s"'`)]*/gi;

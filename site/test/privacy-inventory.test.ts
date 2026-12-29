@@ -11,7 +11,7 @@ import { NOTICE_VERSION } from "../src/lib/family/learner";
 import { admin } from "../src/lib/studio/admin";
 import { setLine } from "../src/lib/studio/canopy";
 import { NOTICE_VERSION as STUDIO_VERSION } from "../src/lib/studio/notice";
-import { at, fakeCanopy, make, publish, SESSION } from "./sim/studio";
+import { at, fakeCanopy, make, PICTURE, publish, SESSION } from "./sim/studio";
 import { setMailer } from "../src/lib/mail";
 import { COOKIES, HOSTS, STORED } from "../src/lib/privacy/inventory";
 import { TABLES, withTables } from "../src/lib/privacy/tables";
@@ -53,7 +53,7 @@ describe("what is stored", () => {
     fakeCanopy(); await admin({ action: "owners", emails: [mum.email] }, w.deps()); await admin({ action: "give", email: mum.email }, w.deps()); await admin({ action: "limits", limits: { games: 9 } }, w.deps()); await mum.login();
     await mum.b.post("/api/family/studio/agree", { version: STUDIO_VERSION }); const { id, release } = await make(kid.b); await kid.b.post(at(id, "chat"), { session: SESSION });
     await kid.b.post("/api/family/studio/pass"); expect((await publish(mum.b, id, release)).ok).toBe(true); look();
-    await kid.b.post(at(id, "try"), { slug: "star-catcher", edits: [{ path: "index.html", old: "spiky", new: "pointy" }] }); look(); await admin({ action: "stop", game: id }, w.deps()); look(); setLine(undefined);
+    await kid.b.post(at(id, "assets"), PICTURE); look(); await kid.b.post(at(id, "try"), { slug: "star-catcher", edits: [{ path: "index.html", old: "spiky", new: "pointy" }] }); look(); await admin({ action: "stop", game: id }, w.deps()); look(); fakeCanopy().down = true; await mum.b.post("/api/family/studio/forget", { password: PASSWORD }); look(); setLine(undefined);
     // The accounts themselves live in the other store.
     for (const u of ["brave-fox-12", "wise-yeti-56"]) kept.set(`user:${u}`, await w.store.getUser(u));
 
@@ -126,6 +126,6 @@ describe("the policy text", () => {
     // new use)? Then raise CONSENT_VERSION, empty SAME_PRACTICE, add a line to CHANGES (every parent is asked again, and sees that line first) and change the
     // policy's date. Better words, or an ordinary part of a games site? Raise CONSENT_VERSION and add the old one to SAME_PRACTICE. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-29", "6b592e06274b"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-29b", "4aad755390cc"]);
   });
 });

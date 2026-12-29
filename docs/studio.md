@@ -25,7 +25,7 @@ All on the server (`site/src/lib/studio/`), asked on every request; `test/sim/st
 - **A person publishes, never the agent.** The page offers Game Maker three actions (`readGame`, `tryGame`, `changeGame`) and tells it nothing about the site.
   Publishing needs the parent's own login, and the password too when a child is signed in on the device. A child's login never does it.
 - **Every version is checked twice** with the site's own bundle check, on the server: when it comes in, and again from the stored files when it is published or
-  put back. One entry, text files only, no servers, no camera, at most the size in `studio.json`.
+  put back. One entry, no servers, no camera, at most the sizes in `studio.json`.
 - **A version never changes.** Its name is the SHA-256 of its files; publishing again makes a new one, and an old one can be put back.
 - **It runs locked in**, before and after publishing: `play.` host, sandbox without an origin, `connect-src 'self'` and nothing to connect to, no saves but its own
   on the device (`serve.ts`; `/arcade/_g/`). A draft's address is signed and ends after 2 hours. A published file is served only while that version is live, so
@@ -42,14 +42,22 @@ the version they play. Errors go back to Game Maker, and the maker keeps the goo
 something new: **a feature that reaches the studio is added to `kit.ts` in the same pull request.** A big game's big files come as a name and a size, and are
 asked for by path; `changeGame` takes edits, whole files and files to remove, so nobody has to send a whole game again.
 
+## Pictures, sounds, fonts and models
+The maker adds them on the page (`add-client.ts`, `assets.ts`), under a name they make up: never the file's own name, which can say who somebody is. A picture is
+drawn anew on the device first, so what a camera writes into it stays behind; the server refuses a file that still says where or when it was made, or that is not
+what its name says. Game Maker gets the name, kind and size, never the file. A version remembers which ones it has, so an old version keeps its old picture. Each
+file is kept once, in the same database as everything else: 3 MB a file, 8 MB a game, 15 MB a family.
+
 ## What the site tells canopy
 The chat is canopy's own panel. Our server vouches for the family with a signed note that holds one random id (`family-<32 hex>`), the same every time for one
 family account and made for this only. No name, email, age, or which child it is. Canopy keeps the conversation; a game remembers which one is its own.
+
+**Deleting the messages** (`forget.ts`): the grown-up's button "Delete all messages", or deleting the family, asks canopy to erase everything under that random
+id. When canopy does not answer, the request waits in `studio:forget` and the daily clean-up asks again; `GET /api/admin/studio` says how many wait (`forgetting`).
 
 ## Limits
 `site/src/data/studio.json`, and `studio:limits` over it without a deploy (runbook). Messages are counted from canopy when a pass is made (every half hour at
 most), so a family can go over by what it types in that time.
 
 ## Not done
-- Deleting a family here does not delete its conversations in canopy: canopy has no call for that yet. The notice says to write to privacy@marshellis.com.
 - Made games are not in the site's search, have no leaderboard, and their saves stay on the device.

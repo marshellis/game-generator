@@ -1,6 +1,7 @@
 // What our own machines may do in the studio (/api/admin/studio, docs/runbook.md): the same as an owner on the page, and say who the owners are.
 import type { FamilyDeps } from "../family/accounts";
 import { changeAccess, limits, listAccess, setLimits, setOwners } from "./access";
+import { stillToForget } from "./forget";
 import { shelf, stopGame } from "./games";
 
 export async function admin(b: Record<string, unknown>, d: FamilyDeps): Promise<{ status: number; json: object }> {
@@ -13,5 +14,5 @@ export async function admin(b: Record<string, unknown>, d: FamilyDeps): Promise<
     case "limits": if (!(await setLimits(d.kv, b.limits))) return no(400, "limits: whole numbers, by their names"); break;
     default: return no(400, "owners, give, take, stop, start or limits");
   }
-  return { status: 200, json: { owners: ((await d.kv.get<string[]>("studio:owners")) ?? []).length, families: await listAccess(d), live: await shelf(d.kv), limits: await limits(d.kv) } };
+  return { status: 200, json: { owners: ((await d.kv.get<string[]>("studio:owners")) ?? []).length, families: await listAccess(d), live: await shelf(d.kv), /** Families whose messages canopy has still to delete: 0, but for a moment. */ forgetting: await stillToForget(d.kv), limits: await limits(d.kv) } };
 }

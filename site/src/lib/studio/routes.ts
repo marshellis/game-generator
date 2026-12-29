@@ -7,13 +7,14 @@ import { register, type Req, type Route } from "../family/router";
 import { signToken } from "../family/token";
 import { isNickname, nicknames } from "../profile/nicknames";
 import { changeAccess, err, grownUp, isOwner, limits, listAccess, member, NOT_HERE, type Member } from "./access";
+import { kindOf, putAsset, readAsset, weight, type Asset } from "./assets";
 import { line, SESSION } from "./canopy";
 import { chatOpened, countBuild, mayBuild, mayChat, passFor, type Why } from "./chat";
-import { applyChange, asFiles, check, type Change, forReading, getFiles, putFiles, readList, SLUG } from "./files";
-import { changeGame, deleteGame, factsOf, gamesOf, getGame, liveVersion, newGame, setAgreed, shelf, stopGame, type Draft, type Game } from "./games";
+import { applyChange, check, type Change, forReading, getFiles, nameOf, putFiles, readList, SLUG, whole } from "./files";
+import { changeGame, deleteGame, factsOf, forgetMessages, gamesOf, getGame, liveVersion, newGame, setAgreed, shelf, stopGame, type Draft, type Game } from "./games";
 import { kitFor } from "./kit";
 import { NOTICE, NOTICE_VERSION } from "./notice";
-import { draftToken, FOLDER } from "./serve";
+import { draftToken, FOLDER, NOW } from "./serve";
 
 const ok = (json: object, status = 200): FamilyResult => ({ status, json });
 const no = (why: Why) => err(why === "enough-today" ? 429 : 403, why);
@@ -34,10 +35,11 @@ const brief = (g: Game) => {
 /** The address of a draft: a signed one that ends, on the host that serves games. The page puts the host in front. */
 const draftAt = (g: Game, x: { release: string; path: string }, d: FamilyDeps) => `${FOLDER}/d/${draftToken(g.id, x.release, d)}/${x.path}`;
 const short = ({ release, at, title }: Draft) => ({ release, at, title });
+const shown = (list: Asset[] | undefined, g: Game, release: string, d: FamilyDeps) => (list ?? []).map(({ path, bytes, size }) => ({ path, bytes, ...(size && { size }), kind: kindOf(path), src: draftAt(g, { release, path }, d) }));
 const full = (g: Game, d: FamilyDeps) => {
   const now = g.drafts.find((x) => x.release === g.draft);
   return {
-    ...brief(g), slug: g.slug ?? null, session: g.session ?? null, maker: g.maker ?? null,
+    ...brief(g), slug: g.slug ?? null, session: g.session ?? null, maker: g.maker ?? null, assets: shown(g.assets, g, NOW, d),
     draft: now ? { ...short(now), src: draftAt(g, now, d), short: now.short, minAge: now.minAge, controls: now.controls } : null,
     drafts: [...g.drafts].reverse().map(short), published: [...g.published].reverse().map((p) => ({ ...short(p), n: p.n, maker: p.maker, live: p.n === liveVersion(g)?.n })),
   };
@@ -53,17 +55,24 @@ async function tryGame(g: Game, m: Member, r: Req, d: FamilyDeps): Promise<Famil
   let given: unknown = r.body.files;
   const change = (r.body.change ?? (r.body.edits !== undefined && { edits: r.body.edits })) as Change | false;
   if (change) {
-    const from = await getFiles(d.kv, g.id, g.work ?? g.draft), next = from ? applyChange(from, change) : "there is no game here yet: send the whole game with page_tryGame";
+    const from = await getFiles(d.kv, g, g.work ?? g.draft), next = from ? applyChange(from, change) : "there is no game here yet: send the whole game with page_tryGame";
     if (typeof next === "string") return bad(next);
     given = next;
   }
   const files = readList(given, l);
   if (typeof files === "string") return bad(files);
-  const c = check(asFiles(files), slug), release = c.release;
+  const assets = g.assets ?? [], all = await whole(d.kv, g.id, files, assets);
+  if (!all) return bad("a picture or a sound of this game is gone: ask the maker to add it again");
+  const c = check(all, slug), release = c.release;
   const trying: Draft | undefined = c.entry && !c.errors.length ? { ...factsOf(c.entry), release, at: d.now } : undefined;
   // The files go in under the game's lock, so none can be left behind when the game is deleted at that moment.
-  const saved = await changeGame(g.id, d, async (now) => { await putFiles(d.kv, g.id, files); return { game: { ...now, slug, work: release, trying, updatedAt: d.now }, result: true }; });
+  const saved = await changeGame(g.id, d, async (now) => {
+    if (nameOf(files, now.assets ?? []) !== release) return { result: "again" as const };   // a picture came or went at this very moment
+    await putFiles(d.kv, g.id, files, assets);
+    return { game: { ...now, slug, work: release, trying, updatedAt: d.now, ...(assets.length && { held: { ...now.held, [release]: assets } }) }, result: "saved" as const };
+  });
   if (!saved) return NOT_HERE;
+  if (saved === "again") return bad("the maker changed a picture or a sound just now: send this again");
   return trying ? ok({ ok: true, release, src: draftAt(g, trying, d) }) : bad(...c.errors);
 }
 /** It ran in the maker's browser without an error: now it is the game they see. */
@@ -82,23 +91,44 @@ async function back(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyR
   const out = await changeGame(g.id, d, async (now) => {
     const x = now.drafts.find((v) => v.release === r.body.release);
     if (!x) return { result: null };
-    const next: Game = { ...now, draft: x.release, work: x.release, trying: undefined, name: x.title, updatedAt: d.now };
+    // Its own pictures and sounds come back with it; ones that were added since stay.
+    const its = now.held?.[x.release] ?? [], assets = [...its, ...(now.assets ?? []).filter((a) => !its.some((b) => b.path === a.path))];
+    const next: Game = { ...now, draft: x.release, work: x.release, trying: undefined, name: x.title, updatedAt: d.now, ...(assets.length && { assets }) };
     return { game: next, result: next };
   });
   return out ? ok(full(out, d)) : err(404, "no-such-version");
 }
 /** Game Maker reads the good one, and its next edits are to that. */
 async function read(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
-  const at = g.draft ?? g.work, files = await getFiles(d.kv, g.id, at);
+  const at = g.draft ?? g.work, files = await getFiles(d.kv, g, at);
   if (files && g.work !== at) await changeGame(g.id, d, async (now) => ({ game: { ...now, work: at, trying: undefined }, result: true }));
   const paths = r.query.paths?.split("\n").filter(Boolean);
-  return ok({ slug: g.slug ?? null, files: forReading(files ?? [], paths), ...(!paths?.length && { kit: kitFor(await limits(d.kv)) }) });
+  return ok({ slug: g.slug ?? null, files: forReading(files ?? [], paths), assets: (g.assets ?? []).map(({ path, bytes, size }) => ({ path, kind: kindOf(path), bytes, ...(size && { size }) })), ...(!paths?.length && { kit: kitFor(await limits(d.kv)) }) });
 }
 
 /** Everything that must hold for a version to be put on the site, now or again: asked every time, from the files themselves. */
 async function fit(g: Game, release: string, d: FamilyDeps) {
-  const files = g.slug ? await getFiles(d.kv, g.id, release) : null;
-  return files ? check(asFiles(files), g.slug!) : null;
+  const files = g.slug ? await getFiles(d.kv, g, release) : null, all = files && (await whole(d.kv, g.id, files, g.held?.[release] ?? []));
+  return all ? check(all, g.slug!) : null;
+}
+
+// ---- pictures, sounds, fonts and models
+async function addAsset(g: Game, m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
+  const l = await limits(d.kv), a = readAsset(r.body.path, r.body.data, r.body.size, l);
+  if (typeof a === "string") return err(400, a);
+  const others = (await gamesOf(m.family, d.kv)).filter((x) => x.id !== g.id).reduce((n, x) => n + weight([x.assets ?? [], ...Object.values(x.held ?? {})]), 0);   // (each game keeps its own copy)
+  const out = await changeGame<Game | string>(g.id, d, async (now) => {
+    const assets = [...(now.assets ?? []).filter((x) => x.path !== a.asset.path), a.asset];
+    if (assets.length > l.files || weight([assets]) > l.gameAssets) return { result: "game-full" };
+    if (others + weight([assets, ...Object.values(now.held ?? {})]) > l.familyAssets) return { result: "family-full" };
+    await putAsset(d.kv, g.id, a.asset, a.bytes);
+    const next = { ...now, assets, updatedAt: d.now }; return { game: next, result: next };
+  });
+  return !out ? NOT_HERE : typeof out === "string" ? err(409, out) : ok(full(out, d));
+}
+async function dropOne(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
+  const out = await changeGame(g.id, d, async (now) => { const next = { ...now, assets: (now.assets ?? []).filter((x) => x.path !== r.body.path), updatedAt: d.now }; return { game: next, result: next }; });
+  return out ? ok(full(out, d)) : NOT_HERE;
 }
 const toSite = (run: (g: Game, m: Member, r: Req, d: FamilyDeps) => Promise<FamilyResult>) => ofGame(async (g, m, r, d) => {
   const denied = await grownUp(m, r, d);
@@ -154,6 +184,11 @@ register({
     await setAgreed(m.hid, NOTICE_VERSION, d);
     return ok({ ok: true });
   }),
+  /** Always allowed to the family's grown-up, also when the studio was taken away. */
+  "POST studio/forget": members(async (m, r, d) => {
+    if (!m.parent) return err(401, "parent-required");
+    return (await A.confirmPassword(r.tokens, r.body.password, d)) ?? ok({ done: await forgetMessages(m.family, d) });
+  }),
   "POST studio/pass": members(async (m, _r, d) => {
     const l = line();
     const p = l ? await passFor(m, l, d) : "no-answer";
@@ -174,6 +209,8 @@ register({
   }),
   "GET studio/games/*/files": making(read),
   "POST studio/games/*/try": making(tryGame, 1),
+  "POST studio/games/*/assets": making(addAsset),
+  "POST studio/games/*/drop": making(dropOne),
   "POST studio/games/*/keep": making(keep),
   "POST studio/games/*/back": making(back),
   "POST studio/games/*/chat": making(async (g, m, r, d) => {
@@ -187,7 +224,7 @@ register({
   "GET studio/games/*/check": ofGame(async (g, m, _r, d) => {
     if (!m.parent) return err(401, "parent-required");
     const x = g.drafts.find((v) => v.release === g.draft), c = x && (await fit(g, x.release, d));
-    return x && c ? ok({ release: x.release, errors: c.errors, look: c.look, title: x.title, short: x.short, description: x.description, minAge: x.minAge, notes: x.notes }) : err(404, "no-such-version");
+    return x && c ? ok({ release: x.release, errors: c.errors, look: c.look, assets: shown(g.held?.[x.release], g, x.release, d), title: x.title, short: x.short, description: x.description, minAge: x.minAge, notes: x.notes }) : err(404, "no-such-version");
   }),
   "POST studio/games/*/publish": publish,
   "POST studio/games/*/put-back": putBack,
