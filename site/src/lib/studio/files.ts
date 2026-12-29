@@ -56,7 +56,7 @@ export function check(files: Files, slug: string): Checked {
     entry = b.entries[0]!;
     if (b.entries.length > 1) errors.push("game.json: one game here has one entry");
     if (entry.players?.online) errors.push("game.json: a game made here cannot be played online");
-    if (/[#]/.test(entry.path)) errors.push("game.json: \"path\" is just the name of the page");
+    if (entry.path !== "index.html") errors.push('game.json: "path" is "index.html" for a game made here');   // so an open page can go to a new version
     for (const p of files.keys()) if (!typeOf(p)) errors.push(`${p}: text files only (html, js, css, json, svg)`);
   }
   return { release: r.release, errors: errors.slice(0, 30), look: [...new Set(r.look.map(say))].slice(0, 30), entry };

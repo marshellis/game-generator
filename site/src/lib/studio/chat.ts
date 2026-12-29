@@ -3,9 +3,11 @@
 // When canopy can say what a family has used, its answer goes here, instead of the count of messages below.
 import { householdKey, parentIdKey, type FamilyDeps } from "../family/accounts";
 import { agreed } from "../family/consent";
+import { locked } from "../family/lock";
 import type { Household, ParentRecord } from "../family/types";
 import { limits, type Member } from "./access";
 import type { Line, Pass } from "./canopy";
+import { gamesOf } from "./games";
 import { NOTICE_VERSION } from "./notice";
 
 export type Why = "paused" | "agree-first" | "enough-today";
@@ -19,8 +21,15 @@ export function today(tz: string, now: number): Today {
   return { day: `${p.year}-${p.month}-${p.day}`, since: now - (Number(p.hour) * 60 + Number(p.minute) + 1) * 60_000 };
 }
 const dayOf = async (m: Member, d: FamilyDeps) => { const hh = await d.kv.get<Household>(householdKey(m.hid)); return { hh, ...today(hh?.timezone ?? "America/Denver", d.now) }; };
-/** `sessions`: the conversations opened today, so only those are counted. */
-interface Chat { messages: number; sessions: string[] }
+/** Today's messages of each conversation. A number here only ever goes up: a conversation that is put away was still typed. */
+interface Chat { sessions: Record<string, number> }
+const total = (c: Chat | null) => Object.values(c?.sessions ?? {}).reduce((a, b) => a + b, 0);
+/** Adds to today's record. Under a lock: opening a conversation and asking for a pass happen at the same moment when the page loads. */
+const note = (m: Member, day: string, seen: Record<string, number>, d: FamilyDeps) => locked(`lock:studio:chat:${m.hid}`, d, async () => {
+  const was = (await d.kv.get<Chat>(chatKey(m.hid, day)))?.sessions ?? {}, next = { ...was };
+  for (const [s, n] of Object.entries(seen)) if (Object.hasOwn(next, s) || Object.keys(next).length < 60) next[s] = Math.max(next[s] ?? 0, n);
+  await d.kv.set(chatKey(m.hid, day), { sessions: next }, { ttlSec: TTL });
+});
 const chatKey = (hid: string, day: string) => `studio:chat:${hid}:${day}`, buildKey = (hid: string, day: string) => `studio:builds:${hid}:${day}`;
 
 /** Given the studio, and their grown-up said yes to the words as they are today. Null when both hold. */
@@ -33,7 +42,7 @@ export async function mayChat(m: Member, d: FamilyDeps): Promise<May> {
   const why = await standing(m, d);
   if (why) return { ok: false, why };
   const { day } = await dayOf(m, d), [l, chat] = await Promise.all([limits(d.kv), d.kv.get<Chat>(chatKey(m.hid, day))]);
-  const left = l.messagesPerDay - (chat?.messages ?? 0);
+  const left = l.messagesPerDay - total(chat);
   return left > 0 ? { ok: true, left } : { ok: false, why: "enough-today" };
 }
 /** May what they already asked for go on: reading and keeping a game (`more` 0), or one more version of it? The last message of the day gets its answer. */
@@ -48,8 +57,7 @@ export async function mayBuild(m: Member, more: 0 | 1, d: FamilyDeps): Promise<W
 export async function countBuild(m: Member, d: FamilyDeps): Promise<void> { await d.kv.incr(buildKey(m.hid, (await dayOf(m, d)).day), TTL); }
 /** The panel opened this conversation: from now on its messages of today count. */
 export async function chatOpened(m: Member, session: string, d: FamilyDeps): Promise<void> {
-  const { day } = await dayOf(m, d), k = chatKey(m.hid, day), c = (await d.kv.get<Chat>(k)) ?? { messages: 0, sessions: [] };
-  if (!c.sessions.includes(session) && c.sessions.length < 40) await d.kv.set(k, { ...c, sessions: [...c.sessions, session] }, { ttlSec: TTL });
+  await note(m, (await dayOf(m, d)).day, { [session]: 0 }, d);
 }
 /**
  * A pass for the chat panel, or why not. The panel talks to canopy itself, so what was typed is counted here, when it asks for its next
@@ -60,9 +68,11 @@ export async function passFor(m: Member, line: Line, d: FamilyDeps): Promise<Pas
   if (!may.ok) return may.why;
   const pass = await line.pass(m.family.sub, d.now);
   if (!pass) return "no-answer";
-  const { day, since } = await dayOf(m, d), k = chatKey(m.hid, day), c = await d.kv.get<Chat>(k);
-  const typed = c?.sessions.length ? await line.typed(pass.token, c.sessions, since) : null;
-  if (typed && typed.length !== c!.messages) await d.kv.set(k, { ...c!, messages: typed.length }, { ttlSec: TTL });
+  // The games' own conversations too, not only those opened today: a page left open over midnight does not say again which one it shows.
+  const { day, since } = await dayOf(m, d), [c, games] = await Promise.all([d.kv.get<Chat>(chatKey(m.hid, day)), gamesOf(m.family, d.kv)]);
+  const all = [...new Set([...Object.keys(c?.sessions ?? {}), ...games.flatMap((g) => g.session ?? [])])];
+  const counts = await Promise.all(all.map(async (s) => [s, (await line.typed(pass.token, [s], since))?.length ?? 0] as const));
+  if (counts.length) await note(m, day, Object.fromEntries(counts), d);
   const now = await mayChat(m, d);
   return now.ok ? pass : now.why;
 }

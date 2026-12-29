@@ -5,7 +5,7 @@ import { changeAccess, setLimits, setOwners, limits } from "../../src/lib/studio
 import { admin } from "../../src/lib/studio/admin";
 import { assertion, canopyLine, setLine } from "../../src/lib/studio/canopy";
 import { today } from "../../src/lib/studio/chat";
-import { shelf } from "../../src/lib/studio/games";
+import { exportStudio, shelf } from "../../src/lib/studio/games";
 import { NOTICE_VERSION } from "../../src/lib/studio/notice";
 import { serve, servedHere, watched } from "../../src/lib/studio/serve";
 import { publicJwk } from "../../src/lib/report/canopy";
@@ -120,6 +120,29 @@ describe("the daily number of messages", () => {
     expect((await mum.b.post("/api/family/studio/games")).json).toEqual({ error: "enough-today" });
     expect(await change(mum.b, id, "Dodge the spiky rocks.", "Dodge the pointy rocks.")).toHaveLength(64);   // the last message still gets its answer
     w.advance(86400e3); await mum.login(); expect((await pass()).ok).toBe(true);
+  });
+  it("no way round it: a conversation put away still counts, one opened meanwhile is not lost, and midnight in an open page changes nothing", async () => {
+    const two = SESSION.replace(/^1/, "2"), mum = await studioParent(w), { id } = await make(mum.b), left = async () => (await mum.b.get("/api/family/studio")).json.chat.left as number, all = await left(), pass = () => mum.b.post("/api/family/studio/pass");
+    await mum.b.post(at(id, "chat"), { session: SESSION }); canopy.typed.push(w.now, w.now); await pass(); expect(await left()).toBe(all - 2);
+    canopy.typed.length = 0; await pass(); expect(await left()).toBe(all - 2);                                                    // put away in the panel
+    canopy.other[two] = [w.now]; canopy.whileAsked = async () => { canopy.whileAsked = null; await mum.b.post(at(id, "chat"), { session: two }); };
+    await pass(); await pass(); expect(await left()).toBe(all - 3);
+    w.advance(86400e3); await mum.login(); canopy.other[two] = [w.now, w.now, w.now, w.now]; await pass(); expect(await left()).toBe(all - 4);   // the page said nothing today
+  });
+  it("a version that comes in while its game is deleted leaves nothing behind", async () => {
+    const mum = await studioParent(w);
+    for (const first of [0, 1]) for (const late of [0, 1, 5, 20]) {
+      const { id } = await make(mum.b), files = [...starGame(), { path: "x.txt", text: `new ${first}${late}` }], wait = async () => { for (let i = 0; i < late; i++) await null; };
+      const go = [() => mum.b.post(at(id, "try"), { slug: SLUG, files }), () => mum.b.request("DELETE", at(id), { password: PASSWORD })];
+      const [a] = [go[first]!()]; await wait(); await Promise.all([a, go[1 - first]!()]);
+      expect(Object.keys(w.kv.dump()).filter((k) => k.startsWith("studio:files:") || k.startsWith("studio:game:"))).toEqual([]);
+    }
+  });
+  it("a family with many big games still gets its download, and is told what did not fit", async () => {
+    const mum = await studioParent(w), noise = (n: number) => Array.from({ length: n }, (_, i) => ((i * 7919) % 36).toString(36)).join("");
+    for (let i = 0; i < 9; i++) await make(mum.b, [...starGame(), { path: "words.txt", text: `${i}${noise(270_000)}` }]);
+    const out = (await exportStudio(Object.keys(w.kv.dump()["studio:access"] as object)[0]!, w.deps())) as any; expect(JSON.stringify(out).length).toBeLessThan(2_600_000);
+    expect(out.games).toHaveLength(9); expect(out.games.some((g: any) => g.files)).toBe(true); expect(out.games.some((g: any) => /privacy@/.test(g.filesLeftOut))).toBe(true);
   });
   it("canopy not answering: no pass, or the last count stands", async () => {
     await setLimits(w.kv, { messagesPerDay: 1 }); const mum = await studioParent(w); canopy.down = true;

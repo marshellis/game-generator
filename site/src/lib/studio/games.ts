@@ -95,10 +95,13 @@ export const stopGame = (id: string, stop: boolean, d: FamilyDeps) => changeGame
 export async function exportStudio(hid: string, d: FamilyDeps): Promise<object | undefined> {
   const f = await d.kv.get<StudioFamily>(familyKey(hid));
   if (!f) return undefined;
-  const games = await Promise.all((await gamesOf(f, d.kv)).map(async ({ hid: _h, ...g }) => {
-    const live = g.published.find((p) => p.n === g.live)?.release;
-    return { ...g, files: await getFiles(d.kv, g.id, g.draft ?? g.work), ...(live && live !== g.draft && { filesOnTheSite: await getFiles(d.kv, g.id, live) }) };
-  }));
+  // One answer can hold about 4 MB, and the rest of the family's data must fit in it too. A game that does not fit says so.
+  let room = 2_000_000; const games: object[] = [];
+  for (const { hid: _h, ...g } of await gamesOf(f, d.kv)) {
+    const live = g.published.find((p) => p.n === g.live)?.release, files = await getFiles(d.kv, g.id, g.draft ?? g.work), filesOnTheSite = live && live !== g.draft ? await getFiles(d.kv, g.id, live) : undefined;
+    const size = Buffer.byteLength(JSON.stringify([files, filesOnTheSite])), fits = size <= room; if (fits) room -= size;
+    games.push(fits ? { ...g, files, ...(filesOnTheSite && { filesOnTheSite }) } : { ...g, filesLeftOut: "Too much for one download. Write to privacy@marshellis.com and we send them." });
+  }
   return { agreed: f.agreed, idAtCanopy: f.sub, games };
 }
 export async function deleteStudio(hid: string, d: FamilyDeps): Promise<void> {

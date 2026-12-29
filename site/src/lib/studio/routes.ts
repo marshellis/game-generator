@@ -57,9 +57,10 @@ async function tryGame(g: Game, m: Member, r: Req, d: FamilyDeps): Promise<Famil
   }
   const files = readList(given, l);
   if (typeof files === "string") return bad(files);
-  const c = check(asFiles(files), slug), release = await putFiles(d.kv, g.id, files);
+  const c = check(asFiles(files), slug), release = c.release;
   const trying: Draft | undefined = c.entry && !c.errors.length ? { ...factsOf(c.entry), release, at: d.now } : undefined;
-  const saved = await changeGame(g.id, d, async (now) => ({ game: { ...now, slug, work: release, trying, updatedAt: d.now }, result: true }));
+  // The files go in under the game's lock, so none can be left behind when the game is deleted at that moment.
+  const saved = await changeGame(g.id, d, async (now) => { await putFiles(d.kv, g.id, files); return { game: { ...now, slug, work: release, trying, updatedAt: d.now }, result: true }; });
   if (!saved) return NOT_HERE;
   return trying ? ok({ ok: true, release, src: draftAt(g, trying, d) }) : bad(...c.errors);
 }
