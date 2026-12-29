@@ -182,6 +182,7 @@ test("on the site it is an arcade game: a child's save and score go to their acc
   await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
   const id = new URL(page.url()).searchParams.get("g"); await becomeKid(context, f); await page.goto(`/made/${id}`); await page.getByRole("button", { name: /Play/ }).first().click();
   await expect(page.frameLocator("#game-frame").locator("body")).toHaveAttribute("data-did", JSON.stringify({ saved: true, best: 12, top: [] }));   // a child is on no leaderboard until the parent says so
+  await page.goto("/");   // leaving sends the save at once; else it goes after ten seconds
   await expect.poll(async () => (await (await context.request.get(`/api/family/save?game=made-${id}`)).json()).save?.value).toBe('{"level":3}');
   expect((await (await context.request.get("/api/me/trophies")).json()).games).toEqual([expect.objectContaining({ title: "Star Catcher", score: 12, private: true })]);
   await context.close();
