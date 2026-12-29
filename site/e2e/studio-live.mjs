@@ -36,6 +36,10 @@ try {
     await page.waitForFunction(() => window.__w?.actions.changeGame); const a = await act(page, "tryGame", { slug: "star-catcher", files }); check(a.ok, "a game arrives and runs", a.errors?.join());
     const b = await act(page, "changeGame", { slug: "star-catcher", edits: [{ path: "game.json", old: '"title": "Star Catcher"', new: '"title": "Star Catcher Two"' }] }); check(b.ok, "changed once", b.errors?.join());
     const bad = await act(page, "changeGame", { slug: "star-catcher", edits: [{ path: "index.html", old: "</body>", new: "<script>nothingHere.go()</script></body>" }] }); check(!bad.ok && /nothingHere/.test(bad.errors.join()), "a broken change comes back with its error", bad.errors?.join()); await act(page, "readGame");
+    // a picture of their own: into the site, onto the games host, and into the next version
+    const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", up = await api(main, "POST", `studio/games/${id}/assets`, { path: "dot.png", data: png, size: "1x1" }); check(up.status === 200 && up.json.assets?.some((x) => x.path === "dot.png"), "a picture is added", up.json?.error);
+    const pic = up.json.assets?.[0]?.src; if (pic) { const r = await out.request.get(BASE.replace("games.", "play.") + pic); check(r.status() === 200 && /image\/png/.test(r.headers()["content-type"]), "  and the games host serves it", r.status()); }
+    const withPic = await act(page, "changeGame", { slug: "star-catcher", edits: [{ path: "index.html", old: "</body>", new: '<img src="dot.png" alt="" onerror="missing()"></body>' }] }); check(withPic.ok, "  and the game shows it", withPic.errors?.join());
   }
   await page.close(); const two = await context(await main.storageState()), again = await two.newPage(); await again.goto(`${BASE}/studio`); await again.getByRole("link", { name: new RegExp((await api(main, "GET", `studio/games/${id}`)).json.title) }).click(); await again.waitForURL(/\?g=/);
   if (mode === "chat") { const talk = again.frameLocator('iframe[src*="canopy.dimagi.com"]').getByText("purple").first(); check(await talk.waitFor({ timeout: 45_000 }).then(() => true, () => false), "on another device the conversation is there"); g = (await api(main, "GET", `studio/games/${id}`)).json; g = await say(again, "Call it Purple Frog Feast.", g.draft.release); check(true, "changed twice, after coming back", g.title); }
@@ -54,6 +58,7 @@ try {
   await again.getByRole("button", { name: "Take it off the site" }).click(); await again.getByText("Only your family can see this game.").waitFor(); check((await guest.goto(`${BASE}/made/${id}`)).status() === 404 && (await out.request.get(file)).status() === 404, "taken off: the page and its files are gone at once"); await shot(again, "3-studio");
 } catch (e) { check(false, "stopped", e.message); for (const c of browser.contexts()) for (const p of c.pages()) await shot(p, `stopped-${Math.random().toString(36).slice(2, 6)}`); } finally {
   await login(main); for (const x of (await api(main, "GET", "studio")).json?.games ?? []) check((await api(main, "DELETE", `studio/games/${x.id}`, { password: s.password })).status === 200, `cleaned up: ${x.title}`);
+  const gone = await api(main, "POST", "studio/forget", { password: s.password }); check(gone.status === 200 && gone.json.done === true, "canopy deleted the family's messages", JSON.stringify(gone.json));
   check((await admin({ action: "take", email: s.email })) === 200, "access taken away"); check((await api(main, "GET", "studio")).status === 404, "and the studio is not there for them any more"); await browser.close();
 }
 console.log(failed ? `${failed} FAILED` : "all passed"); process.exit(failed ? 1 : 0);
