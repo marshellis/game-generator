@@ -3,6 +3,12 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-29: One way of making games, for everybody (Jonathan)
+- Jonathan: "the games should be able to be built just like my kids can do". A game made in the studio is an arcade game and follows the same contract
+  (`site/public/arcade/README.md`). Canopy is a second door to the same games, for people who prefer it and for work that adds a library or an engine.
+- **It comes in steps.** What works today is what `site/src/lib/studio/kit.ts` says, and nothing else is promised there.
+- **Libraries are hosted once** (`/arcade/_lib/`), three.js first, and do not count to a game's size. They are the makers' own files, never changed.
+
 ## 2026-12-29: Families can make games on the site (Jonathan, with Bailey)
 - **Only family accounts we give access to**, one by one, from a page on a phone. Nobody else sees that it exists.
 - **A grown-up publishes, never the AI and never a child's login.** Publishing is a button; it needs no pull request.

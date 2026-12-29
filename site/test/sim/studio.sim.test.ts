@@ -184,10 +184,11 @@ describe("making and changing", () => {
   });
   it.each<[string, (f: any[]) => unknown, RegExp]>([
     ["no files", () => [], /whole game/], ["not a list", () => "x", /whole game/], ["junk", () => [{ path: 1 }], /path and a text/], ["twice", (f) => [...f, f[0]], /twice/],
-    ["too big", (f) => [...f, { path: "big.js", text: "x".repeat(400_000) }], /KB in all/], ["too many", (f) => Array.from({ length: 41 }, (_, i) => ({ path: `${i}.txt`, text: "x" })), /at most 40/],
+    ["too big", (f) => [...f, { path: "big.js", text: "x".repeat(1_600_000) }], /KB in all/], ["too many", (f) => Array.from({ length: 81 }, (_, i) => ({ path: `${i}.txt`, text: "x" })), /at most 80/],
     ["outside address", (f) => [...f, { path: "a.js", text: 'fetch("https://evil.example.com/x")' }], /another site/], ["out of the folder", (f) => [...f, { path: "../../x.js", text: "1" }], /never outside/],
     ["a picture that is not text", (f) => [...f, { path: "a.png", text: "PNG" }], /not a \.png/], ["camera", (f) => f.map((x) => (x.path === "game.json" ? { ...x, text: x.text.replace('"isolated": true,', '"isolated": true, "capabilities": {"camera": true},') } : x)), /camera/],
     ["online", (f) => f.map((x) => (x.path === "game.json" ? { ...x, text: x.text.replace('"max": 1 }', '"max": 2, "online": true }') } : x)), /online/],
+    ["a library the site does not have", (f) => [...f, { path: "a.js", text: 'load("/arcade/_lib/three-9.9.9/three.min.js")' }], /three-9\.9\.9.*not one of the site's shared libraries/],
     ["another slug inside", (f) => f.map((x) => (x.path === "game.json" ? { ...x, text: x.text.replace('"slug": "star-catcher"', '"slug": "flappy"') } : x)), /folder's name/],
   ])("refuses %s, in words", async (_n, broken, words) => {
     const mum = await studioParent(w), { id } = (await mum.b.post("/api/family/studio/games")).json, r = await mum.b.post(at(id, "try"), { slug: SLUG, files: broken(starGame()) });
@@ -198,6 +199,20 @@ describe("making and changing", () => {
     expect(await tryIt({ edits: [{ path: "index.html", old: "const", new: "let" }] })).toMatch(/times, and must be there exactly once/); expect(await tryIt({ edits: [{ path: "index.html", old: "not in there", new: "" }] })).toMatch(/0 times/);
     expect(await tryIt({ edits: [{ path: "nope.js", old: "a", new: "b" }] })).toMatch(/there is no nope\.js/); expect(await tryIt({ edits: [] })).toMatch(/a list of/); expect(await tryIt({ edits: [null] })).toMatch(/needs path/);
     expect(await tryIt({ slug: "other-game", files: starGame() })).toMatch(/has "star-catcher" open/); expect(await tryIt({ slug: "../x", files: starGame() })).toMatch(/^slug/);
+  });
+  it("whole files are added, replaced and removed without sending the rest", async () => {
+    const mum = await studioParent(w), { id } = await make(mum.b), tryIt = async (change: object) => (await mum.b.post(at(id, "try"), { slug: SLUG, change })).json;
+    const paths = async () => (await mum.b.get(at(id, "files"))).json.files.map((f: any) => f.path).sort();
+    const a = await tryIt({ files: [{ path: "js/a.js", text: "let a = 1;" }], edits: [{ path: "js/a.js", old: "1", new: "2" }] }); expect(a.ok).toBe(true); await mum.b.post(at(id, "keep"), { release: a.release });
+    expect(await paths()).toEqual(["cover.svg", "game.json", "index.html", "js/a.js"]); expect((await mum.b.get(at(id, "files") + "?paths=js%2Fa.js")).json).toEqual({ slug: SLUG, files: [{ path: "js/a.js", text: "let a = 2;" }] });
+    const b = await tryIt({ files: [{ path: "js/a.js", text: "let b;" }], remove: [] }); expect(b.ok).toBe(true); const c = await tryIt({ remove: ["js/a.js"] }); expect(c.ok).toBe(true); await mum.b.post(at(id, "keep"), { release: c.release });
+    expect(await paths()).toEqual(["cover.svg", "game.json", "index.html"]); expect((await tryIt({ remove: ["nope.js"] })).errors[0]).toMatch(/no nope\.js/); expect((await tryIt({})).errors[0]).toMatch(/nothing to change/); expect((await tryIt({ files: "x" })).errors[0]).toMatch(/a list/);
+  });
+  it("Game Maker reads what a game can use, and of a big game first the names of its big files", async () => {
+    const mum = await studioParent(w), { id } = await make(mum.b, [...starGame(), { path: "big.js", text: `let x = "${"y ".repeat(150_000)}";` }]);
+    const r = (await mum.b.get(at(id, "files"))).json; expect(r.files.find((f: any) => f.path === "big.js")).toEqual({ path: "big.js", bytes: 300_011 }); expect(r.files.filter((f: any) => f.text)).toHaveLength(3);
+    expect(r.kit.libraries.map((l: any) => l.src)).toContain("/arcade/_lib/three-0.128.0/three.min.js"); expect(r.kit.limits.kilobytes).toBe(1500);
+    expect((await mum.b.get(at(id, "files") + "?paths=big.js")).json.files[0].text).toHaveLength(300_011);
   });
   it("keeps the last few versions and throws the files of the others away", async () => {
     await setLimits(w.kv, { draftsKept: 2 }); const mum = await studioParent(w), { id, release } = await make(mum.b); await publish(mum.b, id, release);

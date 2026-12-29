@@ -2,8 +2,8 @@
   "messagesPerDay": 60,
   "buildsPerDay": 120,
   "games": 12,
-  "files": 40,
-  "bytes": 300000,
+  "files": 80,
+  "bytes": 1500000,
   "draftsKept": 6,
   "publishedKept": 3
 }

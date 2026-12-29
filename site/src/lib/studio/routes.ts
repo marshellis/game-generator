@@ -9,8 +9,9 @@ import { isNickname, nicknames } from "../profile/nicknames";
 import { changeAccess, err, grownUp, isOwner, limits, listAccess, member, NOT_HERE, type Member } from "./access";
 import { line, SESSION } from "./canopy";
 import { chatOpened, countBuild, mayBuild, mayChat, passFor, type Why } from "./chat";
-import { applyEdits, asFiles, check, getFiles, putFiles, readList, SLUG } from "./files";
+import { applyChange, asFiles, check, type Change, forReading, getFiles, putFiles, readList, SLUG } from "./files";
 import { changeGame, deleteGame, factsOf, gamesOf, getGame, liveVersion, newGame, setAgreed, shelf, stopGame, type Draft, type Game } from "./games";
+import { kitFor } from "./kit";
 import { NOTICE, NOTICE_VERSION } from "./notice";
 import { draftToken, FOLDER } from "./serve";
 
@@ -50,8 +51,9 @@ async function tryGame(g: Game, m: Member, r: Req, d: FamilyDeps): Promise<Famil
   if (g.slug && g.slug !== slug) return bad(`this page has "${g.slug}" open, not "${slug.slice(0, 40)}": keep its slug. Another game starts with "New game" on the page`);
   await countBuild(m, d);
   let given: unknown = r.body.files;
-  if (r.body.edits !== undefined) {
-    const from = await getFiles(d.kv, g.id, g.work ?? g.draft), next = from ? applyEdits(from, r.body.edits) : "there is no game here yet: send the whole game with page_tryGame";
+  const change = (r.body.change ?? (r.body.edits !== undefined && { edits: r.body.edits })) as Change | false;
+  if (change) {
+    const from = await getFiles(d.kv, g.id, g.work ?? g.draft), next = from ? applyChange(from, change) : "there is no game here yet: send the whole game with page_tryGame";
     if (typeof next === "string") return bad(next);
     given = next;
   }
@@ -86,10 +88,11 @@ async function back(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyR
   return out ? ok(full(out, d)) : err(404, "no-such-version");
 }
 /** Game Maker reads the good one, and its next edits are to that. */
-async function read(g: Game, _m: Member, _r: Req, d: FamilyDeps): Promise<FamilyResult> {
+async function read(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const at = g.draft ?? g.work, files = await getFiles(d.kv, g.id, at);
   if (files && g.work !== at) await changeGame(g.id, d, async (now) => ({ game: { ...now, work: at, trying: undefined }, result: true }));
-  return ok({ slug: g.slug ?? null, files: files ?? [] });
+  const paths = r.query.paths?.split("\n").filter(Boolean);
+  return ok({ slug: g.slug ?? null, files: forReading(files ?? [], paths), ...(!paths?.length && { kit: kitFor(await limits(d.kv)) }) });
 }
 
 /** Everything that must hold for a version to be put on the site, now or again: asked every time, from the files themselves. */

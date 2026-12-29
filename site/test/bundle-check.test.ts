@@ -2,9 +2,11 @@
 // `hostile` breaks every rule once, in words only: none of it runs here. What the browser does to code that tries is in e2e/hostile.spec.ts.
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LIBRARIES } from "../src/lib/arcade-libs";
 import { loadBundles } from "../src/lib/arcade-manifest";
 import { readFolder, releaseOf, type Files } from "../src/lib/arcade-release";
 import { checkBundle, LIMITS } from "../src/lib/bundle-check";
@@ -34,6 +36,21 @@ describe("games we made", () => {
       fs.cpSync(path.join(ARCADE, "_template"), at, { recursive: true }); expect(run(at)).toEqual({ code: 0, out: expect.stringContaining(releaseOf(template())) });
       fs.writeFileSync(path.join(at, "more.js"), "x();\neval('1')"); const r = run(at); expect(r.code).toBe(1); expect(r.out).toContain("more.js:2  code-from-text");
     } finally { fs.rmSync(dir, { recursive: true }); }
+  });
+});
+
+describe("shared libraries", () => {
+  it("every one is here, is what the list says, and comes with its licence", () => {
+    for (const l of LIBRARIES) {
+      const file = path.join(ARCADE, "..", l.src), data = fs.readFileSync(file);
+      expect([l.src, createHash("sha256").update(data).digest("hex"), data.length]).toEqual([l.src, l.sha256, l.bytes]);   // different? A new version gets a new folder: games that are out there load this one
+      expect(fs.existsSync(path.join(path.dirname(file), "LICENSE.txt")), l.src).toBe(true); if (l.after) expect(LIBRARIES.map((x) => x.src)).toContain(l.after);
+    }
+    const there = fs.readdirSync(path.join(ARCADE, "_lib"), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith("js")).map((f) => `/arcade/_lib/${f}`); expect(there.sort()).toEqual(LIBRARIES.map((l) => l.src).sort());
+  });
+  it("a game may load one, and not one that is not there", () => {
+    expect(rules({ "a.js": 'load("/arcade/_lib/three-0.128.0/three.min.js")' })).toEqual([]);
+    expect(rules({ "a.js": 'load("/arcade/_lib/three-0.128.0/three.js"); load("/arcade/_lib/")' })).toEqual(["no-such-library"]);
   });
 });
 

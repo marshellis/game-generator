@@ -6,6 +6,7 @@
  * game's files and the page's short list of what a game may ask for. This check keeps honest mistakes out and shows a reviewer where to look.
  * Plain types and node: imports only: Node runs this file as it is.
  */
+import { missingLibraries } from "./arcade-libs.ts";
 import { parseManifest } from "./arcade-manifest.ts";
 import { releaseOf, type Files } from "./arcade-release.ts";
 
@@ -71,6 +72,7 @@ export function checkBundle(files: Files, id: string): Report {
     const line = (at: number) => t.slice(0, at).split("\n").length, used = new Set<number>();
     for (const [rule, re, why] of REFUSE) for (const m of t.matchAll(re)) { used.add(line(m.index)); no(rule, p, why, line(m.index)); }
     for (const [rule, re, why] of LOOK) for (const m of t.matchAll(re)) if (rule !== "address-in-text" || !used.has(line(m.index))) look.push({ rule, file: p, line: line(m.index), why });
+    for (const src of missingLibraries(t)) no("no-such-library", p, `${src} is not one of the site's shared libraries`);
     if (ext(p) === "svg" && /<\s*(?:script|foreignObject)\b|\bon[a-z]+\s*=|javascript:/i.test(t)) no("code-in-a-picture", p, "a picture with code in it");
     const long = t.split("\n").findIndex((l) => l.length > 2000);
     if (long >= 0 && /^(?:html|m?js)$/.test(ext(p))) look.push({ rule: "squeezed", file: p, line: long + 1, why: "squeezed code that nobody can read: ask for the original" });

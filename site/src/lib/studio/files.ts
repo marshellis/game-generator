@@ -30,19 +30,39 @@ export function readList(v: unknown, l: Limits): TextFile[] | string {
   if (bytes > l.bytes) return `the game is ${Math.ceil(bytes / 1000)} KB; at most ${Math.floor(l.bytes / 1000)} KB in all`;
   return out;
 }
-/** Every `old` is in its file exactly once, or nothing changes. */
-export function applyEdits(files: TextFile[], edits: unknown): TextFile[] | string {
-  if (!Array.isArray(edits) || !edits.length || edits.length > 200) return "edits: a list of {path, old, new}, at most 200";
-  const next = files.map((f) => ({ ...f }));
+export interface Change { edits?: unknown; files?: unknown; remove?: unknown }
+/** Whole files first (new ones, or in place of what was there), then what goes, then the edits. Every `old` is in its file exactly once, or nothing changes. */
+export function applyChange(files: TextFile[], { edits = [], files: whole = [], remove = [] }: Change): TextFile[] | string {
+  if (!Array.isArray(edits) || edits.length > 200) return "edits: a list of {path, old, new}, at most 200";
+  if (!Array.isArray(whole) || !Array.isArray(remove)) return "files: a list of {path, text}; remove: a list of paths";
+  if (!edits.length && !whole.length && !remove.length) return "nothing to change: give edits (a list of {path, old, new}), files or remove";
+  let next = files.map((f) => ({ ...f }));
+  for (const f of whole as Partial<TextFile>[]) {
+    if (typeof f?.path !== "string" || typeof f.text !== "string") return "every file needs a path and a text";
+    const had = next.find((x) => x.path === f.path);
+    if (had) had.text = f.text; else next.push({ path: f.path, text: f.text });
+  }
+  for (const p of remove) if (!next.some((f) => f.path === p)) return `remove: there is no ${String(p).slice(0, 80)}`;
+  next = next.filter((f) => !remove.includes(f.path));
   for (const [i, e] of (edits as { path?: unknown; old?: unknown; new?: unknown }[]).entries()) {
     if (typeof e?.path !== "string" || typeof e.old !== "string" || typeof e.new !== "string" || !e.old) return `edit ${i + 1}: needs path, old and new`;
     const f = next.find((x) => x.path === e.path);
-    if (!f) return `edit ${i + 1}: there is no ${e.path.slice(0, 80)}. To add a file, send the whole game with page_tryGame`;
+    if (!f) return `edit ${i + 1}: there is no ${e.path.slice(0, 80)}. To add a file, give it in "files"`;
     const parts = f.text.split(e.old);
     if (parts.length !== 2) return `edit ${i + 1}: "old" is in ${f.path} ${parts.length - 1} times, and must be there exactly once. Nothing was changed`;
     f.text = parts.join(e.new);
   }
   return next;
+}
+
+/** What Game Maker gets to read: a big game would fill its head, so past this many characters a file comes as its name and size, to be asked for by path. */
+export const READ = { all: 200_000, asked: 1_000_000 };
+export function forReading(files: TextFile[], paths: unknown): ({ path: string; text: string } | { path: string; bytes: number })[] {
+  const asked = Array.isArray(paths) && paths.length ? paths : null; let room = asked ? READ.asked : READ.all;
+  const out = new Map<string, string | null>();
+  // Small ones first, so that one big file does not hide all the others.
+  for (const f of files.filter((x) => !asked || asked.includes(x.path)).sort((a, b) => a.text.length - b.text.length)) { const fits = f.text.length <= room; if (fits) room -= f.text.length; out.set(f.path, fits ? f.text : null); }
+  return files.filter((f) => out.has(f.path)).map((f) => { const text = out.get(f.path)!; return text === null ? { path: f.path, bytes: Buffer.byteLength(f.text) } : { path: f.path, text }; });
 }
 
 const say = (f: Finding) => `${[f.file, f.line].filter(Boolean).join(":")}${f.file ? ": " : ""}${f.why}`;
