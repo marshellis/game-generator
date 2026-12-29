@@ -258,7 +258,7 @@ export async function claimLegacy(t: Tokens, input: { username?: string; pin?: s
   if (!(await d.kv.set(profileKey(username), profile, { nx: true }))) return err(409, "already-claimed");
   hh.profiles.push(username);
   await d.kv.set(householdKey(hh.id), hh);
-  if (!profile.settings.leaderboard) await takeOffBoards(username, d);
+  await (profile.settings.leaderboard ? putOnBoards : takeOffBoards)(username, d);
   return { status: 201, json: { username } };
 }
 

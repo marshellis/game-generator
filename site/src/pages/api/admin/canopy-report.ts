@@ -1,6 +1,8 @@
 import type { APIRoute } from "astro";
 import { upstashKV } from "../../../lib/family/kv";
 import { askMail } from "../../../lib/mail";
+import { onlyYesOnBoards } from "../../../lib/profile/records";
+import { upstashStore } from "../../../lib/profile/store";
 import { answer, authorized } from "../../../lib/report/admin";
 import { canopySend, signingKey } from "../../../lib/report/canopy";
 import { ensureSchedule, keepSchedule } from "../../../lib/report/schedule";
@@ -10,11 +12,19 @@ import { reportStore } from "../../../lib/report/store";
 
 export const prerender = false;
 
+/** Once, right after the change of 2026-12-29 (no leaderboard without a parent's yes); the daily job looks again every day. Can go after January 2027. */
+async function boardsOnce(): Promise<number | undefined> {
+  const kv = upstashKV(); if (await kv.get("rep:boards")) return undefined;
+  const off = await onlyYesOnBoards({ kv, store: upstashStore() });
+  await kv.set("rep:boards", 1, { ttlSec: 60 * 86400 }); return off;
+}
+
 /** Called every five minutes (docs/logging.md). `?test=1` sends a test error. It also registers our timed calls when their list changed; `?schedule=1` does that at once. */
 export const POST: APIRoute = async ({ request, url }) => {
   if (!authorized(request)) return answer(401, { error: "unauthorized" });
   if (url.searchParams.has("schedule")) return answer(200, { schedule: await ensureSchedule() });
   const schedule = await keepSchedule(reportStore());
+  await boardsOnce().catch(() => undefined);
   const key = signingKey();
   if (!key) return answer(503, { error: "reporting-not-configured" });
   const send = canopySend(key), release = (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 12);

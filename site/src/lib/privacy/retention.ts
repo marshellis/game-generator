@@ -1,6 +1,7 @@
 // Nothing is kept for ever (docs/data-retention.md). Once a day this looks at every key and
 //   1. gives a timer to anything the inventory says is short-lived and has none, so the database deletes it itself;
-//   2. finds accounts and families nobody has used for 12 months. It only COUNTS them, unless the setting RETENTION_DELETE is "on".
+//   2. takes anybody off the leaderboards who has no parent's yes to be there (there should be nobody);
+//   3. finds accounts and families nobody has used for 12 months. It only COUNTS them, unless the setting RETENTION_DELETE is "on".
 // A family is written to first and gets 30 more days; with no way to send email a family is never deleted by this, only counted.
 import type { KV } from "../family/kv";
 import type { Household, ParentRecord } from "../family/types";
@@ -8,7 +9,7 @@ import type { Store } from "../profile/types";
 import { householdKey, parentIdKey } from "../family/accounts";
 import { deleteFamily } from "../family/consent";
 import { isLive, purchases } from "../family/purchases";
-import { deletePlayer } from "../profile/records";
+import { deletePlayer, onlyYesOnBoards } from "../profile/records";
 import type { Mailer } from "../mail";
 import { STORED } from "./inventory";
 
@@ -39,6 +40,7 @@ export interface Report {
   ts: number; deleting: boolean; keys: number;
   /** Short-lived things that had no timer and got one now. */ timers_set: number;
   /** Keys the inventory does not name: a mistake in our code. */ unnamed: number;
+  /** Taken off the leaderboards: no parent's yes. */ off_boards: number;
   accounts: number; accounts_idle: number; accounts_deleted: number;
   families: number; families_idle: number; families_told: number; families_deleted: number;
   /** Idle families we cannot write to, because no email sender is set up. */ families_waiting_for_email: number;
@@ -47,12 +49,13 @@ interface Deps { kv: KV; store: Store; now: number; timers?: Timers; mail: Maile
 
 export async function retention(d: Deps, run: boolean): Promise<Report> {
   const keys = await d.kv.keys(""), names = (p: string) => keys.filter((k) => k.startsWith(p)).map((k) => k.slice(p.length));
-  const out: Report = { ts: d.now, deleting: run && d.deleting, keys: keys.length, timers_set: 0, unnamed: 0, accounts: 0, accounts_idle: 0, accounts_deleted: 0, families: 0, families_idle: 0, families_told: 0, families_deleted: 0, families_waiting_for_email: 0 };
+  const out: Report = { ts: d.now, deleting: run && d.deleting, keys: keys.length, timers_set: 0, unnamed: 0, off_boards: 0, accounts: 0, accounts_idle: 0, accounts_deleted: 0, families: 0, families_idle: 0, families_told: 0, families_deleted: 0, families_waiting_for_email: 0 };
   for (const k of keys) {
     const kind = STORED.find((s) => s.keys.test(k));
     if (!kind) out.unnamed++;
     else if (kind.ttl && d.timers && (await d.timers.ttl(k)) === -1) { out.timers_set++; if (run) await d.timers.expire(k, kind.ttl); }
   }
+  if (run) out.off_boards = await onlyYesOnBoards(d);
   const edge = new Date(d.now); edge.setUTCMonth(edge.getUTCMonth() - IDLE_MONTHS);
   /** The end of the last month it was used, so nobody goes early. */
   const lastUse = async (who: string, made: number) => {

@@ -15,12 +15,12 @@ This is our own reading, not legal advice and not a certificate. Do it again aft
 | 4. A separate yes for showing things to others | Leaderboards are off until the parent turns them on | Yes |
 | 5. See, correct, delete, take back the yes | Buttons on the family page | Yes |
 | 6. Written safety plan, promises from the companies we use, a time limit on everything | [security-programme.md](../security-programme.md), [data-retention.md](../data-retention.md) | Yes |
-| Information kept without a parent's yes: get the yes or delete it (question H.6) | No new accounts without a grown-up since 2026-12-27. The older ones still work, and are on leaderboards | **Open: the older accounts** |
+| Information kept without a parent's yes: get the yes or delete it (question H.6) | No new accounts without a grown-up since 2026-12-27. The older ones still work, but since 2026-12-29 they are on no leaderboard. When to delete the ones no parent claims is not decided | **Open: a date to delete them** |
 
 ## Does a nickname count as personal information?
 The rule (312.2) counts a user name only where it "functions in the same manner as online contact information": when somebody could write to the child with it. "Disclosure" means
 releasing personal information in a form that identifies the child. So our reading is that a nickname in an online game or on a leaderboard does not disclose personal information, **as long as all of these stay true**:
-- we pick the nickname, so it says nothing about who the child is (some accounts from before 2026-12-25 have a typed name: that is why they are the open point above);
+- we pick the nickname, so it says nothing about who the child is (some accounts from before 2026-12-25 have a typed name: that is why no account is on a leaderboard without a parent's yes);
 - nobody can send words, pictures or a call to it: no chat, no messages, no friend requests to strangers;
 - it is not the child's name or address anywhere else, and we show nothing else with it but a picture from our list, a score, and to agreed friends when they play.
 

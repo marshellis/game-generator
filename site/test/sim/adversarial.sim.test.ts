@@ -231,9 +231,8 @@ describe("play-time economy", () => {
 describe("leaderboard abuse", () => {
   it("rejects negative, fractional, huge and unknown-game scores; deleting only touches your own entry", async () => {
     const w = createWorld();
-    const a = w.browser(), b = w.browser();
-    await a.post("/api/auth/signup", { username: "alice", pin: "1234" });
-    await b.post("/api/auth/signup", { username: "bobby", pin: "1234" });
+    const mum = await Parent.signup(w), a = (await mum.addChild("alice", 2016)).b, b = (await mum.addChild("bobby", 2015)).b;
+    for (const u of ["alice", "bobby"]) await mum.b.patch(`/api/family/profiles/${u}`, { settings: { leaderboard: true } });
     for (const score of [-1, 1.5, 1e9, "9", null]) expect((await a.post("/api/scores", { game: "flappy", score })).status).toBe(400);
     expect((await a.post("/api/scores", { game: "made-up", score: 5 })).status).toBe(400);
     await a.post("/api/scores", { game: "flappy", score: 50 });
