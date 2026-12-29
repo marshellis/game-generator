@@ -50,6 +50,9 @@ export interface Store {
    * lowest-wins boards in scores.ts LOWER_IS_BETTER) and returns the resulting best.
    */
   bumpScore(game: string, username: string, score: number): Promise<number>;
+  /** Boards of games made in the studio that hold a score, and throwing one away with its game. */
+  madeBoards?(): Promise<string[]>;
+  dropBoard?(game: string): Promise<void>;
   /** Top N rows for a game, best first (highest, or lowest on a LOWER_IS_BETTER board). */
   topScores(game: string, limit: number): Promise<ScoreEntry[]>;
   /** A single player's best for a game (0 if none recorded). */

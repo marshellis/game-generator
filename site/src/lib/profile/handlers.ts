@@ -12,10 +12,14 @@ import { sanitizeAvatar, sanitizeColor } from "./avatars";
 import { isNewPin, isNickname } from "./nicknames";
 import { placeTries, newFromPlace } from "./place";
 import { dropPrivateBest, keepPrivateBest, privateBests, scoresArePublic } from "./records";
-import { SCORE_GAMES, scoreGameAllowed, coopScoreGameAllowed, canonicalPair, validateScore, validateScoreFor, beats, clampLimit } from "./scores";
+import { madeBoardOpen, shelf } from "../studio/games";
+import { MADE_BOARD, SCORE_GAMES, scoreGameAllowed, coopScoreGameAllowed, canonicalPair, validateScore, validateScoreFor, beats, clampLimit } from "./scores";
 
 // Derived from the generator registry (see generator/src/manifest.ts) so a new game can't be forgotten here.
 const KNOWN_GAMES = new Set<string>([...games, ...siteGames].map((g) => g.id));
+
+/** A board of ours, or of a game from the studio that is on the site now. */
+const boardOpen = async (game: string, deps: Deps) => scoreGameAllowed(game) || (!!deps.kv && MADE_BOARD.test(game) && (await madeBoardOpen(game, deps.kv)));
 
 export function sessionCookie(username: string, deps: Deps) {
   const nowSec = Math.floor(deps.now / 1000);
@@ -118,7 +122,7 @@ export async function submitScore(
   const username = authed(token, deps);
   if (!username || !(await deps.store.getUser(username))) return { status: 401, json: { error: "unauthenticated" } };
   const game = String(input.game ?? "");
-  if (!scoreGameAllowed(game) || !validateScoreFor(game, input.score)) {
+  if (!(await boardOpen(game, deps)) || !validateScoreFor(game, input.score)) {
     return { status: 400, json: { error: "invalid" } };
   }
   if (deps.kv && !(await scoresArePublic(username, deps.kv))) {
@@ -144,7 +148,7 @@ export async function deleteScore(
   const username = authed(token, deps);
   if (!username) return { status: 401, json: { error: "unauthenticated" } };
   const game = String(input.game ?? "");
-  if (!scoreGameAllowed(game)) return { status: 400, json: { error: "invalid" } };
+  if (!(await boardOpen(game, deps))) return { status: 400, json: { error: "invalid" } };
   await deps.store.removeScore(game, username);
   if (deps.kv) await dropPrivateBest(game, username, deps.kv);
   return { status: 200, json: { ok: true, game } };
@@ -192,6 +196,8 @@ export interface TrophyRow {
   first: boolean;
   /** Who to beat. Null when the caller is already first. */
   leader: { username: string; score: number } | null;
+  /** For a game from the studio, which the page does not know. */
+  title?: string; emoji?: string; url?: string;
   /** Not on any leaderboard: only the player and their parent see it. */
   private?: true;
 }
@@ -210,8 +216,9 @@ export async function myTrophies(token: string | undefined, deps: Deps): Promise
   const username = authed(token, deps);
   if (!username) return { status: 401, json: { error: "unauthenticated" } };
 
+  const made = new Map((deps.kv ? await shelf(deps.kv) : []).flatMap((g) => (g.boards ?? []).map((b) => [b.is, { title: b.title ? `${g.title}: ${b.title}` : g.title, emoji: g.emoji, url: `/made/${g.id}` }] as const)));
   const rows = await Promise.all(
-    [...SCORE_GAMES].map(async (game): Promise<TrophyRow | null> => {
+    [...SCORE_GAMES, ...made.keys()].map(async (game): Promise<TrophyRow | null> => {
       const rank = await deps.store.userRank(game, username);
       if (rank === null) return null;
       const [score, total, top] = await Promise.all([
@@ -221,12 +228,12 @@ export async function myTrophies(token: string | undefined, deps: Deps): Promise
       ]);
       const best = top[0];
       const first = !best || !beats(game, best.score, score);
-      return { game, score, rank: first ? 1 : rank, total, first, leader: first ? null : best };
+      return { game, score, rank: first ? 1 : rank, total, first, leader: first ? null : best, ...made.get(game) };
     }),
   );
 
   // Scores kept off the boards: the player still sees their own best, against nobody.
-  if (deps.kv) for (const [game, score] of Object.entries(await privateBests(username, deps.kv))) rows.push({ game, score, rank: 1, total: 1, first: false, leader: null, private: true });
+  if (deps.kv) for (const [game, score] of Object.entries(await privateBests(username, deps.kv))) if (SCORE_GAMES.has(game) || made.has(game)) rows.push({ ...made.get(game), game, score, rank: 1, total: 1, first: false, leader: null, private: true });
 
   // Trophies first, then the near-misses by how close they are to the top.
   const games = (rows.filter(Boolean) as TrophyRow[]).sort(
@@ -241,7 +248,7 @@ export async function leaderboard(
   deps: Deps,
 ): Promise<HandlerResult> {
   const game = String(input.game ?? "");
-  if (!scoreGameAllowed(game) && !coopScoreGameAllowed(game)) return { status: 400, json: { error: "invalid" } };
+  if (!(await boardOpen(game, deps)) && !coopScoreGameAllowed(game)) return { status: 400, json: { error: "invalid" } };
   const rows = await deps.store.topScores(game, clampLimit(input.limit));
   const top = rows.map((row, i) => ({ rank: i + 1, ...row }));
   return { status: 200, json: { game, top } };

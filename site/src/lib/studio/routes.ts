@@ -64,7 +64,7 @@ async function tryGame(g: Game, m: Member, r: Req, d: FamilyDeps): Promise<Famil
   const assets = g.assets ?? [], all = await whole(d.kv, g.id, files, assets);
   if (!all) return bad("a picture or a sound of this game is gone: ask the maker to add it again");
   const c = check(all, slug), release = c.release;
-  const trying: Draft | undefined = c.entry && !c.errors.length ? { ...factsOf(c.entry), release, at: d.now } : undefined;
+  const trying: Draft | undefined = c.entry && !c.errors.length ? { ...factsOf(c.entry, g.id), release, at: d.now } : undefined;
   // The files go in under the game's lock, so none can be left behind when the game is deleted at that moment.
   const saved = await changeGame(g.id, d, async (now) => {
     if (nameOf(files, now.assets ?? []) !== release) return { result: "again" as const };   // a picture came or went at this very moment
@@ -147,7 +147,7 @@ const publish = toSite(async (g, _m, r, d) => {
   const out = await changeGame(g.id, d, async (now) => {
     if (now.stopped || now.draft !== x.release) return { result: null };
     const n = Math.max(0, ...now.published.map((p) => p.n)) + 1;
-    const next: Game = { ...now, maker, live: n, published: [...now.published, { ...factsOf(c.entry!), release: x.release, at: d.now, n, maker }].slice(-Math.max(1, l.publishedKept)) };
+    const next: Game = { ...now, maker, live: n, published: [...now.published, { ...factsOf(c.entry!, g.id), release: x.release, at: d.now, n, maker }].slice(-Math.max(1, l.publishedKept)) };
     return { game: next, result: next };
   });
   return out ? ok(full(out, d)) : err(409, "another-version");

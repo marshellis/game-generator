@@ -10,10 +10,13 @@ export const SCORE_GAMES = new Set<string>(BOARDS.filter((b) => !b.pairs).map((b
 // in centiseconds. A lower-is-better value must be > 0: 0 is also the "no entry" answer of Store.userBest.
 export const LOWER_IS_BETTER = new Set<string>(BOARDS.filter((b) => b.order === "lower").map((b) => b.id));
 
+/** A board of a game made in the studio: its name says whose it is and which way it runs, so no list has to hold it (lib/studio/games.ts). */
+export const MADE_BOARD = /^made-([a-f0-9]{12})-(hi|lo)-[a-z0-9-]{1,40}$/;
+
 export type ScoreDirection = "higher" | "lower";
 
 export function scoreDirection(game: string): ScoreDirection {
-  return LOWER_IS_BETTER.has(game) ? "lower" : "higher";
+  return LOWER_IS_BETTER.has(game) || MADE_BOARD.exec(game)?.[2] === "lo" ? "lower" : "higher";
 }
 
 /** True when `a` beats `b` on this board (strictly). */

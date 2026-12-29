@@ -46,9 +46,9 @@ const box = { isolated: true, capabilities: { camera: false, connect: [], rooms:
     <dl>
       <div><dt>Who made it</dt><dd>A family on this site, with the help of an AI. A grown-up in that family looked at it and put it here.</dd></div>
       <div><dt>Ages</dt><dd>{age} and up, says its maker. On your family page you choose which ages your child can play.</dd></div>
-      <div><dt>What it can do</dt><dd>It runs locked in: it cannot reach the internet, see who is playing, or keep anything except its own save on this device.</dd></div>
+      <div><dt>What it can do</dt><dd>It runs locked in: it cannot reach the internet or anything else on this device. It sees the player's nickname and picture, saves how far they are, and may have a leaderboard.</dd></div>
       <div><dt>Something wrong?</dt><dd>Write to <a class="underline" href="mailto:games@marshellis.com">games@marshellis.com</a> and we take it off the site.</dd></div>
     </dl>
   </section>
-  <GameHost grants={{ slug, bundle: slug, board: slug, boards: [], rooms: [], challenge: false, storage: null }} />
+  <GameHost grants={{ slug, bundle: slug, board: v.boards?.[0]?.is ?? slug, boards: (v.boards ?? []).map((b) => b.is), names: Object.fromEntries((v.boards ?? []).map((b) => [b.id, b.is])), rooms: [], challenge: false, storage: null }} />
 </Base>

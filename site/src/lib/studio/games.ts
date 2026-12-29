@@ -4,14 +4,16 @@ import { randomBytes } from "node:crypto";
 import type { FamilyDeps } from "../family/accounts";
 import { locked } from "../family/lock";
 import type { KV } from "../family/kv";
-import type { ArcadeGame } from "../arcade-manifest";
+import type { ArcadeGame, Board } from "../arcade-manifest";
+import { MADE_BOARD } from "../profile/scores";
 import { familyKey, forgetAccess, studioFamily, type Limits, type StudioFamily } from "./access";
 import { dropAsset, getAsset, type Asset } from "./assets";
 import { forget } from "./forget";
 import { dropFiles, getFiles } from "./files";
 
 /** What a card and a play page show. Never game.json's "author": that is typed, and could be anybody's name. */
-export interface Facts { path: string; title: string; short: string; description: string; emoji: string; minAge: number; input: string[]; phone: boolean; controls: string; notes: string[]; cover?: string }
+export interface Facts { path: string; title: string; short: string; description: string; emoji: string; minAge: number; input: string[]; phone: boolean; controls: string; notes: string[]; cover?: string; /** Its leaderboards: the name the game uses, and the one it has here. */ boards?: MadeBoard[] }
+export interface MadeBoard { id: string; is: string; title?: string }
 export interface Draft extends Facts { release: string; at: number }
 export interface Published extends Draft { n: number; maker: string }
 export interface Game {
@@ -26,8 +28,10 @@ export const GAME_ID = /^[a-f0-9]{12}$/;
 /** How the play clock and saves name a game made in the studio: `made-<id>`. */
 export const madeId = (name: unknown): string | null => /^made-([a-f0-9]{12})$/.exec(String(name ?? ""))?.[1] ?? null;
 const gameKey = (id: string) => `studio:game:${id}`, SHELF = "studio:shelf";
-export const factsOf = (e: ArcadeGame): Facts => ({
+const boardName = (id: string, e: ArcadeGame, b: Board) => `made-${id}-${b.order === "lower" ? "lo" : "hi"}-${b.id === e.slug ? "main" : b.id.slice(e.slug.length + 1)}`;
+export const factsOf = (e: ArcadeGame, id: string): Facts => ({
   path: e.path, title: e.title, short: e.short, description: e.description.slice(0, 1000), emoji: e.emoji, minAge: e.minAge!, input: e.input, phone: e.phone === "yes", controls: (e.controls ?? "").slice(0, 300), notes: e.notes.slice(0, 6), ...(e.cover && { cover: e.cover }),
+  ...(e.boards.length && { boards: e.boards.map((b) => ({ id: b.id, is: boardName(id, e, b), ...(b.title && { title: b.title }) })) }),
 });
 
 export const getGame = (kv: KV, id: string) => (GAME_ID.test(id) ? kv.get<Game>(gameKey(id)) : Promise.resolve(null));
@@ -74,6 +78,7 @@ export async function deleteGame(g: Game, d: FamilyDeps): Promise<void> {
     for (const sha of assetsIn(now)) await dropAsset(d.kv, g.id, sha);
     await d.kv.del(gameKey(g.id));
   });
+  for (const b of (await d.store.madeBoards?.()) ?? []) if (MADE_BOARD.exec(b)?.[1] === g.id) await d.store.dropBoard?.(b);
   await changeFamily(g.hid, d, (f) => ({ ...f, games: f.games.filter((x) => x !== g.id) }));
 }
 /** Newest work first. */
@@ -82,15 +87,21 @@ export async function gamesOf(f: StudioFamily, kv: KV): Promise<Game[]> {
 }
 
 // ---- the shelf: every game that is live, in one record, so the front page costs one read
-export interface OnShelf extends Pick<Published, "title" | "short" | "emoji" | "minAge" | "maker" | "input" | "phone" | "notes" | "cover" | "release" | "at"> { id: string }
+export interface OnShelf extends Pick<Published, "title" | "short" | "emoji" | "minAge" | "maker" | "input" | "phone" | "notes" | "cover" | "boards" | "release" | "at"> { id: string }
 export const shelf = async (kv: KV): Promise<OnShelf[]> => Object.values((await kv.get<Record<string, OnShelf>>(SHELF)) ?? {}).sort((a, b) => b.at - a.at);
 async function onShelf(g: Game, d: FamilyDeps): Promise<void> {
   await locked("lock:studio:shelf", d, async () => {
     const all = (await d.kv.get<Record<string, OnShelf>>(SHELF)) ?? {}, v = liveVersion(g);
-    if (v) all[g.id] = { id: g.id, title: v.title, short: v.short, emoji: v.emoji, minAge: v.minAge, maker: v.maker, input: v.input, phone: v.phone, notes: v.notes, cover: v.cover, release: v.release, at: v.at };
+    if (v) all[g.id] = { id: g.id, title: v.title, short: v.short, emoji: v.emoji, minAge: v.minAge, maker: v.maker, input: v.input, phone: v.phone, notes: v.notes, cover: v.cover, ...(v.boards && { boards: v.boards }), release: v.release, at: v.at };
     else if (all[g.id]) delete all[g.id]; else return;
     await d.kv.set(SHELF, all);
   });
+}
+
+/** Is this a leaderboard of a game that is on the site now? */
+export async function madeBoardOpen(board: string, kv: KV): Promise<boolean> {
+  const id = MADE_BOARD.exec(board)?.[1];
+  return !!id && !!liveVersion(await getGame(kv, id))?.boards?.some((b) => b.is === board);
 }
 
 // ---- us, in a hurry: off the site now, whatever the family does

@@ -80,6 +80,12 @@ export function upstashStore(): Store {
     async playerCount(game) {
       return Number(await client().zcard(`leaderboard:${game}`)) || 0;
     },
+    async madeBoards() {
+      const out: string[] = []; let cursor: string | number = 0;
+      do { const [next, batch] = (await client().scan(cursor, { match: "leaderboard:made-*", count: 500 })) as [string | number, string[]]; out.push(...batch); cursor = next; } while (String(cursor) !== "0");
+      return [...new Set(out)].map((k) => k.slice("leaderboard:".length));
+    },
+    async dropBoard(game) { await client().del(`leaderboard:${game}`); },
     async removeScore(game, u) {
       await client().zrem(`leaderboard:${game}`, u);
     },
