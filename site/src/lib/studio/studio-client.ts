@@ -1,18 +1,21 @@
 // The studio page in the browser (docs/studio.md). It draws what the server says, offers Game Maker three things to do (read, try and change
 // the open game), and keeps everything about the site itself (publishing, taking down, deleting) between the grown-up and the server: none of
 // that is offered to Game Maker or in what it is told about the page.
+import { pictures, show, type Added } from "./add-client";
 import { api, h } from "./dom";
 import { answerGame, tryRun } from "./try-client";
 
 const root = document.getElementById("studio")!, { origin = "", allow = "", canopy = "" } = root.dataset;
 interface Brief { id: string; title: string; emoji: string; updatedAt: number; playable: boolean; live: boolean; stopped: boolean; changed: boolean }
 interface Version { release: string; at: number; title: string }
-interface Full extends Brief { slug: string | null; session: string | null; maker: string | null; draft: (Version & { src: string; short: string; minAge: number; controls: string }) | null; drafts: Version[]; published: (Version & { n: number; maker: string; live: boolean })[] }
+interface Full extends Brief { slug: string | null; session: string | null; maker: string | null; assets: Added[]; draft: (Version & { src: string; short: string; minAge: number; controls: string }) | null; drafts: Version[]; published: (Version & { n: number; maker: string; live: boolean })[] }
 interface Studio { access: boolean; chat: { ok: boolean; why?: string; left?: number }; games: Brief[]; limits: { games: number }; names: string[]; grownUp: boolean; child: boolean; familyYes: boolean | null; notice: { version: string; text: string[]; agreed: boolean } }
 interface Widget { registerAction(name: string, fn: (a: any) => unknown, o: object): void; setPageState(s: object): void; openSession(id: string): void; destroy(): void }
 
 const WORDS: Record<string, string> = {
   "parent-required": "A grown-up has to log in first. Open the family page, log in, and come back here.", "password-required": "That password is not right.", locked: "Too many wrong tries. Wait 15 minutes.",
+  "file-name": "Give it a short name in small letters, like dragon or jump-sound.", "file-too-big": "That file is too big. A file can be 3 MB.", "not-that-kind": "That file does not work here. Pictures, sounds (mp3, ogg, wav, m4a), fonts and .glb models do.",
+  "file-tells-more": "This file says where or when it was made, so we did not take it. Save a copy without that, and add the copy.", "game-full": "This game has as many pictures and sounds as fit. Remove one first.", "family-full": "Your games together have as many pictures and sounds as fit. Remove some, or delete a game.",
   "another-version": "The game has changed since you opened this. Look at the new version first.", "too-many-games": "You have as many games as fit here. Delete one to make room.", "enough-today": "That is all for today. Game Maker is back tomorrow.",
   paused: "The studio is closed for your family right now. Your games are still here.", "stopped-by-us": "We took this game off the site. Write to games@marshellis.com to ask why.", "pick-a-name": "Pick one of the names.",
   "notice-changed": "The text has changed. Reload the page and read it again.", "consent-needed": "First say yes to the family account itself, on the family page.", "check-failed": "This version does not pass the site's check. Ask Game Maker to mend it.", "agree-first": "A grown-up has to say yes to the studio first.",
@@ -81,14 +84,14 @@ async function gameView(s: Studio, id: string): Promise<void> {
     stage.replaceChildren(frame); frame.focus({ preventScroll: true }); draw();
   };
   /** What Game Maker is told about this page. Not a word about the site: whether, when or as whom a game is published is not its business. */
-  const tellPage = () => widget?.setPageState({ resource: `marshellis-studio://game/${id}`, page: "Game studio", game: { slug: g.slug, title: g.draft?.title ?? null, started: !!g.draft, version: g.draft?.release.slice(0, 8) ?? null }, errorsWhilePlaying: [...seen] });
+  const tellPage = () => widget?.setPageState({ resource: `marshellis-studio://game/${id}`, page: "Game studio", game: { slug: g.slug, title: g.draft?.title ?? null, started: !!g.draft, version: g.draft?.release.slice(0, 8) ?? null, assets: g.assets.map((a) => a.path).slice(0, 80) }, errorsWhilePlaying: [...seen] });
   const draw = () => {
     title.textContent = g.draft ? g.title : "Your new game"; document.title = `${title.textContent} · Game studio`;
     if (!g.draft) stage.replaceChildren(h("div", { class: "studio-empty" }, h("span", { "aria-hidden": "true" }, "🎮"), h("p", {}, "Tell Game Maker what your game is about. It shows up here when it is ready to play.")));
     else if (shown !== g.draft.release) stage.replaceChildren(h("button", { type: "button", class: "studio-play", onclick: () => play(true) }, h("span", { class: "studio-emoji", "aria-hidden": "true" }, g.emoji), h("b", {}, shown ? "Play the new version" : "Play"), g.draft.short && h("span", {}, g.draft.short)));
-    const was = more.querySelector("details")?.open ?? false;
-    more.replaceChildren(...panel(s, g, (now) => { g = now; draw(); }, g.draft && shown === g.draft.release ? () => play(true) : null));
-    more.querySelector("details")!.open = was; tellPage();
+    const was = [...more.querySelectorAll("details")].map((x) => x.open), now = (x: Full) => { g = x; draw(); };
+    more.replaceChildren(...panel(s, g, now, g.draft && shown === g.draft.release ? () => play(true) : null, pictures({ at: `/games/${id}`, list: g.assets, origin, words: say, changed: now, making: s.access, again: () => { if (g.draft) void send({ slug: g.slug, change: { same: true } }); } })));
+    more.querySelectorAll("details").forEach((x, i) => { x.open = was[i] ?? false; }); tellPage();
   };
 
   const tabs = h("div", { class: "studio-tabs", role: "group", "aria-label": "Show" }), look = (which: "chat" | "game") => { root.dataset.show = which; for (const b of tabs.children) b.setAttribute("aria-pressed", String((b as HTMLElement).dataset.tab === which)); };
@@ -152,7 +155,7 @@ function dialog(title: string, ...parts: (Node | string | false)[]): HTMLDialogE
   const d = h("dialog", { class: "studio-dialog", "aria-label": title }, h("h2", {}, title), ...parts);
   d.addEventListener("close", () => d.remove()); document.body.append(d); d.showModal(); return d;
 }
-function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void) | null): Node[] {
+function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void) | null, assets: Node): Node[] {
   const at = `/games/${g.id}`, said = h("p", { role: "status", class: "studio-said" }), out: Node[] = [];
   const act = async (path: string, body: object) => { const r = await api("POST", at + path, body); if (r.ok) changed(r.json); else said.textContent = say(r); return r; };
   /** The password too, when a child is signed in on this device. */
@@ -170,6 +173,7 @@ function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void
     else if (g.live && s.grownUp) out.push(button("Take it off the site", () => act("/down", {})));
     out.push(said);
   }
+  out.push(assets);
   const older = h("details", { class: "studio-old" }, h("summary", {}, "Older versions, and deleting"));
   if (g.drafts.length > 1 && s.access) older.append(h("h3", {}, "Go back to an older version here"), h("ul", { class: "studio-list" }, ...g.drafts.filter((v) => v.release !== g.draft?.release).map((v) => h("li", {}, h("span", {}, `${v.title}, ${when(v.at)}`), button("Go back to this one", () => act("/back", { release: v.release }), "studio-quiet")))));
   if (g.published.length && s.grownUp && s.access && !g.stopped) older.append(h("h3", {}, "Versions that were on the site"), h("ul", { class: "studio-list" }, ...g.published.map((v) => h("li", {}, h("span", {}, `Version ${v.n}, ${when(v.at)}${v.live ? ". This one is on the site now" : ""}`), !v.live && button("Put this one on the site", () => withPassword("Put an old version on the site", "Everybody then plays this version.", "Put it on the site", (password) => act("/put-back", { n: v.n, password })), "studio-quiet")))));
@@ -187,8 +191,9 @@ async function publish(s: Studio, g: Full, changed: (g: Full) => void): Promise<
     changed(r.json); d.replaceChildren(h("h2", {}, "It is on the site"), h("p", {}, "Everybody can play it now, at:"), h("p", {}, h("a", { class: "studio-link", href: `/made/${g.id}` }, `${location.host}/made/${g.id}`)), button("Done", () => d.close(), "studio-go"));
   } }, h("p", {}, "Everybody will see: ", h("b", {}, c.json.title), `. ${c.json.short} Ages ${c.json.minAge} and up${c.json.notes.length ? `. ${c.json.notes.join(", ")}` : ""}.`), h("p", {}, c.json.description),
   c.json.look.length > 0 && h("div", {}, h("h3", {}, "Our check asks you to look at"), h("ul", { class: "studio-notice" }, ...c.json.look.map((x: string) => h("li", {}, x)))),
+  c.json.assets.length > 0 && h("div", {}, h("h3", {}, "Pictures and sounds your family added"), h("ul", { class: "studio-list" }, ...c.json.assets.map((a: Added) => h("li", {}, h("span", { class: "studio-asset" }, show(a, origin), a.path))))),
   names, button("Show other names", async () => { const r = await api("GET", ""); if (r.ok) offer((r.json as Studio).names); }, "studio-quiet"),
-  h("label", { class: "studio-tick" }, read, "I played it. There is no real name, school, address or photo in it, and it is fine for other children."), s.child && pw.row, no,
+  h("label", { class: "studio-tick" }, read, "I played it. There is no real name, school, address, photo of a person or voice in it, and it is fine for other children."), s.child && pw.row, no,
   h("div", { class: "studio-row" }, h("button", { class: "studio-go" }, "Put it on the site"), button("Cancel", () => d.close()))) : no, !c.ok && button("Close", () => d.close()));
 }
 void start();

@@ -10,7 +10,7 @@ import { NOTICE_VERSION } from "../../src/lib/studio/notice";
 import { draftToken, hidesErrors, serve, servedHere, spokenAbout, watched } from "../../src/lib/studio/serve";
 import { publicJwk } from "../../src/lib/report/canopy";
 import { setMailer } from "../../src/lib/mail";
-import { at, change, fakeCanopy, make, MAKER, publish, SESSION, SLUG, starGame, studioParent, studioRoutes } from "./studio";
+import { at, change, fakeCanopy, make, MAKER, picture, PICTURE, publish, send, SESSION, SLUG, starGame, studioParent, studioRoutes } from "./studio";
 import { Parent, PASSWORD } from "./actors";
 import { createWorld, type World } from "./world";
 
@@ -186,7 +186,7 @@ describe("making and changing", () => {
     ["no files", () => [], /whole game/], ["not a list", () => "x", /whole game/], ["junk", () => [{ path: 1 }], /path and a text/], ["twice", (f) => [...f, f[0]], /twice/],
     ["too big", (f) => [...f, { path: "big.js", text: "x".repeat(1_600_000) }], /KB in all/], ["too many", (f) => Array.from({ length: 81 }, (_, i) => ({ path: `${i}.txt`, text: "x" })), /at most 80/],
     ["outside address", (f) => [...f, { path: "a.js", text: 'fetch("https://evil.example.com/x")' }], /another site/], ["out of the folder", (f) => [...f, { path: "../../x.js", text: "1" }], /never outside/],
-    ["a picture that is not text", (f) => [...f, { path: "a.png", text: "PNG" }], /not a \.png/], ["camera", (f) => f.map((x) => (x.path === "game.json" ? { ...x, text: x.text.replace('"isolated": true,', '"isolated": true, "capabilities": {"camera": true},') } : x)), /camera/],
+    ["a picture that is not text", (f) => [...f, { path: "a.png", text: "PNG" }], /do not go in here/], ["camera", (f) => f.map((x) => (x.path === "game.json" ? { ...x, text: x.text.replace('"isolated": true,', '"isolated": true, "capabilities": {"camera": true},') } : x)), /camera/],
     ["online", (f) => f.map((x) => (x.path === "game.json" ? { ...x, text: x.text.replace('"max": 1 }', '"max": 2, "online": true }') } : x)), /online/],
     ["a library the site does not have", (f) => [...f, { path: "a.js", text: 'load("/arcade/_lib/three-9.9.9/three.min.js")' }], /three-9\.9\.9.*not one of the site's shared libraries/],
     ["another slug inside", (f) => f.map((x) => (x.path === "game.json" ? { ...x, text: x.text.replace('"slug": "star-catcher"', '"slug": "flappy"') } : x)), /folder's name/],
@@ -204,14 +204,14 @@ describe("making and changing", () => {
     const mum = await studioParent(w), { id } = await make(mum.b), tryIt = async (change: object) => (await mum.b.post(at(id, "try"), { slug: SLUG, change })).json;
     const paths = async () => (await mum.b.get(at(id, "files"))).json.files.map((f: any) => f.path).sort();
     const a = await tryIt({ files: [{ path: "js/a.js", text: "let a = 1;" }], edits: [{ path: "js/a.js", old: "1", new: "2" }] }); expect(a.ok).toBe(true); await mum.b.post(at(id, "keep"), { release: a.release });
-    expect(await paths()).toEqual(["cover.svg", "game.json", "index.html", "js/a.js"]); expect((await mum.b.get(at(id, "files") + "?paths=js%2Fa.js")).json).toEqual({ slug: SLUG, files: [{ path: "js/a.js", text: "let a = 2;" }] });
+    expect(await paths()).toEqual(["cover.svg", "game.json", "index.html", "js/a.js"]); expect((await mum.b.get(at(id, "files") + "?paths=js%2Fa.js")).json).toEqual({ slug: SLUG, files: [{ path: "js/a.js", text: "let a = 2;" }], assets: [] });
     const b = await tryIt({ files: [{ path: "js/a.js", text: "let b;" }], remove: [] }); expect(b.ok).toBe(true); const c = await tryIt({ remove: ["js/a.js"] }); expect(c.ok).toBe(true); await mum.b.post(at(id, "keep"), { release: c.release });
     expect(await paths()).toEqual(["cover.svg", "game.json", "index.html"]); expect((await tryIt({ remove: ["nope.js"] })).errors[0]).toMatch(/no nope\.js/); expect((await tryIt({})).errors[0]).toMatch(/nothing to change/); expect((await tryIt({ files: "x" })).errors[0]).toMatch(/a list/);
   });
   it("Game Maker reads what a game can use, and of a big game first the names of its big files", async () => {
     const mum = await studioParent(w), { id } = await make(mum.b, [...starGame(), { path: "big.js", text: `let x = "${"y ".repeat(150_000)}";` }]);
     const r = (await mum.b.get(at(id, "files"))).json; expect(r.files.find((f: any) => f.path === "big.js")).toEqual({ path: "big.js", bytes: 300_011 }); expect(r.files.filter((f: any) => f.text)).toHaveLength(3);
-    expect(r.kit.libraries.map((l: any) => l.src)).toContain("/arcade/_lib/three-0.128.0/three.min.js"); expect(r.kit.limits.kilobytes).toBe(1500);
+    expect(r.kit.libraries.map((l: any) => l.src)).toContain("/arcade/_lib/three-0.128.0/three.min.js"); expect(r.kit.limits.kilobytesOfText).toBe(1500);
     expect((await mum.b.get(at(id, "files") + "?paths=big.js")).json.files[0].text).toHaveLength(300_011);
   });
   it("keeps the last few versions and throws the files of the others away", async () => {
@@ -219,6 +219,55 @@ describe("making and changing", () => {
     let last = "Dodge the spiky rocks."; for (const n of ["one", "two", "three"]) { await change(mum.b, id, last, `Rocks ${n}.`); last = `Rocks ${n}.`; }
     expect((await mum.b.get(at(id))).json.drafts).toHaveLength(2); expect(Object.keys(w.kv.dump()).filter((k) => k.startsWith("studio:files:"))).toHaveLength(3);   // two drafts, and the one on the site
     expect((await get(await livePath(id))).body).toContain("spiky");
+  });
+});
+
+describe("pictures and sounds", () => {
+  const add = (b: any, id: string, a: object = PICTURE) => b.post(at(id, "assets"), a), stored = () => Object.keys(w.kv.dump()).filter((k) => k.startsWith("studio:asset:")).length;
+  const uses = { edits: [{ path: "index.html", old: "</body>", new: '<img src="dragon.png"></body>' }] };
+  const file = (src: string, range?: string) => serve(src.replace("/arcade/_g/", ""), { ...w.deps(), range });
+  it("added on the page, told to Game Maker by name only, and served locked in with the game, before and after publishing", async () => {
+    const mum = await studioParent(w), { id } = await make(mum.b), g = (await add(mum.b, id)).json; expect(g.assets).toEqual([{ path: "dragon.png", bytes: 70, size: "1x1", kind: "picture", src: expect.any(String) }]);
+    const bytes = Buffer.from(PICTURE.data, "base64"), r = await file(g.assets[0].src); expect(r).toMatchObject({ status: 200, headers: { "content-type": "image/png" } }); expect(Buffer.from(r.body as Uint8Array)).toEqual(bytes); expect(r.headers["Content-Security-Policy"]).toContain("sandbox");
+    const read = (await mum.b.get(at(id, "files"))).json; expect(read.assets).toEqual([{ path: "dragon.png", kind: "picture", bytes: 70, size: "1x1" }]); expect(JSON.stringify(read)).not.toContain(PICTURE.data);
+    const release = await send(mum.b, id, { slug: SLUG, change: uses }); const now = (await mum.b.get(at(id))).json;
+    expect((await file(now.draft.src.replace("index.html", "dragon.png"))).status).toBe(200); expect((await mum.b.get(at(id, "check"))).json.assets).toHaveLength(1);
+    expect((await get(`p/${id}/${release}/dragon.png`)).status).toBe(404); expect((await publish(mum.b, id, release)).ok).toBe(true); expect((await get(await livePath(id, "dragon.png"))).status).toBe(200);
+    await mum.b.post(at(id, "down")); expect((await get(`p/${id}/${release}/dragon.png`)).status).toBe(404);
+  });
+  it("a part of a file, as Safari asks for a sound", async () => {
+    const mum = await studioParent(w), { id } = await make(mum.b), src = (await add(mum.b, id)).json.assets[0].src, len = async (range: string) => { const r = await file(src, range); return [r.status, r.body.length, r.headers["content-range"]]; };
+    expect(await len("bytes=0-1")).toEqual([206, 2, "bytes 0-1/70"]); expect(await len("bytes=60-")).toEqual([206, 10, "bytes 60-69/70"]); expect(await len("bytes=-5")).toEqual([206, 5, "bytes 65-69/70"]); expect(await len("bytes=0-999")).toEqual([206, 70, "bytes 0-69/70"]);
+    expect(await len("bytes=70-")).toEqual([416, 0, "bytes */70"]); expect(await len("bytes=9-3")).toEqual([416, 0, "bytes */70"]); expect((await len("bytes=0-1,4-5"))[0]).toBe(200); expect((await len("lines=1-2"))[0]).toBe(200);
+  });
+  it("an old version keeps its old picture, going back brings it back, and what nothing uses is thrown away", async () => {
+    const mum = await studioParent(w), { id } = await make(mum.b); await add(mum.b, id); const one = await send(mum.b, id, { slug: SLUG, change: uses });
+    await add(mum.b, id, picture("dragon.png", "new")); await add(mum.b, id, picture("other.png", "x")); const two = await send(mum.b, id, { slug: SLUG, change: { same: true } }); expect(two).not.toBe(one); expect(stored()).toBe(3);
+    const g = (await mum.b.post(at(id, "back"), { release: one })).json; expect(g.assets.map((a: any) => [a.path, a.bytes])).toEqual([["dragon.png", 70], ["other.png", 71]]); expect((await mum.b.get(at(id, "files"))).json.files).toHaveLength(3);
+    await mum.b.post(at(id, "drop"), { path: "other.png" }); expect(stored()).toBe(3);   // the second version still has it
+    await setLimits(w.kv, { draftsKept: 1 }); await mum.b.post(at(id, "drop"), { path: "dragon.png" }); await send(mum.b, id, { slug: SLUG, change: { edits: [{ path: "index.html", old: '<img src="dragon.png">', new: "" }] } }); expect(stored()).toBe(0);
+    await add(mum.b, id); await mum.b.delete(at(id), { password: PASSWORD }); expect(stored()).toBe(0);
+  });
+  it.each<[string, object, string]>([
+    ["a page called a picture", { path: "a.png", data: Buffer.from("<html>").toString("base64") }, "not-that-kind"], ["a program", { path: "a.wasm", data: "AGFzbQ==" }, "file-name"], ["a page", { path: "a.html", data: "PGh0bWw+" }, "file-name"], ["a picture with code", { path: "a.svg", data: "PHN2Zz4=" }, "file-name"],
+    ["a way out of the folder", { ...PICTURE, path: "../a.png" }, "file-name"], ["a folder", { ...PICTURE, path: "a/b.png" }, "file-name"], ["the file's own name", { ...PICTURE, path: "IMG 2041 Emma.png" }, "file-name"], ["no name", { data: PICTURE.data }, "file-name"], ["nothing in it", { path: "a.png", data: "" }, "file-too-big"],
+    ["where a photo was made", picture("a.png", "Exif\0\0MM"), "file-tells-more"], ["where a photo was made, at the end", picture("a.png", `${"\0".repeat(200_000)}eXIf`), "file-tells-more"], ["too big", picture("a.png", "x".repeat(3_000_000)), "file-too-big"],
+  ])("refuses %s", async (_n, a, why) => {
+    const mum = await studioParent(w), { id } = await make(mum.b), r = await add(mum.b, id, a); expect([r.status, r.json.error]).toEqual([400, why]); expect(stored()).toBe(0);
+  });
+  it("only so much in a game and in a family, and only their own game", async () => {
+    await setLimits(w.kv, { gameAssets: 150, familyAssets: 220 }); const mum = await studioParent(w), a = await make(mum.b), b = await make(mum.b); expect((await add(mum.b, a.id)).ok).toBe(true); expect((await add(mum.b, a.id, picture("two.png", "2"))).ok).toBe(true);
+    expect((await add(mum.b, a.id, picture("three.png", "3"))).json.error).toBe("game-full"); expect((await add(mum.b, a.id, { ...PICTURE, path: "copy.png" })).ok).toBe(true);   // the same picture under two names is there once
+    expect((await add(mum.b, b.id)).ok).toBe(true); expect((await add(mum.b, b.id, picture("two.png", "2"))).json.error).toBe("family-full");
+    const other = await studioParent(w, "other@x.com"); for (const p of ["assets", "drop"]) expect((await other.b.post(at(a.id, p), PICTURE)).status).toBe(404); await changeAccess("take", "maker@x.com", w.deps()); expect((await add(mum.b, a.id)).status).toBe(403);
+  });
+  it("a picture that is not what its name says any more is not served, and the game cannot be published", async () => {
+    const mum = await studioParent(w), { id } = await make(mum.b); await add(mum.b, id); const release = await send(mum.b, id, { slug: SLUG, change: uses }), src = (await mum.b.get(at(id))).json.assets[0].src;
+    for (const k of Object.keys(w.kv.dump()).filter((x) => x.startsWith("studio:asset:"))) await w.kv.set(k, { b: picture("x.png", "swapped").data });
+    expect((await file(src)).status).toBe(404); expect((await publish(mum.b, id, release)).json.error).toBe("check-failed"); expect((await mum.b.post(at(id, "try"), { slug: SLUG, change: { same: true } })).json.errors[0]).toMatch(/is gone/);
+  });
+  it("comes along when the family downloads everything", async () => {
+    const mum = await studioParent(w), { id } = await make(mum.b); await add(mum.b, id); const all = JSON.stringify(await exportStudio((await w.kv.get<any>(`studio:game:${id}`)).hid, w.deps())); expect(all).toContain(PICTURE.data);
   });
 });
 

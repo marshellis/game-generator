@@ -46,3 +46,7 @@ export const publish = (b: Browser, id: string, release: string, more: object = 
 /** Every studio route there is, from the router itself, so a new one is in the tests by being there. */
 export const studioRoutes = (id: string) => routeKeys().filter((k) => k.includes(" studio")).map((k) => { const [method, p] = k.split(" "); return [method!, `/api/family/${p!.replace("*", id)}`] as [string, string]; });
 export { at };
+/** A real little picture (1 by 1), and any other bytes under a name. */
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+export const PICTURE = { path: "dragon.png", data: PNG.toString("base64"), size: "1x1" };
+export const picture = (path: string, more: string | Buffer = "") => ({ path, data: Buffer.concat([PNG, Buffer.from(more as string, "latin1")]).toString("base64") });

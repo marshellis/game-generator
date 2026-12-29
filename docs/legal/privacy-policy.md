@@ -19,7 +19,7 @@ Last changed: December 29, 2026
 >
 > **The camera.** In the camera games, only your own computer looks at you. The pictures never go anywhere.
 >
-> **Game Maker is a computer.** If your family has the game studio, you can make a game by typing to Game Maker. It is an AI, not a person. Do not tell it your name, your school or where you live. It does not need them.
+> **Game Maker is a computer.** If your family has the game studio, you can make a game by typing to Game Maker. It is an AI, not a person. Do not tell it your name, your school or where you live. It does not need them. If you add a picture or a sound to your game, take one without people or voices.
 >
 > **Who can see your scores.** If you are in a family: you and your grown-up, and other players only if your grown-up says that is OK. If you made your account alone, before we stopped that: only you.
 >
@@ -57,8 +57,9 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | Games that a grown-up sends in, with their email (not open today) | To review them | Until the account is deleted, or not used for 12 months |
 | Which families we have given the game studio, since when, and the email address of the grown-up here who gives it | So only they can use it | Until we take it back, or the account is deleted |
 | For a family with the game studio: a random number that stands for the family at Canopy, which games are theirs, and when the parent said yes to the studio | To find their games again, and to prove a parent said yes | Until the account is deleted, or not used for 12 months |
-| A game made in the studio: its name and description, its versions, the made-up maker name, and which conversation it was made in | To go on with it on any device, and to put an old version back | Until the family deletes the game or the account, or as above |
+| A game made in the studio: its name and description, its versions, the names of its pictures and sounds, the made-up maker name, and which conversation it was made in | To go on with it on any device, and to put an old version back | Until the family deletes the game or the account, or as above |
 | The files of a game made in the studio: anything they asked Game Maker to write in it | To play it and change it | Until the family deletes the game or the account, or as above |
+| Pictures, sounds, fonts and 3D models a family adds to its game in the studio. We ask for no photos of people and no voices | To show and play them in the game | Until no version of the game uses it, or the family deletes the game or the account, or as above |
 | The games from the studio that are on the site now, each with its made-up maker name | To show them to everybody | Until the family or we take the game off the site |
 | How many messages a family sent to Game Maker today, and how many versions it made | To stop at a daily number | 3 days |
 | How many wrong PINs, passwords or codes were tried, and how many joining codes were asked for, per account and per internet connection. The connection is a scrambled code that changes every day, not its address | To stop somebody guessing | 15 minutes |
@@ -112,6 +113,8 @@ In the studio somebody types what game they would like, and Game Maker builds it
 
 What is typed, and the game, goes to Canopy, which runs Game Maker for us, and from there to Anthropic, whose AI (Claude) writes the answers. They get a random number for the family. We never send them a name, a nickname, an email address or an age. The page says, next to the box to type in, that this is an AI and not to type anything about yourself. We do not look for such things in what is typed, so please help your child with that.
 
+The family can also add its own pictures, sounds, fonts and 3D models to a game. They stay with us: Canopy and Anthropic get their names, not the files. We ask for no photos of people and no recordings of a voice. A photo is made anew on your device before it is sent, so the place and time a camera writes into it stay behind, and before a game goes on the site the parent sees and hears everything that was added.
+
 Everybody in the family who opens the studio sees the same games and messages. A parent can delete a game there, and downloads the games with everything else on the [family page](/family). To have the messages deleted, write to [privacy@marshellis.com](mailto:privacy@marshellis.com).
 
 ## What other people can see
@@ -138,7 +141,7 @@ These companies run computers for us. They may use what reaches them only to do 
 | Upstash (keeps our database, and starts our daily clean-up) | Everything in the first table |
 | Fly.io (runs our online game servers) | Your internet address while you play online, your nickname for that match, your moves, and in Above Treeline which of your friends are here. Our servers save nothing; Fly.io deletes their logs after 7 days |
 | GitHub (keeps our code and the nightly backup) | The backup, locked with a key GitHub does not have. It is deleted after 30 days |
-| Canopy (tells us when the site breaks, sends our email to parents, and runs Game Maker, the AI in our game studio) | Totals and errors, with no names. For an email: the parent's address and our message, passed on through Amazon's mail service. In the game studio, only after a parent's own yes to that: what is typed to Game Maker and the game it makes, with a random number for the family, passed on to Anthropic, whose AI (Claude) writes the answers. Never a name, an email address or an age |
+| Canopy (tells us when the site breaks, sends our email to parents, and runs Game Maker, the AI in our game studio) | Totals and errors, with no names. For an email: the parent's address and our message, passed on through Amazon's mail service. In the game studio, only after a parent's own yes to that: what is typed to Game Maker and the game it makes (of pictures and sounds a family adds, only the names), with a random number for the family, passed on to Anthropic, whose AI (Claude) writes the answers. Never a name, an email address or an age |
 | Stripe (would take payments; nothing is for sale today) | Nothing today |
 | RevenueCat (would tell us about purchases made in our apps; nothing is for sale today) | Nothing today |
 

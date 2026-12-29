@@ -6,6 +6,7 @@ import { locked } from "../family/lock";
 import type { KV } from "../family/kv";
 import type { ArcadeGame } from "../arcade-manifest";
 import { familyKey, forgetAccess, studioFamily, type Limits, type StudioFamily } from "./access";
+import { dropAsset, getAsset, type Asset } from "./assets";
 import { dropFiles, getFiles } from "./files";
 
 /** What a card and a play page show. Never game.json's "author": that is typed, and could be anybody's name. */
@@ -17,6 +18,7 @@ export interface Game {
   work?: string; trying?: Draft; drafts: Draft[]; /** The draft that is open: one of `drafts`. */ draft?: string;
   published: Published[]; /** Which published version is on the site. Absent: none. */ live?: number;
   /** We took it off the site: only we can undo that. */ stopped?: number;
+  /** The pictures and sounds of the game now, and of each version that has any. */ assets?: Asset[]; held?: Record<string, Asset[]>;
   maker?: string; /** canopy's id of the conversation this game is made in. */ session?: string;
 }
 export const GAME_ID = /^[a-f0-9]{12}$/;
@@ -31,6 +33,7 @@ export const getGame = (kv: KV, id: string) => (GAME_ID.test(id) ? kv.get<Game>(
 export const liveVersion = (g: Game | null): Published | null => (g && !g.stopped && g.live !== undefined ? g.published.find((p) => p.n === g.live) ?? null : null);
 
 const uses = (g: Game | null) => new Set(g ? [g.work, g.trying?.release, ...g.drafts.map((x) => x.release), ...g.published.map((x) => x.release)].filter((x): x is string => !!x) : []);
+const assetsIn = (g: Game | null) => new Set([g?.assets ?? [], ...Object.values(g?.held ?? {})].flat().map((a) => a.sha));
 /** Read, change, save, one at a time; then files that nothing names any more go. `change` returns null to leave it as it was. */
 export async function changeGame<T>(id: string, d: FamilyDeps, change: (g: Game) => Promise<{ game: Game; result: T } | { result: T }>): Promise<T | null> {
   return locked(`lock:studio:${id}`, d, async () => {
@@ -38,9 +41,12 @@ export async function changeGame<T>(id: string, d: FamilyDeps, change: (g: Game)
     if (!was) return null;
     const out = await change(structuredClone(was));
     if (!("game" in out)) return out.result;
-    await d.kv.set(gameKey(id), out.game);
     const now = uses(out.game);
+    if (out.game.held) { out.game.held = Object.fromEntries(Object.entries(out.game.held).filter(([r]) => now.has(r))); if (!Object.keys(out.game.held).length) delete out.game.held; }
+    await d.kv.set(gameKey(id), out.game);
     for (const r of uses(was)) if (!now.has(r)) await dropFiles(d.kv, id, r);
+    const kept = assetsIn(out.game);
+    for (const sha of assetsIn(was)) if (!kept.has(sha)) await dropAsset(d.kv, id, sha);
     if (was.live !== undefined || out.game.live !== undefined) await onShelf(out.game, d);
     return out.result;
   });
@@ -64,6 +70,7 @@ export async function deleteGame(g: Game, d: FamilyDeps): Promise<void> {
     const now = (await getGame(d.kv, g.id)) ?? g;
     await onShelf({ ...now, live: undefined }, d);
     for (const r of uses(now)) await dropFiles(d.kv, g.id, r);
+    for (const sha of assetsIn(now)) await dropAsset(d.kv, g.id, sha);
     await d.kv.del(gameKey(g.id));
   });
   await changeFamily(g.hid, d, (f) => ({ ...f, games: f.games.filter((x) => x !== g.id) }));
@@ -91,6 +98,7 @@ export const stopGame = (id: string, stop: boolean, d: FamilyDeps) => changeGame
   return { game: g, result: true };
 });
 
+const TOO_MUCH = "Too much for one download. Write to privacy@marshellis.com and we send it.";
 // ---- the family's own rights: see it all, delete it all
 export async function exportStudio(hid: string, d: FamilyDeps): Promise<object | undefined> {
   const f = await d.kv.get<StudioFamily>(familyKey(hid));
@@ -98,9 +106,13 @@ export async function exportStudio(hid: string, d: FamilyDeps): Promise<object |
   // One answer can hold about 4 MB, and the rest of the family's data must fit in it too. A game that does not fit says so.
   let room = 2_000_000; const games: object[] = [];
   for (const { hid: _h, ...g } of await gamesOf(f, d.kv)) {
-    const live = g.published.find((p) => p.n === g.live)?.release, files = await getFiles(d.kv, g.id, g.draft ?? g.work), filesOnTheSite = live && live !== g.draft ? await getFiles(d.kv, g.id, live) : undefined;
+    const live = g.published.find((p) => p.n === g.live)?.release, files = await getFiles(d.kv, g, g.draft ?? g.work), filesOnTheSite = live && live !== g.draft ? await getFiles(d.kv, g, live) : undefined;
     const size = Buffer.byteLength(JSON.stringify([files, filesOnTheSite])), fits = size <= room; if (fits) room -= size;
-    games.push(fits ? { ...g, files, ...(filesOnTheSite && { filesOnTheSite }) } : { ...g, filesLeftOut: "Too much for one download. Write to privacy@marshellis.com and we send them." });
+    // Pictures and sounds too, each one once, as long as there is room.
+    const pictures: object[] = [];
+    for (const a of new Map([g.assets ?? [], ...Object.values(g.held ?? {})].flat().map((x) => [x.sha, x])).values()) { const ok = a.bytes * 1.4 <= room, b = ok && (await getAsset(d.kv, g.id, a)); if (b) room -= a.bytes * 1.4; pictures.push(b ? { path: a.path, base64: b.toString("base64") } : { path: a.path, leftOut: TOO_MUCH }); }
+    if (pictures.length) (g as { picturesAndSounds?: object[] }).picturesAndSounds = pictures;
+    games.push(fits ? { ...g, files, ...(filesOnTheSite && { filesOnTheSite }) } : { ...g, filesLeftOut: TOO_MUCH });
   }
   return { agreed: f.agreed, idAtCanopy: f.sub, games };
 }

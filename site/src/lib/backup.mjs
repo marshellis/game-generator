@@ -11,14 +11,15 @@ import zlib from "node:zlib";
 export const SKIP = [/^lockout:/, /^plock:/, /^slock:/, /^claimlock:/, /^near:/, /^lock:/, /^guest:/, /^data:[^:]+:today:/, /^stripe-ev:/, /^health:/, /^rep:/, /^data:[^:]+:(ans|lock):/, /^data:[^:]+:lock$/, /^data:[^:]+:done:/];
 export const shouldSkip = (key) => SKIP.some((re) => re.test(key));
 
-// The files of games made in the studio could grow past what one answer of the server may hold, and then there would be no backup at all. So
+// The files, pictures and sounds of games made in the studio could grow past what one answer of the server may hold, and then there would be no backup at all. So
 // only the version on the site and the one being worked on go in, those on the site first, up to a limit. `left` says how many did not fit.
-const FILES = /^studio:files:([a-f0-9]+):([a-f0-9]+)$/;
+const FILES = /^studio:(?:files|asset):([a-f0-9]+):([a-f0-9]+)$/;
 export const FILES_LIMIT = 2_500_000;
 function studioFiles(out, keys) {
   const wanted = out.filter((x) => x.k.startsWith("studio:game:") && x.v).sort((a, b) => (b.v.updatedAt ?? 0) - (a.v.updatedAt ?? 0));
   const live = wanted.map(({ v }) => [v.id, v.published?.find((p) => p.n === v.live)?.release]), work = wanted.map(({ v }) => [v.id, v.draft ?? v.work]);
-  return [...new Set([...live, ...work].filter(([, r]) => r).map(([id, r]) => `studio:files:${id}:${r}`))].filter((k) => keys.has(k));
+  const held = new Map(wanted.map(({ v }) => [v.id, v.held ?? {}])), named = [...live, ...work].filter(([, r]) => r);
+  return [...new Set([...named.map(([id, r]) => `studio:files:${id}:${r}`), ...named.flatMap(([id, r]) => (held.get(id)[r] ?? []).map((a) => `studio:asset:${id}:${a.sha}`))])].filter((k) => keys.has(k));
 }
 
 /** client: { scan(cursor,{match,count}), type(k), get(k), hgetall(k), zrange(k,0,-1,{withScores}), pttl(k) } (Upstash shape). */

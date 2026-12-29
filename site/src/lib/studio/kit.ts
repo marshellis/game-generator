@@ -6,15 +6,15 @@ import type { Limits } from "./access";
 const CAN = [
   "Everything the site's SDK does for a game that needs no server: /arcade/_sdk/marshellis.js and /arcade/_sdk/rounds.js, and MGRounds.end() when a round ends.",
   "Save with mg.save() and mg.load(): 64 KB. For now a save stays on the device it was made on.",
-  "Pictures drawn in code or as .svg files, and sounds made with Web Audio.",
+  "Pictures drawn in code or as .svg files, and sounds made with Web Audio: you can make these yourself.",
+  "Pictures (png, jpg, gif, webp), sounds (mp3, ogg, wav, m4a), fonts (woff2, woff, ttf) and 3D models (glb) that the maker adds on this page, under \"Pictures and sounds\". They are in `assets`; use them by path, like \"dragon.webp\". They stay with the game: never send them, and you cannot see or hear them, so ask what is on them.",
   "Shared libraries: a script tag with the address in `libraries`, those named in `after` first. They do not count to the size. Never paste a library into the game.",
 ];
 const CANNOT = [
   "No online play and no leaderboard yet.",
   "No server of its own, no other website, no camera and no microphone.",
-  "No picture, sound or model files yet, only text files.",
 ];
 export const kitFor = (l: Limits) => ({
   libraries: LIBRARIES.map(({ src, gives, after }) => ({ src, gives, ...(after && { after }) })),
-  limits: { files: l.files, kilobytes: Math.floor(l.bytes / 1000) }, can: CAN, cannot: CANNOT,
+  limits: { files: l.files, kilobytesOfText: Math.floor(l.bytes / 1000), kilobytesOfPicturesAndSounds: Math.floor(l.gameAssets / 1000) }, can: CAN, cannot: CANNOT,
 });

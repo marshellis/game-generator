@@ -37,11 +37,11 @@ const keypair = () => crypto.generateKeyPairSync("rsa", { modulusLength: 2048, p
 describe("backup", () => {
   it("studio games: the version on the site and the open one, live ones first, never more than fits", async () => {
     const r = fakeRedis(), rel = (c: string) => c.repeat(64), put = (id: string, x: string) => r.s.set(`studio:files:${id}:${rel(x)}`, { z: "y".repeat(100) });
-    r.s.set("studio:game:aaaaaaaaaaaa", { id: "aaaaaaaaaaaa", updatedAt: 1, draft: rel("2"), live: 1, published: [{ n: 1, release: rel("1") }] }); for (const x of ["1", "2", "3"]) put("aaaaaaaaaaaa", x);
+    r.s.set("studio:game:aaaaaaaaaaaa", { id: "aaaaaaaaaaaa", updatedAt: 1, draft: rel("2"), live: 1, published: [{ n: 1, release: rel("1") }], held: { [rel("1")]: [{ path: "a.png", sha: rel("7") }], [rel("3")]: [{ path: "a.png", sha: rel("8") }] } }); for (const x of ["7", "8"]) r.s.set(`studio:asset:aaaaaaaaaaaa:${rel(x)}`, { b: "y".repeat(100) }); for (const x of ["1", "2", "3"]) put("aaaaaaaaaaaa", x);
     r.s.set("studio:game:bbbbbbbbbbbb", { id: "bbbbbbbbbbbb", updatedAt: 9, draft: rel("4"), published: [] }); put("bbbbbbbbbbbb", "4");
     const files = (s: any) => s.keys.filter((k: any) => k.k.startsWith("studio:files:")).map((k: any) => k.k.slice(26, 27));
-    const all = await dump(r); expect(files(all)).toEqual(["1", "4", "2"]); expect(all.left).toBeUndefined();
-    const little = await dump(r, 0, 250); expect(files(little)).toEqual(["1", "4"]); expect(little.left).toBe(1); expect(little.keys.filter((k: any) => k.k.startsWith("studio:game:"))).toHaveLength(2);
+    const all = await dump(r); expect(files(all)).toEqual(["1", "4", "2"]); expect(all.left).toBeUndefined(); expect(all.keys.filter((k: any) => k.k.startsWith("studio:asset:")).map((k: any) => k.k.at(-1))).toEqual(["7"]);
+    const little = await dump(r, 0, 250); expect(files(little)).toEqual(["1", "4"]); expect(little.left).toBe(2); expect(little.keys.filter((k: any) => k.k.startsWith("studio:game:"))).toHaveLength(2);
   });
   it("dumps durable data of every type and skips ephemeral counters/locks/replay guards", async () => {
     const snap = await dump(world());
