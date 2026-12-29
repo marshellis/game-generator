@@ -8,6 +8,7 @@ Start here. Each doc owns one topic; this page says which.
 | Operate it: env vars, deploy/rollback, health, backups, DNS, secrets, "what do I do when X breaks" | [runbook.md](runbook.md) |
 | Add a generated puzzle game (generator + site) | [adding-a-game.md](adding-a-game.md) |
 | The rules and steps for a maker outside the family (not open yet) | [publishing.md](publishing.md) |
+| The game studio: families make games with an AI and publish them; give a family access | [studio.md](studio.md) |
 | Pick or change the age on a game | [ages.md](ages.md) |
 | Change Typing (lessons, typing games, daily passages) | [typing.md](typing.md) |
 | Add an arcade (static / multiplayer) game | [../site/public/arcade/README.md](../site/public/arcade/README.md) |

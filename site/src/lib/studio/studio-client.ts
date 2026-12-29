@@ -78,7 +78,7 @@ async function gameView(s: Studio, id: string): Promise<void> {
     const games = answerGame(frame, id); seen.length = 0;
     playing = (ev) => { games(ev); if (frame.contentWindow && ev.source === frame.contentWindow && ev.data?.mgStudio === 1 && ev.data.kind === "error" && seen.length < 8) { seen.push(String(ev.data.text).slice(0, 200)); tellPage(); } };
     addEventListener("message", playing); shown = g.draft.release; frame.src = origin + g.draft.src;
-    stage.replaceChildren(frame); frame.focus({ preventScroll: true }); tellPage();
+    stage.replaceChildren(frame); frame.focus({ preventScroll: true }); draw();
   };
   /** What Game Maker is told about this page. Not a word about the site: whether, when or as whom a game is published is not its business. */
   const tellPage = () => widget?.setPageState({ resource: `marshellis-studio://game/${id}`, page: "Game studio", game: { slug: g.slug, title: g.draft?.title ?? null, started: !!g.draft, version: g.draft?.release.slice(0, 8) ?? null }, errorsWhilePlaying: [...seen] });
@@ -86,8 +86,9 @@ async function gameView(s: Studio, id: string): Promise<void> {
     title.textContent = g.draft ? g.title : "Your new game"; document.title = `${title.textContent} · Game studio`;
     if (!g.draft) stage.replaceChildren(h("div", { class: "studio-empty" }, h("span", { "aria-hidden": "true" }, "🎮"), h("p", {}, "Tell Game Maker what your game is about. It shows up here when it is ready to play.")));
     else if (shown !== g.draft.release) stage.replaceChildren(h("button", { type: "button", class: "studio-play", onclick: () => play(true) }, h("span", { class: "studio-emoji", "aria-hidden": "true" }, g.emoji), h("b", {}, shown ? "Play the new version" : "Play"), g.draft.short && h("span", {}, g.draft.short)));
-    more.replaceChildren(...panel(s, g, (now) => { g = now; draw(); }, () => play(true)));
-    tellPage();
+    const was = more.querySelector("details")?.open ?? false;
+    more.replaceChildren(...panel(s, g, (now) => { g = now; draw(); }, g.draft && shown === g.draft.release ? () => play(true) : null));
+    more.querySelector("details")!.open = was; tellPage();
   };
 
   const tabs = h("div", { class: "studio-tabs", role: "group", "aria-label": "Show" }), look = (which: "chat" | "game") => { root.dataset.show = which; for (const b of tabs.children) b.setAttribute("aria-pressed", String((b as HTMLElement).dataset.tab === which)); };
@@ -151,7 +152,7 @@ function dialog(title: string, ...parts: (Node | string | false)[]): HTMLDialogE
   const d = h("dialog", { class: "studio-dialog", "aria-label": title }, h("h2", {}, title), ...parts);
   d.addEventListener("close", () => d.remove()); document.body.append(d); d.showModal(); return d;
 }
-function panel(s: Studio, g: Full, changed: (g: Full) => void, play: () => void): Node[] {
+function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void) | null): Node[] {
   const at = `/games/${g.id}`, said = h("p", { role: "status", class: "studio-said" }), out: Node[] = [];
   const act = async (path: string, body: object) => { const r = await api("POST", at + path, body); if (r.ok) changed(r.json); else said.textContent = say(r); return r; };
   /** The password too, when a child is signed in on this device. */
@@ -162,7 +163,7 @@ function panel(s: Studio, g: Full, changed: (g: Full) => void, play: () => void)
     return undefined;
   };
   if (g.draft) {
-    out.push(h("div", { class: "studio-row" }, button("Play again from the start", play)));
+    if (play) out.push(h("div", { class: "studio-row" }, button("Play again from the start", play)));
     out.push(h("h2", {}, "On the site"), h("p", {}, g.stopped ? WORDS["stopped-by-us"]! : g.live ? "Everybody can play it. " : "Only your family can see this game. ", g.live && h("a", { class: "studio-link", href: `/made/${g.id}` }, "See it on the site")));
     if (!g.stopped && s.access) out.push(s.grownUp ? h("div", { class: "studio-row" }, (!g.live || g.changed) && button(g.live ? "Put the new version on the site" : "Put it on the site", () => publish(s, g, changed), "studio-go"), g.live && button("Take it off the site", () => act("/down", {})))
       : h("p", {}, "A grown-up in your family puts games on the site, or takes them off. ", h("a", { class: "studio-link", href: "/family" }, "Grown-up: log in on the family page"), ", then come back here."));

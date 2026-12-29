@@ -3,6 +3,13 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-29: Families can make games on the site (Jonathan, with Bailey)
+- **Only family accounts we give access to**, one by one, from a page on a phone. Nobody else sees that it exists.
+- **A grown-up publishes, never the AI and never a child's login.** Publishing is a button; it needs no pull request.
+- **Games live in the database, not in git**, as text files only: small enough, one place to back up, and taking one down works at the next request.
+- **One random id per family** goes to canopy, not one per child: Game Maker need not know who is typing, and the family shares its games anyway.
+- **A simple cap of messages a day** until canopy meters it. Nobody is charged. How it works: [studio.md](studio.md).
+
 ## 2026-12-29: No leaderboard without a parent's yes (Jonathan)
 
 - **Accounts without a family are on no leaderboard.** Their scores are kept for them, and go up when a parent brings them into a family and says yes to that. The daily job takes off anybody who has no yes.
