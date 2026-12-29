@@ -1,0 +1,72 @@
+[
+  {
+    "file": "two-together.jpg",
+    "shows": "two fingers up and crossed: skis held together",
+    "title": "Counting b10.jpg",
+    "author": "Mariusz Swornóg",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Counting_b10.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/26/Counting_b10.jpg",
+    "originalSha1": "465703f2ec60cb02e870dc6d3e4d107c34846c27",
+    "changes": "made smaller, camera data removed",
+    "sha256": "e3669fdcda8bbfec9d815bbfa62d95c395f4960e6ed6ab714f87e01a82d8f6ac",
+    "palm": [0.644, 0.618, 0.423]
+  },
+  {
+    "file": "two-apart.jpg",
+    "shows": "a V sign, two fingers well apart",
+    "title": "Proclaim peace (Unsplash).jpg",
+    "author": "Patrick Fore patrickian4",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Proclaim_peace_%28Unsplash%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Proclaim_peace_%28Unsplash%29.jpg",
+    "originalSha1": "81020b754aff3c8d9e3cddb8ce9c32ac78687b46",
+    "changes": "made smaller, camera data removed",
+    "sha256": "28bd3c9cadaf714609d55bc02214da1d864456d43b7b5c9ac8605421b1cc4aa1",
+    "palm": [0.752, 0.436, 0.181]
+  },
+  {
+    "file": "point.jpg",
+    "shows": "one finger pointing, thumb up",
+    "title": "Counting a2.jpg",
+    "author": "Mariusz Swornóg",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Counting_a2.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/94/Counting_a2.jpg",
+    "originalSha1": "8b908eda93b691daca0a4197af93adc44ff0ca47",
+    "changes": "made smaller, camera data removed",
+    "sha256": "69e02cf6d2144004715e7d7404ab4df7d721f8f78bf9c3787a330ed9f258516d",
+    "palm": [0.625, 0.552, 0.397]
+  },
+  {
+    "file": "fist.jpg",
+    "shows": "a closed fist, knuckles up",
+    "title": "Counting b10'.jpg",
+    "author": "Mariusz Swornóg",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Counting_b10%27.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/5a/Counting_b10%27.jpg",
+    "originalSha1": "da70ca2069405dcfc1e9d520d389b9967603b3db",
+    "changes": "made smaller, camera data removed",
+    "sha256": "73a255a30d08d7b0f77b95bf221c893745f6da39c41113e19c44bafb78bc3cb8",
+    "palm": [0.595, 0.464, 0.512]
+  },
+  {
+    "file": "open.jpg",
+    "shows": "an open hand, five fingers",
+    "title": "Finger = 5 open.JPG",
+    "author": "Pogrebnoj-Alexandroff",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Finger_%3D_5_open.JPG",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Finger_%3D_5_open.JPG",
+    "originalSha1": "f987c5ceff711daaef4a17cfec1ea048e7523968",
+    "changes": "made smaller, camera data removed",
+    "sha256": "242d685f9b87ba9b86f24763b1874b4e05bd32b065ec6bc476330336e9075be7",
+    "palm": [0.453, 0.592, 0.428]
+  }
+]

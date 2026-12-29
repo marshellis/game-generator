@@ -13,6 +13,7 @@ describe("which games a change can break", () => {
     for (const f of ["site/public/arcade/_sdk/marshellis.js", "site/public/arcade/_template/index.html", "site/src/pages/arcade/[slug]/play.astro", "site/vercel.json", "site/package-lock.json", "site/e2e/helpers.ts", "site/e2e/guest.spec.ts",
       "generator/src/registry.ts", ".github/workflows/e2e.yml", "site/public/new-thing.js"]) expect(which(["site/public/arcade/flappy/index.html", f]), f).toBe("all");
   });
+  it("the photos of hands: the game they are played to", () => { expect(which(["site/test/fixtures/hands/fist.jpg", "site/test/x.test.ts"])).toBe("hand-wizard"); });
   it("words and unit tests: no game; nor a game that is gone", () => {
     expect(which(["docs/a.md", "site/public/arcade/README.md", "site/test/x.test.ts", "site/e2e/live-smoke.mjs", "site/public/arcade/gone/index.html"])).toBe("none"); expect(which([])).toBe("none");
   });

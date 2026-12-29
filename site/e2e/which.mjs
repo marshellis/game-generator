@@ -14,6 +14,7 @@ const allGames = () => fs.readdirSync(ARCADE).filter((id) => !/^[_.]/.test(id) &
 export function which(files, bundles = allGames()) {
   const games = new Set(), ids = new Set(bundles.map((b) => b.id));
   for (const f of files) {
+    if (f.startsWith("site/test/fixtures/hands/")) { games.add("hand-wizard"); continue; }      // the photos e2e/finger-photos.spec.ts plays to it
     if (QUIET.some((q) => q.test(f))) continue;
     const game = /^site\/public\/arcade\/([^/]+)\//.exec(f)?.[1];
     if (!game || game.startsWith("_")) return "all";
