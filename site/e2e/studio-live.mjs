@@ -1,0 +1,59 @@
+// The game studio on the live site, from an idea to a published game and back (docs/testing.md "Live smoke"). It needs a TEST family whose
+// account is confirmed, and leaves nothing of the studio behind: its games are deleted and the access taken away, also when a check fails.
+//   node e2e/studio-live.mjs [stand-in|chat] < secrets.json     {"email","password","reportToken","child"}: on stdin, never on the command line
+// "stand-in": canopy's panel is replaced and this script does what Game Maker would. "chat": the real one is asked, in words; takes minutes.
+import fs from "node:fs";
+import { chromium } from "playwright";
+
+const mode = process.argv[2] ?? "stand-in", BASE = process.env.SITE_URL ?? "https://games.marshellis.com", UA = "Mozilla/5.0 MarshellisRobot/1 (studio check)", SHOTS = process.env.SHOTS;
+const s = JSON.parse(fs.readFileSync(0, "utf8")), FIX = new URL("../test/fixtures/studio-game/", import.meta.url), files = ["index.html", "game.json", "cover.svg"].map((p) => ({ path: p, text: fs.readFileSync(new URL(p, FIX), "utf8") }));
+let failed = 0; const check = (ok, what, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${what}${extra ? "  - " + String(extra).slice(0, 300) : ""}`); if (!ok) failed++; };
+const admin = async (body) => (await fetch(`${BASE}/api/admin/studio`, { method: "POST", headers: { authorization: `Bearer ${s.reportToken}`, "content-type": "application/json", "user-agent": UA }, body: JSON.stringify(body) })).status;
+const WIDGET = `window.canopy={init(o){const w={o,actions:{},opened:[],registerAction(n,f){this.actions[n]=f},setPageState(x){this.state=x},openSession(i){this.opened.push(i)},destroy(){}};window.__w=w;return w}}`;
+const browser = await chromium.launch(), context = async (state) => { const c = await browser.newContext({ userAgent: UA, viewport: { width: 1280, height: 900 }, ...(state && { storageState: state }) }); if (mode === "stand-in") await c.route("https://canopy.dimagi.com/embed/widget.js", (r) => r.fulfill({ contentType: "text/javascript", body: WIDGET })); return c; };
+const shot = (p, name) => (SHOTS ? p.screenshot({ path: `${SHOTS}/${name}.png` }) : null);
+const main = await context(), out = await context(), api = async (c, m, p, data) => { const r = await c.request.fetch(`${BASE}/api/family/${p}`, { method: m, headers: { origin: BASE }, ...(data && { data }) }); return { status: r.status(), json: await r.json().catch(() => null) }; };
+const login = (c) => api(c, "POST", "parent/login", { email: s.email, password: s.password });
+const act = (p, name, args = {}) => p.evaluate(([n, a]) => window.__w.actions[n](a), [name, args]);
+let id;
+/** Says something to Game Maker and waits for the version of the game after `was`. */
+async function say(p, words, was) {
+  const box = p.frameLocator('iframe[src*="canopy.dimagi.com"]').getByRole("textbox").first(); await box.waitFor({ timeout: 30_000 }); await box.fill(words); await box.press("Enter"); const t0 = Date.now();
+  for (;;) { await p.waitForTimeout(3000); const g = (await api(main, "GET", `studio/games/${id}`)).json; if (g?.draft && g.draft.release !== was) { console.log(`      (${Math.round((Date.now() - t0) / 1000)} s)`); return g; } if (Date.now() - t0 > 480_000) throw new Error("no new version after 8 minutes"); }
+}
+try {
+  // nobody without it
+  for (const c of [out, main]) { if (c === main) { const l = await login(c); check(l.status === 200, "the test family logs in", l.json?.error); }
+    const p = await c.newPage(); check((await p.goto(`${BASE}/studio`)).status() === 404, `${c === main ? "a family without access" : "signed out"}: /studio is not there`);
+    const none = await api(c, "GET", "no-such-thing"); for (const [m, a] of [["GET", "studio"], ["POST", "studio/games"], ["POST", "studio/pass"], ["GET", "studio/owner"]]) { const r = await api(c, m, a, m === "POST" ? {} : undefined); check(r.status === none.status && JSON.stringify(r.json) === JSON.stringify(none.json), `  ${m} ${a}: like an unknown address`, r.status); } await p.close(); }
+  check((await admin({ action: "give", email: s.email })) === 200, "access given");
+  const page = await main.newPage(); await page.goto(`${BASE}/studio`); await page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click(); await page.getByRole("button", { name: "Make a new game" }).click(); await page.waitForURL(/\?g=/); id = new URL(page.url()).searchParams.get("g");
+  let g;
+  if (mode === "chat") {
+    g = await say(page, "Make a small game: a frog jumps to catch flies before the time is up. Please just build it, no questions.", undefined); check(true, "made from an idea", g.title); await shot(page, "1-made");
+    g = await say(page, "Make the frog purple.", g.draft.release); check(true, "changed once", g.title);
+  } else {
+    await page.waitForFunction(() => window.__w?.actions.changeGame); const a = await act(page, "tryGame", { slug: "star-catcher", files }); check(a.ok, "a game arrives and runs", a.errors?.join());
+    const b = await act(page, "changeGame", { slug: "star-catcher", edits: [{ path: "game.json", old: '"title": "Star Catcher"', new: '"title": "Star Catcher Two"' }] }); check(b.ok, "changed once", b.errors?.join());
+    const bad = await act(page, "changeGame", { slug: "star-catcher", edits: [{ path: "index.html", old: "</body>", new: "<script>nothingHere.go()</script></body>" }] }); check(!bad.ok && /nothingHere/.test(bad.errors.join()), "a broken change comes back with its error", bad.errors?.join()); await act(page, "readGame");
+  }
+  await page.close(); const two = await context(await main.storageState()), again = await two.newPage(); await again.goto(`${BASE}/studio`); await again.getByRole("link", { name: new RegExp((await api(main, "GET", `studio/games/${id}`)).json.title) }).click(); await again.waitForURL(/\?g=/);
+  if (mode === "chat") { const talk = again.frameLocator('iframe[src*="canopy.dimagi.com"]').getByText("purple").first(); check(await talk.waitFor({ timeout: 45_000 }).then(() => true, () => false), "on another device the conversation is there"); g = (await api(main, "GET", `studio/games/${id}`)).json; g = await say(again, "Call it Purple Frog Feast.", g.draft.release); check(true, "changed twice, after coming back", g.title); }
+  else { await again.waitForFunction(() => window.__w?.actions.changeGame); const c = await act(again, "changeGame", { slug: "star-catcher", edits: [{ path: "game.json", old: "Star Catcher Two", new: "Star Catcher Three" }] }); check(c.ok, "changed twice, after coming back on another device", c.errors?.join()); }
+  // publishing: not by a child, then by the grown-up
+  if (s.child) { const kid = await context(await main.storageState()); await api(kid, "POST", "parent/lock"); const sw = await api(kid, "POST", "switch", { username: s.child }); check(sw.status === 200, "the child is signed in", sw.json?.error); g = (await api(kid, "GET", `studio/games/${id}`)).json; const r = await api(kid, "POST", `studio/games/${id}/publish`, { release: g.draft.release, maker: "brave-fox-12", password: s.password }); check(r.status === 401, "a child's login cannot publish", `${r.status} ${r.json?.error}`); await kid.close(); await login(main); }
+  const publish = async (name) => { await again.getByRole("button", { name }).click(); const box = again.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click(); };
+  await again.reload(); await publish("Put it on the site"); const guest = await out.newPage(); await guest.goto(`${BASE}/made/${id}`); await guest.getByRole("button", { name: /Play/ }).first().click();
+  let inside; for (let i = 0; i < 60 && !inside; i++) { await guest.waitForTimeout(250); inside = guest.frames().find((f) => f.url().includes("/arcade/_g/p/")); }
+  check(!!inside && new URL(inside.url()).origin !== BASE, "signed out: the published game plays, on the games host", inside?.url()); check((await inside.evaluate(() => origin)) === "null", "  and it is locked in"); await guest.waitForTimeout(1500); await shot(guest, "2-played");
+  const head = await out.request.get(inside.url()); check(/sandbox allow-scripts/.test(head.headers()["content-security-policy"] ?? ""), "  its files carry the policy", head.headers()["content-security-policy"]?.slice(-60));
+  for (const u of [inside.url(), inside.url().replace("https://play.", "https://games.")]) { const r = await out.request.get(u, { headers: { "sec-fetch-dest": "document" }, maxRedirects: 0 }); check(r.status() >= 300 && r.status() < 400, `  opened as a page it is sent away (${new URL(u).host})`, `${r.status()} ${r.headers().location}`); }
+  const file = inside.url(), first = await guest.locator("h1").innerText();
+  if (mode === "chat") g = await say(again, "Call it Purple Frog Party.", (await api(main, "GET", `studio/games/${id}`)).json.draft.release); else { await again.waitForFunction(() => window.__w?.actions.changeGame); await act(again, "changeGame", { slug: "star-catcher", edits: [{ path: "game.json", old: "Star Catcher Three", new: "Star Catcher Four" }] }); }
+  await guest.goto(`${BASE}/made/${id}`); check((await guest.locator("h1").innerText()) === first, "players keep the published version while a new one is made", first); await publish("Put the new version on the site"); await guest.goto(`${BASE}/made/${id}`); check((await guest.locator("h1").innerText()) !== first, "the new version is on the site", await guest.locator("h1").innerText());
+  await again.getByRole("button", { name: "Take it off the site" }).click(); await again.getByText("Only your family can see this game.").waitFor(); check((await guest.goto(`${BASE}/made/${id}`)).status() === 404 && (await out.request.get(file)).status() === 404, "taken off: the page and its files are gone at once"); await shot(again, "3-studio");
+} catch (e) { check(false, "stopped", e.message); for (const c of browser.contexts()) for (const p of c.pages()) await shot(p, `stopped-${Math.random().toString(36).slice(2, 6)}`); } finally {
+  await login(main); for (const x of (await api(main, "GET", "studio")).json?.games ?? []) check((await api(main, "DELETE", `studio/games/${x.id}`, { password: s.password })).status === 200, `cleaned up: ${x.title}`);
+  check((await admin({ action: "take", email: s.email })) === 200, "access taken away"); check((await api(main, "GET", "studio")).status === 404, "and the studio is not there for them any more"); await browser.close();
+}
+console.log(failed ? `${failed} FAILED` : "all passed"); process.exit(failed ? 1 : 0);
