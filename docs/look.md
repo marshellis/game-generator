@@ -69,7 +69,7 @@ follows it than to what came before.
 - The focus ring is global. Do not take it off.
 - Movement sits inside `@media (prefers-reduced-motion: no-preference)`.
 - 320 px wide (which is also a laptop at 400%) has no sideways scrolling, except a shelf and a wide puzzle in its own frame.
-- A sheet for the printer is white with dark lines, and needs no colour to be understood.
+- A sheet for the printer is white with dark lines, and needs no colour to be understood. A puzzle is never cut in two by the end of a page (`print.css`).
 - Rules in `parts.css` are in Tailwind's components layer, so a utility such as `mt-3` works on them. `shelf.css`, `studio.css` and `typing.css` are not in a layer
   and beat utilities: give what you write there a name of its own, never a general one such as `.chip` or `.row`.
 

@@ -60,7 +60,7 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
         <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white">{ai + 1}</span>
         <h2>{act.title}</h2>
       </div>
-      <p class="mb-4 text-slate-600">{act.instructions}</p>
+      <p class="mb-4 text-slate-600">{mode === "print" ? act.instructions.replace(/^Tap /, "Circle ") : act.instructions}</p>
 
       {/* ---- Find the Sum ---- */}
       {act.type === "findTheSum" && (
