@@ -60,7 +60,13 @@ const { grants } = Astro.props;
         frame.src = "about:blank"; mg.gate().then(load);
       },
       // The server points at another release of this game, or has stopped it.
-      onRelease: function (r) { var d = frame.dataset; if (d.release && r !== d.release) { d.src = d.src.replace(d.release, r); d.release = r; if (started) show(); } },
+      onRelease: function (r, at) {
+        var d = frame.dataset; if (!d.release || r === d.release) return;
+        // A game's own releases are together; a version from the studio is somewhere else (lib/game-state.ts).
+        if (at || d.at) { d.src = d.src.replace(d.at || "/arcade/_r/" + grants.bundle + "/" + d.release, at || "/arcade/_r/" + grants.bundle + "/" + r); d.at = at || ""; }
+        else d.src = d.src.replace(d.release, r);
+        d.release = r; if (started) show();
+      },
       onOlder: function () { older = true; },
       onStop: function () { stopped = true; frame.src = "about:blank"; leave(); },
       onLimit: function () { frame.src = "about:blank"; mg.gate().then(load); } });

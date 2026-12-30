@@ -35,6 +35,8 @@ export const hasAccess = async (kv: KV, hid: string): Promise<boolean> => Object
 export interface StudioFamily {
   sub: string;
   games: string[];
+  /** Those of `games` that were on the site before (ours.ts): they do not count to how many a family may make. */
+  opened?: string[];
   agreed?: { ts: number; textVersion: string };
 }
 export const familyKey = (hid: string) => `studio:family:${hid}`;
@@ -45,7 +47,7 @@ export async function studioFamily(hid: string, d: FamilyDeps): Promise<StudioFa
   return (await d.kv.set(familyKey(hid), made, { nx: true })) ? made : (await d.kv.get<StudioFamily>(familyKey(hid)))!;
 }
 
-async function familyOf(email: unknown, d: FamilyDeps): Promise<string | null> {
+export async function familyOf(email: unknown, d: FamilyDeps): Promise<string | null> {
   const id = await d.kv.get<string>(parentKey(String(email ?? "").trim().toLowerCase()));
   return id ? (await d.kv.get<ParentRecord>(parentIdKey(id)))?.householdId ?? null : null;
 }

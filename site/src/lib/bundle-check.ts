@@ -10,7 +10,7 @@ import { missingLibraries } from "./arcade-libs.ts";
 import { parseManifest } from "./arcade-manifest.ts";
 import { releaseOf, type Files } from "./arcade-release.ts";
 
-export interface Finding { rule: string; file: string; line?: number; why: string }
+export interface Finding { rule: string; file: string; line?: number; why: string; /** The address, where that is what is wrong. */ what?: string }
 export interface Report { /** The name of exactly these files. An approval is for this and nothing else. */ release: string; refused: Finding[]; look: Finding[] }
 
 export const LIMITS = { files: 500, file: 10 * 1024 * 1024, all: 50 * 1024 * 1024 };
@@ -54,7 +54,7 @@ const PATH = /^(?:[A-Za-z0-9_][A-Za-z0-9_ .-]*\/){0,8}[A-Za-z0-9_][A-Za-z0-9_ .-
 
 /** `id`: the name of the game's folder. */
 export function checkBundle(files: Files, id: string): Report {
-  const refused: Finding[] = [], look: Finding[] = [], no = (rule: string, file: string, why: string, line?: number) => { refused.push({ rule, file, why, ...(line && { line }) }); };
+  const refused: Finding[] = [], look: Finding[] = [], no = (rule: string, file: string, why: string, line?: number, what?: string) => { refused.push({ rule, file, why, ...(line && { line }), ...(what && { what }) }); };
   const texts = new Map<string, string>(), seen = new Set<string>(); let all = 0;
   if (files.size > LIMITS.files) no("too-many-files", "", `${files.size} files; at most ${LIMITS.files}`);
   for (const [p, f] of files) {
@@ -73,7 +73,7 @@ export function checkBundle(files: Files, id: string): Report {
 
   for (const [p, t] of texts) {
     const line = (at: number) => t.slice(0, at).split("\n").length, used = new Set<number>();
-    for (const [rule, re, why] of REFUSE) for (const m of t.matchAll(re)) { used.add(line(m.index)); no(rule, p, why, line(m.index)); }
+    for (const [rule, re, why] of REFUSE) for (const m of t.matchAll(re)) { used.add(line(m.index)); no(rule, p, why, line(m.index), rule === "outside-address" ? m[0].slice(0, 120) : undefined); }
     for (const [rule, re, why] of LOOK) for (const m of t.matchAll(re)) if (rule !== "address-in-text" || !used.has(line(m.index))) look.push({ rule, file: p, line: line(m.index), why });
     for (const src of missingLibraries(t)) no("no-such-library", p, `${src} is not one of the site's shared libraries`);
     if (ext(p) === "svg" && /<\s*(?:script|foreignObject)\b|\bon[a-z]+\s*=|javascript:/i.test(t)) no("code-in-a-picture", p, "a picture with code in it");

@@ -11,7 +11,7 @@ import { NOTICE_VERSION } from "../src/lib/family/learner";
 import { admin } from "../src/lib/studio/admin";
 import { setLine } from "../src/lib/studio/canopy";
 import { NOTICE_VERSION as STUDIO_VERSION } from "../src/lib/studio/notice";
-import { at, fakeCanopy, make, PICTURE, publish, SESSION } from "./sim/studio";
+import { gitHome, send, at, fakeCanopy, make, PICTURE, publish, SESSION } from "./sim/studio";
 import { setMailer } from "../src/lib/mail";
 import { COOKIES, HOSTS, STORED } from "../src/lib/privacy/inventory";
 import { TABLES, withTables } from "../src/lib/privacy/tables";
@@ -53,6 +53,9 @@ describe("what is stored", () => {
     fakeCanopy(); await admin({ action: "owners", emails: [mum.email] }, w.deps()); await admin({ action: "give", email: mum.email }, w.deps()); await admin({ action: "limits", limits: { games: 9 } }, w.deps()); await mum.login();
     await mum.b.post("/api/family/studio/agree", { version: STUDIO_VERSION }); const { id, release } = await make(kid.b); await kid.b.post(at(id, "chat"), { session: SESSION });
     await kid.b.post("/api/family/studio/pass"); expect((await publish(mum.b, id, release)).ok).toBe(true); look();
+    // One of the games that were on the site, changed there.
+    const git = gitHome(); await admin({ action: "own", email: mum.email, games: ["flappy"] }, w.deps()); look(); const opened = (await mum.b.post("/api/family/studio/ours", { bundle: "flappy" })).json; look();
+    const mine = await send(mum.b, opened.id, { slug: "flappy", edits: [{ path: "index.html", old: "<title>", new: "<title>My " }] }); expect((await publish(mum.b, opened.id, mine)).ok).toBe(true); look(); git.done();
     await kid.b.post(at(id, "assets"), PICTURE); look(); await kid.b.post(at(id, "try"), { slug: "star-catcher", edits: [{ path: "index.html", old: "spiky", new: "pointy" }] }); look(); await admin({ action: "stop", game: id }, w.deps()); look(); fakeCanopy().down = true; await mum.b.post("/api/family/studio/forget", { password: PASSWORD }); look(); setLine(undefined);
     // The accounts themselves live in the other store.
     for (const u of ["brave-fox-12", "wise-yeti-56"]) kept.set(`user:${u}`, await w.store.getUser(u));
@@ -126,6 +129,6 @@ describe("the policy text", () => {
     // new use)? Then raise CONSENT_VERSION, empty SAME_PRACTICE, add a line to CHANGES (every parent is asked again, and sees that line first) and change the
     // policy's date. Better words, or an ordinary part of a games site? Raise CONSENT_VERSION and add the old one to SAME_PRACTICE. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-29b", "4aad755390cc"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-30", "a15dd8400a87"]);
   });
 });

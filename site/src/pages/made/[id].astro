@@ -12,7 +12,8 @@ import { getGame, liveVersion } from "../../lib/studio/games";
 import { FOLDER, publishedPath } from "../../lib/studio/serve";
 
 export const prerender = false;
-const id = String(Astro.params.id), v = liveVersion(await getGame(upstashKV(), id));
+const id = String(Astro.params.id), g = await getGame(upstashKV(), id), v = liveVersion(g);
+if (v && g?.bundle) return Astro.redirect(`/arcade/${g.bundle}/play`);
 if (!v) return new Response(null, { status: 404 });
 Astro.response.headers.set("cache-control", "no-store");
 const origin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/, ""), at = (file: string) => origin + publishedPath(id, v.release, file);

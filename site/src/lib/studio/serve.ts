@@ -55,7 +55,7 @@ export async function serve(path: string, d: { kv: KV; secret: string; now: numb
   if (asset) return bytes ? piece(bytes, { ...headers, "content-type": assetType(file)!, "cache-control": "private, max-age=3600", "accept-ranges": "bytes" }, d.range) : gone();
   const part = kind === "d" && /^(.+\.html)~(\d{1,3})\.js$/.exec(file);
   if (part) file = part[1]!;
-  const type = part ? typeOf("x.js") : typeOf(file), f = type && file !== "game.json" && (await getFiles(d.kv, g!, release))?.find((x) => x.path === file);
+  const type = part ? typeOf("x.js") : typeOf(file), f = type && (file !== "game.json" || (g!.bundle && kind === "p")) && (await getFiles(d.kv, g!, release))?.find((x) => x.path === file);
   const body = !f ? undefined : part ? scriptOf(f.text, Number(part[2])) : kind === "d" && type.startsWith("text/html") ? watched(d.hidesErrors ? spokenAbout(f.text, file) : f.text) : f.text;
   if (!type || body === undefined) return gone();
   return {

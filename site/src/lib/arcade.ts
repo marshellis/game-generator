@@ -46,7 +46,7 @@ export function playUrl(slug: string): string {
  * origin (local dev, previews) games share the site's origin, so the page may frame itself.
  */
 export function frameSources(bundle: string, arcadeOrigin: string, isolated = false, storage = false): string {
-  return arcadeOrigin ? `frame-src ${arcadeOrigin}/arcade/${isolated ? "_r/" : ""}${bundle}/${storage ? ` ${arcadeOrigin}/arcade/_saves/old.html` : ""}` : "frame-src 'self'";
+  return arcadeOrigin ? `frame-src ${arcadeOrigin}/arcade/${isolated ? "_r/" : ""}${bundle}/${isolated ? ` ${arcadeOrigin}/arcade/_g/p/` : ""}${storage ? ` ${arcadeOrigin}/arcade/_saves/old.html` : ""}` : "frame-src 'self'";
 }
 /** What the page around a game lets it do: exactly what its folder declares. A frame may move between the entries of its own bundle, so they share. */
 export function hostGrants(b: Bundle, g: ArcadeGame): { slug: string; bundle: string; board: string; boards: string[]; rooms: string[]; challenge: boolean; storage: string[] | null } {

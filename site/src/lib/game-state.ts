@@ -4,6 +4,7 @@ import { shownTo, upTo } from "./ages";
 import type { FamilyDeps } from "./family/accounts";
 import type { KV } from "./family/kv";
 import type { Req, Route } from "./family/router";
+import merged from "../data/studio-merged.json";
 import { getGame, liveVersion, madeId } from "./studio/games";
 
 /** From the games' game.json files and the releases in this deployment (vite.shared.mjs). `releases`: newest first; none for a game that is not isolated. */
@@ -16,7 +17,13 @@ export interface GameState {
   stopped: Record<string, number>;
   /** By bundle: the release to serve, when it is not the newest. */
   live: Record<string, string>;
+  /** By bundle: the version its family published from the studio. */
+  ahead?: Ahead;
 }
+/** Games of ours whose newest version came from the studio and may not be in git yet (lib/studio/ours.ts). */
+export type Ahead = Record<string, { id: string; release: string }>;
+/** The newest release of a game: the studio's, until git has it (src/data/studio-merged.json says which one it took in). */
+export const head = (bundle: string, inGit: string | undefined, ahead: Ahead = {}, taken: Record<string, string> = merged) => { const a = ahead[bundle]?.release; return a && a !== taken[bundle] ? a : inGit; };
 const KEY = "games:state", EMPTY: GameState = { stopped: {}, live: {} }, FRESH_MS = 10_000;
 let held: { at: number; state: GameState; kv: KV } | null = null;
 export const forgetGameState = () => { held = null; };
@@ -24,15 +31,17 @@ export const forgetGameState = () => { held = null; };
 /** At most ten seconds old. If the store cannot be read the games go on as they were: the clock itself stops working then, and says so. */
 export async function gameState(kv: KV, now: number): Promise<GameState> {
   if (held && held.kv === kv && now - held.at < FRESH_MS && now >= held.at) return held.state;
-  try { held = { at: now, kv, state: { ...EMPTY, ...(await kv.get<GameState>(KEY)) } }; } catch { return held?.kv === kv ? held.state : EMPTY; }
+  try { const [s, ahead] = await Promise.all([kv.get<GameState>(KEY), kv.get<Ahead>("studio:ahead")]); held = { at: now, kv, state: { ...EMPTY, ...s, ...(ahead && { ahead }) } }; } catch { return held?.kv === kv ? held.state : EMPTY; }
   return held.state;
 }
 /** For the page around a game. `release` only when it is not the one the page was built with. */
-export function answerFor(slug: unknown, s: GameState, games = GAMES): { stopped?: true; release?: string } | null {
+export function answerFor(slug: unknown, s: GameState, games = GAMES): { stopped?: true; release?: string; /** Where it is, when that is not with the site's own releases. */ at?: string } | null {
   const g = games.find((x) => x.slug === slug);
   if (!g) return null;
-  const live = s.live[g.bundle];
-  return { ...((s.stopped[g.slug] || s.stopped[g.bundle]) && { stopped: true as const }), ...(live && live !== g.releases[0] && g.releases.includes(live) && { release: live }) };
+  // Our own word (going back) is above the studio's.
+  const live = s.live[g.bundle], newest = g.releases[0], studio = !live && newest ? head(g.bundle, newest, s.ahead) : newest;
+  const at = studio !== newest && studio ? { release: studio, at: `/arcade/_g/p/${s.ahead![g.bundle]!.id}/${studio}` } : {};
+  return { ...((s.stopped[g.slug] || s.stopped[g.bundle]) && { stopped: true as const }), ...(live && live !== g.releases[0] && g.releases.includes(live) && { release: live }), ...at };
 }
 /** Is this game for older players than the parent chose for this child? Only the page around a game names one; anything else is no game of ours. */
 export function tooOld(slug: unknown, gamesUpTo: unknown, games = GAMES): boolean {

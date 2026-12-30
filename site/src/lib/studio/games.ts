@@ -10,11 +10,12 @@ import { familyKey, forgetAccess, studioFamily, type Limits, type StudioFamily }
 import { dropAsset, getAsset, type Asset } from "./assets";
 import { forget } from "./forget";
 import { dropFiles, getFiles } from "./files";
+import { disown, setAhead, type Home } from "./ours";
 
 /** What a card and a play page show. Never game.json's "author": that is typed, and could be anybody's name. */
 export interface Facts { path: string; title: string; short: string; description: string; emoji: string; minAge: number; input: string[]; phone: boolean; controls: string; notes: string[]; cover?: string; /** Its leaderboards: the name the game uses, and the one it has here. */ boards?: MadeBoard[] }
 export interface MadeBoard { id: string; is: string; title?: string }
-export interface Draft extends Facts { release: string; at: number }
+export interface Draft extends Facts { release: string; at: number; /** One of the site's own games: the release of it that this version came from. */ base?: string }
 export interface Published extends Draft { n: number; maker: string }
 export interface Game {
   id: string; hid: string; createdAt: number; updatedAt: number; slug?: string; name: string;
@@ -22,6 +23,7 @@ export interface Game {
   published: Published[]; /** Which published version is on the site. Absent: none. */ live?: number;
   /** We took it off the site: only we can undo that. */ stopped?: number;
   /** The pictures and sounds of the game now, and of each version that has any. */ assets?: Asset[]; held?: Record<string, Asset[]>;
+  /** One of the site's own games, by its folder's name (ours.ts), what `work` came from, and what may change in it, by release. */ bundle?: string; workBase?: string; homes?: Record<string, Home>;
   maker?: string; /** canopy's id of the conversation this game is made in. */ session?: string;
 }
 export const GAME_ID = /^[a-f0-9]{12}$/;
@@ -29,15 +31,16 @@ export const GAME_ID = /^[a-f0-9]{12}$/;
 export const madeId = (name: unknown): string | null => /^made-([a-f0-9]{12})$/.exec(String(name ?? ""))?.[1] ?? null;
 const gameKey = (id: string) => `studio:game:${id}`, SHELF = "studio:shelf";
 const boardName = (id: string, e: ArcadeGame, b: Board) => `made-${id}-${b.order === "lower" ? "lo" : "hi"}-${b.id === e.slug ? "main" : b.id.slice(e.slug.length + 1)}`;
-export const factsOf = (e: ArcadeGame, id: string): Facts => ({
+/** `id`: null for one of the site's own games, whose boards keep their own names. */
+export const factsOf = (e: ArcadeGame, id: string | null): Facts => ({
   path: e.path, title: e.title, short: e.short, description: e.description.slice(0, 1000), emoji: e.emoji, minAge: e.minAge!, input: e.input, phone: e.phone === "yes", controls: (e.controls ?? "").slice(0, 300), notes: e.notes.slice(0, 6), ...(e.cover && { cover: e.cover }),
-  ...(e.boards.length && { boards: e.boards.map((b) => ({ id: b.id, is: boardName(id, e, b), ...(b.title && { title: b.title }) })) }),
+  ...(id && e.boards.length && { boards: e.boards.map((b) => ({ id: b.id, is: boardName(id, e, b), ...(b.title && { title: b.title }) })) }),
 });
 
 export const getGame = (kv: KV, id: string) => (GAME_ID.test(id) ? kv.get<Game>(gameKey(id)) : Promise.resolve(null));
 export const liveVersion = (g: Game | null): Published | null => (g && !g.stopped && g.live !== undefined ? g.published.find((p) => p.n === g.live) ?? null : null);
 
-const uses = (g: Game | null) => new Set(g ? [g.work, g.trying?.release, ...g.drafts.map((x) => x.release), ...g.published.map((x) => x.release)].filter((x): x is string => !!x) : []);
+const uses = (g: Game | null) => new Set(g ? [g.work, g.workBase, g.trying?.release, g.trying?.base, ...g.drafts.flatMap((x) => [x.release, x.base]), ...g.published.map((x) => x.release)].filter((x): x is string => !!x) : []);
 const assetsIn = (g: Game | null) => new Set([g?.assets ?? [], ...Object.values(g?.held ?? {})].flat().map((a) => a.sha));
 /** Read, change, save, one at a time; then files that nothing names any more go. `change` returns null to leave it as it was. */
 export async function changeGame<T>(id: string, d: FamilyDeps, change: (g: Game) => Promise<{ game: Game; result: T } | { result: T }>): Promise<T | null> {
@@ -48,6 +51,7 @@ export async function changeGame<T>(id: string, d: FamilyDeps, change: (g: Game)
     if (!("game" in out)) return out.result;
     const now = uses(out.game);
     if (out.game.held) { out.game.held = Object.fromEntries(Object.entries(out.game.held).filter(([r]) => now.has(r))); if (!Object.keys(out.game.held).length) delete out.game.held; }
+    if (out.game.homes) out.game.homes = Object.fromEntries(Object.entries(out.game.homes).filter(([r]) => now.has(r)));
     await d.kv.set(gameKey(id), out.game);
     for (const r of uses(was)) if (!now.has(r)) await dropFiles(d.kv, id, r);
     const kept = assetsIn(out.game);
@@ -67,8 +71,18 @@ export async function newGame(hid: string, l: Limits, d: FamilyDeps): Promise<Ga
   const id = randomBytes(6).toString("hex");
   const g: Game = { id, hid, createdAt: d.now, updatedAt: d.now, name: "New game", drafts: [], published: [] };
   await d.kv.set(gameKey(id), g);
-  if (await changeFamily(hid, d, (f) => (f.games.length >= l.games ? null : { ...f, games: [...f.games, id] }))) return g;
+  if (await changeFamily(hid, d, (f) => (f.games.length - (f.opened?.length ?? 0) >= l.games ? null : { ...f, games: [...f.games, id] }))) return g;
   await d.kv.del(gameKey(id)); return null;
+}
+/** One of the site's own games, opened here for the first time. `fill` puts its files where the studio keeps files. */
+export async function openGame(hid: string, make: (id: string) => Omit<Game, "id" | "hid" | "createdAt" | "updatedAt">, fill: (id: string) => Promise<unknown>, d: FamilyDeps): Promise<Game> {
+  return locked(`lock:studio:open:${hid}`, d, async () => {
+    const id = randomBytes(6).toString("hex"), g: Game = { id, hid, createdAt: d.now, updatedAt: d.now, ...make(id) };
+    const had = (await gamesOf(await studioFamily(hid, d), d.kv)).find((x) => x.bundle === g.bundle);
+    if (had) return had;
+    await fill(id); await d.kv.set(gameKey(id), g);
+    await changeFamily(hid, d, (f) => ({ ...f, games: [...f.games, id], opened: [...(f.opened ?? []), id] })); return g;
+  });
 }
 export async function deleteGame(g: Game, d: FamilyDeps): Promise<void> {
   await locked(`lock:studio:${g.id}`, d, async () => {
@@ -79,7 +93,7 @@ export async function deleteGame(g: Game, d: FamilyDeps): Promise<void> {
     await d.kv.del(gameKey(g.id));
   });
   for (const b of (await d.store.madeBoards?.()) ?? []) if (MADE_BOARD.exec(b)?.[1] === g.id) await d.store.dropBoard?.(b);
-  await changeFamily(g.hid, d, (f) => ({ ...f, games: f.games.filter((x) => x !== g.id) }));
+  await changeFamily(g.hid, d, (f) => ({ ...f, games: f.games.filter((x) => x !== g.id), ...(f.opened && { opened: f.opened.filter((x) => x !== g.id) }) }));
 }
 /** Newest work first. */
 export async function gamesOf(f: StudioFamily, kv: KV): Promise<Game[]> {
@@ -90,6 +104,7 @@ export async function gamesOf(f: StudioFamily, kv: KV): Promise<Game[]> {
 export interface OnShelf extends Pick<Published, "title" | "short" | "emoji" | "minAge" | "maker" | "input" | "phone" | "notes" | "cover" | "boards" | "release" | "at"> { id: string }
 export const shelf = async (kv: KV): Promise<OnShelf[]> => Object.values((await kv.get<Record<string, OnShelf>>(SHELF)) ?? {}).sort((a, b) => b.at - a.at);
 async function onShelf(g: Game, d: FamilyDeps): Promise<void> {
+  if (g.bundle) return setAhead(g.bundle, g.id, liveVersion(g), d) as Promise<void>;
   await locked("lock:studio:shelf", d, async () => {
     const all = (await d.kv.get<Record<string, OnShelf>>(SHELF)) ?? {}, v = liveVersion(g);
     if (v) all[g.id] = { id: g.id, title: v.title, short: v.short, emoji: v.emoji, minAge: v.minAge, maker: v.maker, input: v.input, phone: v.phone, notes: v.notes, cover: v.cover, ...(v.boards && { boards: v.boards }), release: v.release, at: v.at };
@@ -130,7 +145,7 @@ export async function exportStudio(hid: string, d: FamilyDeps): Promise<object |
 }
 export async function deleteStudio(hid: string, d: FamilyDeps): Promise<void> {
   const f = await d.kv.get<StudioFamily>(familyKey(hid));
-  await forgetAccess(hid, d);
+  await forgetAccess(hid, d); await disown(hid, d);
   if (!f) return;
   for (const g of await gamesOf(f, d.kv)) await deleteGame(g, d);
   await d.kv.del(familyKey(hid));

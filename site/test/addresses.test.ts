@@ -91,8 +91,8 @@ describe("addresses", () => {
 describe("what a play page may frame", () => {
   it("only its own game's folder on the arcade origin; itself when there is no separate origin", () => {
     expect(frameSources("flappy", `https://${PLAY}`)).toBe(`frame-src https://${PLAY}/arcade/flappy/`);
-    expect(frameSources("flappy", `https://${PLAY}`, true)).toBe(`frame-src https://${PLAY}/arcade/_r/flappy/`);
-    expect(frameSources("flappy", `https://${PLAY}`, true, true)).toBe(`frame-src https://${PLAY}/arcade/_r/flappy/ https://${PLAY}/arcade/_saves/old.html`);
+    expect(frameSources("flappy", `https://${PLAY}`, true)).toBe(`frame-src https://${PLAY}/arcade/_r/flappy/ https://${PLAY}/arcade/_g/p/`);   // and its version from the studio
+    expect(frameSources("flappy", `https://${PLAY}`, true, true)).toBe(`frame-src https://${PLAY}/arcade/_r/flappy/ https://${PLAY}/arcade/_g/p/ https://${PLAY}/arcade/_saves/old.html`);
     expect(frameSources("flappy", "")).toBe("frame-src 'self'");
   });
 });

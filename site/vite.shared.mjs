@@ -13,9 +13,18 @@ const releases = Object.fromEntries(bundles.filter((b) => b.isolated).map((b) =>
   return [b.id, [now, ...(kept[b.id] ?? []).map((r) => r.release).filter((r) => r !== now)]];
 }));
 
+/** Kinds of files the studio can hold (lib/studio/files.ts and assets.ts). */
+const OPENS = /\.(html|m?js|css|json|txt|svg|gltf|fnt|atlas|png|jpg|gif|webp|mp3|ogg|wav|m4a|woff2?|ttf|glb)$/;
+
 /** Constants put into the server code at build time, all read from the games' own game.json. */
 export const define = {
   __ARCADE_SLUGS__: JSON.stringify(bundles.flatMap((b) => b.entries.map((e) => e.slug))),
+  /** For the studio: which games it can open, and why not the others (lib/studio/ours.ts). */
+  __ARCADE_OURS__: JSON.stringify(bundles.map((b) => {
+    const files = b.isolated ? [...readFolder(`${ARCADE}/${b.id}`).keys()].sort() : [], [e] = b.entries;
+    const why = b.engine !== "web" ? "engine" : b.source ? "built" : b.capabilities.connect.length || b.capabilities.rooms.length || b.capabilities.peer ? "server" : !b.isolated || b.entries.length > 1 || e.path !== "index.html" || !files.every((p) => OPENS.test(p)) ? "older" : undefined;
+    return { bundle: b.id, title: e.title, emoji: e.emoji, author: e.author, ...(why ? { why } : { files, release: releases[b.id][0] }) };
+  })),
   __ARCADE_BOARDS__: JSON.stringify(allBoards(bundles)),
   __ARCADE_LIVE__: JSON.stringify(bundles.flatMap((b) => b.entries.map((e) => ({ slug: e.slug, bundle: b.id, releases: releases[b.id] ?? [], minAge: e.minAge })))),
 };
