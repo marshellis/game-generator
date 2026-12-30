@@ -44,3 +44,6 @@
 .studio-before { margin-top: 40px; font-size: 24px; } .studio-before ~ h3 { margin-top: 24px; font-size: 20px; font-weight: 700; } .studio-why { margin-top: 14px; font-weight: 700; }
 .studio-own { display: flex; gap: 12px; align-items: center; min-width: 0; } .studio-own > span:first-child { font-size: 30px; line-height: 1; } .studio-own > span:last-child { display: grid; overflow-wrap: anywhere; }
 .studio-moved { display: grid; gap: 12px; justify-items: start; padding: 16px 18px; background: var(--night-deep); border-left: 6px solid var(--yellow); border-radius: 4px 10px 10px 4px; }
+.studio-url { overflow-wrap: anywhere; }
+.studio-review { max-width: 46rem; margin-top: 28px; padding: 18px; display: grid; gap: 10px; background: #fff; border: 2px solid var(--edge); border-radius: 12px; line-height: 1.5; } .studio-review > *, .studio-decide > * { min-width: 0; }
+.studio-decide { display: grid; gap: 14px; justify-items: start; margin-top: 12px; padding-top: 16px; border-top: 2px solid var(--edge); } .studio-decide label { width: 100%; font-weight: 700; }

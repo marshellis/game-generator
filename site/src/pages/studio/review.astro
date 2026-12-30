@@ -1,0 +1,25 @@
+---
+// Games that wait for our yes: for the owners only (docs/publishing.md). Made for a phone.
+import Base from "../../layouts/Base.astro";
+import "../../styles/studio.css";
+import { parentFrom } from "../../lib/family/accounts";
+import { frameAllow } from "../../lib/frame";
+import { isOwner } from "../../lib/studio/access";
+import { pageDeps, whoAsks } from "../../lib/studio/page";
+import { FOLDER } from "../../lib/studio/serve";
+
+export const prerender = false;
+const d = pageDeps();
+if (!(await isOwner(await parentFrom(whoAsks(Astro.cookies).tokens, d), d.kv))) return new Response(null, { status: 404 });
+Astro.response.headers.set("cache-control", "no-store");
+const origin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/, "");
+---
+<Base title="Games that wait for your yes · Marshellis Games" noindex>
+  <meta slot="head" http-equiv="Content-Security-Policy" content={`frame-src ${origin ? `${origin}${FOLDER}/` : "'self'"}`} />
+  <h1 class="text-3xl font-extrabold tracking-tight">Games that wait for your yes</h1>
+  <p class="mt-2 max-w-xl text-slate-700">A family made these and asks to put them on the site. Nobody else can find them until you say yes. Your yes is for exactly this version: a changed game waits again.</p>
+  <p id="said" role="status" class="mt-3 font-semibold"></p>
+  <div id="waiting" data-origin={origin} data-allow={frameAllow({ isolated: true, capabilities: { camera: false, connect: [], rooms: [], peer: false } })}><p>Loading…</p></div>
+  <p class="mt-8"><a class="underline" href="/studio/access">Who has the game studio, and studio games on the site</a></p>
+</Base>
+<script>import "../../lib/studio/review-client";</script>

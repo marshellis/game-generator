@@ -18,10 +18,16 @@ export interface Facts { path: string; title: string; short: string; description
 export interface MadeBoard { id: string; is: string; title?: string }
 export interface Draft extends Facts { release: string; at: number; /** One of the site's own games: the release of it that this version came from. */ base?: string }
 export interface Published extends Draft { n: number; maker: string }
+export interface Yes { at: number; minAge?: number }
 export interface Game {
   id: string; hid: string; createdAt: number; updatedAt: number; slug?: string; name: string;
   work?: string; trying?: Draft; drafts: Draft[]; /** The draft that is open: one of `drafts`. */ draft?: string;
-  published: Published[]; /** Which published version is on the site. Absent: none. */ live?: number;
+  published: Published[]; /** Which published version the family has on the site. Absent: none. Everybody can play it only with our yes to it: ask `liveVersion`. */ live?: number;
+  /** The published version that waits for our yes (review.ts). */ asked?: number;
+  /** Our yes, to exactly these files (a release is the SHA-256 of them), and from which age on when we said higher than its maker. */ yes?: Record<string, Yes>;
+  /** Our last no, and why, for the family to read. */ no?: { release: string; at: number; why: string };
+  /** What an agent of ours found when it looked through the version that waits. It helps whoever says yes, and is never a yes. */ found?: { release: string; at: number; said: string[] };
+  /** Played by whoever has the link, before or without our yes: which published version, and the secret part of the link. */ link?: { word: string; n: number };
   /** We took it off the site: only we can undo that. */ stopped?: number;
   /** The pictures and sounds of the game now, and of each version that has any. */ assets?: Asset[]; held?: Record<string, Asset[]>;
   /** One of the site's own games, by its folder's name (ours.ts), what `work` came from, and what may change in it, by release. */ bundle?: string; workBase?: string; homes?: Record<string, Home>;
@@ -30,8 +36,8 @@ export interface Game {
   maker?: string; /** canopy's id of the conversation this game is made in. */ session?: string;
 }
 export const GAME_ID = /^[a-f0-9]{12}$/;
-/** How the play clock and saves name a game made in the studio: `made-<id>`. */
-export const madeId = (name: unknown): string | null => /^made-([a-f0-9]{12})$/.exec(String(name ?? ""))?.[1] ?? null;
+/** How the play clock and saves name a game made in the studio: `made-<id>`, or `link-<id>` when it is played with the family's link. */
+export const madeName = (name: unknown) => { const m = /^(made|link)-([a-f0-9]{12})$/.exec(String(name ?? "")); return m && { id: m[2]!, link: m[1] === "link" }; };
 const gameKey = (id: string) => `studio:game:${id}`, SHELF = "studio:shelf";
 const boardName = (id: string, e: ArcadeGame, b: Board) => `made-${id}-${b.order === "lower" ? "lo" : "hi"}-${b.id === e.slug ? "main" : b.id.slice(e.slug.length + 1)}`;
 /** `id`: null for one of the site's own games, whose boards keep their own names. */
@@ -42,7 +48,19 @@ export const factsOf = (e: ArcadeGame, id: string | null): Facts => ({
 });
 
 export const getGame = (kv: KV, id: string) => (GAME_ID.test(id) ? kv.get<Game>(gameKey(id)) : Promise.resolve(null));
-export const liveVersion = (g: Game | null): Published | null => (g && !g.stopped && g.live !== undefined ? g.published.find((p) => p.n === g.live) ?? null : null);
+const older = (p: Published | undefined, y: Yes | undefined): Published | null => (p ? { ...p, minAge: Math.max(p.minAge, y?.minAge ?? 0) } : null);
+/**
+ * The version everybody can play, or null. The one place that decides it: every page, list, file, board and save asks here. No version without
+ * our yes to exactly its files comes out, whatever else the record says, so a new way to change a game cannot be a way round the review.
+ */
+export const liveVersion = (g: Game | null): Published | null => { const p = g && !g.stopped ? g.published.find((x) => x.n === g.live) : undefined, y = p && g!.yes?.[p.release]; return y ? older(p, y) : null; };
+/** The version that waits for our yes, or null. */
+export const askedVersion = (g: Game | null): Published | null => (g && !g.stopped ? g.published.find((p) => p.n === g.asked) ?? null : null);
+/** The version the family's link plays, or null. */
+export const linkVersion = (g: Game | null): Published | null => { const p = g?.link && !g.stopped ? g.published.find((x) => x.n === g.link!.n) : undefined; return p ? older(p, g!.yes?.[p.release]) : null; };
+export const playedAs = async (name: unknown, kv: KV): Promise<Published | null> => { const m = madeName(name); if (!m) return null; const g = await getGame(kv, m.id); return m.link ? linkVersion(g) : liveVersion(g); };
+/** The newest published ones, and whichever somebody plays or waits for. */
+export const keepPublished = (g: Game, most: number): Published[] => { const used = [g.live, g.asked, g.link?.n], last = g.published.slice(-Math.max(1, most)); return g.published.filter((p) => last.includes(p) || used.includes(p.n)); };
 
 const uses = (g: Game | null) => new Set(g ? [g.work, g.workBase, g.trying?.release, g.trying?.base, g.brought?.release, g.brought?.base, ...g.drafts.flatMap((x) => [x.release, x.base]), ...g.published.map((x) => x.release)].filter((x): x is string => !!x) : []);
 const assetsIn = (g: Game | null) => new Set([g?.assets ?? [], ...Object.values(g?.held ?? {})].flat().map((a) => a.sha));
@@ -55,12 +73,14 @@ export async function changeGame<T>(id: string, d: FamilyDeps, change: (g: Game)
     if (!("game" in out)) return out.result;
     const now = uses(out.game);
     if (out.game.held) { out.game.held = Object.fromEntries(Object.entries(out.game.held).filter(([r]) => now.has(r))); if (!Object.keys(out.game.held).length) delete out.game.held; }
+    if (out.game.yes) out.game.yes = Object.fromEntries(Object.entries(out.game.yes).filter(([r]) => now.has(r)));
     if (out.game.homes) out.game.homes = Object.fromEntries(Object.entries(out.game.homes).filter(([r]) => now.has(r)));
     await d.kv.set(gameKey(id), out.game);
     for (const r of uses(was)) if (!now.has(r)) await dropFiles(d.kv, id, r);
     const kept = assetsIn(out.game);
     for (const sha of assetsIn(was)) if (!kept.has(sha)) await dropAsset(d.kv, id, sha);
     if (was.live !== undefined || out.game.live !== undefined) await onShelf(out.game, d);
+    if (was.asked !== undefined || out.game.asked !== undefined) await onList(id, !!askedVersion(out.game), d);
     return out.result;
   });
 }
@@ -91,7 +111,7 @@ export async function openGame(hid: string, make: (id: string) => Omit<Game, "id
 export async function deleteGame(g: Game, d: FamilyDeps): Promise<void> {
   await locked(`lock:studio:${g.id}`, d, async () => {
     const now = (await getGame(d.kv, g.id)) ?? g;
-    await onShelf({ ...now, live: undefined }, d);
+    await onShelf({ ...now, live: undefined }, d); await onList(g.id, false, d);
     for (const r of uses(now)) await dropFiles(d.kv, g.id, r);
     for (const sha of assetsIn(now)) await dropAsset(d.kv, g.id, sha);
     await d.kv.del(gameKey(g.id));
@@ -116,6 +136,16 @@ async function onShelf(g: Game, d: FamilyDeps): Promise<void> {
     await d.kv.set(SHELF, all);
   });
 }
+
+// ---- what waits for our yes: ids, oldest first, so the owner's page need not look through everybody's games
+const WAITING = "studio:waiting";
+const onList = (id: string, on: boolean, d: FamilyDeps) => locked("lock:studio:waiting", d, async () => {
+  const was = (await d.kv.get<string[]>(WAITING)) ?? [];
+  if (was.includes(id) === on) return;
+  const now = on ? [...was, id] : was.filter((x) => x !== id);
+  if (now.length) await d.kv.set(WAITING, now); else await d.kv.del(WAITING);
+});
+export const waiting = async (kv: KV): Promise<Game[]> => ((await Promise.all(((await kv.get<string[]>(WAITING)) ?? []).map((id) => getGame(kv, id)))).filter((g) => askedVersion(g)) as Game[]);
 
 /** Is this a leaderboard of a game that is on the site now? */
 export async function madeBoardOpen(board: string, kv: KV): Promise<boolean> {

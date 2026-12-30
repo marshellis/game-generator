@@ -1,12 +1,13 @@
 // Hands out a studio game's files, only on the host that serves games: /arcade/_g/d/<token>/<path> is a draft (the token is signed and ends),
-// /arcade/_g/p/<id>/<release>/<path> the version that is on the site at this moment, asked every time, so taking it down works at once.
+// /arcade/_g/p/<id>/<release>/<path> the version that is on the site at this moment, /arcade/_g/l/<id>.<word>/<release>/<path> the one the family's
+// link plays. Both are asked every time, so taking it down or ending the link works at once.
 // The browser gets the same policy as for every other game, and treats the files as belonging to no site at all.
 import { MADE_POLICY, PLAY_HOST, POLICY_HEADER, SITE } from "../arcade-policy";
 import type { KV } from "../family/kv";
 import { signToken, verifyToken } from "../family/token";
 import { assetType, getAsset } from "./assets";
 import { getFiles, typeOf } from "./files";
-import { getGame, liveVersion } from "./games";
+import { getGame, linkVersion, liveVersion } from "./games";
 
 export const FOLDER = "/arcade/_g", DRAFT_SEC = 2 * 3600;
 const KIND = "studiodraft";
@@ -14,6 +15,7 @@ export const draftToken = (id: string, release: string, d: { secret: string; now
 /** The pictures and sounds of the game now, in a version or not yet: `d/<token>/<path>`, like a draft. */
 export const NOW = "now";
 export const publishedPath = (id: string, release: string, file: string) => `${FOLDER}/p/${id}/${release}/${file}`;
+export const linkPath = (id: string, word: string, release: string, file: string) => `${FOLDER}/l/${id}.${word}/${release}/${file}`;
 /** Tells the studio page what the browser said while a draft ran. Only in drafts: a published game is served as it was checked. */
 const WATCH = '<script src="/arcade/_sdk/studio-try.js"></script>';
 export const watched = (html: string) => (/<head(?:\s[^>]*)?>/i.test(html) ? html.replace(/<head(?:\s[^>]*)?>/i, (m) => m + WATCH) : /^\s*<!doctype[^>]*>/i.test(html) ? html.replace(/^\s*<!doctype[^>]*>/i, (m) => m + WATCH) : WATCH + html);
@@ -49,6 +51,9 @@ export async function serve(path: string, d: { kv: KV; secret: string; now: numb
   } else if (kind === "p") {
     id = a; release = rest[0] ?? ""; file = rest.slice(1).join("/");
     if (liveVersion(g = await getGame(d.kv, id))?.release !== release) return gone();
+  } else if (kind === "l") {
+    const [who = "", word] = a.split("."); id = who; release = rest[0] ?? ""; file = rest.slice(1).join("/"); g = await getGame(d.kv, id);
+    if (!word || g?.link?.word !== word || linkVersion(g)?.release !== release) return gone();
   } else return gone();
   const headers = { "access-control-allow-origin": "*", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", [POLICY_HEADER]: d.framedBy ? MADE_POLICY.replace(SITE, d.framedBy) : MADE_POLICY };
   const asset = (release === NOW ? g!.assets : g!.held?.[release])?.find((x) => x.path === file), bytes = asset && (await getAsset(d.kv, id, asset));
