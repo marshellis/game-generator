@@ -9,6 +9,8 @@ import { originAllowed, selfOrigins } from "../../src/lib/origin";
 import { forgetGameState } from "../../src/lib/game-state";
 import { changeAccess, familyOf } from "../../src/lib/studio/access";
 import { own } from "../../src/lib/studio/ours";
+import { setPlaysStore } from "../../src/lib/studio/plays";
+import { memoryReportStore } from "../../src/lib/report/store";
 
 const tabs: ReturnType<typeof openTab>[] = [];
 afterEach(() => { tabs.splice(0).forEach((t) => t.close()); });
@@ -254,10 +256,10 @@ describe("SDK robustness", () => {
 
 describe("how a round went, for the maker's totals (studio/plays.ts)", () => {
   it("passes on won or not and a part from 1 to 20, and nothing else a game puts in it", async () => {
-    const { gsdk, mg } = await setup(undefined, async (w) => { const { email } = await Parent.signup(w, "maker@x.com"), hid = (await familyOf(email, w.deps()))!; await changeAccess("give", email, w.deps()); await own(hid, ["flappy"], w.deps()); forgetGameState(); }), sent: any[] = [], request = Browser.prototype.request; await mg.gate(); Browser.prototype.request = function (m: string, u: string, b?: any, x?: any) { if (u.endsWith("/play/tick") && b?.round) sent.push(b.how); return request.call(this, m, u, b, x); };
+    const { gsdk, mg } = await setup(undefined, async (w) => { setPlaysStore(memoryReportStore()); const { email } = await Parent.signup(w, "maker@x.com"), hid = (await familyOf(email, w.deps()))!; await changeAccess("give", email, w.deps()); await own(hid, ["flappy"], w.deps()); forgetGameState(); }), sent: any[] = [], request = Browser.prototype.request; await mg.gate(); Browser.prototype.request = function (m: string, u: string, b?: any, x?: any) { if (u.endsWith("/play/tick") && b?.round) sent.push(b.how); return request.call(this, m, u, b, x); };
     try {
       for (const how of [{ won: true, at: 4 }, { won: "ava", at: "ava", name: "ava" }, { at: 21 }, { at: 0 }, { at: 1.5, won: false }, "ava", null, undefined]) { await gsdk.roundEnded(how); await flush(10); }
-    } finally { Browser.prototype.request = request; }
+    } finally { Browser.prototype.request = request; setPlaysStore(); }
     expect(sent).toEqual([{ won: true, at: 4 }, {}, {}, {}, { won: false }, {}, {}, {}]);
   });
 });
