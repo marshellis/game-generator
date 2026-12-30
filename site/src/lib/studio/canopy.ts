@@ -2,6 +2,7 @@
 // good for half an hour. Nothing else about anybody is in what we sign.
 import { randomUUID, sign, type KeyObject } from "node:crypto";
 import { CANOPY, publicJwk, SITE, signingKey, WORKSPACE } from "../report/canopy";
+import type { UsedPage } from "./usage";
 
 export const AGENT = "game-maker", SESSION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const b64 = (x: string | Buffer) => Buffer.from(x).toString("base64url");
@@ -15,11 +16,16 @@ const ERASE = `${CANOPY}/api/sites/contacts/erase`;
 /** canopy's contract: canopy_sdk contacts.py, `erase_token`. */
 export const eraseRequest = (key: KeyObject, subs: string[], nowMs: number) => signed(key, "canopy-contact-erase+jwt", { aud: ERASE, subs }, nowMs);
 
+const USAGE = `${CANOPY}/api/sites/usage/records`;
+/** canopy's contract: canopy_sdk usage.py, `read_token`. Without a `sub` it is about everybody the site vouched for. */
+export const usageRequest = (key: KeyObject, after: string, nowMs: number) => signed(key, "canopy-usage-read+jwt", { aud: USAGE, query: { limit: 200, ...(after && { after }) } }, nowMs);
+
 export interface Pass { token: string; expires_at: string }
 export interface Line {
   /** Null: canopy said no, or did not answer. */ pass(sub: string, now: number): Promise<Pass | null>;
   /** When each message a person typed in these conversations was sent, newest first, back to `since`. Null: could not be read. */ typed(token: string, sessions: string[], since: number): Promise<number[] | null>;
   /** Deletes these families' conversations at canopy. Which of them canopy no longer has anything of; null when it did not answer. */ forget(subs: string[], now: number): Promise<string[] | null>;
+  /** What the families' chats used, in the order it changed, from just past `after`. Null when canopy did not answer. */ usage(after: string, now: number): Promise<UsedPage | null>;
 }
 export function canopyLine(key: KeyObject, doFetch: typeof fetch = fetch): Line {
   const ask = async (path: string, init: RequestInit) => {
@@ -39,6 +45,12 @@ export function canopyLine(key: KeyObject, doFetch: typeof fetch = fetch): Line 
         const { json } = await ask("sites/contacts/erase", { method: "POST", headers: { "content-type": "application/jwt" }, body: eraseRequest(key, subs, now) });
         const results = (json as { results?: { sub?: string; status?: string }[] } | null)?.results;
         return Array.isArray(results) ? subs.filter((s) => results.some((r) => r.sub === s && (r.status === "erased" || r.status === "not_found"))) : null;
+      } catch { return null; }
+    },
+    async usage(after, now) {
+      try {
+        const { json } = await ask("sites/usage/records", { method: "POST", headers: { "content-type": "application/jwt" }, body: usageRequest(key, after, now) }), p = json as UsedPage | null;
+        return p && Array.isArray(p.records) && typeof p.next_cursor === "string" ? { records: p.records, next_cursor: p.next_cursor, more: p.more === true } : null;
       } catch { return null; }
     },
     async typed(token, sessions, since) {

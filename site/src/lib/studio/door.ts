@@ -24,7 +24,7 @@ export async function throughTheDoor(method: string, token: string, q: { paths?:
   if (!g || !word || g.door !== word) return NOT_HERE;
   const m: Member = { hid: g.hid, family: await studioFamily(g.hid, d), access: await hasAccess(d.kv, g.hid), parent: null, child: false };
   const why = await mayBuild(m, method === "POST" ? 1 : 0, d), l = await limits(d.kv);
-  if (why) return err(why === "enough-today" ? 429 : 403, why);
+  if (why) return err(why.startsWith("enough") ? 429 : 403, why);
   // Goes on from what it brought before, else from the version the family plays.
   const from = g.brought ?? g.drafts.find((x) => x.release === g.draft), had = from ? await getFiles(d.kv, g, from.release) : null, assets = (from && g.held?.[from.release]) ?? (from ? [] : g.assets ?? []);
   if (method === "GET") {

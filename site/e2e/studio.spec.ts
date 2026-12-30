@@ -234,3 +234,17 @@ test("from canopy: a link brings a version to try, and nothing else", async ({ b
   await page.getByText("Work on it in canopy").click(); await page.getByRole("button", { name: "End the link" }).click(); await expect.poll(async () => (await agent.get(`${SITE}/api/studio-door`)).status()).toBe(404);
   await agent.dispose(); await context.close();
 });
+
+test("the owner sees what a family used and sets its limit; at the limit the family's chat closes without a word about money", async ({ browser }) => {
+  const { context, f, page } = await withStudio(browser); await newGame(page);
+  const desk = await browser.newContext({ viewport: { width: 390, height: 844 } }), boss = await makeFamily(desk); await admin(desk.request, { action: "owners", emails: [boss.email] });
+  const owner = await desk.newPage(); await owner.goto("/studio/access"); const row = owner.getByRole("listitem").filter({ hasText: f.email });
+  await expect(row).toContainText("Game Maker this month: $0.00 of $50, 0 answers."); await expect(owner.locator("#read")).toHaveText("Nobody has talked to Game Maker yet.");
+  let typed = "0"; owner.on("dialog", (x) => void x.accept(typed)); const change = row.getByRole("button", { name: /Change the monthly limit/ });
+  await change.click(); await expect(owner.locator("#said")).toContainText("Type your own password above first");
+  await owner.getByLabel("Your own password").fill(PASSWORD); typed = "lots"; await change.click(); await expect(owner.locator("#said")).toContainText("whole number of dollars");
+  typed = "0"; await change.click(); await expect(row).toContainText("of $0 (their own limit)"); if (process.env.SHOTS) await owner.screenshot({ path: `${process.env.SHOTS}/owner.png`, fullPage: true });
+  await page.reload(); await expect(page.getByText("Game Maker has done all it can for your family this month.")).toBeVisible(); expect(await page.locator("main").innerText()).not.toMatch(/\$|dollar|price/i);
+  typed = ""; await change.click(); await expect(row).toContainText("of $50,"); await page.reload(); await ready(page);
+  await context.close(); await desk.close();
+});

@@ -1,5 +1,6 @@
 // The games a family makes in the studio. Three things are kept apart: `work`, what Game Maker sent last (it may be broken); `draft`, the
 // last one that passed the site's check and ran; `published`, versions the family's grown-up put on the site, which never change.
+import { forgetUsage, workOf } from "./usage";
 import { randomBytes } from "node:crypto";
 import type { FamilyDeps } from "../family/accounts";
 import { locked } from "../family/lock";
@@ -143,14 +144,14 @@ export async function exportStudio(hid: string, d: FamilyDeps): Promise<object |
     if (pictures.length) (g as { picturesAndSounds?: object[] }).picturesAndSounds = pictures;
     games.push(fits ? { ...g, files, ...(filesOnTheSite && { filesOnTheSite }) } : { ...g, filesLeftOut: TOO_MUCH });
   }
-  return { agreed: f.agreed, idAtCanopy: f.sub, games };
+  return { agreed: f.agreed, idAtCanopy: f.sub, gameMakersWork: await workOf(d.kv, hid), games };
 }
 export async function deleteStudio(hid: string, d: FamilyDeps): Promise<void> {
   const f = await d.kv.get<StudioFamily>(familyKey(hid));
   await forgetAccess(hid, d); await disown(hid, d);
   if (!f) return;
   for (const g of await gamesOf(f, d.kv)) await deleteGame(g, d);
-  await d.kv.del(familyKey(hid));
+  await d.kv.del(familyKey(hid)); await forgetUsage(hid, d);
   await forget(f.sub, d);
 }
 /** Only the conversations: the games stay, and the next message starts a new one. */

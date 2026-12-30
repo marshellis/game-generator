@@ -1,5 +1,6 @@
 {
   "messagesPerDay": 60,
+  "dollarsPerMonth": 50,
   "buildsPerDay": 120,
   "games": 12,
   "files": 80,

@@ -9,6 +9,8 @@ import { ensureSchedule, keepSchedule } from "../../../lib/report/schedule";
 import { checkSite } from "../../../lib/report/site-check";
 import { runReport, sendTestError } from "../../../lib/report/send";
 import { reportStore } from "../../../lib/report/store";
+import { line } from "../../../lib/studio/canopy";
+import { readUsage } from "../../../lib/studio/usage";
 
 export const prerender = false;
 
@@ -30,6 +32,7 @@ export const POST: APIRoute = async ({ request, url }) => {
   const send = canopySend(key), release = (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 12);
   if (url.searchParams.has("test")) return answer(200, { test: (await sendTestError(send, Date.now(), release)).code });
   const mail = await askMail(upstashKV(), key).catch(() => undefined);   // may we write to parents? (lib/mail.ts)
+  const usage = await readUsage(line(), { kv: upstashKV(), store: upstashStore(), secret: "", now: Date.now() }).catch(() => "failed");   // what the studio's families used
   const down = await checkSite(reportStore(), Date.now());   // before the report, so that it goes along
-  return answer(200, { ...(await runReport({ store: reportStore(), send, now: Date.now(), release })), ...(schedule && { schedule }), ...(down.length && { down }), ...(mail && { mail }) }); // 200 also when canopy refused: that is not our fault to report
+  return answer(200, { ...(await runReport({ store: reportStore(), send, now: Date.now(), release })), ...(schedule && { schedule }), ...(down.length && { down }), ...(mail && { mail }), ...(usage !== "nobody" && { usage }) }); // 200 also when canopy refused: that is not our fault to report
 };
