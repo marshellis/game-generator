@@ -19,7 +19,7 @@ const WORDS: Record<string, string> = {
   "parent-required": "A grown-up has to log in first. Open the family page, log in, and come back here.", "password-required": "That password is not right.", locked: "Too many wrong tries. Wait 15 minutes.",
   "file-name": "Give it a short name in small letters, like dragon or jump-sound.", "file-too-big": "That file is too big. A file can be 3 MB.", "not-that-kind": "That file does not work here. Pictures, sounds (mp3, ogg, wav, m4a), fonts and .glb models do.",
   "file-tells-more": "This file says where or when it was made, so we did not take it. Save a copy without that, and add the copy.", "game-full": "This game has as many pictures and sounds as fit. Remove one first.", "family-full": "Your games together have as many pictures and sounds as fit. Remove some, or delete a game.",
-  "another-version": "The game has changed since you opened this. Look at the new version first.", "too-many-games": "You have as many games as fit here. Delete one to make room.", "enough-today": "That is all for today. Game Maker is back tomorrow.",
+  "another-version": "The game has changed since you opened this. Look at the new version first.", "too-many-games": "You have as many games as fit here. Delete one to make room.", "enough-today": "That is all for today. Game Maker is back tomorrow.", "enough-month": "Game Maker has done all it can for your family this month. It is back on the first of next month.",
   paused: "The studio is closed for your family right now. Your games are still here.", "stopped-by-us": "We took this game off the site. Write to games@marshellis.com to ask why.", "pick-a-name": "Pick one of the names.",
   "notice-changed": "The text has changed. Reload the page and read it again.", "consent-needed": "First say yes to the family account itself, on the family page.", "check-failed": "This version does not pass the site's check. Ask Game Maker to mend it.", "agree-first": "A grown-up has to say yes to the studio first.",
 };
@@ -152,7 +152,7 @@ async function gameView(s: Studio, id: string): Promise<void> {
   }
 
   // ---- the chat
-  const closed = (why: string | undefined) => { chatSaid.textContent = WORDS[why ?? ""] ?? "The chat is closed right now."; if (why !== "enough-today") { widget?.destroy(); widget = null; chat.replaceChildren(); } };
+  const closed = (why: string | undefined) => { chatSaid.textContent = WORDS[why ?? ""] ?? "The chat is closed right now."; if (!why?.startsWith("enough")) { widget?.destroy(); widget = null; chat.replaceChildren(); } };
   const openChat = async () => {
     if (!s.chat.ok) return closed(s.chat.why);
     try { await new Promise((yes, no) => { document.head.append(h("script", { src: `${canopy}/embed/widget.js`, onload: yes, onerror: no })); }); } catch { chatSaid.textContent = "Game Maker cannot be reached right now. Reload the page to try again."; return; }

@@ -89,7 +89,7 @@ describe("the owners", () => {
     const own = (body: object, b = boss.b) => b.post("/api/family/studio/owner", body);
     expect((await own({ action: "give", email: "maker@x.com" })).status).toBe(403); expect((await own({ action: "give", email: "maker@x.com", password: "not it at all" })).status).toBe(403);
     expect((await own({ action: "give", email: "nobody@x.com", password: PASSWORD })).json).toEqual({ error: "no-such-account" });
-    expect((await own({ action: "give", email: " Maker@X.com", password: PASSWORD })).json.families).toEqual([{ email: "maker@x.com", since: w.now, games: 0 }]);
+    expect((await own({ action: "give", email: " Maker@X.com", password: PASSWORD })).json.families).toMatchObject([{ email: "maker@x.com", since: w.now, games: 0 }]);
     expect((await mum.household()).json.links).toEqual([{ href: "/studio", label: "Game studio" }]);
     await mum.b.post("/api/family/studio/agree", { version: NOTICE_VERSION }); const { id, release } = await make(mum.b); await publish(mum.b, id, release);
     expect((await own({ action: "stop", game: id })).json.live).toEqual([]); expect((await own({ action: "stop", game: "0123456789ab" })).status).toBe(404);

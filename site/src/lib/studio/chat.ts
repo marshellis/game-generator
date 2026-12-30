@@ -1,16 +1,18 @@
 // `mayChat` is the ONE place that decides whether a family may start or go on with a chat now. A new game asks it, and so does the pass for
 // the chat panel, which is asked for again about every half hour for as long as the panel is open.
-// When canopy can say what a family has used, its answer goes here, instead of the count of messages below.
+// Two limits, both the owner's to set: messages a day, and what the month's work comes to at list price (usage.ts). canopy enforces neither, and its
+// numbers come up to 15 minutes late, so a family can go a little over.
 import { householdKey, parentIdKey, type FamilyDeps } from "../family/accounts";
 import { agreed } from "../family/consent";
 import { locked } from "../family/lock";
 import type { Household, ParentRecord } from "../family/types";
-import { limits, type Member } from "./access";
+import { limits, monthCap, type Member } from "./access";
 import type { Line, Pass } from "./canopy";
 import { gamesOf } from "./games";
 import { NOTICE_VERSION } from "./notice";
+import { month, payer, spentIn } from "./usage";
 
-export type Why = "paused" | "agree-first" | "enough-today";
+export type Why = "paused" | "agree-first" | "enough-today" | "enough-month";
 export type May = { ok: true; left: number } | { ok: false; why: Why };
 const TTL = 3 * 86400;
 interface Today { day: string; since: number }
@@ -41,7 +43,8 @@ async function standing(m: Member, d: FamilyDeps): Promise<Why | null> {
 export async function mayChat(m: Member, d: FamilyDeps): Promise<May> {
   const why = await standing(m, d);
   if (why) return { ok: false, why };
-  const { day } = await dayOf(m, d), [l, chat] = await Promise.all([limits(d.kv), d.kv.get<Chat>(chatKey(m.hid, day))]);
+  const { day } = await dayOf(m, d), [l, chat, cap, spent] = await Promise.all([limits(d.kv), d.kv.get<Chat>(chatKey(m.hid, day)), monthCap(d.kv, m.hid), spentIn(d.kv, m.hid, month(d.now))]);
+  if (spent.usd >= cap * 1e6) return { ok: false, why: "enough-month" };
   const left = l.messagesPerDay - total(chat);
   return left > 0 ? { ok: true, left } : { ok: false, why: "enough-today" };
 }
@@ -66,6 +69,7 @@ export async function chatOpened(m: Member, session: string, d: FamilyDeps): Pro
 export async function passFor(m: Member, line: Line, d: FamilyDeps): Promise<Pass | Why | "no-answer"> {
   const may = await mayChat(m, d);
   if (!may.ok) return may.why;
+  await payer(m.family.sub, m.hid, d);
   const pass = await line.pass(m.family.sub, d.now);
   if (!pass) return "no-answer";
   // The games' own conversations too, not only those opened today: a page left open over midnight does not say again which one it shows.

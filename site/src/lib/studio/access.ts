@@ -9,6 +9,7 @@ import type { Req } from "../family/router";
 import type { Household, ParentRecord } from "../family/types";
 import { verifySession } from "../profile/session";
 import type { KV } from "../family/kv";
+import { month, spentIn, type Sum } from "./usage";
 
 export const err = (status: number, error: string, more: object = {}): FamilyResult => ({ status, json: { error, ...more } });
 export const NOT_HERE = err(404, "not-found");
@@ -16,7 +17,7 @@ export const NOT_HERE = err(404, "not-found");
 // ---- limits: data, not code. The file is the start; /api/admin/studio changes them without a deploy.
 export type Limits = typeof defaults;
 /** The most each may ever be set to (a request holds 4.5 MB, so no file is over 3 MB): the files are in the same database as everybody's accounts, and in its nightly backup. */
-const MOST: Limits = { messagesPerDay: 1000, buildsPerDay: 1000, games: 50, files: 200, bytes: 3_000_000, assetBytes: 3_000_000, gameAssets: 20_000_000, familyAssets: 60_000_000, draftsKept: 20, publishedKept: 10 };
+const MOST: Limits = { messagesPerDay: 1000, dollarsPerMonth: 10_000, buildsPerDay: 1000, games: 50, files: 200, bytes: 3_000_000, assetBytes: 3_000_000, gameAssets: 20_000_000, familyAssets: 60_000_000, draftsKept: 20, publishedKept: 10 };
 export const limits = async (kv: KV): Promise<Limits> => ({ ...defaults, ...(await kv.get<Partial<Limits>>("studio:limits")) });
 export async function setLimits(kv: KV, change: unknown): Promise<Limits | null> {
   const given = Object.entries((change ?? {}) as object);
@@ -26,7 +27,7 @@ export async function setLimits(kv: KV, change: unknown): Promise<Limits | null>
 }
 
 // ---- which families
-type Access = Record<string, { at: number }>;
+type Access = Record<string, { at: number; /** This family's own limit a month, instead of the one for everybody (`dollarsPerMonth`). */ dollars?: number }>;
 const ACCESS = "studio:access", OWNERS = "studio:owners";
 const accessMap = async (kv: KV) => (await kv.get<Access>(ACCESS)) ?? {};
 export const hasAccess = async (kv: KV, hid: string): Promise<boolean> => Object.hasOwn(await accessMap(kv), hid);
@@ -61,16 +62,29 @@ export async function changeAccess(action: "give" | "take", email: unknown, d: F
   });
   return true;
 }
+/** What a family's chats may come to in a month, in dollars at list price. */
+export const monthCap = async (kv: KV, hid: string): Promise<number> => { const [all, l] = await Promise.all([accessMap(kv), limits(kv)]); return all[hid]?.dollars ?? l.dollarsPerMonth; };
+/** Null puts a family back on the limit for everybody. False: no such family, or not a number we allow. */
+export async function setMonthCap(email: unknown, dollars: unknown, d: FamilyDeps): Promise<boolean> {
+  const hid = await familyOf(email, d);
+  if (!hid || (dollars !== null && (!Number.isInteger(dollars) || (dollars as number) < 0 || (dollars as number) > MOST.dollarsPerMonth))) return false;
+  return locked("lock:studio:access", d, async () => {
+    const all = await accessMap(d.kv), had = all[hid];
+    if (!had) return false;
+    all[hid] = { at: had.at, ...(dollars !== null && { dollars: dollars as number }) };
+    await d.kv.set(ACCESS, all); return true;
+  });
+}
 export const forgetAccess = (hid: string, d: FamilyDeps) => locked("lock:studio:access", d, async () => {
   const all = await accessMap(d.kv);
   if (Object.hasOwn(all, hid)) { delete all[hid]; await d.kv.set(ACCESS, all); }
 });
 /** Who has it, by the address they log in with. */
-export async function listAccess(d: FamilyDeps): Promise<{ email: string; since: number; games: number }[]> {
-  const rows = await Promise.all(Object.entries(await accessMap(d.kv)).map(async ([hid, a]) => {
+export async function listAccess(d: FamilyDeps): Promise<{ email: string; since: number; games: number; month: Sum; dollars: number; own: boolean }[]> {
+  const l = await limits(d.kv), rows = await Promise.all(Object.entries(await accessMap(d.kv)).map(async ([hid, a]) => {
     const [hh, f] = await Promise.all([d.kv.get<Household>(householdKey(hid)), d.kv.get<StudioFamily>(familyKey(hid))]);
     const p = hh && (await d.kv.get<ParentRecord>(parentIdKey(hh.parentIds[0]!)));
-    return { email: p?.email ?? "(deleted)", since: a.at, games: f?.games.length ?? 0 };
+    return { email: p?.email ?? "(deleted)", since: a.at, games: f?.games.length ?? 0, month: await spentIn(d.kv, hid, month(d.now)), dollars: a.dollars ?? l.dollarsPerMonth, own: a.dollars !== undefined };
   }));
   return rows.sort((a, b) => a.email.localeCompare(b.email));
 }

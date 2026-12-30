@@ -91,6 +91,17 @@ family account and made for this only. No name, email, age, or which child it is
 **Deleting the messages** (`forget.ts`): the grown-up's button "Delete all messages", or deleting the family, asks canopy to erase everything under that random
 id. When canopy does not answer, the request waits in `studio:forget` and the daily clean-up asks again; `GET /api/admin/studio` says how many wait (`forgetting`).
 
+## What it costs, and the monthly limit
+Canopy counts the tokens of every answer and prices them at Anthropic's list price (its docs/architecture/analytics.md "Usage and metering"). `usage.ts` reads those
+records with the five-minute report (`POST /api/admin/canopy-report` says `usage: done`), signed with the site's key, and keeps each one for 400 days: `studio:used:<family>:<UTC day>`
+by record id, so a newer copy replaces an older one, and a sum per day in `studio:spent:<family>`. That is what a later decision to charge would be made from; today nobody is charged.
+- **By family, not by child:** canopy knows a family as one random id, on purpose, so it cannot say which child asked.
+- **The limit** is dollars at list price in a UTC month: `dollarsPerMonth` for everybody, or a family's own. The owner sees both, and what was used, at `/studio/access`. `mayChat` stops new
+  messages at the limit. A family reads "Game Maker has done all it can for your family this month", never a price.
+- **Late:** the numbers are up to 15 minutes old, and a pass for the chat lasts half an hour, so a family can go over by what it types in that time. The daily number of messages bounds it.
+- If canopy cannot be read, the last numbers stand; `/studio/access` and `GET /api/admin/studio` (`usageRead`) say when they are from, and the log has `studio-usage-not-read`.
+- Deleting the messages does not take the counts away (else it would lift the limit). Deleting the family does.
+
 ## Limits
 `site/src/data/studio.json`, and `studio:limits` over it without a deploy (runbook). Messages are counted from canopy when a pass is made (every half hour at
 most), so a family can go over by what it types in that time.

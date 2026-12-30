@@ -3,7 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { routeKeys } from "../../src/lib/family/router";
 import { NOTICE_VERSION } from "../../src/lib/studio/notice";
-import { setLine, type Line } from "../../src/lib/studio/canopy";
+import type { FamilyDeps } from "../../src/lib/family/accounts";
+import { readUsage } from "../../src/lib/studio/usage";
+import { line, setLine, type Line } from "../../src/lib/studio/canopy";
+import type { Used } from "../../src/lib/studio/usage";
 import { changeAccess } from "../../src/lib/studio/access";
 import type { TextFile } from "../../src/lib/studio/files";
 import { our, OURS, setHome } from "../../src/lib/studio/ours";
@@ -18,9 +21,10 @@ export const SLUG = "star-catcher", SESSION = "11111111-2222-4333-8444-555555555
 
 /** Canopy, with what each person typed: `typed.push(time)`. */
 export function fakeCanopy() {
-  const c = { subs: [] as string[], typed: [] as number[], other: {} as Record<string, number[]>, forgot: [] as string[], whileAsked: null as null | (() => Promise<unknown>), down: false, asked: [] as string[][] };
+  const c = { subs: [] as string[], typed: [] as number[], other: {} as Record<string, number[]>, forgot: [] as string[], whileAsked: null as null | (() => Promise<unknown>), down: false, used: [] as Used[], asked: [] as string[][] };
   const l: Line = {
     async forget(subs) { if (c.down) return null; c.forgot.push(...subs); return subs; },
+    async usage(after) { if (c.down) return null; const i = Number(after || 0), records = c.used.slice(i, i + 2); return { records, next_cursor: String(i + records.length), more: c.used.length > i + 2 }; },
     async pass(sub, now) { if (c.down) return null; c.subs.push(sub); return { token: `pass-${c.subs.length}`, expires_at: new Date(now + 1800e3).toISOString() }; },
     async typed(_t, sessions, since) { c.asked.push(sessions); await c.whileAsked?.(); return c.down ? null : sessions.flatMap((s) => c.other[s] ?? (s === SESSION ? c.typed : [])).filter((t) => t >= since); },
   };
@@ -61,3 +65,6 @@ export function gitHome(edits: Record<string, (text: string) => string> = {}) {
   relabel(); setHome(async (p) => { const [, bundle, , ...rest] = p.replace("/arcade/", "").split("/"); return read(bundle!).get(rest.map(decodeURIComponent).join("/")) ?? null; });
   return { change: (p: string, e: (t: string) => string) => { edits[p] = e; const b = p.split("/")[0]!; our(b)!.release = releaseOf(read(b)); }, done: () => { setHome(); for (const o of OURS) o.release = was.get(o.bundle); } };
 }
+/** One answer of Game Maker as canopy counts it. */
+export const used = (id: number, sub: string, dollars: number | null, more: Partial<Used> = {}): Used => ({ id, sub, day: "2026-10-05", updated_at: "2026-10-05T12:00:00Z", model: "claude-x", messages: 2, input_tokens: 10, output_tokens: 20, cache_read_tokens: 300, cache_creation_tokens: 0, list_price_microusd: dollars === null ? null : dollars * 1e6, ...more });
+export const usedOnce = async (d: FamilyDeps) => { const c = fakeCanopy(); c.used.push(used(1, Object.keys((await d.kv.get<object>("studio:payers"))!)[0]!, 1, { day: new Date(d.now).toISOString().slice(0, 10) })); await readUsage(line(), d); };

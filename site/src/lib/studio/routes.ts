@@ -7,7 +7,8 @@ import type { FamilyDeps, FamilyResult } from "../family/accounts";
 import { register, type Req, type Route } from "../family/router";
 import { signToken } from "../family/token";
 import { isNickname, nicknames } from "../profile/nicknames";
-import { changeAccess, err, grownUp, isOwner, limits, listAccess, member, NOT_HERE, type Member } from "./access";
+import { changeAccess, err, grownUp, isOwner, limits, listAccess, member, NOT_HERE, setMonthCap, type Member } from "./access";
+import { lastRead } from "./usage";
 import { assetType, kindOf, putAsset, readAsset, weight, type Asset } from "./assets";
 import { line, SESSION } from "./canopy";
 import { chatOpened, countBuild, mayBuild, mayChat, passFor, type Why } from "./chat";
@@ -21,7 +22,7 @@ import { draftToken, FOLDER, NOW } from "./serve";
 import { wish } from "./wishes";
 
 const ok = (json: object, status = 200): FamilyResult => ({ status, json });
-const no = (why: Why) => err(why === "enough-today" ? 429 : 403, why);
+const no = (why: Why) => err(why.startsWith("enough") ? 429 : 403, why);
 type With = (m: Member, r: Req, d: FamilyDeps) => Promise<FamilyResult>;
 const members = (run: With): Route => async (r, d) => { const m = await member(r, d); return m ? run(m, r, d) : NOT_HERE; };
 /** One of this family's own games: /studio/games/<id>/... */
@@ -245,7 +246,7 @@ const owners = (run: (p: NonNullable<Awaited<ReturnType<typeof A.parentFrom>>>, 
   const p = await A.parentFrom(r.tokens, d);
   return p && (await isOwner(p, d.kv)) ? run(p, r, d) : NOT_HERE;
 };
-const ownerView = async (d: FamilyDeps) => ok({ families: await listAccess(d), live: (await shelf(d.kv)).map(({ id, title, emoji, maker }) => ({ id, title, emoji, maker })), limits: await limits(d.kv) });
+const ownerView = async (d: FamilyDeps) => ok({ families: await listAccess(d), live: (await shelf(d.kv)).map(({ id, title, emoji, maker }) => ({ id, title, emoji, maker })), limits: await limits(d.kv), usageRead: (await lastRead(d.kv))?.at ?? null });
 
 register({
   "GET studio": members(async (m, r, d) => {
@@ -323,9 +324,10 @@ register({
   "POST studio/owner": owners(async (_p, r, d) => {
     const { action, email, game } = r.body;
     if (action === "stop") return (await stopGame(String(game), true, d)) ? ownerView(d) : err(404, "no-such-game");
-    if (action !== "give" && action !== "take") return err(400, "invalid");
+    if (action !== "give" && action !== "take" && action !== "cap") return err(400, "invalid");
     const denied = await A.confirmPassword(r.tokens, r.body.password, d);
     if (denied) return denied;
+    if (action === "cap") return (await setMonthCap(email, r.body.dollars, d)) ? ownerView(d) : err(400, "bad-limit");
     return (await changeAccess(action, email, d)) ? ownerView(d) : err(404, "no-such-account");
   }),
   /** The family page's links to the studio, for those who have it. */
