@@ -16,6 +16,8 @@ Two things leave the running site: log lines (Vercel keeps them) and a report to
 ## Every API route is covered without doing anything
 `src/middleware.ts` wraps each one in `report/observe.ts`: request id, crash -> clean 500, count, log line. A new route must be added to `ROUTES`
 (`report/areas.ts`) and belong to an area; a test says so if you forget. A 5xx that is on purpose (a feature nobody switched on) goes in `BY_DESIGN`.
+One that only another service can put right (`chat-not-available`: canopy gave no pass for the studio's chat) goes in `NOT_FROM_CHECKS`: a person who meets it is a problem in canopy, our own live
+check (`MarshellisRobot`) is not, because it prints the failure itself.
 
 ## Areas
 `.canopy/product-areas.yaml` is the one list of what the product is made of. It is sent to canopy when it changes. The longest matching route decides where a

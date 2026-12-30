@@ -173,6 +173,12 @@ describe("errors", () => {
     await call({ pathname: "/api/leaderboard", status: 502, json: {} }); await call({ method: "POST", pathname: "/api/family/billing/checkout", status: 503, json: { error: "billing-not-configured" } });
     expect(problemsIn(await store.hgetall(PENDING)).map((p) => [p.type, p.file, p.area])).toEqual([["HTTP502", "site/src/pages/api/leaderboard.ts", "leaderboards"]]);
   });
+  it("a chat that does not open is a problem when a person meets it, not when our own live check does", async () => {
+    const shut = { method: "POST", pathname: "/api/family/studio/pass", status: 503, json: { error: "chat-not-available" } }, ours = "Mozilla/5.0 MarshellisRobot/1 (studio check)", kinds = async () => problemsIn(await store.hgetall(PENDING)).map((p) => [p.type, p.count]);
+    await call({ ...shut, userAgent: ours }); expect(await kinds()).toEqual([]); expect(lines.join()).toContain("chat-not-available");
+    await call(shut); expect(await kinds()).toEqual([["HTTP503", 1]]);
+    await call({ ...shut, json: { error: "cannot-open" }, userAgent: ours }); expect(await kinds()).toEqual([["HTTP503", 2]]);   // any other fault a check finds still counts
+  });
   it("a failure to count never fails the request", async () => {
     store.write = async () => { throw new Error("redis is away"); };
     expect((await call({ pathname: "/api/scores", method: "POST" })).status).toBe(200);
