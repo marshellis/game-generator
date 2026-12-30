@@ -1,4 +1,5 @@
 // /family: each child's learning profile and goals, under their settings. Off until the parent has read the notice and turned it on.
+import { ask } from "./ask-client";
 import { bar, call, chip, day, esc, goalForm, goalFrom, openSkills, toggle, why, type LearnerView, type Week } from "./learner-shared";
 
 const btn = "btn-line", sel = "field";
@@ -51,7 +52,7 @@ function draw(el: HTMLElement, v: LearnerView, note = ""): void {
   el.onclick = (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-pick],[data-drop],[data-off]"); if (!b) return;
     if (b.dataset.drop) return void send(`/goals/${b.dataset.drop}`, "DELETE");
-    if (b.dataset.off !== undefined) { if (confirm("Turn this off? The interests, goals and badges are deleted now.")) void send("/learner", "PATCH", { on: false }); return; }
+    if (b.dataset.off !== undefined) return void ask({ title: "Turn this off?", words: "The interests, goals and badges are deleted now.", go: "Turn off and delete", gone: true }).then((yes) => { if (yes) void send("/learner", "PATCH", { on: false }); });
     const kind = b.dataset.pick as "wants" | "interests", now = kind === "wants" ? v.wants.filter((w) => openSkills(v).some((s) => s.id === w)) : v.interests;
     void send("/learner", "PATCH", { [kind]: toggle(now, b.dataset.id!, v.lists.max[kind]) });
   };

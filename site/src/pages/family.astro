@@ -19,9 +19,12 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     var qs = new URLSearchParams(location.search);
     var hh = null, sub = null, APP = document.documentElement.classList.contains("in-app"); // our phone app: lib/in-app.ts
     var download = function (name, json) {
-      if (APP) return alert("A file cannot be saved from inside the app. Open games.marshellis.com/family in your web browser, log in, and press this button there.");
+      if (APP) return tell("This works in a web browser", "A file cannot be saved from inside the app. Open games.marshellis.com/family in your web browser, log in, and press this button there.");
       var l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([JSON.stringify(json, null, 2)], { type: "application/json" })); l.download = name; l.click();
     };
+    // lib/ask-client.ts, loaded below. `oops`: what went wrong, when the page has no place of its own to say it.
+    var ask = function (q) { return window.siteAsk.ask(q); }, tell = function (t, w) { return window.siteAsk.tell(t, w); }, oops = function (j) { return tell("That did not work", msg(j)); };
+    var password = function () { return { label: "Your parent password", kind: "password", user: hh.email }; };
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
     // The same words as lib/profile/nicknames.ts; the server takes no others.
     var pick = function (n) { return crypto.getRandomValues(new Uint32Array(1))[0] % n; };
@@ -258,12 +261,11 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       var tf = document.getElementById("typed"); if (tf) tf.onsubmit = function (ev) { ev.preventDefault(); joinCode = val("tc").toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 6) || null; load(); window.scrollTo(0, 0); };
       var ag = root.querySelector("[data-agree]");
       if (ag) ag.onclick = async function () { ag.disabled = true; var ra = await api("parent/agree", "POST", { version: notice.version }); if (ra.ok) { note = ra.json.consent.agreed && !ra.json.consent.news.length ? (hh.profiles.length ? "Thank you. We saved your yes." : "Thank you. You can add a child now.") : "We sent you an email."; return load(); } ag.disabled = false; root.querySelector("[data-aerr]").textContent = msg(ra.json); };
-      document.getElementById("allout").onclick = async function () { var ro = await api("household/export"); if (!ro.ok) return alert(msg(ro.json)); download("family-data.json", ro.json); };
+      document.getElementById("allout").onclick = async function () { var ro = await api("household/export"); if (!ro.ok) return oops(ro.json); download("family-data.json", ro.json); };
       document.getElementById("withdraw").onclick = async function () {
-        if (!confirm("This deletes your account" + (hh.profiles.length ? ", " + hh.profiles.join(", ") : "") + ", all scores and all progress, for good. Nobody can bring them back.")) return;
-        var pw = prompt("Enter your parent password to confirm"); if (!pw) return;
-        var rw = await api("household", "DELETE", { password: pw }); if (!rw.ok) return alert(msg(rw.json));
-        location.href = "/";
+        var gone = await ask({ title: "Delete everything?", words: "This deletes your account" + (hh.profiles.length ? ", " + hh.profiles.map(function (p) { return p.username; }).join(", ") : "") + ", all scores and all progress, for good. Nobody can bring them back.", go: "Delete everything", gone: true, field: password(),
+          run: async function (pw) { var rw = await api("household", "DELETE", { password: pw }); if (!rw.ok) return msg(rw.json); } });
+        if (gone) location.href = "/";
       };
       if (hh.consent.agreed) claimForm(document.getElementById("claim"));
       document.dispatchEvent(new Event("family:drawn")); // learner-family.ts fills in each child's profile and goals
@@ -280,7 +282,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         box.onclick = async function (ev) {
           var a = ev.target.dataset && ev.target.dataset.act; if (!a) return;
           var base = "profiles/" + encodeURIComponent(p.username);
-          if (a === "here") { var rh = await api("device/here", "POST", { username: p.username }); if (!rh.ok) return alert(msg(rh.json)); location.href = "/"; return; }
+          if (a === "here") { var rh = await api("device/here", "POST", { username: p.username }); if (!rh.ok) return oops(rh.json); location.href = "/"; return; }
           if (a === "offer") {
             var ro2 = await api("device/offer", "POST", { username: p.username }), where = box.querySelector("[data-offer]");
             if (!ro2.ok) return (where.textContent = msg(ro2.json));
@@ -288,18 +290,22 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
           }
           if (a === "save") { var r3 = await api(base, "PATCH", { settings: collect(box) }); box.querySelector("[data-ok]").textContent = r3.ok ? "Saved" : "Could not save"; }
           if (a === "export") { var d = await api(base + "/export"); download(p.username + "-data.json", d.json); }
-          if (a === "delete" && confirm("Permanently delete " + p.username + " and all their progress and scores?")) { var pw = prompt("Enter your parent password to confirm"); if (!pw) return; var rd = await api(base, "DELETE", { password: pw }); if (!rd.ok) alert(msg(rd.json)); load(); }
+          if (a === "delete" && await ask({ title: "Delete " + p.username + "?", words: "Permanently delete " + p.username + " and all their progress and scores?", go: "Delete " + p.username, gone: true, field: password(),
+            run: async function (pw) { var rd = await api(base, "DELETE", { password: pw }); if (!rd.ok) return msg(rd.json); } })) load();
           if (a === "nick") {
             var nn = nickname();
-            while (!confirm("Call " + p.username + " “" + nn + "” from now on? Everything they have comes along.")) { if (!confirm("See another nickname?")) return; nn = nickname(); }
-            var rn = await api(base + "/nickname", "POST", { nickname: nn }); if (!rn.ok) return alert(msg(rn.json));
+            var words = function () { return "Call " + p.username + " “" + nn + "” from now on? Everything they have comes along."; };
+            var named = await ask({ title: "A new nickname", words: words(), go: "Use this nickname", other: { label: "Another one", next: function () { nn = nickname(); return words(); } },
+              run: async function () { var rn = await api(base + "/nickname", "POST", { nickname: nn }); if (!rn.ok) return msg(rn.json); } });
+            if (!named) return;
             note = p.username + " is " + nn + " now. On their own device, pick the player again."; load();
           }
-          if (a === "pin") { var pin = prompt("New 4–8 digit PIN for " + p.username); if (pin) { var r4 = await api(base, "PATCH", { pin: pin }); if (!r4.ok) alert("PIN must be 4–8 digits."); load(); } }
+          if (a === "pin" && await ask({ title: "A PIN for " + p.username, go: "Save the PIN", field: { label: "New PIN", kind: "pin", hint: "4 to 8 numbers" },
+            run: async function (pin) { var r4 = await api(base, "PATCH", { pin: pin }); if (!r4.ok) return "PIN must be 4–8 digits."; } })) load();
           if (a === "nopin") { await api(base, "PATCH", { pin: null }); load(); }
           if (a === "progress") {
             var pr = await api(base + "/progress");
-            if (pr.status === 402) return alert("Progress reports are not part of what your family has. See “What your family has” below.");
+            if (pr.status === 402) return tell("No progress reports", "Progress reports are not part of what your family has. See “What your family has” below.");
             var bySubj = {}; pr.json.skills.forEach(function (s2) { (bySubj[s2.subject] = bySubj[s2.subject] || []).push(s2); });
             var html = '<div class="card mt-3">';
             html += pr.json.skills.length ? Object.keys(bySubj).map(function (k) { return '<div class="mb-2"><div class="font-semibold capitalize">' + esc(k) + "</div>" + bySubj[k].map(function (s2) { return '<div class="flex items-center gap-2"><span class="w-40">' + esc(s2.label) + '</span><span class="bar w-40' + (s2.mastered ? " good" : "") + '"><span style="width:' + Math.round(s2.p * 100) + '%"></span></span><span class="text-slate-600">' + Math.round(s2.p * 100) + "%" + (s2.mastered ? " ✓ mastered" : "") + "</span></div>"; }).join("") + "</div>"; }).join("") : "<p class='text-slate-600'>Nothing yet — progress shows up after a few questions or puzzles.</p>";
@@ -309,9 +315,9 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
           }
         };
       });
-      root.querySelectorAll("[data-cancel]").forEach(function (b) { b.onclick = async function () { if (!confirm("Cancel? You keep access until the end of the period you paid for.")) return; var pw2 = prompt("Enter your parent password to confirm"); if (!pw2) return; var rc = await api("billing/cancel", "POST", { password: pw2, id: b.dataset.cancel }); if (!rc.ok) alert(msg(rc.json)); load(); }; });
-      root.querySelectorAll("[data-resume]").forEach(function (b) { b.onclick = async function () { var rs = await api("billing/resume", "POST", { id: b.dataset.resume }); if (!rs.ok) alert(msg(rs.json)); load(); }; });
-      root.querySelectorAll("[data-buy]").forEach(function (b) { b.onclick = async function () { var r5 = await api("billing/checkout", "POST", { product: b.dataset.buy }); if (r5.ok) location.href = r5.json.url; else { alert(msg(r5.json)); load(); } }; });
+      root.querySelectorAll("[data-cancel]").forEach(function (b) { b.onclick = async function () { if (await ask({ title: "End this?", words: "You keep access until the end of the period you paid for.", go: "End it", back: "Keep it", field: password(), run: async function (pw) { var rc = await api("billing/cancel", "POST", { password: pw, id: b.dataset.cancel }); if (!rc.ok) return msg(rc.json); } })) load(); }; });
+      root.querySelectorAll("[data-resume]").forEach(function (b) { b.onclick = async function () { var rs = await api("billing/resume", "POST", { id: b.dataset.resume }); if (!rs.ok) await oops(rs.json); load(); }; });
+      root.querySelectorAll("[data-buy]").forEach(function (b) { b.onclick = async function () { var r5 = await api("billing/checkout", "POST", { product: b.dataset.buy }); if (r5.ok) location.href = r5.json.url; else { await oops(r5.json); load(); } }; });
       var gf = document.getElementById("gift"); if (gf) gf.onsubmit = async function (ev) { ev.preventDefault(); var r6 = await api("billing/gift", "POST", { code: val("gc") }); if (!r6.ok) return (document.getElementById("gerr").textContent = msg(r6.json)); note = "Your gift is in: " + r6.json.name + (r6.json.until ? ", until " + date(r6.json.until) : "") + "."; load(); };
     }
     var yes = /^#yes=(.+)$/.exec(location.hash);
@@ -322,6 +328,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
   })();
   </script>
   <script>
+    import "../lib/ask-client";
     import "../lib/learner-family";
     import "../lib/beta-family";
   </script>

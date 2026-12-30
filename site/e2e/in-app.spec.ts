@@ -49,9 +49,8 @@ test("the family page in the app sells nothing and says where to look; saving a 
   await page.goto("/family");
   await expect(page.getByText("go back and press “Family plan”")).toBeVisible();
   await expect(page.locator("[data-buy]")).toHaveCount(0);
-  const said = page.waitForEvent("dialog").then(async (d) => { const t = d.message(); await d.dismiss(); return t; });
   await page.getByRole("button", { name: "Download everything" }).click();
-  expect(await said).toContain("in your web browser");
+  await expect(page.getByRole("dialog")).toContainText("in your web browser"); await page.getByRole("button", { name: "OK" }).click();
   await ctx.close();
 });
 
