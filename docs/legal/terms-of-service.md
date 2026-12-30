@@ -1,6 +1,6 @@
 # Terms
 
-Last changed: December 25, 2026
+Last changed: December 30, 2026
 
 ## The short version
 
@@ -21,4 +21,5 @@ These terms are between you and the Jackson family, who make and run Marshellis 
 7. **No promises about the machine.** We are a family doing this for fun. The site may stop working, and scores can get lost. As far as the law allows, we are not responsible for losses that come from using the site. Nothing here takes away a right the law gives you.
 8. **Leaving.** You can delete your account at any time. If we ever close the site, we will say so here first, so that you can take a copy.
 9. **Privacy.** What we keep and why is in our [privacy policy](/privacy).
-10. **Changes and questions.** We put the new date at the top when these change, and tell parents before a change that matters. Questions: [privacy@marshellis.com](mailto:privacy@marshellis.com).
+10. **Beta testers.** We invite some families to try new things first. Their grown-up signs an agreement for that, and it names what they try. For them, changes to these terms and to the site go on without a new question, and their family page shows what changed. Things they try can change, break or go away. They can stop at any time with one press, and then everything here is for them as it is for everybody else.
+11. **Changes and questions.** We put the new date at the top when these change, and tell parents before a change that matters. Questions: [privacy@marshellis.com](mailto:privacy@marshellis.com).

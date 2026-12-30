@@ -2,12 +2,14 @@
 // anybody else as if it were not there. What comes from the page or from Game Maker is only ever text to check, never believed.
 import { createHash } from "node:crypto";
 import * as A from "../family/accounts";
+import { betaOpen, betaView, invite, testers, uninvite } from "../family/beta";
+import { studioYes } from "../family/changes";
 import { agreed } from "../family/consent";
 import type { FamilyDeps, FamilyResult } from "../family/accounts";
 import { register, type Req, type Route } from "../family/router";
 import { signToken } from "../family/token";
 import { isNickname, nicknames } from "../profile/nicknames";
-import { changeAccess, err, grownUp, isOwner, limits, listAccess, member, NOT_HERE, setMonthCap, type Member } from "./access";
+import { changeAccess, err, grownUp, isOwner, limits, listAccess, member, NOT_HERE, parentOf, setMonthCap, type Member } from "./access";
 import { lastRead } from "./usage";
 import { assetType, kindOf, putAsset, readAsset, weight, type Asset } from "./assets";
 import { line, SESSION } from "./canopy";
@@ -167,7 +169,7 @@ const toSite = (run: (g: Game, m: Member, r: Req, d: FamilyDeps) => Promise<Fami
   const denied = await grownUp(m, r, d);
   if (denied) return denied;
   if (!m.access) return no("paused");
-  if (!agreed(m.parent!) || m.family.agreed?.textVersion !== NOTICE_VERSION) return no("agree-first");
+  if (!agreed(m.parent!) || !studioYes(m.parent!, m.family.agreed?.textVersion, NOTICE_VERSION)) return no("agree-first");
   return g.stopped ? err(403, "stopped-by-us") : run(g, m, r, d);
 });
 /** The version they looked at, put forward by the grown-up: frozen, and on the site if we said yes to these files before. If not, it waits for our yes. */
@@ -295,15 +297,15 @@ const owners = (run: (p: NonNullable<Awaited<ReturnType<typeof A.parentFrom>>>, 
   const p = await A.parentFrom(r.tokens, d);
   return p && (await isOwner(p, d.kv)) ? run(p, r, d) : NOT_HERE;
 };
-const ownerView = async (d: FamilyDeps) => ok({ families: await listAccess(d), live: (await shelf(d.kv)).map(({ id, title, emoji, maker }) => ({ id, title, emoji, maker })), linked: await linked(d.kv), limits: await limits(d.kv), usageRead: (await lastRead(d.kv))?.at ?? null });
+const ownerView = async (d: FamilyDeps) => ok({ families: await listAccess(d), beta: await testers(d), betaOpen: betaOpen(), live: (await shelf(d.kv)).map(({ id, title, emoji, maker }) => ({ id, title, emoji, maker })), linked: await linked(d.kv), limits: await limits(d.kv), usageRead: (await lastRead(d.kv))?.at ?? null });
 
 const waitingWords = async (d: FamilyDeps) => { const n = (await waiting(d.kv)).length; return n ? `Games that wait for your yes: ${n}` : "Games that wait for your yes"; };
 register({
   "GET studio": members(async (m, r, d) => {
-    const may = await mayChat(m, d), games = await gamesOf(m.family, d.kv);
+    const may = await mayChat(m, d), games = await gamesOf(m.family, d.kv), up = m.parent ?? (await parentOf(m.hid, d));
     return ok({
       access: m.access, chat: may, games: await Promise.all(games.map((g) => brief(g, d))), ours: await others(m, games, d), limits: await limits(d.kv), names: nicknames(6), grownUp: !!m.parent, child: m.child, familyYes: m.parent ? agreed(m.parent) : null,
-      notice: { version: NOTICE_VERSION, text: NOTICE, agreed: m.family.agreed?.textVersion === NOTICE_VERSION },
+      notice: { version: NOTICE_VERSION, text: NOTICE, agreed: !!up && studioYes(up, m.family.agreed?.textVersion, NOTICE_VERSION) },
     });
   }),
   "POST studio/agree": members(async (m, r, d) => {
@@ -384,17 +386,20 @@ register({
   "POST studio/owner": owners(async (_p, r, d) => {
     const { action, email, game } = r.body;
     if (action === "stop") return (await stopGame(String(game), true, d)) ? ownerView(d) : err(404, "no-such-game");
-    if (action !== "give" && action !== "take" && action !== "cap") return err(400, "invalid");
+    if (!["give", "take", "cap", "invite", "uninvite"].includes(String(action))) return err(400, "invalid");
     const denied = await A.confirmPassword(r.tokens, r.body.password, d);
     if (denied) return denied;
+    if (action === "invite") { const why = await invite(email, d); return why ? err(why === "no-such-account" ? 404 : 409, why) : ownerView(d); }
+    if (action === "uninvite") return (await uninvite(email, d)) ? ownerView(d) : err(404, "no-such-account");
     if (action === "cap") return (await setMonthCap(email, r.body.dollars, d)) ? ownerView(d) : err(400, "bad-limit");
-    return (await changeAccess(action, email, d)) ? ownerView(d) : err(404, "no-such-account");
+    return (await changeAccess(action as "give" | "take", email, d)) ? ownerView(d) : err(404, "no-such-account");
   }),
   /** The family page's links to the studio, for those who have it. */
   "GET household": async (r, d) => {
     const res = await A.getHousehold(r.tokens, d);
     if (res.status !== 200) return res;
     const p = await A.parentFrom(r.tokens, d), links = [...((await member({ tokens: { parent: r.tokens.parent } }, d)) ? [{ href: "/studio", label: "Game studio" }] : []), ...((await isOwner(p, d.kv)) ? [{ href: "/studio/review", label: await waitingWords(d) }, { href: "/studio/access", label: "Who has the game studio" }] : [])];
-    return links.length ? { ...res, json: { ...(res.json as object), links } } : res;
+    const beta = p && betaView(p);
+    return links.length || beta ? { ...res, json: { ...(res.json as object), ...(links.length && { links }), ...(beta && { beta }) } } : res;
   },
 });

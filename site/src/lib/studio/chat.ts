@@ -3,6 +3,7 @@
 // Two limits, both the owner's to set: messages a day, and what the month's work comes to at list price (usage.ts). canopy enforces neither, and its
 // numbers come up to 15 minutes late, so a family can go a little over.
 import { householdKey, parentIdKey, type FamilyDeps } from "../family/accounts";
+import { studioYes } from "../family/changes";
 import { agreed } from "../family/consent";
 import { locked } from "../family/lock";
 import type { Household, ParentRecord } from "../family/types";
@@ -39,7 +40,7 @@ const chatKey = (hid: string, day: string) => `studio:chat:${hid}:${day}`, build
 async function standing(m: Member, d: FamilyDeps): Promise<Why | null> {
   if (!m.access) return "paused";
   const { hh } = await dayOf(m, d), p = hh && (await d.kv.get<ParentRecord>(parentIdKey(hh.parentIds[0]!)));
-  return p && agreed(p) && m.family.agreed?.textVersion === NOTICE_VERSION ? null : "agree-first";
+  return p && agreed(p) && studioYes(p, m.family.agreed?.textVersion, NOTICE_VERSION) ? null : "agree-first";
 }
 export async function mayChat(m: Member, d: FamilyDeps): Promise<May> {
   const why = (await standing(m, d)) ?? ((await forgetting(d.kv, m.family.sub)) ? "deleting" : null);

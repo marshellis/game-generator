@@ -3,6 +3,11 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2026-12-30: Beta testers (Jonathan)
+- Jonathan wanted "the concept of beta testers for families and users which makes any changes to tos or other functionality not require additional sign off because they signed off as a beta tester".
+- **One agreement that names what is tried**, instead of a yes to anything: the law wants a new yes for a new use of a child's information ([legal/ftc-check.md](legal/ftc-check.md)). So naming the plan is what keeps the questions rare.
+- **By invitation, signed by the grown-up, by email plus.** Everybody else keeps what we promised them. How it works: [beta-testers.md](beta-testers.md).
+
 ## 2026-12-30: Stay on Vercel, able to move (Jonathan)
 - Jonathan: "can leave it for now but design the architecture such that it's not hard to move later".
 - **One file knows the host** (`site/src/lib/host.ts`; a test holds it), and the same site also builds as a plain container. It is compared with the live site every

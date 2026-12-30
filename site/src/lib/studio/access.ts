@@ -32,6 +32,8 @@ const ACCESS = "studio:access", OWNERS = "studio:owners";
 const accessMap = async (kv: KV) => (await kv.get<Access>(ACCESS)) ?? {};
 /** Does a real family have the studio? Until then no parent is asked whether their child's plays may be counted (family/consent.ts). */
 export const inUse = async (kv: KV): Promise<boolean> => Object.values(await accessMap(kv)).some((a) => a.real);
+/** Our own test family: given the studio by a key, with `test`. */
+export const isTestFamily = async (kv: KV, hid: string): Promise<boolean> => { const a = (await accessMap(kv))[hid]; return !!a && !a.real; };
 export const hasAccess = async (kv: KV, hid: string): Promise<boolean> => Object.hasOwn(await accessMap(kv), hid);
 
 /** What the studio keeps about a family. `sub` is all canopy ever learns about who they are: made up here, the same every time, and it says nothing. */
@@ -50,6 +52,10 @@ export async function studioFamily(hid: string, d: FamilyDeps): Promise<StudioFa
   return (await d.kv.set(familyKey(hid), made, { nx: true })) ? made : (await d.kv.get<StudioFamily>(familyKey(hid)))!;
 }
 
+/** The grown-up whose yes counts for a family. */
+export async function parentOf(hid: string, d: FamilyDeps): Promise<ParentRecord | null> {
+  const hh = await d.kv.get<Household>(householdKey(hid)); return hh && d.kv.get<ParentRecord>(parentIdKey(hh.parentIds[0]!));
+}
 export async function familyOf(email: unknown, d: FamilyDeps): Promise<string | null> {
   const id = await d.kv.get<string>(parentKey(String(email ?? "").trim().toLowerCase()));
   return id ? (await d.kv.get<ParentRecord>(parentIdKey(id)))?.householdId ?? null : null;

@@ -51,7 +51,8 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | For an account without a family: minutes played today | To apply the daily play time | 3 days |
 | For a guest: a random number and minutes played today | To apply the daily play time | 3 days |
 | The month an account was last used | To delete accounts nobody uses | Until the account is deleted |
-| A parent's email address, password (scrambled, so we cannot read it), and which text they agreed to and when | To log in, and to prove a parent said yes | Until the account is deleted, or not used for 12 months |
+| A parent's email address, password (scrambled, so we cannot read it), and which text they agreed to and when, also as a beta tester | To log in, and to prove a parent said yes | Until the account is deleted, or not used for 12 months |
+| Which families we invited to be beta testers | To show the grown-up here who they are | Until we take the invitation back, or the account is deleted |
 | A family's name on this site, its time zone, and which children are in it | To keep one family together and start each day at the right hour | Until the account is deleted, or not used for 12 months |
 | A family's plan, if they ever buy one (nothing is for sale today) | To give them what they paid for | Until the account is deleted, or not used for 12 months |
 | Games that a grown-up sends in, with their email (not open today) | To review them | Until the account is deleted, or not used for 12 months |
@@ -166,6 +167,16 @@ These companies run computers for us. They may use what reaches them only to do 
 - **Correct it.** Change a nickname, a birth year or a setting on the same page.
 - **Delete it, or take back your yes.** Delete one child, or press "Take back my yes and delete everything". It is gone at once from our database, and from the backups within 30 days.
 - **Can't log in?** Press "Forgot your password?" on the [family page](/family), or write to [privacy@marshellis.com](mailto:privacy@marshellis.com) from the email address of the account and we will do it for you.
+
+## If you are a beta tester
+
+We invite a few families to try new things first. Nobody is one without an invitation and a yes of their own: a grown-up reads one agreement, which names everything beta testers try, and agrees to it by email. A child cannot do that.
+
+- **What that yes covers.** The game studio and Game Maker, play totals, playing with friends, and robots and an AI of ours checking games. When we change how those work, or the words of this page, we do not ask a beta tester again. The family page shows them what changed.
+- **What we still ask.** A new kind of information about a child, a new use of it, or somebody new who gets it, that the agreement did not name. The leaderboard keeps its own yes.
+- **Stopping.** One press on the [family page](/family), at any time. Nothing is deleted, and the family gets the same questions as everybody else again.
+
+If you are not a beta tester, nothing in this part is about you: we ask you first, as it says above.
 
 ## How we keep it safe
 

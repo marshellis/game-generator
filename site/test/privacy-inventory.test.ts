@@ -61,7 +61,8 @@ describe("what is stored", () => {
     // One of the games that were on the site, changed there.
     const git = gitHome(); await admin({ action: "own", email: mum.email, games: ["flappy"] }, w.deps()); look(); const opened = (await mum.b.post("/api/family/studio/ours", { bundle: "flappy" })).json; look();
     const mine = await send(mum.b, opened.id, { slug: "flappy", edits: [{ path: "index.html", old: "<title>", new: "<title>My " }] }); expect((await publish(mum.b, opened.id, mine)).ok).toBe(true); expect((await say(w, opened.id, "yes", {}, mum)).ok).toBe(true); look(); git.done();
-    await mum.b.post(at(id, "door"), { open: true }); setTell(async () => {}); await kid.b.post("/api/family/studio/wish", { about: "sound", wish: "Music that gets faster when the time runs out" }); look();
+    await mum.b.post(at(id, "door"), { open: true }); setTell(async () => {}); await admin({ action: "take", email: mum.email }, w.deps()); await admin({ action: "give", email: mum.email, test: true }, w.deps()); expect((await admin({ action: "invite", email: mum.email }, w.deps())).status).toBe(200); look();
+    await kid.b.post("/api/family/studio/wish", { about: "sound", wish: "Music that gets faster when the time runs out" }); look();
     await kid.b.post(at(id, "assets"), PICTURE); look(); await kid.b.post(at(id, "try"), { slug: "star-catcher", edits: [{ path: "index.html", old: "round", new: "pointy" }] }); look(); await admin({ action: "stop", game: id }, w.deps()); look(); fakeCanopy().down = true; await mum.b.post("/api/family/studio/forget", { password: PASSWORD }); look(); setLine(undefined);
     // The accounts themselves live in the other store.
     for (const u of ["brave-fox-12", "wise-yeti-56"]) kept.set(`user:${u}`, await w.store.getUser(u));
@@ -132,9 +133,9 @@ describe("the policy text", () => {
   });
   it("the text a parent agrees to is as new as what we keep", () => {
     // If this fails you changed the list or the notice. Would the change SURPRISE a parent (a new kind of information, somebody new who gets it, a
-    // new use)? Then raise CONSENT_VERSION, empty SAME_PRACTICE, add a line to CHANGES (every parent is asked again, and sees that line first) and change the
+    // new use)? Then raise CONSENT_VERSION, empty SAME_PRACTICE, add a line to CHANGES in family/changes.ts (every parent is asked again, and sees that line first) and change the
     // policy's date. Better words, or an ordinary part of a games site? Raise CONSENT_VERSION and add the old one to SAME_PRACTICE. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-30e", "ead3d45d5549"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-30f", "90d33d436188"]);
   });
 });
