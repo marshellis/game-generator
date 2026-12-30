@@ -59,6 +59,7 @@ follows it than to what came before.
 | `.choice` | One of a list to choose, a line each: who is playing, a game. |
 | `.bar` > `span` | How far along. `.bar.good`: done. |
 | `.menu`, `.toast` | What opens under a button; what shows for a moment at the top. |
+| `ask()`, `tell()` in `site/src/lib/ask-client.ts` | "Are you sure?", a password, one short answer, or something to know. Never the browser's own `confirm`, `prompt` or `alert`. The button says what it does; what went wrong is said in the box. |
 | `.dialog-back` > `.dialog` | A box over the page. Give it `role="dialog"`, a name, the focus, and Escape. |
 | `Crumbs`, `GameHeader`, `GradeCards`, `PrintPage` | Where you are; the top of a puzzle; "choose a grade"; a sheet for the printer. |
 

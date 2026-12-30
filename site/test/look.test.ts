@@ -25,5 +25,9 @@ describe("the site's own pages use the shelf's colours and parts (docs/look.md)"
     expect(own.length).toBeGreaterThan(100);
     expect(with_(/\b(?:bg|text|border|ring|from|to|via|fill|stroke|accent|decoration|outline|divide)-(?:gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/)).toEqual([]);
   });
+  it("the family page and the owners' pages ask in the site's own box, never the browser's (lib/ask-client.ts)", () => {
+    const pages = own.filter(([f]) => /^(pages\/family\.astro|pages\/studio\/|lib\/studio\/.*-client\.ts|lib\/(learner|beta)-family\.ts)/.test(f)); expect(pages.length).toBeGreaterThan(8);
+    expect(pages.filter(([, text]) => /(?<![\w.])(?:window\.)?(?:confirm|prompt|alert)\(/.test(text)).map(([f]) => f)).toEqual([]);
+  });
   it("a heading's size is not set on a page", () => { expect(with_(/<h[12][^>]*class="[^"]*\btext-(?:xs|sm|base|lg|xl|\dxl)\b/)).toEqual([]); });
 });

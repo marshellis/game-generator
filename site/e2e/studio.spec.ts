@@ -245,12 +245,12 @@ test("the owner sees what a family used and sets its limit; at the limit the fam
   const desk = await browser.newContext({ viewport: { width: 390, height: 844 } }), boss = await makeFamily(desk); await admin(desk.request, { action: "owners", emails: [boss.email] });
   const owner = await desk.newPage(); await owner.goto("/studio/access"); const row = owner.getByRole("listitem").filter({ hasText: f.email });
   await expect(row).toContainText("Game Maker this month: $0.00 of $50, 0 answers."); await expect(owner.locator("#read")).toHaveText("Nobody has talked to Game Maker yet.");
-  let typed = "0"; owner.on("dialog", (x) => void x.accept(typed)); const change = row.getByRole("button", { name: /Change the monthly limit/ });
+  const change = row.getByRole("button", { name: /Change the monthly limit/ }), box = owner.getByRole("dialog"), limit = async (typed: string) => { await change.click(); await box.getByLabel("Whole dollars").fill(typed); await box.getByRole("button", { name: "Change limit" }).click(); };
   await change.click(); await expect(owner.locator("#said")).toContainText("Type your own password above first");
-  await owner.getByLabel("Your own password").fill(PASSWORD); typed = "lots"; await change.click(); await expect(owner.locator("#said")).toContainText("whole number of dollars");
-  typed = "0"; await change.click(); await expect(row).toContainText("of $0 (their own limit)"); if (process.env.SHOTS) await owner.screenshot({ path: `${process.env.SHOTS}/owner.png`, fullPage: true });
+  await owner.getByLabel("Your own password").fill(PASSWORD); await limit("lots"); await expect(box.getByRole("alert")).toContainText("whole number of dollars"); await box.getByRole("button", { name: "Cancel" }).click();
+  await limit("0"); await expect(row).toContainText("of $0 (their own limit)"); if (process.env.SHOTS) await owner.screenshot({ path: `${process.env.SHOTS}/owner.png`, fullPage: true });
   await page.reload(); await expect(page.getByText("Game Maker has done all it can for your family this month.")).toBeVisible(); expect(await page.locator("main").innerText()).not.toMatch(/\$|dollar|price/i);
-  typed = ""; await change.click(); await expect(row).toContainText("of $50,"); await page.reload(); await ready(page);
+  await limit(""); await expect(row).toContainText("of $50,"); await page.reload(); await ready(page);
   await context.close(); await desk.close();
 });
 
@@ -391,4 +391,30 @@ test("beta testers: an account without a child is asked who it is for, and the w
   await box.getByRole("button", { name: "Send me the email to agree" }).click(); await expect(box.getByRole("alert")).toContainText("We cannot send email"); expect(sent.alone).toBe(true);
   const link = await context.newPage(); await link.goto("/family#beta=beta~someone:2026-12-30:1:alone~1~x"); await expect(link.getByText("I am a grown-up, and this account is mine.")).toBeVisible();
   await context.close(); await boss.close();
+});
+
+// Its own boxes (lib/ask-client.ts); the family page's are in ask.spec.ts.
+test("the owners' page: take away, limit, stop a game, end a link and end beta testing ask first, and a wrong password changes nothing", async ({ browser }) => {
+  test.setTimeout(90_000); const boss = await owner(browser, { width: 390, height: 844 }), p = await boss.newPage(); p.on("dialog", (d) => { throw new Error(`the browser's own box: ${d.message()}`); }); const c = await browser.newContext(), f = await makeFamily(c);
+  const post = (data: object) => boss.request.post("/api/family/studio/owner", { data: { ...data, password: PASSWORD } }); for (const action of ["give", "invite"]) expect((await post({ action, email: f.email })).ok(), action).toBe(true);
+  // Two games that are not really there: the page asks, and what it then sends is caught.
+  const stops: string[] = []; await p.route("**/api/family/studio/owner", async (r) => {
+    const b = r.request().method() === "POST" ? r.request().postDataJSON() : null; if (b?.action === "stop") { stops.push(b.game); return r.fulfill({ status: 500, json: {} }); }
+    const a = await r.fetch(), j = await a.json(); await r.fulfill({ response: a, json: a.ok() ? { ...j, live: [{ id: "aaaaaaaaaaaa", title: "Hop", emoji: "🐸", maker: "Someone" }], linked: [{ id: "bbbbbbbbbbbb", title: "Zip", emoji: "🐸", maker: "Someone" }] } : j });
+  });
+  const sent: string[] = []; p.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith("/studio/owner")) sent.push(r.postDataJSON().action); });
+  await p.goto("/studio/access"); const box = p.getByRole("dialog"), own = p.getByLabel("Your own password"), said = p.locator("#said"), name = (n: string) => p.getByRole("button", { name: n, exact: true }), yes = (n: string) => box.getByRole("button", { name: n, exact: true });
+  const actions: [string, string][] = [[`Take access away from ${f.email}`, "Take away"], [`Change the monthly limit of ${f.email}`, "Change limit"], [`Take back the invitation of ${f.email}`, "Take back"]];
+  for (const [b] of actions) { await name(b).click(); await expect(box).toHaveCount(0); await expect(own).toBeFocused(); }   // the password first, as before
+  await own.fill("not-the-password");
+  for (const [b, go] of actions) { await name(b).click(); await expect(yes(go)).toBeVisible(); await p.keyboard.press("Escape"); await expect(box).toHaveCount(0); await expect(name(b)).toBeFocused(); await name(b).click(); await yes("Cancel").click(); }
+  for (const [b, go] of [["Take Hop off the site", "Take off the site"], ["End the link to Zip", "End the link"]] as const) { await name(b).click(); await expect(yes("Cancel")).toBeFocused(); await p.keyboard.press("Enter"); await expect(box).toHaveCount(0); expect(stops).toHaveLength(0); void go; }
+  expect(sent).toEqual([]);
+  await name(actions[0]![0]).click(); await yes("Take away").click(); await expect(said).toHaveText("That password is not right."); await name(actions[2]![0]).click(); await yes("Take back").click(); await expect(p.locator("#beta-said")).toHaveText("That password is not right.");
+  await name(actions[1]![0]).click(); await box.getByLabel("Whole dollars").fill("lots"); await p.keyboard.press("Enter"); await expect(box.getByRole("alert")).toContainText("whole number of dollars"); await box.getByLabel("Whole dollars").fill("7"); await p.keyboard.press("Enter"); await expect(said).toHaveText("That password is not right.");
+  await p.reload(); await expect(p.locator("#families")).toContainText("of $50"); await expect(p.locator("#beta")).toContainText(f.email);
+  await own.fill(PASSWORD); await name(actions[1]![0]).click(); await box.getByLabel("Whole dollars").fill("$7"); await yes("Change limit").click(); await expect(p.locator("#families")).toContainText("of $7 (their own limit)");
+  await name(actions[2]![0]).click(); await yes("Take back").click(); await expect(p.locator("#beta")).not.toContainText(f.email); await name(actions[0]![0]).click(); await yes("Take away").click(); await expect(p.locator("#families")).not.toContainText(f.email);
+  await name("Take Hop off the site").click(); await expect(box).toContainText("The family cannot put it back until we allow it."); await yes("Take off the site").click(); await name("End the link to Zip").click(); await yes("End the link").click(); await expect.poll(() => stops).toEqual(["aaaaaaaaaaaa", "bbbbbbbbbbbb"]);
+  expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await boss.close(); await c.close();
 });

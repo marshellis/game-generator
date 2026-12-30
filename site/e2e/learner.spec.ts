@@ -36,3 +36,12 @@ test("parent turns on the learning profile and sets a goal; the child sees it, p
   await page.locator(".mg-pickone button").first().click();
   await expect(page.locator(".mg-goal", { hasText: "For your goal" })).toBeVisible();
 });
+
+test("turning it off asks first in the site's own box: Cancel keeps it, yes deletes it", async ({ page, context }) => {
+  const fam = await makeFamily(context); await page.goto("/family"); page.on("dialog", (d) => { throw new Error(`the browser's own box: ${d.message()}`); });
+  const panel = page.locator(`[data-learner="${fam.child}"]`), box = page.getByRole("dialog"), off = panel.getByRole("button", { name: "Turn off and delete these choices, goals and badges" });
+  await page.getByText("Time limits, learning and progress").click(); await panel.getByText("Read what is kept").click(); await panel.locator("[data-on]").click();
+  await off.click(); await expect(box).toContainText("The interests, goals and badges are deleted now."); await expect(box.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Enter"); await expect(box).toHaveCount(0); await expect(off).toBeVisible();
+  await off.click(); await box.getByRole("button", { name: "Turn off and delete" }).click(); await expect(off).toHaveCount(0);
+});

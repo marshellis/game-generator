@@ -44,8 +44,8 @@ test("parent onboarding in the UI: sign up, add a child, set rules, lock parent 
 
   // logging in again and taking back the yes: the account is gone
   await page.locator("#em").fill(email); await page.locator("#pw").fill(PASSWORD); await page.locator("#li").click();
-  page.on("dialog", (d) => void d.accept(d.type() === "prompt" ? PASSWORD : undefined));
   await page.getByRole("button", { name: "Take back my yes and delete everything" }).click();
+  await page.getByRole("dialog").getByLabel("Your parent password").fill(PASSWORD); await page.getByRole("dialog").getByRole("button", { name: "Delete everything" }).click();
   await expect(page).toHaveURL(/\/$/);
   expect((await page.request.post("/api/family/parent/login", { data: { email, password: PASSWORD } })).status()).toBe(401);
 });
@@ -55,18 +55,12 @@ test("parent can't be impersonated by the kid's device, and destructive actions 
   await page.goto("/family");
   await expect(page.locator(`#p-${fam.child}`)).toBeVisible();
   await page.locator(`#p-${fam.child}`).getByText("Time limits, learning and progress").click();
-  const prompts: string[] = [];
-  page.on("dialog", async (d) => {
-    prompts.push(d.type());
-    if (d.type() === "prompt") await d.accept("not-the-password"); else if (d.type() === "alert") await d.accept(); else await d.accept();
-  });
   await page.locator(`#p-${fam.child} [data-act="delete"]`).click();
-  await expect.poll(() => prompts.includes("alert")).toBe(true); // "That password didn't match."
+  const box = page.getByRole("dialog"); await box.getByLabel("Your parent password").fill("not-the-password"); await page.keyboard.press("Enter");
+  await expect(box.getByRole("alert")).toHaveText("That password didn't match.");
   expect((await context.request.get("/api/family/profiles/" + fam.child + "/export")).ok()).toBe(true); // still there
   // with the right password it goes away for real
-  page.removeAllListeners("dialog");
-  page.on("dialog", async (d) => { if (d.type() === "prompt") await d.accept(PASSWORD); else await d.accept(); });
-  await page.locator(`#p-${fam.child} [data-act="delete"]`).click();
+  await box.getByLabel("Your parent password").fill(PASSWORD); await page.keyboard.press("Enter");
   await expect(page.locator(`#p-${fam.child}`)).toHaveCount(0);
 });
 
