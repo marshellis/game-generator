@@ -1,5 +1,6 @@
 /* Typing screens. Their elements are made in the browser, so the styles are plain classes, not utilities. Colours: global.css (docs/look.md). */
 .ty { --soft: var(--ink-soft); --brand: #33479e; color: var(--night); }
+.ty-stage, .ty-track { --soft: #c9d3ff; }
 .ty [hidden] { display: none !important; }
 .ty-box { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; }
 .ty-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 18px; border-radius: 10px 10px 4px 4px; border: 2px solid var(--line); background: transparent; color: var(--night); font-weight: 700; font-size: 16px; line-height: 1.2; text-decoration: none; cursor: pointer; }
@@ -10,7 +11,7 @@
 .ty-card { max-width: 34rem; margin: 0 auto; padding: 28px 24px; background: #fff; border: 2px solid var(--rule); border-radius: 14px 14px 6px 6px; text-align: center; }
 .ty-emoji { font-size: 3.5rem; line-height: 1.1; } .ty-title { font: 800 26px/1.2 "Grandstander", var(--font-sans); margin: .4rem 0; }
 .ty-how { text-align: left; margin: 1rem auto; padding-left: 1.25rem; list-style: disc; color: var(--soft); display: grid; gap: .35rem; }
-.ty-note { color: var(--soft); font-size: 16px; margin: .4rem 0; }
+.ty-note { text-wrap: balance; color: var(--soft); font-size: 16px; margin: .4rem 0; }
 .ty-grades { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; border: 0; margin: 1rem 0; } .ty-grades legend { width: 100%; font-weight: 700; font-size: 16px; margin-bottom: .4rem; text-align: center; }
 .ty-grades .ty-btn { min-width: 44px; padding: .4rem .8rem; min-height: 44px; }
 .ty-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-top: 1.25rem; }
@@ -77,5 +78,5 @@
 .ty-chartbox { position: relative; } .ty-chart { width: 100%; height: auto; touch-action: pan-y; } .ty-grid { stroke: var(--rule); } .ty-goal { stroke: var(--line); stroke-dasharray: 5 5; } .ty-axis { font-size: 14px; fill: var(--ink-soft); } .ty-trend { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; } .ty-dot { fill: var(--brand); stroke: #fff; stroke-width: 2; } .ty-cross { stroke: var(--line); }
 .ty-charttip { position: absolute; top: 0; translate: -50% 0; background: var(--night); color: #fff; font-size: 15px; padding: .3rem .6rem; border-radius: .5rem; pointer-events: none; white-space: nowrap; } .ty-table { font-size: 16px; color: var(--soft); } .ty-table summary { cursor: pointer; padding: .4rem 0; } .ty-table th, .ty-table td { text-align: left; padding: .2rem 1rem .2rem 0; }
 .ty-foot { margin-top: 2rem; text-align: center; }
-@media (max-width: 480px) { .ty-hud { gap: .3rem .6rem; font-size: 15px; flex-wrap: nowrap; } .ty-hud > span { white-space: nowrap; overflow: hidden; } .ty-hud .ty-btn { padding: .3rem .7rem; } }
+@media (max-width: 480px) { .ty-hud { position: relative; gap: 2px 12px; min-height: 48px; padding-right: 84px; font-size: 16px; } .ty-hud > span { white-space: nowrap; } .ty-hud .ty-btn { position: absolute; right: 0; top: 0; padding: 4px 12px; } }
 @media (prefers-reduced-motion: reduce) { .ty *, .ty { animation: none !important; transition: none !important; } }
