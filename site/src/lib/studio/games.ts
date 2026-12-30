@@ -9,7 +9,7 @@ import type { ArcadeGame, Board, Together } from "../arcade-manifest";
 import { MADE_BOARD } from "../profile/scores";
 import { familyKey, forgetAccess, hasAccess, studioFamily, type Limits, type StudioFamily } from "./access";
 import { dropAsset, getAsset, type Asset } from "./assets";
-import { forget } from "./forget";
+import { forget, forgetSoon } from "./forget";
 import { dropFiles, getFiles } from "./files";
 import { disown, setAhead, type Home } from "./ours";
 
@@ -192,8 +192,9 @@ export async function deleteStudio(hid: string, d: FamilyDeps): Promise<void> {
   await d.kv.del(familyKey(hid)); await forgetUsage(hid, d);
   await forget(f.sub, d);
 }
-/** Only the conversations: the games stay, and the next message starts a new one. */
-export async function forgetMessages(f: StudioFamily, d: FamilyDeps): Promise<boolean> {
+/** Only the conversations: the games stay. The chat is gone from their pages at once, and starts anew when canopy has deleted it all. */
+export async function forgetMessages(f: StudioFamily, hid: string, sessions: string[], d: FamilyDeps): Promise<boolean> {
+  const done = await forgetSoon(f.sub, hid, sessions, d);
   for (const id of f.games) await changeGame(id, d, async ({ session: _s, ...now }) => ({ game: now, result: true }));
-  return forget(f.sub, d);
+  return done;
 }

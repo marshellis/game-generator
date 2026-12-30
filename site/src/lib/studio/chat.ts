@@ -8,11 +8,12 @@ import { locked } from "../family/lock";
 import type { Household, ParentRecord } from "../family/types";
 import { limits, monthCap, type Member } from "./access";
 import type { Line, Pass } from "./canopy";
+import { forgetting } from "./forget";
 import { gamesOf } from "./games";
 import { NOTICE_VERSION } from "./notice";
 import { month, payer, spentIn } from "./usage";
 
-export type Why = "paused" | "agree-first" | "enough-today" | "enough-month";
+export type Why = "paused" | "agree-first" | "deleting" | "enough-today" | "enough-month";
 export type May = { ok: true; left: number } | { ok: false; why: Why };
 const TTL = 3 * 86400;
 interface Today { day: string; since: number }
@@ -41,7 +42,7 @@ async function standing(m: Member, d: FamilyDeps): Promise<Why | null> {
   return p && agreed(p) && m.family.agreed?.textVersion === NOTICE_VERSION ? null : "agree-first";
 }
 export async function mayChat(m: Member, d: FamilyDeps): Promise<May> {
-  const why = await standing(m, d);
+  const why = (await standing(m, d)) ?? ((await forgetting(d.kv, m.family.sub)) ? "deleting" : null);
   if (why) return { ok: false, why };
   const { day } = await dayOf(m, d), [l, chat, cap, spent] = await Promise.all([limits(d.kv), d.kv.get<Chat>(chatKey(m.hid, day)), monthCap(d.kv, m.hid), spentIn(d.kv, m.hid, month(d.now))]);
   if (spent.usd >= cap * 1e6) return { ok: false, why: "enough-month" };
@@ -62,6 +63,11 @@ export async function countBuild(m: Member, d: FamilyDeps): Promise<void> { awai
 export async function chatOpened(m: Member, session: string, d: FamilyDeps): Promise<void> {
   await note(m, (await dayOf(m, d)).day, { [session]: 0 }, d);
 }
+/** The games' own conversations too, not only those opened today: a page left open over midnight does not say again which one it shows. */
+export async function sessionsOf(m: Member, d: FamilyDeps): Promise<string[]> {
+  const [c, games] = await Promise.all([d.kv.get<Chat>(chatKey(m.hid, (await dayOf(m, d)).day)), gamesOf(m.family, d.kv)]);
+  return [...new Set([...Object.keys(c?.sessions ?? {}), ...games.flatMap((g) => g.session ?? [])])];
+}
 /**
  * A pass for the chat panel, or why not. The panel talks to canopy itself, so what was typed is counted here, when it asks for its next
  * pass: a family can go over by what it types in one half hour, never by more. If canopy cannot be read, the last count stands.
@@ -72,9 +78,7 @@ export async function passFor(m: Member, line: Line, d: FamilyDeps): Promise<Pas
   await payer(m.family.sub, m.hid, d);
   const pass = await line.pass(m.family.sub, d.now);
   if (!pass) return "no-answer";
-  // The games' own conversations too, not only those opened today: a page left open over midnight does not say again which one it shows.
-  const { day, since } = await dayOf(m, d), [c, games] = await Promise.all([d.kv.get<Chat>(chatKey(m.hid, day)), gamesOf(m.family, d.kv)]);
-  const all = [...new Set([...Object.keys(c?.sessions ?? {}), ...games.flatMap((g) => g.session ?? [])])];
+  const { day, since } = await dayOf(m, d), all = await sessionsOf(m, d);
   const counts = await Promise.all(all.map(async (s) => [s, (await line.typed(pass.token, [s], since))?.length ?? 0] as const));
   if (counts.length) await note(m, day, Object.fromEntries(counts), d);
   const now = await mayChat(m, d);

@@ -1,7 +1,11 @@
 // What a family's grown-up reads and agrees to before the first word is typed in the studio. A yes of its own, beside the family's own
 // (family/consent.ts), because here somebody new gets what a child types.
 /** Change it whenever NOTICE changes: the studio then waits until the grown-up has read the new words. */
+<<<<<<< HEAD
 export const NOTICE_VERSION = "2026-12-30c";
+=======
+export const NOTICE_VERSION = "2026-12-30d";
+>>>>>>> studio-forget-after-usage
 export const NOTICE = [
   "Who you talk to: Game Maker, a computer program (AI), not a person. It can be wrong.",
   "What we save: every message typed to Game Maker and its answers, the games you make with it, and pictures and sounds you add to them. Also how much work Game Maker did for your family, as numbers. Everybody in your family who uses the studio sees the same games and messages.",
@@ -11,5 +15,5 @@ export const NOTICE = [
   "Putting a game on the site: only you can, with your password if your child is signed in. First we look at the game: one of us plays it, and an AI of ours reads it. When we say yes, anybody can play it. It shows a made-up maker name, never a real one. Look through the game first.",
   "Passing a game on: you can make a link and give it to people you choose. Whoever has the link can play the game, and we have not looked at it. You can end the link at any time.",
   "Play time: time in the studio does not count as play time.",
-  "How long: the games until you delete them, or your family account. The messages until you press \"Delete all messages\" here, or delete your family account: then Canopy deletes them too.",
+  "How long: the games until you delete them, or your family account. The messages until you press \"Delete all messages\" here, or delete your family account: then Canopy deletes them too, within an hour. Until that is done you cannot send new messages.",
 ];
