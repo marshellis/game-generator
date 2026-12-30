@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import type { FamilyDeps } from "../family/accounts";
 import { locked } from "../family/lock";
 import type { KV } from "../family/kv";
-import type { ArcadeGame, Board } from "../arcade-manifest";
+import type { ArcadeGame, Board, Together } from "../arcade-manifest";
 import { MADE_BOARD } from "../profile/scores";
 import { familyKey, forgetAccess, studioFamily, type Limits, type StudioFamily } from "./access";
 import { dropAsset, getAsset, type Asset } from "./assets";
@@ -14,7 +14,7 @@ import { dropFiles, getFiles } from "./files";
 import { disown, setAhead, type Home } from "./ours";
 
 /** What a card and a play page show. Never game.json's "author": that is typed, and could be anybody's name. */
-export interface Facts { path: string; title: string; short: string; description: string; emoji: string; minAge: number; input: string[]; phone: boolean; controls: string; notes: string[]; cover?: string; /** Its leaderboards: the name the game uses, and the one it has here. */ boards?: MadeBoard[] }
+export interface Facts { path: string; title: string; short: string; description: string; emoji: string; minAge: number; input: string[]; phone: boolean; controls: string; notes: string[]; cover?: string; /** Its leaderboards: the name the game uses, and the one it has here. */ boards?: MadeBoard[]; /** Online with friends. */ together?: Together }
 export interface MadeBoard { id: string; is: string; title?: string }
 export interface Draft extends Facts { release: string; at: number; /** One of the site's own games: the release of it that this version came from. */ base?: string }
 export interface Published extends Draft { n: number; maker: string }
@@ -38,6 +38,7 @@ const boardName = (id: string, e: ArcadeGame, b: Board) => `made-${id}-${b.order
 export const factsOf = (e: ArcadeGame, id: string | null): Facts => ({
   path: e.path, title: e.title, short: e.short, description: e.description.slice(0, 1000), emoji: e.emoji, minAge: e.minAge!, input: e.input, phone: e.phone === "yes", controls: (e.controls ?? "").slice(0, 300), notes: e.notes.slice(0, 6), ...(e.cover && { cover: e.cover }),
   ...(id && e.boards.length && { boards: e.boards.map((b) => ({ id: b.id, is: boardName(id, e, b), ...(b.title && { title: b.title }) })) }),
+  ...(e.together && { together: e.together }),
 });
 
 export const getGame = (kv: KV, id: string) => (GAME_ID.test(id) ? kv.get<Game>(gameKey(id)) : Promise.resolve(null));

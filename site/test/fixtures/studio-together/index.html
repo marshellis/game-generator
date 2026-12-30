@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tap Race</title>
+<script src="/arcade/_sdk/marshellis.js"></script>
+<script src="/arcade/_sdk/rounds.js" data-game="tap-race"></script>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;background:#14213d;color:#fff;font:700 20px system-ui}button{min-height:56px;padding:0 28px;font:inherit;border:0;border-radius:14px;background:#fca311;color:#14213d}#tap{min-height:120px;min-width:200px;font-size:32px}[hidden]{display:none!important}ul{list-style:none;padding:0}</style>
+</head>
+<body>
+<h1>Tap Race</h1>
+<p id="said">First to ten taps wins.</p>
+<ul id="list"></ul>
+<button id="alone">Play alone</button><button id="friends">Play with friends</button><button id="tap" hidden>Tap!</button>
+<script>
+// One player, the host, counts for everybody and sends the numbers round; the others only say that they tapped.
+const mg = Marshellis.init({ game: "tap-race" }), $ = (id) => document.getElementById(id), GOAL = 10;
+let room = null, taps = {}, on = false;
+const names = () => (room ? room.players : [{ n: 1, name: "You" }]);
+function draw() { $("list").replaceChildren(...names().map((p) => { const li = document.createElement("li"); li.textContent = p.name + ": " + (taps[p.n] || 0); return li; })); }
+function menu(text) { on = false; $("said").textContent = text; $("alone").hidden = $("friends").hidden = false; $("tap").hidden = true; }
+function begin() { taps = {}; on = true; $("said").textContent = "Go!"; $("alone").hidden = $("friends").hidden = true; $("tap").hidden = false; draw(); }
+function end(n) { const w = names().find((p) => p.n === n); menu((w ? w.name : "Somebody") + " wins!"); window.MGRounds && MGRounds.end(); if (room) { room.leave(); room = null; } }
+function count(n) {                       // only the host, or a player alone, comes here
+  if (!on) return;
+  taps[n] = (taps[n] || 0) + 1; draw();
+  const winner = taps[n] >= GOAL ? n : 0;
+  if (room) room.send({ taps: names().map((p) => [p.n, taps[p.n] || 0]), winner });
+  if (winner) end(winner);
+}
+$("tap").onclick = () => { if (!room || room.host) count(room ? room.me : 1); else room.send("tap"); };
+$("alone").onclick = () => { room = null; begin(); };
+$("friends").onclick = async () => {
+  room = await mg.playTogether();
+  if (!room) return menu("First to ten taps wins.");
+  begin();
+  room.on("message", (data, from) => {
+    if (data === "tap") { if (room.host) count(from); return; }
+    if (!data || !data.taps) return;
+    taps = Object.fromEntries(data.taps); draw(); if (data.winner) end(data.winner);
+  });
+  room.on("players", () => { draw(); if (on && room.players.length < 2) { room.leave(); room = null; menu("Your friend left."); } });
+  room.on("closed", () => { room = null; menu("The room is closed."); });
+};
+</script>
+</body>
+</html>

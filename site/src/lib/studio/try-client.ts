@@ -1,17 +1,29 @@
 // Runs a version of a game for a few seconds in this browser, out of sight, and says what the browser complained about. The frame is the
 // same locked one every game gets; what comes out of it is text to pass on, and nothing here acts on it.
 import { h } from "./dom";
+import type { Together } from "../arcade-manifest";
 export const LOAD_MS = 7000, PLAY_MS = 3500;
 
+interface Rooms { open(): Promise<object | null>; send(m: object): void; leave(): void }
+const roomsOf = (o: object): Promise<Rooms> => new Promise((yes, no) => { const w = window as any, go = () => yes(w.MGTogether(o)); if (w.MGTogether) go(); else document.head.append(h("script", { src: "/arcade/_sdk/play-together.js", onload: go, onerror: no })); });
 /** What a game in the studio may ask the page around it: its own save, on this device. Nobody is signed in, its leaderboard is empty, nothing is counted. */
-export function answerGame(frame: HTMLIFrameElement, saves: string | null): (ev: MessageEvent) => void {
+export function answerGame(frame: HTMLIFrameElement, saves: string | null, friends?: { together: Together; version: string }): (ev: MessageEvent) => void {
+  let rooms: Promise<Rooms> | null = null;
   return (ev) => {
     const m = ev.data;
-    if (!frame.contentWindow || ev.source !== frame.contentWindow || !m || m.mg !== 1 || m.id === undefined) return;
+    if (!frame.contentWindow || ev.source !== frame.contentWindow || !m || m.mg !== 1) return;
+    // The same rooms as on the site, for this version of this game. Nobody has a name here: "Player 12".
+    if (m.type === "together-send") return void rooms?.then((r) => r.send(m));
+    if (m.type === "together-leave") return void rooms?.then((r) => r.leave());
+    if (m.id === undefined) return;
     const reply = (extra: object) => frame.contentWindow?.postMessage({ mg: 1, id: m.id, ...extra }, "*"), key = `mg-studio:${saves}`;
     let data: unknown = null;
     if (m.type === "api" && /^\/api\/leaderboard\?/.test(m.path)) return reply({ ok: true, status: 200, json: { top: [] } });
     if (m.type === "api") return reply({ ok: true, status: 401, json: { error: "unauthenticated" } });
+    if (m.type === "together" && friends) {
+      rooms ??= roomsOf({ frame, game: `studio-${saves}`, version: () => friends.version, together: friends.together, pass: () => null, to: "*" });
+      return void rooms.then((r) => r.open()).catch(() => null).then((d) => reply({ ok: true, data: d }));
+    }
     if (m.type === "gate") data = true;
     if (m.type === "ask") data = { asked: false };
     if (m.type === "load" && saves) try { data = JSON.parse(localStorage.getItem(key) ?? "null"); } catch { /* nothing kept */ }

@@ -18,7 +18,7 @@ if (!v) return new Response(null, { status: 404 });
 Astro.response.headers.set("cache-control", "no-store");
 const origin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/, ""), at = (file: string) => origin + publishedPath(id, v.release, file);
 const all = v.input as Input[], input: Input = all.includes("tap") ? "tap" : all[0] === "pencil" ? "pencil" : "keys", age = v.minAge;
-const shown: CatalogueGame = { id: `made-${id}`, url: `/made/${id}`, title: v.title, short: v.short, emoji: v.emoji, author: v.maker, makers: [], createdAt: "", isNew: false, shelf: "adventure", input, inputs: all, players: "1 player", friends: false, phone: v.phone, notes: v.notes, words: [], minAge: age };
+const shown: CatalogueGame = { id: `made-${id}`, url: `/made/${id}`, title: v.title, short: v.short, emoji: v.emoji, author: v.maker, makers: [], createdAt: "", isNew: false, shelf: "adventure", input, inputs: all, players: v.together ? `Alone, or up to ${v.together.max} online` : "1 player", friends: !!v.together, phone: v.phone, notes: v.notes, words: [], minAge: age };
 const box = { isolated: true, capabilities: { camera: false, connect: [], rooms: [], peer: false } }, slug = `made-${id}`;
 ---
 <Base title={`${v.title} · Marshellis Games`} noindex night>
@@ -37,6 +37,7 @@ const box = { isolated: true, capabilities: { camera: false, connect: [], rooms:
     <div><h2 id="facts-title">About this game</h2><p>{v.description}</p></div>
     <dl>
       <div><dt>Play with</dt><dd>{all.map((i) => INPUT_LABEL[i]).join(", ")}</dd></div>
+      {v.together && <div><dt>Players</dt><dd>Alone, or online with friends: up to {v.together.max}, with a code</dd></div>}
       {v.controls && <div><dt>Controls</dt><dd>{v.controls}</dd></div>}
       <div><dt>Phone</dt><dd>{v.phone ? "Works on a phone" : "Best on a computer"}</dd></div>
       <div><dt>Made by</dt><dd>{v.maker}</dd></div>
@@ -48,8 +49,9 @@ const box = { isolated: true, capabilities: { camera: false, connect: [], rooms:
       <div><dt>Who made it</dt><dd>A family on this site, with the help of an AI. A grown-up in that family looked at it and put it here.</dd></div>
       <div><dt>Ages</dt><dd>{age} and up, says its maker. On your family page you choose which ages your child can play.</dd></div>
       <div><dt>What it can do</dt><dd>It runs locked in: it cannot reach the internet or anything else on this device. It sees the player's nickname and picture, saves how far they are, and may have a leaderboard.</dd></div>
+      {v.together && <div><dt>Playing online</dt><dd>Only with somebody who has the code of the room. The others see the player's nickname. There is no chat: the game can send its moves, as numbers and words from its own fixed list, and nothing a player types.</dd></div>}
       <div><dt>Something wrong?</dt><dd>Write to <a class="underline" href="mailto:games@marshellis.com">games@marshellis.com</a> and we take it off the site.</dd></div>
     </dl>
   </section>
-  <GameHost grants={{ slug, bundle: slug, board: v.boards?.[0]?.is ?? slug, boards: (v.boards ?? []).map((b) => b.is), names: Object.fromEntries((v.boards ?? []).map((b) => [b.id, b.is])), rooms: [], challenge: false, storage: null }} />
+  <GameHost grants={{ slug, bundle: slug, board: v.boards?.[0]?.is ?? slug, boards: (v.boards ?? []).map((b) => b.is), names: Object.fromEntries((v.boards ?? []).map((b) => [b.id, b.is])), rooms: [], challenge: false, storage: null, ...(v.together && { together: v.together }) }} />
 </Base>

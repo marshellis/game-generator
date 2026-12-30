@@ -17,6 +17,11 @@
  *   await mg.save(value) / await mg.load()   a small notebook per game and player (JSON, 64 KB). The page keeps it in this browser and,
  *       for a child in a family, with their account, so the phone app or another device goes on from the same place. Call load() once, at the start.
  *   mg.startPlaying() / await mg.roundEnded()   -> play clock + round counting for parent time limits
+ *   await mg.playTogether() -> a room with friends, or null (they pressed Cancel, or nobody can play online here). The page shows the screens: make
+ *       a room, or join with a code. Your game.json says "together": { "max": 4, "words": ["jump"] } and "players": { ..., "online": true }.
+ *       room.me (your number), room.host (true for one of you: let that one decide things), room.players [{ n, name }], room.send(data[, to]),
+ *       room.on("message", (data, from) => {}), room.on("players", (players) => {}) when somebody left, room.on("closed", () => {}), room.leave().
+ *       `data`: numbers, true, false, null, words from the list, and lists or objects of them (keys of 1 or 2 letters, or from the list). 20 a second.
  *   await mg.getPass(room)  -> { pass, exp } | { noTime: true } (403: no play time left) | null (guest / error)
  *       a signed pass for your multiplayer server (see docs/game-pass.md): put it on the ws URL as ?pass=<token>.
  *       Over a long-lived socket send {"type":"renew","pass":<fresh>} and call getPass again about every
@@ -117,7 +122,9 @@
     if (framed) {
       root.addEventListener("message", function (ev) {
         var m = ev.data;
-        if (ev.source !== root.parent || !m || m.mg !== 1 || !pending[m.id]) return;
+        if (ev.source !== root.parent || !m || m.mg !== 1) return;
+        if (m.room) return hearRoom(m);
+        if (!pending[m.id]) return;
         var done = pending[m.id]; delete pending[m.id]; done(m);
       });
     }
@@ -125,8 +132,8 @@
       return new Promise(function (resolve) {
         var id = ++seq; pending[id] = resolve;
         root.parent.postMessage(Object.assign({ mg: 1, id: id, type: type }, payload), "*");
-        // "gate", "ask", "account" and "load" may wait for a person (a brain break takes as long as it takes; "which game do you want?"): only the machine-speed calls time out.
-        if (type !== "gate" && type !== "ask" && type !== "account" && type !== "load") root.setTimeout(function () { if (pending[id]) { delete pending[id]; resolve(null); } }, 45000);
+        // "gate", "ask", "account", "load" and "together" may wait for a person (a brain break takes as long as it takes; "which game do you want?"): only the machine-speed calls time out.
+        if (type !== "gate" && type !== "ask" && type !== "account" && type !== "load" && type !== "together") root.setTimeout(function () { if (pending[id]) { delete pending[id]; resolve(null); } }, 45000);
       });
     }
     function api(path, o) {
@@ -375,6 +382,31 @@
       if (!r.ok) return null;
       var j = await safe(r.json());
       return j && j.pass ? { pass: j.pass, exp: j.exp } : null;
+    }
+
+    // ---- playing with friends: the page has the screens and the line (play-together.js); the game gets this.
+    var room = null;
+    function hearRoom(m) {
+      if (m.room === "refused") return root.console.error("room.send: " + m.why);
+      if (!room) return;
+      if (m.room === "message") room._say("message", m.data, m.from);
+      if (m.room === "players") { room.players = m.players; room.host = m.host; room._say("players", m.players); }
+      if (m.room === "closed") { var was = room; room = null; was._say("closed", m.why); }
+    }
+    function playTogether() {
+      if (!framed) return Promise.resolve(null);
+      return rpc("together").then(function (m) {
+        var d = m && m.data; if (!d) return null;
+        var on = {}, early = [], mine = room = {
+          me: d.me, host: d.host, players: d.players, max: d.max,
+          on: function (what, f) { (on[what] = on[what] || []).push(f); if (what === "message") early.splice(0).forEach(function (a) { f(a[0], a[1]); }); return mine; },
+          send: function (data, to) { if (room === mine) root.parent.postMessage({ mg: 1, type: "together-send", data: data, to: to }, "*"); },
+          leave: function () { if (room === mine) { room = null; root.parent.postMessage({ mg: 1, type: "together-leave" }, "*"); } },
+          // What a friend sent before this game was listening is not lost.
+          _say: function (what, a, b) { if (what === "message" && !on.message) { if (early.length < 200) early.push([a, b]); return; } (on[what] || []).slice().forEach(function (f) { f(a, b); }); },
+        };
+        return mine;
+      });
     }
 
     // ---- profile picker (phone-handoff): the parent's device lists the kids; tap one to play as them
@@ -662,7 +694,7 @@
     /** One number for the site's own counts: this game crashed, was opened, is still being played. The game's name, never the player's. */
     function tell(what) { var b = {}; b[what] = game; if (!root.navigator.webdriver) safe(api("/api/beacon", { method: "POST", body: JSON.stringify(b) })); }
     function installProxy(frame) {
-      var crashes = 0, refused = 0, from = new URL((frame.dataset && frame.dataset.src) || frame.src, root.location.href).origin, to = from;   // the one origin the game is served from
+      var rooms = null, crashes = 0, refused = 0, from = new URL((frame.dataset && frame.dataset.src) || frame.src, root.location.href).origin, to = from;   // the one origin the game is served from
       if (opts.isolated) { from = "null"; to = "*"; }     // a frame without an origin: it is known by its window, and has no name to answer to
       root.addEventListener("message", function (ev) {
         var m = ev.data;
@@ -691,6 +723,9 @@
         if (m.type === "gate") return gate().then(function (ok) { reply({ ok: true, data: ok }); });
         if (m.type === "score") return hostScore(m.score, boardIs(m.board));
         if (m.type === "ask") return askQuestion({ subject: m.subject }).then(function (a) { reply({ ok: true, data: a }); });
+        if (m.type === "together") { if (opts.together && !rooms) rooms = root.MGTogether({ frame: frame, game: opts.saves || game, version: function () { return (frame.dataset && frame.dataset.release) || "1"; }, together: opts.together, pass: function () { return getPass("play-together"); }, to: to }); return (rooms ? rooms.open() : Promise.resolve(null)).then(function (d) { reply({ ok: true, data: d }); }); }
+        if (m.type === "together-send") return rooms && rooms.send(m);
+        if (m.type === "together-leave") return rooms && rooms.leave();
         if (m.type === "roundEnded") return tickNow(true).then(function (d) { reply({ ok: true, data: d }); });
       });
     }
@@ -698,7 +733,7 @@
     var ready = load().then(loadPicker);
     var api2 = {
       who: function () { return me; }, submitScore: submitScore, refreshBoard: refreshBoard, top: topScores, ready: ready,
-      getPass: getPass, save: save, load: loadSave, storage: storage, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, askQuestion: askOrHost, account: accountOrHost, status: status,
+      getPass: getPass, playTogether: playTogether, save: save, load: loadSave, storage: storage, gate: gateOrHost, startPlaying: startPlaying, stopPlaying: stopPlaying, roundEnded: roundEnded, learn: learn, askQuestion: askOrHost, account: accountOrHost, status: status,
     };
     if (opts.host) {
       // `closed`: the page's own gate said no (or onLimit has just unloaded the game), so nothing is on screen: no clock, no

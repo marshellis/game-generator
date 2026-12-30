@@ -101,7 +101,7 @@ async function gameView(s: Studio, id: string): Promise<void> {
     if (!g.draft) return;
     const frame = h("iframe", { id: "studio-frame", title: g.draft.title, sandbox: "allow-scripts allow-pointer-lock", allow, name: kept(id) });
     if (playing) removeEventListener("message", playing);
-    const games = answerGame(frame, id); seen.length = 0;
+    const games = answerGame(frame, id, g.draft.together && { together: g.draft.together, version: g.draft.release }); seen.length = 0;
     playing = (ev) => { games(ev); if (frame.contentWindow && ev.source === frame.contentWindow && ev.data?.mgStudio === 1 && ev.data.kind === "error" && seen.length < 8) { seen.push(String(ev.data.text).slice(0, 200)); tellPage(); } };
     addEventListener("message", playing); shown = g.draft.release; frame.src = origin + g.draft.src;
     stage.replaceChildren(frame); frame.focus({ preventScroll: true }); draw();

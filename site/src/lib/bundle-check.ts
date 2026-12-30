@@ -91,6 +91,8 @@ export function checkBundle(files: Files, id: string): Report {
     if (b.rewards.purchases) mine("has purchases: there are none");
     if (b.rewards.random) look.push({ rule: "chance", file: "game.json", why: "says it has random rewards: free, and with its odds shown" });
     if (b.sharesBuildWith.length || b.retiredBoards.length || b.checks.bigFiles.length || b.checks.slow || b.checks.rounds !== "helper") mine(`asks for an exception ("checks", "sharesBuildWith" or "retiredBoards"): those are ours to give`);
+    // The page types the code of a room for the players. A place to type in such a game would be a place to write to somebody.
+    if (b.entries.some((e) => e.together)) for (const l of look.filter((x) => x.rule === "typing")) no("typing-online", l.file, "a game played with friends has no place to type: let them pick from buttons (the page itself asks for the code of a room)", l.line);
     const pages = new Set(b.entries.map((e) => e.path.split("#")[0]));
     for (const e of b.entries) {
       if (e.minAge === undefined) mine(`${e.slug}: "minAge" is missing`);
