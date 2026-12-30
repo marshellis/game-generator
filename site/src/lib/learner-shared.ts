@@ -29,9 +29,8 @@ export const WHY: Record<string, string> = {
 export const why = (r: { json: any }) => WHY[r.json?.error] ?? "That did not work. Please try again.";
 
 export const bar = (share: number) =>
-  `<span role="progressbar" aria-valuenow="${Math.round(share * 100)}" aria-valuemin="0" aria-valuemax="100" class="mt-1 block h-2 overflow-hidden rounded bg-slate-200"><span class="block h-2 rounded bg-emerald-500" style="width:${share ? Math.max(4, Math.round(share * 100)) : 0}%"></span></span>`;
-const chipCls = (on: boolean) => `rounded-full border px-3 py-1.5 text-sm ${on ? "border-indigo-600 bg-indigo-50 font-semibold text-indigo-800" : "border-slate-300 bg-white text-slate-700"}`;
-export const chip = (kind: string, id: string, label: string, on: boolean) => `<button type="button" data-pick="${kind}" data-id="${esc(id)}" aria-pressed="${on}" class="${chipCls(on)}">${esc(label)}</button>`;
+  `<span role="progressbar" aria-valuenow="${Math.round(share * 100)}" aria-valuemin="0" aria-valuemax="100" class="bar good mt-1"><span style="width:${share ? Math.max(4, Math.round(share * 100)) : 0}%"></span></span>`;
+export const chip = (kind: string, id: string, label: string, on: boolean) => `<button type="button" data-pick="${kind}" data-id="${esc(id)}" aria-pressed="${on}" class="pick">${esc(label)}</button>`;
 /** The list after tapping one chip; at the limit the oldest choice makes room. */
 export const toggle = (list: string[], id: string, max: number) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id].slice(-max));
 /** Skills a goal or a wish can be about: not learned yet, in a subject that is on. */
@@ -39,16 +38,16 @@ export const openSkills = (v: LearnerView) => v.skills.filter((s) => s.ask && s.
 
 /** The three kinds of goal as one small form. */
 export function goalForm(v: LearnerView, withDate: boolean): string {
-  const sel = "rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm";
+  const sel = "field max-w-full";
   const levels = v.subjects.filter((s) => s.on && s.level < 8);
-  return `<form data-goal-form class="mt-2 flex flex-wrap items-center gap-2">
+  return `<form data-goal-form class="mt-2 flex flex-wrap items-end gap-3">
     <select name="goal" aria-label="Goal" class="${sel}">
       <optgroup label="Learn a skill">${openSkills(v).map((s) => `<option value="skill:${s.id}">Learn ${esc(s.label)}</option>`).join("")}</optgroup>
       <optgroup label="Practice every week">${[2, 3, 4, 5].map((n) => `<option value="days:${n}">Practice ${n} days a week</option>`).join("")}</optgroup>
       <optgroup label="Move up a level">${levels.map((s) => `<option value="level:${s.id}">Reach level ${s.level + 1} in ${esc(s.label)}</option>`).join("")}</optgroup>
     </select>
-    ${withDate ? `<label class="text-xs text-slate-600">by (optional) <input name="until" type="date" class="${sel}"></label>` : ""}
-    <button class="rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700">Set goal</button></form>`;
+    ${withDate ? `<label class="field-label">By (optional) <input name="until" type="date" class="${sel}"></label>` : ""}
+    <button class="btn-line">Set goal</button></form>`;
 }
 export function goalFrom(form: HTMLFormElement): object {
   const f = new FormData(form), [kind, what] = String(f.get("goal")).split(":"), until = f.get("until") || undefined;
