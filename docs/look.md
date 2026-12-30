@@ -73,4 +73,8 @@ follows it than to what came before.
 - Rules in `parts.css` are in Tailwind's components layer, so a utility such as `mt-3` works on them. `shelf.css`, `studio.css` and `typing.css` are not in a layer
   and beat utilities: give what you write there a name of its own, never a general one such as `.chip` or `.row`.
 
+The screens the site puts over a game (time is up, a brain break, playing with friends: `public/arcade/_sdk/marshellis.js`, `play-together.js`) follow the look
+with its colours written out, because those files also run where the site's styles are not. The same goes for the starting games of the studio
+(`site/src/starts/base.js`): a new game begins with the shelf's buttons, and its maker changes what they like.
+
 A game inside its frame is its maker's, and looks how its maker wants.

@@ -17,3 +17,13 @@ describe("the site's colours", () => {
     expect(ratio(token("yellow"), token("night"))).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("the site's own pages use the shelf's colours and parts (docs/look.md)", () => {
+  const src = new URL("../src/", import.meta.url), own = (fs.readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.(astro|ts|css)$/.test(f) && !/^starts\//.test(f)).map((f) => [f, fs.readFileSync(new URL(f, src), "utf8")] as const);
+  const with_ = (re: RegExp) => own.flatMap(([f, text]) => { const m = re.exec(text); return m ? [`${f}: ${m[0]}`] : []; });
+  it("no colour of Tailwind's but slate and brand, which are the shelf's here", () => {
+    expect(own.length).toBeGreaterThan(100);
+    expect(with_(/\b(?:bg|text|border|ring|from|to|via|fill|stroke|accent|decoration|outline|divide)-(?:gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/)).toEqual([]);
+  });
+  it("a heading's size is not set on a page", () => { expect(with_(/<h[12][^>]*class="[^"]*\btext-(?:xs|sm|base|lg|xl|\dxl)\b/)).toEqual([]); });
+});

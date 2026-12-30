@@ -54,8 +54,8 @@ function draw(c) {
   for (const g of gifts) { c.fillStyle = "#ff8fab"; c.font = "30px system-ui"; c.textAlign = "center"; c.fillText("♥", g.x, g.y + 10 + Math.sin(G.time * 5) * 3); }
   for (const b of bots) {
     c.globalAlpha = b.come > 0 ? 0.35 : 1; c.fillStyle = "#0004"; c.beginPath(); c.ellipse(b.x, b.y + b.r, b.r, b.r * 0.35, 0, 0, 7); c.fill();
-    c.fillStyle = b.hurt ? "#fff" : b.color; c.beginPath(); c.roundRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2, 6); c.fill(); c.fillStyle = "#14183a"; c.fillRect(b.x - b.r * 0.7, b.y - b.r * 0.5, b.r * 1.4, b.r * 0.6); c.fillStyle = "#7dffcf"; const e = Math.sign(me.x - b.x) * b.r * 0.15; c.fillRect(b.x - b.r * 0.45 + e, b.y - b.r * 0.35, b.r * 0.3, b.r * 0.3); c.fillRect(b.x + b.r * 0.15 + e, b.y - b.r * 0.35, b.r * 0.3, b.r * 0.3);
-    if (b.full > 2) { c.fillStyle = "#14183a"; c.fillRect(b.x - b.r, b.y - b.r - 12, b.r * 2, 6); c.fillStyle = "#7dffcf"; c.fillRect(b.x - b.r, b.y - b.r - 12, (b.r * 2 * b.life) / b.full, 6); } c.globalAlpha = 1;
+    c.fillStyle = b.hurt ? "#fff" : b.color; c.beginPath(); c.roundRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2, 6); c.fill(); c.fillStyle = "#101a47"; c.fillRect(b.x - b.r * 0.7, b.y - b.r * 0.5, b.r * 1.4, b.r * 0.6); c.fillStyle = "#7dffcf"; const e = Math.sign(me.x - b.x) * b.r * 0.15; c.fillRect(b.x - b.r * 0.45 + e, b.y - b.r * 0.35, b.r * 0.3, b.r * 0.3); c.fillRect(b.x + b.r * 0.15 + e, b.y - b.r * 0.35, b.r * 0.3, b.r * 0.3);
+    if (b.full > 2) { c.fillStyle = "#101a47"; c.fillRect(b.x - b.r, b.y - b.r - 12, b.r * 2, 6); c.fillStyle = "#7dffcf"; c.fillRect(b.x - b.r, b.y - b.r - 12, (b.r * 2 * b.life) / b.full, 6); } c.globalAlpha = 1;
   }
   for (const o of balls) { c.fillStyle = o.mine ? "#fff" : "#ff3b6b"; c.beginPath(); c.arc(o.x, o.y, o.mine ? 6 : 8, 0, 7); c.fill(); if (!o.mine) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke(); } }
   if (me.safe && Math.floor(me.safe * 10) % 2) return;

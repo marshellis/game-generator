@@ -35,7 +35,7 @@ function step(dt) {
 }
 function car(c, x, y, s, color, lean = 0) {   // seen from behind; s: how big one unit is
   c.save(); c.translate(x, y); c.rotate(lean * 0.06); c.fillStyle = "#0008"; c.beginPath(); c.ellipse(0, 0, s * 0.62, s * 0.1, 0, 0, 7); c.fill();
-  c.fillStyle = "#14183a"; c.fillRect(-s * 0.55, -s * 0.26, s * 0.22, s * 0.26); c.fillRect(s * 0.33, -s * 0.26, s * 0.22, s * 0.26);
+  c.fillStyle = "#101a47"; c.fillRect(-s * 0.55, -s * 0.26, s * 0.22, s * 0.26); c.fillRect(s * 0.33, -s * 0.26, s * 0.22, s * 0.26);
   c.fillStyle = color; c.beginPath(); c.roundRect(-s * 0.5, -s * 0.46, s, s * 0.34, s * 0.08); c.fill(); c.beginPath(); c.moveTo(-s * 0.36, -s * 0.44); c.lineTo(-s * 0.26, -s * 0.74); c.lineTo(s * 0.26, -s * 0.74); c.lineTo(s * 0.36, -s * 0.44); c.fill();
   c.fillStyle = "#bfe8ff"; c.fillRect(-s * 0.23, -s * 0.68, s * 0.46, s * 0.2); c.fillStyle = "#fff6"; c.fillRect(-s * 0.5, -s * 0.36, s, s * 0.05); c.fillStyle = "#ff2b2b"; c.fillRect(-s * 0.45, -s * 0.32, s * 0.16, s * 0.09); c.fillRect(s * 0.29, -s * 0.32, s * 0.16, s * 0.09); c.restore();
 }

@@ -60,7 +60,7 @@
   var CSS = ".mg-box{background:#1e293b;border-radius:12px;padding:14px;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}" +
     ".mg-title{font-size:14px;font-weight:600;color:#93c5fd;margin-bottom:10px;display:flex;justify-content:space-between}" +
     ".mg-row{display:flex;gap:8px;margin-bottom:8px}" +
-    ".mg-form{text-align:left}.mg-form label{display:block;font-size:14px;margin-top:12px}.mg-form input{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:11px;font-size:16px;border:1px solid #64748b;border-radius:9px;background:#0f172a;color:#fff}.mg-card .mg-quiet{background:#334155;color:#e2e8f0;margin-top:8px;display:block;box-sizing:border-box;text-decoration:none;font-size:17px;padding:12px}" +
+    ".mg-form{text-align:left}.mg-form label{display:block;font-size:16px;font-weight:700;margin-top:12px}.mg-form input{display:block;box-sizing:border-box;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;font-size:17px;border:2px solid #6b7bbd;border-radius:8px;background:#fff;color:#17245c}" +
     ".mg-btns button{flex:1;font:inherit;font-size:15px;border:0;border-radius:9px;padding:11px;cursor:pointer}" +
     ".mg-login{background:#334155;color:#e2e8f0}.mg-create{background:#f9d71c;color:#1c2530;font-weight:600}" +
     ".mg-msg{min-height:17px;font-size:13px;margin-top:8px}.mg-msg.err{color:#ff8a7a}.mg-msg.ok{color:#8fe388}.mg-msg.busy{color:#94a3b8}" +
@@ -71,15 +71,17 @@
     ".mg-board ol{list-style:none;margin:0;padding:0}" +
     ".mg-board li{display:flex;gap:10px;padding:5px 0;font-size:14px;border-top:1px solid rgba(255,255,255,.06)}.mg-board li:first-child{border-top:0}" +
     ".mg-rk{width:22px;color:#64748b}.mg-nm{flex:1}.mg-sc{color:#f9d71c;font-weight:700}.mg-board li.me .mg-nm::after{content:' (you)';color:#93c5fd;font-size:12px}.mg-empty{color:#64748b;font-size:13px}" +
-    ".mg-pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.mg-pick button{background:#1e293b;border:2px solid #334155;border-radius:12px;color:#e2e8f0;padding:8px 12px;font:inherit;cursor:pointer;display:flex;gap:8px;align-items:center}" +
-    ".mg-ov{position:fixed;inset:0;background:rgba(2,6,23,.92);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#e2e8f0}" +
-    ".mg-card{background:#1e293b;border-radius:16px;padding:20px;width:min(94vw,420px);text-align:center}" +
-    ".mg-q{font-size:26px;font-weight:700;margin:14px 0}.mg-ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}" +
-    ".mg-ch button,.mg-card .mg-go{font:inherit;font-size:20px;padding:14px;border:0;border-radius:12px;background:#334155;color:#fff;cursor:pointer}" +
-    ".mg-ch button.ok{background:#16a34a}.mg-ch button.bad{background:#dc2626}.mg-card .mg-go{background:#f9d71c;color:#1c2530;font-weight:700;margin-top:14px;width:100%}" +
-    ".mg-sub{color:#93c5fd;font-size:14px}.mg-how{font-size:17px;line-height:1.45;margin-top:14px;text-align:left}.mg-how b{color:#8fe388}" +
-    ".mg-ch.long{grid-template-columns:1fr}.mg-ch.long button{font-size:17px;padding:12px}.mg-pickone button{padding:20px 10px}.mg-goal{color:#fcd34d;font-size:14px;margin-top:4px}.mg-pickone .mg-goal{display:block;font-size:12px}" +
-    ".mg-say{font:inherit;font-size:15px;background:none;border:1px solid #475569;border-radius:9px;color:#e2e8f0;padding:4px 10px;margin-top:6px;cursor:pointer}.mg-party{font-size:64px;line-height:1.1;margin:6px 0}" +
+    ".mg-pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.mg-pick button{min-height:48px;background:#17245c;border:2px solid #6b7bbd;border-radius:10px 10px 4px 4px;color:#fff;padding:6px 14px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;display:flex;gap:8px;align-items:center}.mg-pick button:hover{background:#26367f}" +
+    // The screens over a game are the site's own: its look (docs/look.md), in plain values because this file also runs where the site's styles are not.
+    ".mg-ov{position:fixed;inset:0;background:rgba(8,12,35,.86);z-index:99999;display:flex;padding:16px;overflow:auto;font-family:'Atkinson Next',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#17245c;font-size:17px;line-height:1.45}" +
+    ".mg-card{margin:auto;box-sizing:border-box;background:#fff;border:2px solid #17245c;border-radius:14px 14px 6px 6px;box-shadow:0 6px 0 #0c1438;padding:24px;width:min(100%,420px);text-align:center}" +
+    ".mg-card :focus-visible{outline:3px solid #17245c;outline-offset:3px}" +
+    ".mg-q{font:800 26px/1.25 Grandstander,'Atkinson Next',system-ui,sans-serif;margin:12px 0;overflow-wrap:anywhere}.mg-ch{display:grid;grid-template-columns:1fr 1fr;gap:12px}" +
+    ".mg-ch button,.mg-card .mg-go{box-sizing:border-box;min-height:52px;font:inherit;font-size:18px;font-weight:700;line-height:1.25;padding:10px 14px;border:2px solid #6b7bbd;border-radius:10px 10px 4px 4px;background:#fff;color:#17245c;cursor:pointer}.mg-ch button{font-size:20px;overflow-wrap:anywhere}.mg-ch button:hover,.mg-card .mg-quiet:hover{background:#e6ebfb}" +
+    ".mg-ch button.ok{background:#0d6244;border-color:#0d6244;color:#fff}.mg-ch button.bad{background:#a8201a;border-color:#a8201a;color:#fff}.mg-card .mg-go{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 8px;width:100%;margin-top:16px;text-decoration:none}.mg-card .mg-go:not(.mg-quiet){background:#ffd23f;border-color:#17245c;box-shadow:0 4px 0 #17245c}.mg-card .mg-go:not(.mg-quiet):hover{background:#ffe070}.mg-card .mg-go:disabled{opacity:.55;cursor:default}" +
+    ".mg-sub{color:#46527f;font-size:17px}.mg-how{margin-top:16px;text-align:left}.mg-how b{color:#0d6244}.mg-card .mg-msg{min-height:0;font-size:16px;font-weight:700}.mg-card .mg-msg.err{color:#a8201a}" +
+    ".mg-ch.long{grid-template-columns:1fr}.mg-ch.long button{font-size:18px}.mg-goal{color:#46527f;font-size:16px;margin-top:4px}.mg-pickone .mg-goal{display:block;font-size:15px}" +
+    ".mg-say{min-height:44px;font:inherit;font-size:16px;font-weight:700;background:none;border:2px solid #6b7bbd;border-radius:10px 10px 4px 4px;color:#17245c;padding:4px 14px;margin:8px 0 4px;cursor:pointer}.mg-party{font-size:64px;line-height:1.1;margin:6px 0}" +
     "@media (prefers-reduced-motion:no-preference){.mg-party{animation:mg-pop .6s cubic-bezier(.2,.9,.3,1.6)}.mg-bit{position:absolute;top:-30px;font-size:24px;animation:mg-fall linear forwards}}" +
     "@media (prefers-reduced-motion:reduce){.mg-bit{display:none}}@keyframes mg-pop{from{transform:scale(.2)}to{transform:scale(1)}}@keyframes mg-fall{to{transform:translateY(110vh) rotate(360deg)}}";
 
@@ -185,7 +187,7 @@
       signing = new Promise(function (res) {
         var ov = overlay(me
           ? '<div class="mg-q">Playing as ' + esc(me.username) + '</div><button class="mg-go" data-close>Keep playing</button><button class="mg-go mg-quiet" data-out>Log out</button>'
-          : '<div class="mg-q" style="margin-top:0">Sign in</div><div class="mg-sub">You do not need an account to play. An account saves your scores.</div><a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box;margin:0 0 12px" href="/join" target="_top">Did a grown-up add you? Join your family</a><form class="mg-form">' +
+          : '<div class="mg-q" style="margin-top:0">Sign in</div><div class="mg-sub">You do not need an account to play. An account saves your scores.</div><a class="mg-go" href="/join" target="_top">Did a grown-up add you? Join your family</a><form class="mg-form">' +
             '<label>Username<input class="mg-u" type="text" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></label>' +
             '<label>PIN (4 to 8 numbers)<input class="mg-p" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>' +
             '<div class="mg-msg err" role="alert"></div><button class="mg-go mg-login" type="submit">Sign in</button></form>' +
@@ -536,8 +538,8 @@
       for (var again = true; again;) {
         again = await new Promise(function (res) {
           var ov = overlay('<div class="mg-q">' + (guest ? "That\'s all the guest play time for today" : "That\'s all the play time for today") + '</div><div class="mg-sub">Come back tomorrow. For more play time, ask a grown-up to set up your family.</div>' +
-            '<a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/join#ask" target="_top">Ask my grown-up</a>' +
-            '<button class="mg-go" data-try style="background:#334155;color:#e2e8f0;margin-top:8px">Try a brain break</button><button class="mg-go" data-no style="background:#334155;color:#e2e8f0;margin-top:8px">Not now</button>');
+            '<a class="mg-go" href="/join#ask" target="_top">Ask my grown-up</a>' +
+            '<button class="mg-go mg-quiet" data-try>Try a brain break</button><button class="mg-go mg-quiet" data-no>Not now</button>');
           ov.querySelector("[data-try]").onclick = function () { ov.remove(); res(true); };
           ov.querySelector("[data-no]").onclick = function () { ov.remove(); res(false); };
         });
@@ -618,11 +620,11 @@
     async function runGate() {
       var st = await status();
       if (stopped) {
-        await say('<div class="mg-q">This game is taking a rest</div><div class="mg-sub">We are fixing something in it. Your scores are safe.</div><a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/" target="_top">Pick another game</a><button class="mg-go mg-quiet">OK</button>');
+        await say('<div class="mg-q">This game is taking a rest</div><div class="mg-sub">We are fixing something in it. Your scores are safe.</div><a class="mg-go" href="/" target="_top">Pick another game</a><button class="mg-go mg-quiet">OK</button>');
         return false;
       }
       if (st.older) {                           // the parent's choice for this child; it is not about time
-        await say('<div class="mg-q">This game is for older players</div><div class="mg-sub">Your grown-up picks which games you can play. They can change it on their family page.</div><a class="mg-go" style="display:block;text-decoration:none;box-sizing:border-box" href="/" target="_top">Pick another game</a><button class="mg-go mg-quiet">OK</button>');
+        await say('<div class="mg-q">This game is for older players</div><div class="mg-sub">Your grown-up picks which games you can play. They can change it on their family page.</div><a class="mg-go" href="/" target="_top">Pick another game</a><button class="mg-go mg-quiet">OK</button>');
         if (opts.onOlder) opts.onOlder();
         return false;
       }

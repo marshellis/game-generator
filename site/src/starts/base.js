@@ -12,13 +12,13 @@
 function Game(o) {
   const mg = Marshellis.init({ game: o.slug }), el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   document.head.append(el("style", { textContent: `
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #14183a; color: #fff; font: 600 18px system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #101a47; color: #fff; font: 600 18px system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
     canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; } [hidden] { display: none !important; }
-    button { font: inherit; font-weight: 700; min-width: 48px; min-height: 48px; border: 0; border-radius: 14px; background: #ffd23f; color: #14183a; touch-action: manipulation; cursor: pointer; }
-    button:focus-visible { outline: 4px solid #fff; }
-    #top { position: fixed; inset: max(10px, env(safe-area-inset-top)) 10px auto 14px; display: flex; gap: 8px; align-items: center; pointer-events: none; } #top button { pointer-events: auto; background: #14183acc; color: #fff; }
-    #hud { flex: 1; } #hud span { display: inline-block; white-space: pre-wrap; background: #14183acc; border-radius: 12px; padding: 8px 12px; }
-    #panel { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; text-align: center; background: #14183ad9; } #panel h1, #panel p { margin: 0; max-width: 24em; } #panel h1 { font-size: 34px; }
+    button { font: inherit; font-weight: 700; min-width: 48px; min-height: 48px; border: 0; border-radius: 12px 12px 5px 5px; box-shadow: 0 4px 0 #0c1438; background: #ffd23f; color: #17245c; touch-action: manipulation; cursor: pointer; }
+    button:hover { background: #ffe070; } button:active { transform: translateY(3px); box-shadow: 0 1px 0 #0c1438; } button:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+    #top { position: fixed; inset: max(10px, env(safe-area-inset-top)) 10px auto 14px; display: flex; gap: 8px; align-items: center; pointer-events: none; } #top button { pointer-events: auto; background: #17245ce6; color: #fff; }
+    #hud { flex: 1; } #hud span { display: inline-block; white-space: pre-wrap; background: #17245ce6; border-radius: 10px 10px 4px 4px; padding: 8px 12px; }
+    #panel { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; text-align: center; background: #101a47d9; } #panel h1, #panel p { margin: 0; max-width: 24em; } #panel h1 { font-size: 34px; }
     #go { min-width: 260px; min-height: 68px; font-size: 24px; }
     #pads { position: fixed; inset: auto 14px max(16px, env(safe-area-inset-bottom)); display: none; gap: 10px; pointer-events: none; } #pads button { pointer-events: auto; min-width: 68px; min-height: 68px; font-size: 20px; opacity: .85; touch-action: none; } #pads .gap { flex: 1; }
     @media (pointer: coarse), (max-width: 700px) { #pads { display: flex; } }` }));
@@ -113,7 +113,7 @@ function Game(o) {
     const k = dpr * scale, jolt = () => (Math.random() - 0.5) * shaking;
     c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, G.W, G.H); o.sky?.(c);
     c.setTransform(k, 0, 0, k, (jolt() - G.cam.x) * k, (jolt() - G.cam.y) * k); o.draw?.(c);
-    for (const b of bits) { c.globalAlpha = 1 - b.age / b.life; c.fillStyle = b.color; if (b.text) { c.font = "700 22px system-ui, sans-serif"; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 5; c.strokeStyle = "#14183a"; c.strokeText(b.text, b.x, b.y); c.fillText(b.text, b.x, b.y); } else c.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); }
+    for (const b of bits) { c.globalAlpha = 1 - b.age / b.life; c.fillStyle = b.color; if (b.text) { c.font = "700 22px system-ui, sans-serif"; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 5; c.strokeStyle = "#101a47"; c.strokeText(b.text, b.x, b.y); c.fillText(b.text, b.x, b.y); } else c.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); }
     c.globalAlpha = 1; c.setTransform(k, 0, 0, k, 0, 0); o.over?.(c);
     if (o.stick && state === "play" && small()) {
       const s = thumb || { x: 0, y: 0 }; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = "#ffffff33"; c.beginPath(); c.arc(84, innerHeight - 96, 60, 0, 7); c.fill(); c.fillStyle = "#ffffffaa"; c.beginPath(); c.arc(84 + s.x * 40, innerHeight - 96 + s.y * 40, 26, 0, 7); c.fill();

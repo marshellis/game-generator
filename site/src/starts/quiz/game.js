@@ -34,12 +34,12 @@ function step(dt) {
 }
 function sky(c) {
   const g = c.createLinearGradient(0, 0, G.W, G.H); g.addColorStop(0, "#26306e"); g.addColorStop(1, "#6a3b8f"); c.fillStyle = g; c.fillRect(0, 0, G.W, G.H); c.fillStyle = "#ffffff12"; for (let i = 0; i < 12; i++) { c.beginPath(); c.arc((i * 89 + Math.sin(G.time * 0.5 + i) * 20) % G.W, (i * 137 + 900 - G.time * 14) % (G.H + 60) - 30, 14 + (i % 4) * 9, 0, 7); c.fill(); }
-  const w = Math.min(520, G.W - 40), x = (G.W - w) / 2; c.fillStyle = "#14183a"; c.fillRect(x, 78, w, 14); c.fillStyle = left < 4 ? "#ff8a8a" : "#7dffcf"; c.fillRect(x, 78, (w * Math.max(0, left)) / TIME, 14);
+  const w = Math.min(520, G.W - 40), x = (G.W - w) / 2; c.fillStyle = "#101a47"; c.fillRect(x, 78, w, 14); c.fillStyle = left < 4 ? "#ff8a8a" : "#7dffcf"; c.fillRect(x, 78, (w * Math.max(0, left)) / TIME, 14);
 }
 const MOVES = { a1: ["1"], a2: ["2"], a3: ["3"], a4: ["4"] };
 const box = document.createElement("div"), question = document.createElement("h2"), grid = document.createElement("div");
 box.style.cssText = "position:fixed;z-index:1;inset:110px 20px 20px;display:grid;align-content:center;justify-items:center;gap:22px;text-align:center"; question.style.cssText = "margin:0;max-width:20em;font-size:clamp(24px,5vw,34px)"; grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;width:min(560px,100%)";
-answers = [0, 1, 2, 3].map((i) => { const b = document.createElement("button"); b.id = "a" + (i + 1); b.style.cssText = "min-height:70px;padding:8px 14px;font-size:20px;color:#14183a;opacity:1"; b.onclick = () => { answer(i); b.blur(); }; grid.append(b); return b; }); box.append(question, grid); document.body.append(box);
+answers = [0, 1, 2, 3].map((i) => { const b = document.createElement("button"); b.id = "a" + (i + 1); b.style.cssText = "min-height:70px;padding:8px 14px;font-size:20px;color:#101a47;opacity:1"; b.onclick = () => { answer(i); b.blur(); }; grid.append(b); return b; }); box.append(question, grid); document.body.append(box);
 const G = Game({ at: () => now + 1, slug: "quiz", title: "Animal Quiz", how: "Eight questions about animals. Three mistakes and it is over. Quick answers get more points.", wide: 400, high: 500, keys: MOVES, key: (name) => answer(Number(name[1]) - 1), start, step, sky });
 setInterval(() => { box.hidden = G.state !== "play"; }, 60);
 
