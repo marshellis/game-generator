@@ -13,7 +13,7 @@ import { assetType, kindOf, putAsset, readAsset, weight, type Asset } from "./as
 import { line, SESSION } from "./canopy";
 import { chatOpened, countBuild, mayBuild, mayChat, passFor, sessionsOf, type Why } from "./chat";
 import { applyChange, check, typeOf, type Change, forReading, getFiles, nameOf, putFiles, readList, SLUG, whole, type TextFile } from "./files";
-import { changeGame, deleteGame, askedVersion, factsOf, forgetMessages, gamesOf, getGame, linked, linkedTo, liveVersion, newGame, openGame, setAgreed, shelf, stopGame, waiting, type Draft, type Game } from "./games";
+import { changeGame, deleteGame, askedVersion, factsOf, forgetMessages, gamesOf, getGame, linked, linkedTo, liveVersion, newGame, openGame, setAgreed, shelf, stopGame, waiting, type Draft, type Game, type Played } from "./games";
 import { forgetting } from "./forget";
 import { doorToken, doorWord } from "./door";
 import { decide, fit, freeze, moved, putUp, tellUs, waitingView } from "./review";
@@ -45,13 +45,19 @@ const brief = async (g: Game, d: FamilyDeps) => {
 };
 /** The address of a draft: a signed one that ends, on the host that serves games. The page puts the host in front. */
 const draftAt = (g: Game, x: { release: string; path: string }, d: FamilyDeps) => `${FOLDER}/d/${draftToken(g.id, x.release, d)}/${x.path}`;
+/** Lines about the game from the robot in their browser: text, and not much of it. */
+/** Three lists of plain lines, or nothing: half a report would read as "nothing to mend". */
+const readPlayed = (v: any, now: number): Played | null => {
+  const l = (x: unknown, n: number) => (Array.isArray(x) && x.every((y) => typeof y === "string") ? x.slice(0, n).map((y: string) => y.replace(/[\s\p{C}]+/gu, " ").trim().slice(0, 300)) : null);
+  const fix = l(v?.fix, 16), fine = l(v?.fine, 16), unknown = l(v?.unknown, 10); return fix && fine && unknown && { at: now, fix, fine, unknown };
+};
 const short = ({ release, at, title }: Draft) => ({ release, at, title });
 const shown = (list: Asset[] | undefined, g: Game, release: string, d: FamilyDeps) => (list ?? []).map(({ path, bytes, size }) => ({ path, bytes, ...(size && { size }), kind: kindOf(path), src: draftAt(g, { release, path }, d) }));
 const full = async (g: Game, d: FamilyDeps) => {
   const now = g.drafts.find((x) => x.release === g.draft);
   return {
     ...(await brief(g, d)), slug: g.slug ?? null, session: g.session ?? null, maker: g.maker ?? null, assets: shown(g.assets, g, NOW, d), door: !!g.door, link: linkedTo(g) ? { path: `/made/${g.id}?key=${g.link!.word}`, this: linkedTo(g)!.release === g.draft } : null, brought: g.brought ? { ...short(g.brought), src: draftAt(g, g.brought, d), failed: g.broughtErrors ?? null } : null,
-    draft: now ? { ...short(now), src: draftAt(g, now, d), short: now.short, minAge: now.minAge, controls: now.controls, ...(now.together && { together: now.together }) } : null,
+    draft: now ? { ...short(now), src: draftAt(g, now, d), short: now.short, minAge: now.minAge, controls: now.controls, phone: now.phone, played: now.played ?? null, ...(now.together && { together: now.together }) } : null,
     drafts: [...g.drafts].reverse().map(short), published: [...g.published].reverse().map((p) => ({ ...short(p), n: p.n, maker: p.maker, live: p.n === liveVersion(g)?.n, ok: !!g.yes?.[p.release] })),
   };
 };
@@ -97,6 +103,11 @@ async function keep(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyR
     return { game: next, result: next };
   });
   return out ? ok(await full(out, d)) : err(409, "another-version");
+}
+/** The robot has played a version (it plays on after the maker sees the game). */
+async function played(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
+  const p = readPlayed(r.body.played, d.now), out = p && await changeGame(g.id, d, async (now) => { if (!now.drafts.some((x) => x.release === r.body.release)) return { result: null }; const next: Game = { ...now, drafts: now.drafts.map((x) => (x.release === r.body.release ? { ...x, played: p } : x)) }; return { game: next, result: next }; });
+  return out ? ok(await full(out, d)) : err(p ? 409 : 400, p ? "another-version" : "invalid");
 }
 /** An older version of the game is the open one again, and Game Maker goes on from there. */
 async function back(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
@@ -155,7 +166,7 @@ const publish = toSite(async (g, _m, r, d) => {
   const l = await limits(d.kv);
   const out = await changeGame(g.id, d, async (now) => {
     if (now.stopped || now.draft !== v.release || (await moved(now, v, d))) return { result: null };
-    const f = freeze({ ...now, maker }, { ...factsOf(c.entry!, g.bundle ? null : g.id), release: v.release, maker, ...(v.base && { base: v.base }) }, l.publishedKept, d.now), next = putUp(f.game, f.n);
+    const f = freeze({ ...now, maker }, { ...factsOf(c.entry!, g.bundle ? null : g.id), release: v.release, maker, ...(v.base && { base: v.base }), ...(v.played && { played: v.played }) }, l.publishedKept, d.now), next = putUp(f.game, f.n);
     return { game: next, result: next };
   });
   if (out?.asked !== undefined) await tellUs(out, d, r.headers?.["user-agent"]);
@@ -321,6 +332,7 @@ register({
   "POST studio/games/*/assets": making(addAsset),
   "POST studio/games/*/drop": making(dropOne),
   "POST studio/games/*/keep": making(keep),
+  "POST studio/games/*/played": making(played),
   "POST studio/games/*/back": making(back),
   "POST studio/games/*/chat": making(async (g, m, r, d) => {
     const s = String(r.body.session ?? "");
@@ -334,7 +346,7 @@ register({
   "GET studio/games/*/check": ofGame(async (g, m, _r, d) => {
     if (!m.parent) return err(401, "parent-required");
     const x = g.drafts.find((v) => v.release === g.draft), c = x && (await fit(g, x.release, d));
-    return x && c ? ok({ release: x.release, errors: c.errors, look: c.look, assets: shown(g.held?.[x.release], g, x.release, d), title: x.title, short: x.short, description: x.description, minAge: x.minAge, notes: x.notes }) : err(404, "no-such-version");
+    return x && c ? ok({ release: x.release, errors: c.errors, look: c.look, assets: shown(g.held?.[x.release], g, x.release, d), played: x.played ?? null, title: x.title, short: x.short, description: x.description, minAge: x.minAge, notes: x.notes }) : err(404, "no-such-version");
   }),
   "POST studio/games/*/publish": publish,
   "POST studio/games/*/put-back": putBack,

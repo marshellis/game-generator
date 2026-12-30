@@ -16,7 +16,9 @@ import { disown, setAhead, type Home } from "./ours";
 /** What a card and a play page show. Never game.json's "author": that is typed, and could be anybody's name. */
 export interface Facts { path: string; title: string; short: string; description: string; emoji: string; minAge: number; input: string[]; phone: boolean; controls: string; notes: string[]; cover?: string; /** Its leaderboards: the name the game uses, and the one it has here. */ boards?: MadeBoard[]; /** Online with friends. */ together?: Together }
 export interface MadeBoard { id: string; is: string; title?: string }
-export interface Draft extends Facts { release: string; at: number; /** One of the site's own games: the release of it that this version came from. */ base?: string }
+/** What the robot found when it played this version in the maker's browser (_sdk/studio-play.js). Theirs to send, so it helps and decides nothing. */
+export interface Played { at: number; fix: string[]; fine: string[]; unknown: string[] }
+export interface Draft extends Facts { release: string; at: number; played?: Played; /** One of the site's own games: the release of it that this version came from. */ base?: string }
 export interface Published extends Draft { n: number; maker: string }
 export interface Yes { at: number; minAge?: number }
 export interface Game {

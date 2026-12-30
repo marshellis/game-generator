@@ -13,6 +13,7 @@
     "postinstall": "node scripts/games.mjs",
     "games": "node scripts/games.mjs",
     "studio": "node scripts/studio.mjs",
+    "robot": "node e2e/robot-check.mjs",
     "label": "node scripts/label.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "e2e": "playwright test",

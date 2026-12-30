@@ -52,3 +52,39 @@ export function tryRun(src: string, allow: string, wait = { load: LOAD_MS, play:
     timer = window.setTimeout(end, wait.load); frame.src = src; document.body.append(frame);
   });
 }
+
+// ---- the robot that plays it (_sdk/studio-play.js): twice at the same time, on a laptop's and on a phone's screen
+export interface Played { at?: number; fix: string[]; fine: string[]; unknown: string[] }
+export const PLAYED_MS = 26_000, SIZES = { laptop: [1100, 700], phone: [390, 760] } as const;
+const NOTHING: Played = { fix: [], fine: [], unknown: [] };
+function onOne(src: string, allow: string, device: keyof typeof SIZES, wait: number): Promise<Played> {
+  return new Promise((done) => {
+    const [width, height] = SIZES[device], frame = h("iframe", { sandbox: "allow-scripts allow-pointer-lock", allow, title: "The robot plays the game", "aria-hidden": "true", tabindex: "-1", class: "studio-trying studio-robot", name: kept(null) });
+    // As big as that screen for the game, and small enough here to be in the window: a browser does not draw what is outside it.
+    frame.style.cssText = `width:${width}px;height:${height}px;transform:scale(${Math.min(1, innerWidth / width, innerHeight / height)})`;
+    const games = answerGame(frame, null), broke: string[] = [];
+    const end = (p: Played) => { clearTimeout(timer); removeEventListener("message", hear); removeEventListener("message", games); frame.remove(); done({ ...p, fix: [...broke, ...p.fix] }); };
+    const lines = (v: unknown) => (Array.isArray(v) ? v : []).slice(0, 12).map((x) => String(x).slice(0, 300));
+    const hear = (ev: MessageEvent) => {
+      const m = ev.data;
+      if (!frame.contentWindow || ev.source !== frame.contentWindow || m?.mgStudio !== 1) return;
+      const line = `While it was played, the browser said: ${String(m.text).slice(0, 250)}`;
+      if (m.kind === "error" && broke.length < 4 && !broke.includes(line)) broke.push(line);
+      if (m.kind === "played") end({ fix: lines(m.found?.fix), fine: lines(m.found?.fine), unknown: lines(m.found?.unknown) });
+    };
+    const timer = window.setTimeout(() => end({ ...NOTHING, unknown: ["Everything: the robot got no answer from the game in time."] }), wait);
+    addEventListener("message", hear); addEventListener("message", games);
+    frame.src = `${src}?mgplay=${device}`; document.body.append(frame);
+  });
+}
+/** What is so on both screens is said once. */
+export function bothScreens(laptop: Played, phone: Played | null): Played {
+  if (!phone) return laptop;
+  const join = (k: "fix" | "fine" | "unknown") => [...laptop[k].map((x) => (phone[k].includes(x) ? x : `On a laptop: ${x}`)), ...phone[k].filter((x) => !laptop[k].includes(x)).map((x) => `On a phone: ${x}`)];
+  return { fix: join("fix").slice(0, 16), fine: join("fine").slice(0, 16), unknown: join("unknown").slice(0, 10) };
+}
+/** `phone`: its game.json says it can be played on one. */
+export async function robotPlays(src: string, allow: string, phone: boolean, wait = PLAYED_MS): Promise<Played> {
+  const [a, b] = await Promise.all([onOne(src, allow, "laptop", wait), phone ? onOne(src, allow, "phone", wait) : null]);
+  return bothScreens(a, b);
+}

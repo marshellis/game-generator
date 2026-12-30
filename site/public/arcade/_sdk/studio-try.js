@@ -2,6 +2,8 @@
  * Game Maker can mend it. Text only, at most 20 lines, and the page treats it as text. */
 (function (root) {
   "use strict";
+  // The robot (studio-play.js) has to be there before the game is. Written into the page, a script runs before whatever comes after it.
+  if (/[?&]mgplay=/.test(root.location.search)) root.document.write('<script src="/arcade/_sdk/studio-play.js"></' + "script>");
   var sent = 0;
   function tell(kind, text) {
     if (kind === "error" && ++sent > 20) return;

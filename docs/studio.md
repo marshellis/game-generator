@@ -25,7 +25,7 @@ All on the server (`site/src/lib/studio/`), asked on every request; `test/sim/st
 
 - **Access** is a record per family account (`access.ts`, `studio:access`), off for everybody.
 - **May this family chat now?** One function: `mayChat` in `chat.ts`. A pass for canopy is made only after it says yes. Metering by canopy goes there.
-- **A person publishes, never the agent.** The page offers Game Maker four actions (`readGame`, `tryGame`, `changeGame`, `makeWish`) and tells it nothing about the site.
+- **A person publishes, never the agent.** The page offers Game Maker five actions (`readGame`, `tryGame`, `changeGame`, `robotSays`, `makeWish`) and tells it nothing about the site.
   Publishing needs the parent's own login, and the password too when a child is signed in on the device. A child's login never does it.
 - **Every version is checked twice** with the site's own bundle check, on the server: when it comes in, and again from the stored files when it is published or
   put back. One entry, no servers, no camera, at most the sizes in `studio.json`.
@@ -35,6 +35,19 @@ All on the server (`site/src/lib/studio/`), asked on every request; `test/sim/st
   taking a game down works at the next request.
 - **No real names.** The maker's name is one of ours (`profile/nickname`), picked when publishing.
 - **Before the first message** the parent reads and accepts `notice.ts`. Change the words, change `NOTICE_VERSION`: the studio waits until they said yes again.
+
+## The robot that plays each version
+`public/arcade/_sdk/studio-play.js` plays a new version in the maker's own browser, out of sight, first on a laptop's screen and then on a phone's (about 5 to 10 seconds, at most 26). It says in plain
+words what to mend, what works and what it could not tell: does it start, does each control do what the game says, can it be won and lost, does it get stuck, does another round start, is text big and clear enough
+and on the screen, are buttons big enough for a finger.
+
+- **How it knows a game:** the game tells it with `MGPlay({ see, controls, win, lose })` (in `kit.ts`, so Game Maker always has the newest words). Without that it tries the usual keys and touches and says what it could not tell.
+  It runs on its own clock and always throws the same dice, so a minute of play takes a second and the same game gets the same answer.
+- **Who reads it:** Game Maker (`robotSays`, before it says a game is done), the grown-up (under the game, and before publishing), the owner at `/studio/review` and our agent (`look`). It is kept with the version (`played`).
+- **It decides nothing.** It comes from the family's browser, which can send anything; the owner's page has "Let the robot play it here", which plays the same files in the owner's own browser.
+- **What it costs:** the playing itself uses no AI. Game Maker reading the findings and mending does, and counts toward the family's month like any other work, so after three rounds it is told to stop and ask the maker.
+- **Does it get it right?** `npm run robot` plays three good games and 22 copies that were each broken in one way (`e2e/robot-check.mjs`). Run it after any change to the robot, and add a broken copy for whatever it missed.
+  It cannot say whether a game is fun or right for a child. On a slow computer a heavy 3D game can run out of time, and it says so.
 
 ## Before it is on the site
 A family always plays its own games. For everybody else, one of us says yes first ([publishing.md](publishing.md)); `test/sim/studio-review.sim.test.ts` tries every way round it.

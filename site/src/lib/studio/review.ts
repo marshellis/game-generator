@@ -11,7 +11,7 @@ import { isOurCheck } from "../report/observe";
 import { reportStore } from "../report/store";
 import { err } from "./access";
 import { check, getFiles, whole, type TextFile } from "./files";
-import { askedVersion, changeGame, getGame, keepPublished, liveVersion, waiting, type Game, type Published } from "./games";
+import { askedVersion, changeGame, getGame, keepPublished, liveVersion, waiting, type Game, type Played, type Published } from "./games";
 import { headOf } from "./ours";
 
 /** Everything that must hold for a version to be put on the site, now or again: asked every time, from the files themselves. */
@@ -70,19 +70,21 @@ export async function decide(b: Record<string, unknown>, d: FamilyDeps): Promise
   return out ? { status: 200, json: { ok: true } } : err(409, "another-version");
 }
 
+/** The robot may have finished after they asked. */
+const playedOf = (g: Game, v: Published) => g.drafts.find((x) => x.release === v.release)?.played ?? v.played ?? null;
 /** For the owner's page: what waits, whose it is, and what was found. */
 export async function waitingView(d: FamilyDeps, src: (g: Game, v: Published) => string, assets: (g: Game, v: Published) => object[]) {
   return Promise.all((await waiting(d.kv)).map(async (g) => {
     const v = askedVersion(g)!, c = await fit(g, v.release, d), hh = await d.kv.get<Household>(householdKey(g.hid)), p = hh && (await d.kv.get<ParentRecord>(parentIdKey(hh.parentIds[0]!))), live = liveVersion(g);
-    return { id: g.id, release: v.release, n: v.n, at: v.at, title: v.title, short: v.short, description: v.description, controls: v.controls, emoji: v.emoji, minAge: v.minAge, age: ageNow(g, v), maker: v.maker, together: v.together ?? null, own: g.bundle ? `/arcade/${g.bundle}/play` : null, from: p?.email ?? "(deleted)", before: live && { at: live.at, minAge: live.minAge }, errors: c?.errors ?? ["the files are gone"], look: c?.look ?? [], found: g.found?.release === v.release ? { at: g.found.at, said: g.found.said } : null, src: src(g, v), assets: assets(g, v), moved: await moved(g, v, d) };
+    return { id: g.id, release: v.release, n: v.n, at: v.at, title: v.title, short: v.short, description: v.description, controls: v.controls, emoji: v.emoji, minAge: v.minAge, age: ageNow(g, v), maker: v.maker, together: v.together ?? null, phone: v.phone, played: playedOf(g, v), own: g.bundle ? `/arcade/${g.bundle}/play` : null, from: p?.email ?? "(deleted)", before: live && { at: live.at, minAge: live.minAge }, errors: c?.errors ?? ["the files are gone"], look: c?.look ?? [], found: g.found?.release === v.release ? { at: g.found.at, said: g.found.said } : null, src: src(g, v), assets: assets(g, v), moved: await moved(g, v, d) };
   }));
 }
 
 // ---- for our agent (/api/admin/studio): read the files that wait and write down what it found. It is told nothing about whose they are.
 export const waitingList = async (d: FamilyDeps) => (await waiting(d.kv)).map((g) => { const v = askedVersion(g)!; return { id: g.id, release: v.release, title: v.title, minAge: v.minAge, at: v.at, first: !liveVersion(g), looked: g.found?.release === v.release }; });
-export async function forAgent(id: string, d: FamilyDeps): Promise<{ release: string; slug: string; files: TextFile[]; assets: string[]; look: string[]; errors: string[]; minAge: number } | null> {
+export async function forAgent(id: string, d: FamilyDeps): Promise<{ release: string; slug: string; files: TextFile[]; assets: string[]; look: string[]; errors: string[]; minAge: number; played: Played | null } | null> {
   const g = await getGame(d.kv, id), v = g && askedVersion(g), files = v && (await getFiles(d.kv, g, v.release)), c = v && (await fit(g, v.release, d));
-  return files && c ? { release: v.release, slug: g.slug!, files, assets: (g.held?.[v.release] ?? []).map((a) => a.path), look: c.look, errors: c.errors, minAge: v.minAge } : null;
+  return files && c ? { release: v.release, slug: g.slug!, files, assets: (g.held?.[v.release] ?? []).map((a) => a.path), look: c.look, errors: c.errors, minAge: v.minAge, played: playedOf(g, v) } : null;
 }
 export async function setFound(id: string, release: unknown, said: unknown, d: FamilyDeps): Promise<boolean> {
   const lines = (Array.isArray(said) ? said : []).map((x) => String(x).replace(/\s+/g, " ").trim().slice(0, 400)).filter(Boolean).slice(0, 20);

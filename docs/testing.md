@@ -122,6 +122,10 @@ same-origin build). Read-only.
 `node e2e/studio-live.mjs [stand-in|chat|together]` (`together`: only playing with friends, two browsers and the real rooms server) is the [game studio](studio.md) on the live site with a test family: who is refused, make, change, come back on another
 device, ask to publish (nobody can play it before an owner's yes, which a script cannot give), the family's link, new version, end the link; then it deletes its games and takes the access away. `chat` asks the real Game Maker. Secrets on stdin.
 
+## 7. The studio's robot
+`cd site && npm run robot` (about a minute and a half): does the robot that plays every studio game tell good ones from broken ones? `npm run robot -- hop` for some of them, `npm run robot -- --game <folder>` for what it says of any
+web game. Not in CI: run it after a change to `_sdk/studio-play.js` or `try-client.ts`. CI plays one good and one broken game on the real page (`e2e/studio.spec.ts`). [studio.md](studio.md#the-robot-that-plays-each-version).
+
 ## What none of this can prove
 - **Game rules and fun** - the games are the kids' code. "Works" means: starts, renders, responds, doesn't crash, obeys the platform.
 - Real touchscreens and throttled background tabs (WebKit/Chromium in CI are engines, not devices): play-test on a real phone.

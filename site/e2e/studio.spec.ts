@@ -37,13 +37,13 @@ test("made from an idea, changed, found again on another device, put on the site
   await expect(page.getByText("Game Maker is a computer (AI), not a person.")).toBeVisible();
 
   expect(await ask(page, "readGame")).toMatchObject({ slug: null, files: [], kit: { libraries: expect.arrayContaining([expect.objectContaining({ src: THREE })]) } });
-  expect(await ask(page, "tryGame", { slug: SLUG, files: FILES })).toEqual({ ok: true, errors: [] });
+  expect(await ask(page, "tryGame", { slug: SLUG, files: FILES })).toMatchObject({ ok: true, errors: [] });
   await page.getByRole("button", { name: /Play/ }).first().click();
   const game = page.frameLocator("#studio-frame"); await expect(game.locator("body")).toBeVisible();
   expect(await page.locator("#studio-frame").getAttribute("sandbox")).toBe("allow-scripts allow-pointer-lock");
 
   // A change, and one that breaks it: the errors go to Game Maker and the maker keeps the good one.
-  expect(await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "game.json", old: '"title": "Star Catcher"', new: '"title": "Star Catcher Two"' }] })).toEqual({ ok: true, errors: [] });
+  expect(await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "game.json", old: '"title": "Star Catcher"', new: '"title": "Star Catcher Two"' }] })).toMatchObject({ ok: true, errors: [] });
   await expect(page.getByRole("heading", { level: 1, name: "Star Catcher Two" })).toBeVisible();
   const broken = await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "index.html", old: "</body>", new: "<script>nothingHere.go()</script></body>" }] });
   expect(broken.ok).toBe(false); expect(broken.errors.join()).toContain("nothingHere");
@@ -51,7 +51,7 @@ test("made from an idea, changed, found again on another device, put on the site
 
   // What Game Maker can see and do says nothing of the site.
   const seen = await page.evaluate(() => { const w = (window as any).__w; return { does: Object.keys(w.actions).sort(), text: JSON.stringify([w.state, w.asked]) }; });
-  expect(seen.does).toEqual(["changeGame", "makeWish", "readGame", "tryGame"]); expect(seen.text).not.toMatch(/publish|on the site|take.*off|maker":/i); expect(seen.text).not.toContain(f.email);
+  expect(seen.does).toEqual(["changeGame", "makeWish", "readGame", "robotSays", "tryGame"]); expect(seen.text).not.toMatch(/publish|on the site|take.*off|maker":/i); expect(seen.text).not.toContain(f.email);
 
   // The conversation is kept with the game, and opens again on another device.
   const id = new URL(page.url()).searchParams.get("g")!, session = "3f1c1a52-7c1f-4c47-9d38-0a4c8b1f0a11";
@@ -145,7 +145,7 @@ test("a game in 3D, with the site's own three.js: it draws, before and after pub
     const f = new THREE.EffectComposer(r); f.addPass(new THREE.RenderPass(s, c)); f.render(); r.render(s, c); const p = new Uint8Array(4), g = r.getContext(); g.readPixels(32, 32, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p);
     document.body.dataset.pixel = p.join(); document.body.dataset.has = [typeof THREE.GLTFLoader, typeof THREE.SkeletonUtils.clone, typeof THREE.UnrealBloomPass].join(); }</script></body>`;
   const sent = FILES.map((f) => (f.path === "index.html" ? { ...f, text: f.text.replace("</body>", scene) } : f));
-  expect(await ask(page, "tryGame", { slug: SLUG, files: sent })).toEqual({ ok: true, errors: [] });
+  expect(await ask(page, "tryGame", { slug: SLUG, files: sent })).toMatchObject({ ok: true, errors: [] });
   await page.getByRole("button", { name: /Play/ }).first().click(); const drawn = async (frame: ReturnType<Page["frameLocator"]>) => { await expect(frame.locator("body")).toHaveAttribute("data-pixel", "255,0,0,255"); await expect(frame.locator("body")).toHaveAttribute("data-has", "function,function,function"); };
   await drawn(page.frameLocator("#studio-frame"));
   await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
@@ -164,7 +164,7 @@ test("a photo of their own: made smaller and without what the camera wrote, used
   const read = await ask(page, "readGame"); expect(read.assets).toEqual([{ path: "dragon.webp", kind: "picture", bytes: expect.any(Number), size: "1600x800" }]); expect(JSON.stringify(await page.evaluate(() => (window as any).__w.state))).not.toContain("Emma");
   const id = new URL(page.url()).searchParams.get("g")!, g = await (await context.request.get(`/api/family/studio/games/${id}`)).json(), sent = await (await context.request.get(ORIGINS.PLAY + g.assets[0].src)).body(); expect(sent.includes("GPS")).toBe(false); expect(sent.includes("Exif")).toBe(false);
   const draws = `<img id="mine" src="dragon.webp"><script>{ const i = document.getElementById("mine"); i.onload = () => { document.body.dataset.wide = i.naturalWidth; }; if (i.complete) i.onload(); }</script></body>`;
-  expect(await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "index.html", old: "</body>", new: draws }] })).toEqual({ ok: true, errors: [] });
+  expect(await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "index.html", old: "</body>", new: draws }] })).toMatchObject({ ok: true, errors: [] });
   await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#studio-frame").locator("body")).toHaveAttribute("data-wide", "1600");
   await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await expect(box.getByRole("heading", { name: "Pictures and sounds your family added" })).toBeVisible(); await expect.poll(() => box.locator("img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1600);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/publish.png` });
@@ -180,7 +180,7 @@ test("on the site it is an arcade game: a child's save and score go to their acc
   const { context, f, page } = await withStudio(browser); await newGame(page);
   const plays = `<script>{ const mg = Marshellis.init({ game: "${SLUG}" }); mg.ready.then(async () => { await mg.load(); const saved = await mg.save({ level: 3 }), r = await mg.submitScore(12); document.body.dataset.did = JSON.stringify({ saved, best: r && r.best, top: await mg.top()}); }); }</script></body>`;
   const files = FILES.map((x) => (x.path === "index.html" ? { ...x, text: x.text.replace("</body>", plays) } : { ...x, text: x.text.replace('"cover": "cover.svg"', `"cover": "cover.svg", "boards": [{ "id": "${SLUG}" }]`) }));
-  expect(await ask(page, "tryGame", { slug: SLUG, files })).toEqual({ ok: true, errors: [] });
+  expect(await ask(page, "tryGame", { slug: SLUG, files })).toMatchObject({ ok: true, errors: [] });
   await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#studio-frame").locator("body")).toHaveAttribute("data-did", JSON.stringify({ saved: true, best: null, top: [] }));
   await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
   const id = new URL(page.url()).searchParams.get("g")!; await sayYes(browser, id); await becomeKid(context, f); await page.goto(`/made/${id}`); await page.getByRole("button", { name: /Play/ }).first().click();
@@ -201,7 +201,7 @@ test("one of the site's own games: opened, changed, on its own page, and taken b
   const read = await ask(page, "readGame"); expect(read.slug).toBe("bounce"); expect(read.kit.thisGame.join()).toContain("Marshall made it");
   // It runs as it is, with its own localStorage, and the change is on its own page after publishing.
   const mark = `<script>localStorage.setItem("bounce:best", "1"); document.documentElement.dataset.mine = localStorage.getItem("bounce:best");</script></body>`;
-  expect(await ask(page, "changeGame", { slug: "bounce", edits: [{ path: "index.html", old: "</body>", new: mark }] })).toEqual({ ok: true, errors: [] });
+  expect(await ask(page, "changeGame", { slug: "bounce", edits: [{ path: "index.html", old: "</body>", new: mark }] })).toMatchObject({ ok: true, errors: [] });
   await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#studio-frame").locator("html")).toHaveAttribute("data-mine", "1");
   const box = page.getByRole("dialog"); await page.getByRole("button", { name: "Put the new version on the site" }).click(); await expect(box.getByText("Shown as made by Marshall")).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/ours-publish.png` });
@@ -281,4 +281,25 @@ test("a link for people the family chooses: plays without our yes, is on no list
   expect((await guest.goto(`/made/${id}`))!.status()).toBe(404); expect((await guest.goto(`/made/${id}?key=guess`))!.status()).toBe(404); await guest.goto("/", { waitUntil: "networkidle" }); await expect(guest.locator(`#made a[href="/made/${id}"]`)).toHaveCount(0); expect(JSON.stringify(await (await out.request.get("/api/made")).json())).not.toContain(id);
   await page.getByRole("button", { name: "End the link to play" }).click(); await expect(page.locator(".studio-url")).toHaveCount(0); expect((await guest.goto(link))!.status()).toBe(404); expect((await out.request.get(files)).status()).toBe(404);
   await Promise.all([context.close(), out.close()]);
+});
+
+test("the robot plays each new version on two screens: Game Maker mends what it found, the grown-up and the owner read it, and the owner lets it play again", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { context, page } = await withStudio(browser); await newGame(page);
+  const said = async () => { for (let i = 0; i < 6; i++) { const r = await ask(page, "robotSays"); if (!r.playing) return r; } throw new Error("still playing"); };
+  // The rocks do not hurt: nothing in the browser complains, and only playing it shows that.
+  const soft = FILES.map((x) => (x.path === "index.html" ? { ...x, text: x.text.replace("if (t.rock) return lose();", "if (t.rock) continue;") } : x)); expect(soft).not.toEqual(FILES);
+  expect(await ask(page, "tryGame", { slug: SLUG, files: soft })).toMatchObject({ ok: true, errors: [], next: expect.stringContaining("robotSays") });
+  const bad = await said(); expect(bad.mend.join("\n")).toMatch(/cannot be lost/); expect(bad.next).toContain("Mend these");
+  await expect(page.getByText("The robot played this version and found", { exact: false })).toBeVisible(); if (process.env.SHOTS) { await page.getByText("What the robot found").click(); await page.screenshot({ path: `${process.env.SHOTS}/robot-bad.png`, fullPage: true }); }
+
+  expect((await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "index.html", old: "if (t.rock) continue;", new: "if (t.rock) return lose();" }] })).ok).toBe(true);
+  const good = await said(); expect(good.mend).toEqual([]); expect(good.works.join("\n")).toMatch(/lost/); await expect(page.getByText(/The robot played this version(\.|, and everything)/)).toBeVisible();
+  await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await expect(box.getByText(/The robot played this version/)).toBeVisible(); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/robot-ask.png` });
+  await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
+
+  const boss = await owner(browser, { width: 390, height: 844 }), me = await boss.newPage(); await me.goto("/studio/review"); const w = me.getByRole("region", { name: "Star Catcher" });
+  await expect(w.getByRole("heading", { name: "The robot, in the family's browser" })).toBeVisible(); await w.getByRole("button", { name: "Let the robot play it here" }).click();
+  await expect(w.getByRole("heading", { name: "The robot, here just now" })).toBeVisible({ timeout: 60_000 }); await expect(w.getByText(/found .* to mend/)).toHaveCount(0); if (process.env.SHOTS) await me.screenshot({ path: `${process.env.SHOTS}/robot-owner.png`, fullPage: true });
+  await Promise.all([context.close(), boss.close()]);
 });
