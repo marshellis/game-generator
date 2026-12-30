@@ -87,7 +87,7 @@ export function check(files: Files, slug: string, home?: Home): Checked {
     entry = b.entries[0]!;
     if (home) return { release: r.release, errors, look: [...new Set(r.look.map(say))].slice(0, 30), entry };
     if (b.entries.length > 1) errors.push("game.json: one game here has one entry");
-    if (entry.players?.online) errors.push("game.json: a game made here cannot be played online");
+    if (entry.players?.online && !entry.together) errors.push('game.json: a game made here is played online with "together" and mg.playTogether() only');
     if (entry.boards.length > 4 || entry.boards.some((x) => x.pairs)) errors.push("game.json: a game made here has at most 4 boards, and none for pairs");
     if (entry.path !== "index.html") errors.push('game.json: "path" is "index.html" for a game made here');   // so an open page can go to a new version
     for (const p of files.keys()) if (!typeOf(p) && !assetType(p)) errors.push(`${p}: a game made here cannot have this kind of file`);

@@ -28,7 +28,7 @@ describe("when the multiplayer tests run", () => {
     expect(multiplayer([])).toBe(false);
   });
   it("the list is the games that have a test there", () => {
-    const tested = new Set(readdirSync(new URL("../e2e/multiplayer", import.meta.url)).filter((f) => f.endsWith(".spec.ts") && f !== "renew.spec.ts").map((f) => f.replace(/(-protocol)?\.spec\.ts$/, "")));
+    const tested = new Set(readdirSync(new URL("../e2e/multiplayer", import.meta.url)).filter((f) => f.endsWith(".spec.ts") && !["renew.spec.ts", "play-together.spec.ts"].includes(f)).map((f) => f.replace(/(-protocol)?\.spec\.ts$/, "")));
     expect([...tested].sort()).toEqual(MULTIPLAYER);
   });
 });

@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "engine": "web",
+  "isolated": true,
+  "entries": [
+    {
+      "slug": "tap-race",
+      "path": "index.html",
+      "title": "Tap Race",
+      "short": "Who gets to ten taps first?",
+      "description": "Tap as fast as you can. Play alone, or make a room and race your friends.",
+      "emoji": "🏁",
+      "author": "A maker",
+      "createdAt": "2026-12-29",
+      "shelf": "party",
+      "input": [
+        "keys",
+        "tap"
+      ],
+      "players": {
+        "min": 1,
+        "max": 4,
+        "online": true
+      },
+      "phone": "yes",
+      "tags": [],
+      "minAge": 5,
+      "controls": "Tap the big button.",
+      "cover": "cover.svg",
+      "together": {
+        "max": 4,
+        "words": [
+          "tap",
+          "taps",
+          "winner"
+        ]
+      }
+    }
+  ]
+}

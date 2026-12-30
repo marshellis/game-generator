@@ -9,6 +9,7 @@ const CAN = [
   "Save with mg.save() and mg.load(): 64 KB. On the site a child in a family goes on from there on another device.",
   "Leaderboards: \"boards\" in game.json, at most 4, then mg.submitScore(). Here, while the game is being made, they are empty and nothing is kept.",
   "Learning questions as part of play: mg.askQuestion(). Here it always answers { asked: false }, so open the door then too. Brain breaks come by themselves after MGRounds.end().",
+  "Playing online with friends, 2 to 8, who join with a code: const room = await mg.playTogether(). The page shows the screens for the code; never make your own. In game.json: \"players\": {\"min\": 1, \"max\": 4, \"online\": true} and \"together\": {\"max\": 4, \"words\": [\"jump\"]}. It answers null when they cancel: then go back to the title, and always let one person play alone. room.me, room.host, room.players [{n, name}], room.send(data, to?), room.on(\"message\", (data, from) => {}), room.on(\"players\", ...), room.on(\"closed\", ...), room.leave(). `data` is numbers, true, false, null, words from \"words\" (3 to 24 letters), and lists or objects of them, whose keys are 1 or 2 letters or in \"words\". At most 20 a second, 3,500 characters each. Let the host decide what happens (room.host can move to somebody else) and send the state; the others send what they press. To try it, open the game in two windows.",
   "Pictures drawn in code or as .svg files, and sounds made with Web Audio: you can make these yourself.",
   "Pictures (png, jpg, gif, webp), sounds (mp3, ogg, wav, m4a), fonts (woff2, woff, ttf) and 3D models (glb) that the maker adds on this page, under \"Pictures and sounds\". They are in `assets`; use them by path, like \"dragon.webp\". They stay with the game: never send them, and you cannot see or hear them, so ask what is on them.",
   "Shared libraries: a script tag with the address in `libraries`, those named in `after` first. They do not count to the size. Never paste a library into the game.",
@@ -20,7 +21,7 @@ const OWN = [
   "Change what was asked and leave the rest as it is, so that it can be brought together with changes from somewhere else.",
 ];
 const CANNOT = [
-  "No online play yet.",
+  "Online: no chat, no text that somebody types, no place to type at all in such a game, no playing with strangers, and nothing is kept when everybody has left.",
   "No Unity or Godot here. Those games are made through canopy.",
   "No server of its own, no other website, no camera and no microphone.",
 ];

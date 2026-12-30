@@ -107,5 +107,6 @@ by record id, so a newer copy replaces an older one, and a sum per day in `studi
 most), so a family can go over by what it types in that time.
 
 ## Not done
-- Made games are not in the site's search, and cannot be played online.
+- Made games are not in the site's search.
+- Playing online with friends works ([online-rooms.md](online-rooms.md)), but not in a game that was on the site before: its `players` and `together` are changed in git.
 - The site's own games with a server, built from another repository, or made with Unity or Godot are listed but not changed here.

@@ -75,6 +75,7 @@ Everything the site knows about your game is in this one file: there is no list 
     "players": { "min": 1, "max": 4, "online": true },   // or "sameDevice": true; leave max out if you don't know
     "phone": "yes",                        // yes, no or unsure
     "tags": ["shooter"], "minAge": 7,      // minAge: 3, 5, 7, 10 or 13, the "7+" on the card (docs/ages.md says how to pick)
+    "together": { "max": 4, "words": ["jump"] },         // optional: online with friends, mg.playTogether() (docs/online-rooms.md)
     "notes": ["Scary"],                    // what a parent wants to know first: Blood, Shooting, Fighting... (docs/ages.md)
     "controls": "Arrows to move.",         // optional
     "cover": "cover.webp",                 // optional: a picture in this folder
@@ -129,7 +130,8 @@ questions left today, less than 10 s since the last one).
   // round starts:       mg.startPlaying();
   // round ends:         mg.roundEnded(); mg.submitScore(score);   // submitScore is a no-op for guests
   // who is playing:     mg.who()  -> { username, avatar } or null (guest)
-  // online games:       const p = await mg.getPass("my-room")      // { pass } | { noTime: true } | null (guest) - docs/game-pass.md
+  // online with friends, no server of your own: const room = await mg.playTogether()   // null when they cancel - docs/online-rooms.md
+  // online games with their own server:       const p = await mg.getPass("my-room")      // { pass } | { noTime: true } | null (guest) - docs/game-pass.md
 </script>
 ```
 (Using `mg.roundEnded()` directly replaces `MGRounds.end()`; use one.) Guests see "Playing as Guest [Sign in]": one tap away,

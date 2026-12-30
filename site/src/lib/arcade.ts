@@ -3,7 +3,7 @@
  * What a game is comes from its own game.json (arcade-manifest.ts); nothing about one game is written here.
  */
 import path from "node:path";
-import { loadBundles, type ArcadeGame, type Bundle } from "./arcade-manifest";
+import { loadBundles, type ArcadeGame, type Bundle, type Together } from "./arcade-manifest";
 export type { ArcadeGame, Bundle, Input, Players, Shelf } from "./arcade-manifest";
 export { SHELVES, INPUTS, AGES } from "./arcade-manifest";
 export { frameAllow, frameSandbox } from "./frame";
@@ -49,11 +49,11 @@ export function frameSources(bundle: string, arcadeOrigin: string, isolated = fa
   return arcadeOrigin ? `frame-src ${arcadeOrigin}/arcade/${isolated ? "_r/" : ""}${bundle}/${isolated ? ` ${arcadeOrigin}/arcade/_g/p/` : ""}${storage ? ` ${arcadeOrigin}/arcade/_saves/old.html` : ""}` : "frame-src 'self'";
 }
 /** What the page around a game lets it do: exactly what its folder declares. A frame may move between the entries of its own bundle, so they share. */
-export function hostGrants(b: Bundle, g: ArcadeGame): { slug: string; bundle: string; board: string; boards: string[]; rooms: string[]; challenge: boolean; storage: string[] | null } {
+export function hostGrants(b: Bundle, g: ArcadeGame): { slug: string; bundle: string; board: string; boards: string[]; rooms: string[]; challenge: boolean; storage: string[] | null; together?: Together } {
   const first = g.boards.find((x) => !x.pairs);
   return {
     slug: g.slug, bundle: b.id, board: first?.id ?? g.slug, challenge: first?.order !== "lower",
-    boards: b.entries.flatMap((e) => e.boards.map((x) => x.id)), rooms: b.capabilities.rooms, storage: b.storage,
+    boards: b.entries.flatMap((e) => e.boards.map((x) => x.id)), rooms: b.capabilities.rooms, storage: b.storage, ...(g.together && { together: g.together }),
   };
 }
 

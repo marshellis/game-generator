@@ -49,7 +49,8 @@ export async function redirectToLocal(context: BrowserContext, obs: NetObserver 
     const u = new URL(ws.url());
     const rec: WsRecord = { host: u.hostname, path: u.pathname, query: u.searchParams, toServer: 0, toPage: 0, open: false, lastToPage: [] };
     obs.sockets.push(rec);
-    const local = new WebSocket(`ws://127.0.0.1:${LOCAL_SERVERS[u.hostname]!.port}${u.pathname}${u.search}`, { origin: originOf(context) });
+    // mg.playTogether(): the page connects, not the game.
+    const local = new WebSocket(`ws://127.0.0.1:${LOCAL_SERVERS[u.hostname]!.port}${u.pathname}${u.search}`, { origin: u.pathname === "/room" ? "https://games.marshellis.com" : originOf(context) });
     const pending: (string | Buffer)[] = [];
     local.on("open", () => { rec.open = true; for (const m of pending.splice(0)) local.send(m); });
     local.on("message", (d, isBinary) => { rec.toPage++; if (!isBinary) { rec.lastToPage!.push(d.toString().slice(0, 200)); if (rec.lastToPage!.length > 20) rec.lastToPage!.shift(); } ws.send(isBinary ? (d as Buffer) : d.toString()); });
