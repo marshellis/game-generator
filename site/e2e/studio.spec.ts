@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { becomeKid, makeFamily, PASSWORD, SITE } from "./helpers";
+import { owner, sayYes } from "./studio-owner";
 import { ORIGINS } from "../playwright.config";
 
 const FIX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../test/fixtures/studio-game"), SLUG = "star-catcher";
@@ -62,9 +63,10 @@ test("made from an idea, changed, found again on another device, put on the site
 
   // On the site, played signed out.
   await page.getByRole("button", { name: "Put it on the site" }).click();
-  const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click();
-  await expect(box.getByRole("heading", { name: "It is on the site" })).toBeVisible(); await box.getByRole("button", { name: "Done" }).click();
-  const out = await browser.newContext(), guest = await out.newPage(); await guest.goto("/");
+  const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click();
+  await expect(box.getByRole("heading", { name: "We got it" })).toBeVisible(); await box.getByRole("button", { name: "Done" }).click(); await expect(page.getByRole("heading", { name: "We are looking at this version" })).toBeVisible();
+  const out = await browser.newContext(), guest = await out.newPage(); expect((await guest.goto(`/made/${id}`))!.status()).toBe(404); await guest.goto("/"); await expect(guest.locator("#made .cart-title")).toHaveCount(0);
+  await sayYes(browser, id); await page.reload(); await ready(page); await expect(page.getByText("Everybody can play it.")).toBeVisible(); await guest.goto("/");
   await expect(guest.locator("#made .cart-title")).toHaveText(["Star Catcher Two"]);
   await guest.goto(`/made/${id}`); await expect(guest.locator("#game-frame")).not.toHaveAttribute("src", /./);
   await guest.getByRole("button", { name: /Play/ }).first().click(); await expect(guest.frameLocator("#game-frame").locator("body")).toBeVisible();
@@ -73,13 +75,14 @@ test("made from an idea, changed, found again on another device, put on the site
   // A new version: players keep the old one until the grown-up puts the new one there.
   expect((await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "game.json", old: "Star Catcher Two", new: "Star Catcher Three" }] })).ok).toBe(true);
   await guest.goto(`/made/${id}`); await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Star Catcher Two");
-  await page.getByRole("button", { name: "Put the new version on the site" }).click(); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Put the new version on the site" }).click(); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
+  await guest.reload(); await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Star Catcher Two"); await sayYes(browser, id); await page.reload(); await ready(page);
   await guest.reload(); await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Star Catcher Three");
-  await page.getByText("Older versions, and deleting").click(); await page.getByRole("button", { name: "Put this one on the site" }).click();
+  await page.getByText("Older versions, and deleting").click(); await page.getByRole("button", { name: "Put this one on the site" }).click();   // it has our yes already
   await expect(page.getByText(/Version 1, .*This one is on the site now/)).toBeVisible(); await guest.reload(); await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Star Catcher Two");
 
   // Off again, at once: the page, and the files under the address the player still had.
-  const files = played.url(); await page.getByRole("button", { name: "Take it off the site" }).click(); await expect(page.getByText("Only your family can see this game.")).toBeVisible();
+  const files = played.url(); await page.getByRole("button", { name: "Take it off the site" }).click(); await expect(page.getByText("Only your family can play this game.")).toBeVisible();
   expect((await guest.goto(`/made/${id}`))!.status()).toBe(404); expect((await out.request.get(files)).status()).toBe(404);
   await page.getByRole("button", { name: "Delete this game" }).click(); await box.getByLabel("Your family account password").fill(PASSWORD); await box.getByRole("button", { name: "Delete it" }).click();
   await expect(page.getByText("Your games will be here.")).toBeVisible();
@@ -145,8 +148,8 @@ test("a game in 3D, with the site's own three.js: it draws, before and after pub
   expect(await ask(page, "tryGame", { slug: SLUG, files: sent })).toEqual({ ok: true, errors: [] });
   await page.getByRole("button", { name: /Play/ }).first().click(); const drawn = async (frame: ReturnType<Page["frameLocator"]>) => { await expect(frame.locator("body")).toHaveAttribute("data-pixel", "255,0,0,255"); await expect(frame.locator("body")).toHaveAttribute("data-has", "function,function,function"); };
   await drawn(page.frameLocator("#studio-frame"));
-  await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
-  await page.goto(`/made/${new URL(page.url()).searchParams.get("g")}`); await page.getByRole("button", { name: /Play/ }).first().click(); await drawn(page.frameLocator("#game-frame"));
+  await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
+  const id = new URL(page.url()).searchParams.get("g")!; await sayYes(browser, id); await page.goto(`/made/${id}`); await page.getByRole("button", { name: /Play/ }).first().click(); await drawn(page.frameLocator("#game-frame"));
   await context.close();
 });
 
@@ -165,8 +168,8 @@ test("a photo of their own: made smaller and without what the camera wrote, used
   await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#studio-frame").locator("body")).toHaveAttribute("data-wide", "1600");
   await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await expect(box.getByRole("heading", { name: "Pictures and sounds your family added" })).toBeVisible(); await expect.poll(() => box.locator("img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1600);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/publish.png` });
-  await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
-  await page.goto(`/made/${id}`); await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#game-frame").locator("body")).toHaveAttribute("data-wide", "1600");
+  await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
+  await sayYes(browser, id); await page.goto(`/made/${id}`); await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#game-frame").locator("body")).toHaveAttribute("data-wide", "1600");
   // Every message gone, on the grown-up's word. (Nobody answers for canopy here, so it is asked again later, and the page says that.)
   await page.goto("/studio"); await page.getByRole("button", { name: "Delete all messages to Game Maker" }).click(); await box.getByLabel("Your family account password").fill(PASSWORD); await box.getByRole("button", { name: "Delete all messages" }).click();
   await expect(page.getByText("The messages are being deleted. That can take until tomorrow.")).toBeVisible(); await expect(page.getByRole("link", { name: /Star Catcher/ })).toBeVisible();
@@ -179,8 +182,8 @@ test("on the site it is an arcade game: a child's save and score go to their acc
   const files = FILES.map((x) => (x.path === "index.html" ? { ...x, text: x.text.replace("</body>", plays) } : { ...x, text: x.text.replace('"cover": "cover.svg"', `"cover": "cover.svg", "boards": [{ "id": "${SLUG}" }]`) }));
   expect(await ask(page, "tryGame", { slug: SLUG, files })).toEqual({ ok: true, errors: [] });
   await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#studio-frame").locator("body")).toHaveAttribute("data-did", JSON.stringify({ saved: true, best: null, top: [] }));
-  await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
-  const id = new URL(page.url()).searchParams.get("g"); await becomeKid(context, f); await page.goto(`/made/${id}`); await page.getByRole("button", { name: /Play/ }).first().click();
+  await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
+  const id = new URL(page.url()).searchParams.get("g")!; await sayYes(browser, id); await becomeKid(context, f); await page.goto(`/made/${id}`); await page.getByRole("button", { name: /Play/ }).first().click();
   await expect(page.frameLocator("#game-frame").locator("body")).toHaveAttribute("data-did", JSON.stringify({ saved: true, best: 12, top: [] }));   // a child is on no leaderboard until the parent says so
   await page.goto("/");   // leaving sends the save at once; else it goes after ten seconds
   await expect.poll(async () => (await (await context.request.get(`/api/family/save?game=made-${id}`)).json()).save?.value).toBe('{"level":3}');
@@ -202,7 +205,8 @@ test("one of the site's own games: opened, changed, on its own page, and taken b
   await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#studio-frame").locator("html")).toHaveAttribute("data-mine", "1");
   const box = page.getByRole("dialog"); await page.getByRole("button", { name: "Put the new version on the site" }).click(); await expect(box.getByText("Shown as made by Marshall")).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/ours-publish.png` });
-  await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click(); await expect(box.getByRole("heading", { name: "It is on the site" })).toBeVisible(); await box.getByRole("button", { name: "Done" }).click();
+  await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click(); await expect(box.getByRole("heading", { name: "We got it" })).toBeVisible(); await box.getByRole("button", { name: "Done" }).click();
+  expect(await (await context.request.get("/api/studio-ahead")).json()).toEqual({}); await sayYes(browser, new URL(page.url()).searchParams.get("g")!); await page.reload(); await ready(page);
   const ahead = await (await context.request.get("/api/studio-ahead")).json(); expect(ahead["bounce"].files).toContain("game.json");
   for (const p of ahead["bounce"].files) expect((await context.request.get(ORIGINS.PLAY + ahead["bounce"].at + p)).status(), p).toBe(200);
   const out = await browser.newContext(), guest = await out.newPage(), told = async () => (await (await out.request.get("/api/family/play/status?game=bounce")).json()).game;
@@ -247,4 +251,34 @@ test("the owner sees what a family used and sets its limit; at the limit the fam
   await page.reload(); await expect(page.getByText("Game Maker has done all it can for your family this month.")).toBeVisible(); expect(await page.locator("main").innerText()).not.toMatch(/\$|dollar|price/i);
   typed = ""; await change.click(); await expect(row).toContainText("of $50,"); await page.reload(); await ready(page);
   await context.close(); await desk.close();
+});
+
+test("the owner's page, on a phone: play what waits, say no with a reason the family reads, then yes from an older age", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const { context, page } = await withStudio(browser); await newGame(page); expect((await ask(page, "tryGame", { slug: SLUG, files: FILES })).ok).toBe(true); const id = new URL(page.url()).searchParams.get("g")!, box = page.getByRole("dialog");
+  const askUs = async () => { await page.getByRole("button", { name: "Put it on the site" }).click(); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click(); };
+  await askUs(); const boss = await owner(browser, { width: 390, height: 844 }), me = await boss.newPage(); await me.goto("/family"); await me.getByRole("link", { name: "Games that wait for your yes: 1" }).click();
+  const w = me.getByRole("region", { name: "Star Catcher" }), answer = async (b: string) => { await w.getByLabel("Your own password").fill(PASSWORD); await w.getByRole("button", { name: b }).click(); };
+  await expect(w.getByText("It has not looked at this version yet.")).toBeVisible(); const g = (await (await context.request.get(`/api/family/studio/games/${id}`)).json()).draft.release;
+  expect((await admin(context.request, { action: "found", game: id, release: g, said: ["It starts, and it can be won and lost."] })).ok()).toBe(true); await me.reload(); await expect(w.getByText("It starts, and it can be won and lost.")).toBeVisible();
+  await w.getByRole("button", { name: /Play/ }).click(); await expect(me.frameLocator("iframe").locator("canvas, body").first()).toBeVisible(); expect(await me.locator("iframe").getAttribute("sandbox")).toBe("allow-scripts allow-pointer-lock");
+  expect(await me.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); if (process.env.SHOTS) await me.screenshot({ path: `${process.env.SHOTS}/review-phone.png`, fullPage: true });
+  await w.getByLabel("Your own password").fill("not it at all"); await w.getByRole("button", { name: "Yes, put it on the site" }).click(); await expect(w.getByRole("alert")).toHaveText("That password is not right."); await answer("No, not like this"); await expect(w.getByRole("alert")).toContainText("Write why");
+  await w.getByLabel(/what has to change/).fill("The rocks are too fast for a small child."); await answer("No, not like this"); await expect(me.getByText("The family sees why Star Catcher is not on the site.")).toBeVisible(); await expect(me.getByText("Nothing waits.")).toBeVisible();
+  await page.reload(); await ready(page); await expect(page.getByText("The rocks are too fast for a small child.")).toBeVisible(); await expect(page.getByRole("button", { name: "Put it on the site" })).toHaveCount(0); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/said-no.png`, fullPage: true });
+  expect((await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "game.json", old: '"title": "Star Catcher"', new: '"title": "Slow Stars"' }] })).ok).toBe(true); await askUs(); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/waiting.png`, fullPage: true });
+  await me.reload(); const w2 = me.getByRole("region", { name: "Slow Stars" }); await w2.getByLabel("For players of").selectOption({ label: "10 and up" }); await w2.getByLabel("Your own password").fill(PASSWORD); await w2.getByRole("button", { name: "Yes, put it on the site" }).click(); await expect(me.getByText("Slow Stars is on the site now.")).toBeVisible();
+  const out = await browser.newContext(), guest = await out.newPage(); await guest.goto(`/made/${id}`); await expect(guest.getByText("10 and up, say we.")).toBeVisible();
+  await Promise.all([context.close(), boss.close(), out.close()]);
+});
+
+test("a link for people the family chooses: plays without our yes, is on no list, and ends at once", async ({ browser }) => {
+  const { context, page } = await withStudio(browser); await newGame(page); expect((await ask(page, "tryGame", { slug: SLUG, files: FILES })).ok).toBe(true); const id = new URL(page.url()).searchParams.get("g")!, box = page.getByRole("dialog");
+  await page.getByRole("region", { name: "The game" }).getByRole("button", { name: "Make a link" }).first().click(); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Make the link" }).click();
+  const link = (await page.locator(".studio-url").innerText()).trim(); expect(link).toMatch(new RegExp(`/made/${id}\\?key=\\w+`)); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/link.png`, fullPage: true });
+  const out = await browser.newContext(), guest = await out.newPage(); await guest.goto(link); await expect(guest.getByText("We have not looked at this game ourselves.")).toBeVisible(); await guest.getByRole("button", { name: /Play/ }).first().click();
+  const inFrame = () => guest.frames().find((x) => x.url().includes("/arcade/_g/l/")); await expect.poll(() => !!inFrame()).toBe(true); await expect(guest.frameLocator("#game-frame").locator("body")).toBeVisible(); const files = inFrame()!.url();
+  expect((await guest.goto(`/made/${id}`))!.status()).toBe(404); expect((await guest.goto(`/made/${id}?key=guess`))!.status()).toBe(404); await guest.goto("/"); await expect(guest.locator("#made .cart-title")).toHaveCount(0); expect(JSON.stringify(await (await out.request.get("/api/made")).json())).not.toContain(id);
+  await page.getByRole("button", { name: "End the link" }).first().click(); await expect(page.locator(".studio-url")).toHaveCount(0); expect((await guest.goto(link))!.status()).toBe(404); expect((await out.request.get(files)).status()).toBe(404);
+  await Promise.all([context.close(), out.close()]);
 });

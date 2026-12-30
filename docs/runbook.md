@@ -64,14 +64,16 @@ line (with curl, pass the header on stdin: `-H @-`). If Vercel does not give the
 8. `GET` the list again: it must equal step 2. Open the game once more and see it draw.
 
 ## The game studio
-What it is: [studio.md](studio.md). `/api/admin/studio` takes the same bearer token as above. `GET` lists the families with access, the games on the site and the limits.
+What it is: [studio.md](studio.md). `/api/admin/studio` takes the same bearer token as above. `GET` lists the families with access, the games on the site, the ones that wait for our yes, and the limits.
 ```
 A=https://games.marshellis.com/api/admin/studio
-{"action":"owners","emails":["..."]}               # who may open /studio/access: family accounts, at most 5; replaces the list
+{"action":"owners","emails":["..."]}               # who may open /studio/access and say yes to games: family accounts, at most 5. Only while there is none: after that, change studio:owners in the database (Upstash)
 {"action":"give","email":"..."}  {"action":"take","email":"..."}
 {"action":"own","email":"...","games":["flappy"]}   # games in public/arcade/ this family made and may change in the studio (docs/studio.md "One game, one history")
 {"action":"stop","game":"<id in /made/<id>>"}      # off the site at once, and the family cannot put it back; "start" allows it again
 {"action":"cap","email":"...","dollars":20}         # what one family may use in a month, at list price; null: back to the limit for everybody (dollarsPerMonth)
+{"action":"look","game":"<id>"}                      # the files of a game that waits, for our agent; never says whose it is
+{"action":"found","game":"<id>","release":"<sha>","said":["..."]}  # what it found, shown to the owner at /studio/review. Nothing here can say yes
 {"action":"wish-done","wish":"<id>"}                # a wish from the studio that has a card now (docs/studio.md)
 {"action":"limits","limits":{"messagesPerDay":60}} # names as in site/src/data/studio.json; 0 messages closes the chat for everybody
 ```

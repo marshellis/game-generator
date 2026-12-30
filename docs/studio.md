@@ -1,13 +1,15 @@
 # The game studio
 
 A family we gave access to makes its own games on the site: they tell **Game Maker** (an AI agent that runs in canopy) what they want, it builds the
-game, they play it on the page and ask for changes, and a grown-up puts it on the site. No pull request, no deploy.
+game, they play it on the page and ask for changes, a grown-up asks to put it on the site, and one of us says yes. No pull request, no deploy.
 The site's own games can be changed here too, by the family that made them: [One game, one history](#one-game-one-history).
 
 | Page | Who |
 |---|---|
 | `/studio` | a family with access: its games, the chat, publishing |
 | `/studio/access` | us (an "owner"): who has it, give, take away, take a game off the site |
+| `/studio/review` | an owner: the games that wait for our yes |
+| `/made/<id>?key=<word>` | whoever has the family's own link |
 | `/made/<id>` | everybody: a game that is on the site. "Made by families" on the front page lists them |
 
 Everybody else gets the same 404 as for an address that does not exist, from the pages and from `/api/family/studio...`, and sees no link.
@@ -27,11 +29,29 @@ All on the server (`site/src/lib/studio/`), asked on every request; `test/sim/st
   Publishing needs the parent's own login, and the password too when a child is signed in on the device. A child's login never does it.
 - **Every version is checked twice** with the site's own bundle check, on the server: when it comes in, and again from the stored files when it is published or
   put back. One entry, no servers, no camera, at most the sizes in `studio.json`.
+- **Nobody finds a game before our yes** ([below](#before-it-is-on-the-site)). `liveVersion` in `games.ts` is the one place that says which version everybody can play.
 - **A version never changes.** Its name is the SHA-256 of its files; publishing again makes a new one, and an old one can be put back.
 - **It runs locked in**, before and after publishing: `play.` host, sandbox without an origin, `connect-src 'self'` and nothing to connect to, no storage of its own (`serve.ts`; `/arcade/_g/`). A draft's address is signed and ends after 2 hours. A published file is served only while that version is live, so
   taking a game down works at the next request.
 - **No real names.** The maker's name is one of ours (`profile/nickname`), picked when publishing.
 - **Before the first message** the parent reads and accepts `notice.ts`. Change the words, change `NOTICE_VERSION`: the studio waits until they said yes again.
+
+## Before it is on the site
+A family always plays its own games. For everybody else, one of us says yes first ([publishing.md](publishing.md)); `test/sim/studio-review.sim.test.ts` tries every way round it.
+
+1. The grown-up presses **Put it on the site**: the version is frozen and waits (`asked`, `studio:waiting`). What is on the site stays there meanwhile. canopy hears `StudioReview`
+   (`firstTime` or `newVersion`, nothing about the game or the family).
+2. **An agent of ours** (Bailey) reads the files (`look`) and writes down what it found (`found`), through `/api/admin/studio`. It is not told whose game it is. Its words are advice: no action of that key says yes.
+3. **An owner** opens `/studio/review`, linked from their family page with the number that wait: plays it, reads what the check and the agent found, and says yes or no. A no needs a reason, and the
+   family reads it. A yes may raise the age rating, never lower it. It takes the owner's own login and their password each time (`review.ts` `decide`).
+4. **The yes is for exactly those files**: `yes` is kept by release, the SHA-256 of all of them. A changed game waits again; an old version that has a yes can be put back at once. Files we said no to cannot be asked again.
+
+This holds for a change to one of the site's own games made here too; its age stays in git. (A change made through a pull request is not a family's publish and goes as before.)
+Who the owners are cannot be changed with a key once there is one, or an agent could name its own reviewer: that takes the database. An owner may say yes to a game of their own family; there is only one owner today, so
+nobody else could.
+
+**A link for people the family chooses** (`share`): the grown-up makes one, and whoever has it plays that version without our yes. It is on no list, has no leaderboard, says that we have not looked at the game,
+and ends when they end it, or when we stop the game. The site's own games have none.
 
 ## How a change travels
 Game Maker calls `changeGame` on the page -> `POST .../try` applies the edits to the stored files, checks them and keeps them as the version being tried ->
@@ -49,7 +69,7 @@ is said by us (`own` in the [runbook](runbook.md#the-game-studio)), in the datab
 - **What opens** (`vite.shared.mjs` decides, `ours.ts` lists): web games that are `isolated`, are not built elsewhere and have no server of their own. The others are
   listed with the reason and where they are changed.
 - **Opening** copies the game's release into the studio. Every version remembers the release it came from (`base`).
-- **Publishing** puts it on the game's own page at once, under its maker's name: `studio:ahead` says which version, and the play clock tells open pages
+- **Publishing**, after our yes, puts it on the game's own page, under its maker's name: `studio:ahead` says which version, and the play clock tells open pages
   (`game-state.ts`). The same address, the same saves, the same leaderboards. Its card, title and picture on the front page follow when git has it.
 - **Nothing is written over.** A version can be published only when its `base` is still the newest one. If the game changed meanwhile, the page brings both together,
   line by line; when both changed the same place, the newest opens and the family's own stays in its list.
@@ -80,7 +100,7 @@ file is kept once, in the same database as everything else: 3 MB a file, 8 MB a 
 ## Saves, leaderboards, questions
 A game on the site saves, asks questions and gets brain breaks through the page around it, like every arcade game. Its save is `made-<id>`. A leaderboard is
 declared in its game.json as usual, under the game's own name; on the site that board is called `made-<id>-hi-<name>` (`-lo-` when the lowest wins), and the page
-translates (`names` in `GameHost.astro`), so no game can reach another's. A board takes scores only while the game is on the site, and goes when the game is
+translates (`names` in `GameHost.astro`), so no game can reach another's. Through the family's link a game saves as `link-<id>` and has no leaderboard. A board takes scores only while the game is on the site, and goes when the game is
 deleted. Who may be on it is the same rule as everywhere: only with the parent's yes. In the studio itself, before publishing, saves stay on the device, boards are
 empty and questions answer `{ asked: false }`.
 

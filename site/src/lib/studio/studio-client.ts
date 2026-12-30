@@ -171,8 +171,9 @@ async function gameView(s: Studio, id: string): Promise<void> {
     if (g.session) { w.openSession(g.session); void api("POST", `/games/${id}/chat`, { session: g.session }); }
   };
   void openChat();
-  // A version that somebody sends in from canopy shows up by itself.
-  setInterval(async () => { if (document.hidden || !g.door) return; const r = await api("GET", `/games/${id}`); if (r.ok && r.json.brought?.release !== g.brought?.release) { g = r.json; draw(); } }, 20_000);
+  // A version that somebody sends in from canopy, and our yes or no, show up by themselves.
+  const news = (x: Full) => JSON.stringify([x.brought?.release, x.waiting, x.no, x.live, x.stopped]);
+  setInterval(async () => { if (document.hidden || !(g.door || g.waiting)) return; const r = await api("GET", `/games/${id}`); if (r.ok && news(r.json) !== news(g)) { g = r.json; draw(); } }, 20_000);
   // Taken away, or enough for today: the page says so within a minute. (The server refuses either way.)
   setInterval(async () => { if (document.hidden) return; const r = await api("GET", ""); if (r.status === 404) return location.replace("/"); if (r.ok) { const c = (r.json as Studio).chat; if (!c.ok) closed(c.why); else if (widget) chatSaid.textContent = c.left! <= 10 ? `${c.left} more messages today.` : ""; } }, 60_000);
 }

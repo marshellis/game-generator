@@ -92,7 +92,7 @@ adding it there). Rules of the road: the server is the source of truth for time;
 request is Origin-checked; `SESSION_SECRET` and `GAME_PASS_SECRET` stay separate; fail closed.
 
 ## Game studio (`docs/studio.md`)
-Families we gave access to make games at `/studio` with Game Maker (an agent in canopy) and publish them to `/made/<id>`; code in `site/src/lib/studio/`. The page never tells
+Families we gave access to make games at `/studio` with Game Maker (an agent in canopy) and ask to publish them to `/made/<id>`, which takes an owner's yes to exactly those files (`review.ts`; `liveVersion` is the one gate); code in `site/src/lib/studio/`. The page never tells
 the agent about publishing. A change to what is typed, kept or sent: `notice.ts`, `NOTICE_VERSION` and the privacy inventory first.
 
 ## Logging and usage counts (`docs/logging.md`)

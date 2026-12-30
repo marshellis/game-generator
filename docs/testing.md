@@ -91,7 +91,7 @@ The REAL site (`astro dev`, in-memory storage via `E2E_MEMORY=1` - never active 
 (`127.0.0.1`) exactly like production's `play.` host. `npm run e2e` (`BROWSER=webkit` for Safari's engine; first time `npx playwright install chromium`).
 **Run one Playwright process at a time** (a shared dev server and shared `test-results/`).
 
-- `studio.spec.ts` - the [game studio](studio.md): make, change, come back, publish, play signed out, take down, and who is refused. Canopy's chat panel is a stand-in.
+- `studio.spec.ts` - the [game studio](studio.md): make, change, come back, ask to publish, our yes or no on the owner's page, play signed out, the family's link, take down, and who is refused. Canopy's chat panel is a stand-in.
 - `arcade-games.spec.ts` - EVERY arcade game: loads on the isolated origin, renders, survives generic input, no uncaught errors, no cookies, no site
   access; a child with no time left never gets the game. Heavy 3D/wasm games get a lighter check (software GL is slow). (Found a real dungeon-crawler crash.)
 - `hostile.spec.ts` - a game that means harm really runs in an isolated frame and tries everything: storage, cookies, the network, the camera, moving the
@@ -120,7 +120,7 @@ migration, rate limits, server-enforced time limits, identity over p2p, and earn
 same-origin build). Read-only.
 
 `node e2e/studio-live.mjs [stand-in|chat|together]` (`together`: only playing with friends, two browsers and the real rooms server) is the [game studio](studio.md) on the live site with a test family: who is refused, make, change, come back on another
-device, publish, play signed out, new version, take down; then it deletes its games and takes the access away. `chat` asks the real Game Maker. Secrets on stdin.
+device, ask to publish (nobody can play it before an owner's yes, which a script cannot give), the family's link, new version, end the link; then it deletes its games and takes the access away. `chat` asks the real Game Maker. Secrets on stdin.
 
 ## What none of this can prove
 - **Game rules and fun** - the games are the kids' code. "Works" means: starts, renders, responds, doesn't crash, obeys the platform.
