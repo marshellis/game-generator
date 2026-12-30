@@ -58,3 +58,23 @@ test("a maker tries a game for friends in the studio, in two windows; the one wh
   await two.close(); await expect(inGame(one, "#studio-frame").getByText("Your friend left.")).toBeVisible();
   await context.close();
 });
+
+test("the start for playing with friends, Gem Grab: two windows on one field see each other move, and a robot goes on for the one who leaves", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const context = await browser.newContext(), f = await makeFamily(context); await redirectToLocal(context); await context.route("https://canopy.dimagi.com/**", (r) => r.abort());
+  expect((await context.request.post("/api/admin/studio", { headers: { authorization: "Bearer e2e-report-token-e2e-report-token" }, data: { action: "give", email: f.email } })).ok()).toBe(true);
+  const s = await (await context.request.get("/api/family/studio")).json(); await context.request.post("/api/family/studio/agree", { data: { version: s.notice.version } });
+  const { id } = await (await context.request.post("/api/family/studio/games", { data: { kind: "friends" } })).json(), [one, two] = [await context.newPage(), await context.newPage()], hud = (p: Page) => inGame(p, "#studio-frame").locator("#hud");
+  for (const p of [one, two]) { await p.goto(`/studio?g=${id}`); await p.getByRole("button", { name: /Play/ }).first().click(); await inGame(p, "#studio-frame").getByRole("button", { name: "Play with friends" }).click(); }
+  await one.getByRole("button", { name: "Make a room" }).click(); const code = (await one.locator(".mgt .code").innerText()).trim();
+  await two.getByRole("button", { name: "I have a code" }).click(); await two.getByLabel("The code of the room").fill(code); await two.getByRole("button", { name: "Join" }).click(); await one.getByRole("button", { name: "Start", exact: true }).click();
+  for (const p of [one, two]) await expect(hud(p)).toContainText(/Time \d+/);
+  // `players` is the game's own list: what each window believes about the field.
+  const frame = (p: Page) => p.frames().find((x) => x.url().includes("/_g/"))!, field = (p: Page) => frame(p).evaluate("players.map((p) => [p.n, Math.round(p.x), Math.round(p.y), p.score])") as Promise<number[][]>, guest = (await frame(two).evaluate("room.me")) as number;
+  expect((await field(one)).map((p) => p[0]).sort()).toEqual((await field(two)).map((p) => p[0]).sort());
+  const x = async (p: Page) => (await field(p)).find((k) => k[0] === guest)![1]!, was = await x(one), key = was > 200 ? "ArrowLeft" : "ArrowRight"; await two.bringToFront(); await two.locator("#studio-frame").focus(); await two.keyboard.down(key);
+  await expect.poll(async () => Math.abs((await x(one)) - was), { message: "the host sees the other one move" }).toBeGreaterThan(40); await two.keyboard.up(key);
+  await expect.poll(async () => Math.abs((await x(one)) - (await x(two))), { message: "both see them in the same place" }).toBeLessThan(25);
+  if (process.env.SHOTS) for (const [i, p] of [one, two].entries()) await p.screenshot({ path: `${process.env.SHOTS}/gems-${i}.png` });
+  await two.close(); await expect.poll(() => frame(one).evaluate((n) => (globalThis as any).eval("players").find((p: any) => p.n === n).robot, guest)).toBe(true); await context.close();
+});
