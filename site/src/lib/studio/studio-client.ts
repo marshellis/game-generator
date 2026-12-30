@@ -249,8 +249,9 @@ function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void
       changed(done.game); dialog(done.together ? "Both changes are in" : "The newest version is open", h("p", {}, done.together ? "Play it once to see that everything still works." : "Both of you changed the same part, so we could not join them. Yours is still under \"Older versions\". Tell Game Maker what to add again."), button("OK", () => document.querySelector("dialog")?.close(), "studio-go"));
     }, "studio-go")));
   }
-  if (g.draft) {
-    if (play) out.push(h("div", { class: "studio-row" }, button("Play again from the start", play)));
+  if (g.draft && play) out.push(h("div", { class: "studio-row" }, button("Play again from the start", play)));
+  // One of our starting games as we gave it: first they make it their own.
+  if (g.draft && !(g.draft.untouched && !g.live && !g.link && !g.waiting)) {
     if (robot) out.push(robot);
     const up = g.own ? g.own.mine : g.live, asking = g.waiting?.this;
     out.push(h("h2", {}, "On the site"), h("p", {}, g.stopped ? WORDS["stopped-by-us"]! : g.own ? (g.changed ? (g.own.mine ? "A version from here is on the site. You have newer changes. " : "The site has the version from before your changes. ") : "This version is on the site. ") : g.live ? "Everybody can play it. " : g.link ? "Only your family, and people who have your link, can play this game. " : "Only your family can play this game. ", g.live && h("a", { class: "studio-link", href: page(g) }, "See it on the site")));

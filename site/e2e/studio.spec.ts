@@ -313,12 +313,12 @@ test("a new game begins with one that works: picked by the maker, or by Game Mak
   for (const width of [1280, 390]) { await page.setViewportSize({ width, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pick-${width}.png`, fullPage: true }); }
   // With the keyboard, like every other button.
   await page.setViewportSize({ width: 1280, height: 900 }); await page.getByRole("button", { name: /Racing/ }).focus(); await page.keyboard.press("Enter"); await ready(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Sunset Sprint" })).toBeVisible(); await expect(page.getByText("This game works already.")).toBeVisible(); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/started.png`, fullPage: true });
+  await expect(page.getByRole("heading", { level: 1, name: "Sunset Sprint" })).toBeVisible(); await expect(page.getByText("This game works already.")).toBeVisible(); await expect(page.getByRole("button", { name: "Put it on the site" })).toHaveCount(0); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/started.png`, fullPage: true });
   await page.locator(".studio-play").click(); const game = page.frameLocator("#studio-frame"); await game.getByRole("button", { name: "Play" }).click(); await expect(game.locator("#hud")).toContainText("of 8");
   await expect(ask(page, "startFrom", { kind: "quiz" })).rejects.toThrow(/begun already/);
   const read = await ask(page, "readGame"); expect(read.slug).toBe("racer"); expect(read.kit.starts).toBeUndefined();
   expect(await ask(page, "changeGame", { slug: "racer", edits: [{ path: "game.json", old: '"title": "Sunset Sprint"', new: '"title": "Snail Sprint"' }] })).toMatchObject({ ok: true, errors: [] });
-  await expect(page.getByRole("heading", { level: 1, name: "Snail Sprint" })).toBeVisible(); await expect(page.getByText("This game works already.")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "Snail Sprint" })).toBeVisible(); await expect(page.getByText("This game works already.")).toHaveCount(0); await expect(page.getByRole("button", { name: "Put it on the site" })).toBeVisible();
 
   await page.goto("/studio?new"); await page.getByRole("button", { name: /Something else/ }).click(); await ready(page);
   expect((await ask(page, "readGame")).kit.starts.kinds).toHaveLength(9); expect(await ask(page, "startFrom", { kind: "quiz" })).toMatchObject({ slug: "quiz", files: expect.arrayContaining([expect.objectContaining({ path: "game.js" })]) });
