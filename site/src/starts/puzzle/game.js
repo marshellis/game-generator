@@ -52,8 +52,8 @@ function sky(c) {
 }
 function piece(c, x, y, kind, k = 1) { c.save(); c.translate(x, y); c.scale(k, k); c.lineJoin = "round"; c.fillStyle = c.strokeStyle = KINDS[kind].color; c.lineWidth = 5; c.beginPath(); KINDS[kind].draw(c); c.closePath(); c.fill(); c.stroke(); c.fillStyle = "#ffffff59"; c.beginPath(); c.ellipse(-5, -7, 6, 4, -0.6, 0, 7); c.fill(); c.restore(); }
 function draw(c) {
-  ORDERS.forEach((o, i) => { const x = i * 180 + 14, full = got[i] >= o.need; c.fillStyle = "#14183a"; c.beginPath(); c.roundRect(x, -68, 156, 54, 14); c.fill(); piece(c, x + 32, -41, o.kind); c.fillStyle = "#fff"; c.font = "700 21px system-ui, sans-serif"; c.textAlign = "left"; c.fillText(full ? "Full!" : `${got[i]} of ${o.need}`, x + 62, -34); });
-  c.fillStyle = "#14183a"; c.beginPath(); c.roundRect(-8, -8, N * T + 16, N * T + 16, 16); c.fill(); c.save(); c.beginPath(); c.rect(0, -4, N * T, N * T + 8); c.clip();
+  ORDERS.forEach((o, i) => { const x = i * 180 + 14, full = got[i] >= o.need; c.fillStyle = "#101a47"; c.beginPath(); c.roundRect(x, -68, 156, 54, 14); c.fill(); piece(c, x + 32, -41, o.kind); c.fillStyle = "#fff"; c.font = "700 21px system-ui, sans-serif"; c.textAlign = "left"; c.fillText(full ? "Full!" : `${got[i]} of ${o.need}`, x + 62, -34); });
+  c.fillStyle = "#101a47"; c.beginPath(); c.roundRect(-8, -8, N * T + 16, N * T + 16, 16); c.fill(); c.save(); c.beginPath(); c.rect(0, -4, N * T, N * T + 8); c.clip();
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if ((x + y) % 2) { c.fillStyle = "#ffffff0f"; c.fillRect(x * T, y * T, T, T); } }
   for (const r of grid) for (const p of r) if (p) piece(c, p.x * T + T / 2, p.y * T + T / 2, p.kind, chosen && grid[chosen.y][chosen.x] === p ? 1.12 + Math.sin(G.time * 12) * 0.06 : 0.95);
   c.restore(); const ring = (a, color) => { c.strokeStyle = color; c.lineWidth = 4; c.beginPath(); c.roundRect(a.x * T + 3, a.y * T + 3, T - 6, T - 6, 10); c.stroke(); }; if (chosen) ring(chosen, "#fff"); if (cursor.keys) ring(cursor, "#ffd23f");
