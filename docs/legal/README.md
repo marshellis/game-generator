@@ -6,8 +6,9 @@ publishes it. We wrote them ourselves from the rule's own text (16 CFR part 312)
 
 - **The three tables** in the policy are made from `site/src/lib/privacy/inventory.ts`. Change the list, then `UPDATE_POLICY=1 npx vitest run test/privacy-inventory`.
 - **Would a parent be surprised?** That is the test for asking again: a new kind of information about a child, somebody new who gets it, a new use. Ordinary parts of a games site, like saving where a child is in a game, are not (Jonathan, 2026-12-26).
-- **Something that would surprise them?** In `site/src/lib/family/consent.ts`: raise `CONSENT_VERSION`, empty `SAME_PRACTICE`, and add one plain line to `CHANGES`. Every parent sees that line first and is asked again; until they agree, do not keep the new thing. The same test reminds you.
+- **Something that would surprise them?** In `site/src/lib/family/consent.ts`: raise `CONSENT_VERSION`, empty `SAME_PRACTICE`, and add one plain line to `CHANGES` in `changes.ts` beside it, with its `practice`. Every parent sees that line first and is asked again; until they agree, do not keep the new thing. The same test reminds you.
 - **Only better words?** Raise `CONSENT_VERSION` and put the old one in `SAME_PRACTICE`: nobody is asked twice.
+- **Beta testers** ([beta-testers.md](../beta-testers.md)) are asked only about a line whose `practice` is `"new"`: something their agreement does not name. Not sure whether it is named? Write `"new"`.
 - **Keep the notice short and whole.** 312.4(c)(1) wants what, why, who gets it, what happens without a yes and the way to agree in the notice itself. Only the full policy may be behind a link.
 - **Change the date** at the top with every change that matters.
 - **Postal address and phone** are the owner's to choose (`OPERATOR_POSTAL_ADDRESS`, `OPERATOR_PHONE` in docs/runbook.md). Never write them into a file here.

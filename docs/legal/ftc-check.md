@@ -17,6 +17,16 @@ This is our own reading, not legal advice and not a certificate. Do it again aft
 | 6. Written safety plan, promises from the companies we use, a time limit on everything | [security-programme.md](../security-programme.md), [data-retention.md](../data-retention.md). Vercel's written promise covers paid plans only, and we are on the free one | **Open: Vercel's promise** |
 | Information kept without a parent's yes: get the yes or delete it (question H.6) | No new accounts without a grown-up since 2026-12-27. The older ones still work, but since 2026-12-29 they are on no leaderboard. When to delete the ones no parent claims is not decided | **Open: a date to delete them** |
 
+## May a beta tester say yes in advance?
+Read again 2026-12-30, for [beta testers](../beta-testers.md). **Only to what the agreement names.**
+- 312.5(a)(1): an operator must obtain verifiable parental consent before any collection, use or disclosure, "including consent to any material change in the collection, use, or disclosure practices to which the
+  parent has previously consented". 312.4(b) wants a direct notice of such a change too. Question I.8 of the FTC's page says the same: "you will have to send a new parental notice and obtain an updated consent to
+  the new practices". We found nothing that allows one yes for whatever comes later.
+- 312.4(c)(1)(iii) has the notice say what the operator "intends to collect" and how it "intends to use" it. So an agreement may name what is planned, and a yes to it covers that when it arrives. That is our reading.
+- So the agreement names the studio and its AI, play totals, playing with friends and checks of games. A new kind of information, a new use or a new receiver that it does not name asks the parent again, once, by email plus.
+- 312.4(a): a notice "must contain no unrelated, confusing, or contradictory materials". The agreement is a text of its own, and is not put into the notice every parent reads.
+- Email plus is still the way, because the agreement adds nothing that discloses a child's information. The table and the reading below hold for beta testers too.
+
 ## Does a nickname count as personal information?
 The rule (312.2) counts a user name only where it "functions in the same manner as online contact information": when somebody could write to the child with it. "Disclosure" means
 releasing personal information in a form that identifies the child. So our reading is that a nickname in an online game or on a leaderboard does not disclose personal information, **as long as all of these stay true**:

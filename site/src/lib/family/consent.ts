@@ -10,20 +10,18 @@ import { entKey, isRenewing, purchases } from "./purchases";
 import { signToken, verifyToken } from "./token";
 import { deleteStudio, exportStudio } from "../studio/games";
 import { inUse } from "../studio/access";
+import { CHANGES, carries, covers, type Change } from "./changes";
+import { forgetBeta } from "./beta";
 
 /** The version a parent agrees to. Any change of NOTICE needs a new one (a letter is enough: "2026-12-26b"): their record says which words they read. */
-export const CONSENT_VERSION = "2026-12-30e";
+export const CONSENT_VERSION = "2026-12-30f";
 /** Older versions a yes to which still counts: the same in other words, or something ordinary that a parent who read them expects a games site to do
  *  (they all said "saving their games", so how far a child is in a game is no news). Only when a parent would be SURPRISED (a new kind of
- *  information about a child, somebody new who gets it, a new use): empty this list and add a line to CHANGES. The game studio (2026-12-29) is
+ *  information about a child, somebody new who gets it, a new use): empty this list and add a line to CHANGES (changes.ts). The game studio (2026-12-29) is
  *  such a thing, but only for the few families who have it: it asks them itself, before the first word, and again when its own notice changes (studio/notice.ts), as for the pictures and sounds they can add (b). */
-const SAME_PRACTICE = ["2026-12-30d", "2026-12-30c", "2026-12-30b", "2026-12-30", "2026-12-29b", "2026-12-29", "2026-12-28", "2026-12-27", "2026-12-26b", "2026-12-26", "2026-12-25"];
-/** What was new, by the version that brought it. Somebody who agreed before that sees these lines first, not the whole notice as if it were new. A yes to
+export const SAME_PRACTICE = ["2026-12-30e", "2026-12-30d", "2026-12-30c", "2026-12-30b", "2026-12-30", "2026-12-29b", "2026-12-29", "2026-12-28", "2026-12-27", "2026-12-26b", "2026-12-26", "2026-12-25"];
+/** What was new is in the log (changes.ts). Somebody who agreed before that sees these lines first, not the whole notice as if it were new. A yes to
  *  an older version that still counts goes on counting for all it said: only the new thing waits (`agreedTo`), and nothing else changes for the family. */
-export const PLAYS_SINCE = "2026-12-30e";
-const CHANGES: { version: string; text: string }[] = [
-  { version: PLAYS_SINCE, text: "A family that made a game here can see how it is played by everybody together: how often, for how long, and where players win or lose. If you agree, your child's plays are added to those totals. To count how many different people played, we scramble your child's account with a key we destroy after the week. Nobody can see who played." },
-];
 const FIRST_VERSION = "2026-12-25";
 /** Short on purpose, and complete: 312.4(c)(1) wants all of this in the notice itself, not behind a link. The words before the colon are shown in bold. */
 export const NOTICE = [
@@ -40,13 +38,18 @@ const SITE = "https://games.marshellis.com";
 const err = (status: number, error: string): FamilyResult => ({ status, json: { error } });
 
 export const byEmail = () => mailer() !== null;
+/** The oldest words that still count: what came with them is the last thing everybody was asked again for. */
+const oldest = () => [CONSENT_VERSION, ...SAME_PRACTICE].sort()[0]!;
+/** A beta tester's older yes, when all that is new since then is in the agreement they signed (beta.ts). */
+const carried = (p: ParentRecord) => p.consent.textVersion >= FIRST_VERSION && carries(p, "family", p.consent.textVersion, oldest());
 /** May this parent add a child now? They agreed to the text as it is today, in the way we ask for it today. */
 const current = (version: string) => version === CONSENT_VERSION || SAME_PRACTICE.includes(version);
-export const agreed = (p: ParentRecord) => current(p.consent.textVersion) && (byEmail() ? p.consent.method === "email-plus" : p.consent.method !== "waiting");
+export const agreed = (p: ParentRecord) => (current(p.consent.textVersion) || carried(p)) && (byEmail() ? p.consent.method === "email-plus" : p.consent.method !== "waiting");
 /** Did they agree to a text that named this? For something new that waits for their yes. */
-export const agreedTo = (p: ParentRecord, since: string) => agreed(p) && p.consent.textVersion >= since;
+export const agreedTo = (p: ParentRecord, since: string) => agreed(p) && (p.consent.textVersion >= since || CHANGES.some((c) => c.in === "family" && c.version === since && covers(p, c)));
+const asks = (p: ParentRecord, c: Change) => c.in === "family" && !!c.practice && c.version > p.consent.textVersion && !covers(p, c);
 /** Empty for somebody who never agreed, or so long ago that this list does not tell the whole story: they read it all. */
-const news = (p: ParentRecord) => (p.consent.method === "waiting" || p.consent.textVersion < FIRST_VERSION ? [] : CHANGES.filter((c) => c.version > p.consent.textVersion).map((c) => c.text));
+const news = (p: ParentRecord) => (p.consent.method === "waiting" || p.consent.textVersion < FIRST_VERSION ? [] : CHANGES.filter((c) => asks(p, c)).map((c) => c.text));
 /** `asking`: false while the new thing cannot happen to anybody yet, so nobody is asked about it (`studio/access.ts` inUse). */
 export const consentView = (p: ParentRecord, asking: boolean) => ({ agreed: agreed(p), news: asking || !agreed(p) ? news(p) : [], waiting: p.consent.method === "waiting" || !!p.consent.asked, ts: p.consent.ts, version: p.consent.textVersion, method: p.consent.method, latest: CONSENT_VERSION });
 
@@ -96,7 +99,7 @@ export async function confirm(input: { token?: unknown }, d: FamilyDeps): Promis
   const id = verifyToken("consent", String(input.token ?? ""), d.secret, Math.floor(d.now / 1000), WAIT_SEC);
   const p = id ? await d.kv.get<ParentRecord>(A.parentIdKey(id)) : null;
   if (!p) return err(410, "link-ended");
-  if (p.consent.method === "email-plus" && current(p.consent.textVersion) && !news(p).length) return { status: 200, json: { ok: true } };
+  if (p.consent.method === "email-plus" && agreed(p) && !news(p).length) return { status: 200, json: { ok: true } };
   const send = mailer();
   // The second email is part of the yes: if it cannot be sent, the yes is not recorded and the link still works.
   if (!send || !(await send({
@@ -131,6 +134,7 @@ async function submissions(householdId: string, d: FamilyDeps) {
 export async function deleteFamily(p: ParentRecord, hh: Household, d: FamilyDeps): Promise<void> {
   for (const u of hh.profiles) await deletePlayer(u, d);
   await deleteStudio(hh.id, d);
+  await forgetBeta(p.id, d);
   const games = await submissions(hh.id, d);
   for (const s of games) await d.kv.del(`store:sub:${s.id}`);
   if (games.length) await d.kv.set("store:index", ((await d.kv.get<string[]>("store:index")) ?? []).filter((id) => !games.some((s) => s.id === id)));

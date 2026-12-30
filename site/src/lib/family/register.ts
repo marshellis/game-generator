@@ -1,5 +1,6 @@
 // Side-effect module: pulls every feature module's routes into the dispatcher.
 import "./consent-routes";
+import "./beta-routes";
 import "./device";
 import "./reset";
 import "./play";

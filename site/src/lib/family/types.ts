@@ -1,3 +1,5 @@
+import type { Beta } from "./changes";
+
 export interface Consent { ts: number; textVersion: string;
   /** "waiting": the first email is out and the parent has not said yes yet. */
   method: "attestation" | "card-check" | "email-plus" | "waiting";
@@ -13,6 +15,8 @@ export interface ParentRecord {
   householdId: string;
   createdAt: number;
   consent: Consent;
+  /** Invited to be a beta tester, and their yes to that (beta.ts). */
+  beta?: Beta;
 }
 
 export interface Household {

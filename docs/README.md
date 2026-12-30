@@ -25,6 +25,7 @@ Start here. Each doc owns one topic; this page says which.
 | Logs, request ids, usage counts, what is reported to canopy, and what may never be logged | [logging.md](logging.md) |
 | Calibrate puzzle difficulty by grade | [grade-appropriateness.md](grade-appropriateness.md) |
 | The live privacy policy and terms, and how to change them | [legal/](legal/README.md) |
+| Beta testers: who may be one, what their yes covers, how to write down a change | [beta-testers.md](beta-testers.md) |
 | Keep what we know about people safe; what to do after an incident | [security-programme.md](security-programme.md) |
 | How long we keep things, and the daily clean-up | [data-retention.md](data-retention.md) |
 | History: design specs and plans | [superpowers/](superpowers/specs/) (point-in-time; the code and the docs above win if they disagree) |

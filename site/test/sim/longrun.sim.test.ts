@@ -5,6 +5,7 @@ import { createWorld, type Res } from "./world";
 import { Parent, Cheater } from "./actors";
 import { mulberry32 } from "../../src/lib/family/questions";
 import { sell } from "../strategies";
+import { invite } from "../../src/lib/family/beta";
 import { changeAccess, setOwners } from "../../src/lib/studio/access";
 import { setLine } from "../../src/lib/studio/canopy";
 import { NOTICE_VERSION } from "../../src/lib/studio/notice";
@@ -68,12 +69,12 @@ describe(`API fuzz (seed ${SEED})`, () => {
     const browsers = [mum.b, kid.b, w.browser(), legacy];
 
     // The game studio: this family has it, so junk gets as far as it can.
-    fakeCanopy(); await changeAccess("give", "fuzz@x.com", w.deps()); await setOwners(w.kv, ["fuzz@x.com"]); await mum.b.post("/api/family/studio/agree", { version: NOTICE_VERSION }); const made = await make(mum.b);
+    fakeCanopy(); await changeAccess("give", "fuzz@x.com", w.deps()); await setOwners(w.kv, ["fuzz@x.com"]); await changeAccess("give", "fuzz@x.com", w.deps(), true); await invite("fuzz@x.com", w.deps()); await mum.b.post("/api/family/studio/agree", { version: NOTICE_VERSION }); const made = await make(mum.b);
     const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
     const junk = () => pick<any>([undefined, null, "", "x", "../../etc/passwd", "<script>", -1, 0, 1.5, 1e21, NaN, "9".repeat(500), [], {}, { a: 1 }, true, "__proto__", "fuzzy", "pinned", "legacy", made.release, [{ path: "index.html", text: "<p>" }], [{ path: "index.html", old: "a", new: "b" }], "star-catcher", "brave-fox-12"]);
     const routes: [string, string][] = [
       ["POST", "/api/family/parent/signup"], ["POST", "/api/family/parent/login"], ["POST", "/api/family/parent/lock"],
-      ["GET", "/api/family/household"], ["GET", "/api/family/picker"], ["POST", "/api/family/switch"], ["POST", "/api/family/profiles"],
+      ["GET", "/api/family/household"], ["GET", "/api/family/beta"], ["POST", "/api/family/beta/ask"], ["POST", "/api/family/beta/confirm"], ["POST", "/api/family/beta/leave"], ["GET", "/api/family/picker"], ["POST", "/api/family/switch"], ["POST", "/api/family/profiles"],
       ["POST", "/api/family/profiles/claim"], ["PATCH", "/api/family/profiles/fuzzy"], ["GET", "/api/family/profiles/fuzzy/export"],
       ["GET", "/api/family/profiles/fuzzy/progress"], ["DELETE", "/api/family/profiles/fuzzy"],
       ["GET", "/api/family/play/status"], ["POST", "/api/family/play/tick"], ["GET", "/api/family/learn/next"], ["POST", "/api/family/learn/answer"],

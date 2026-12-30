@@ -72,6 +72,7 @@ A=https://games.marshellis.com/api/admin/studio
 {"action":"own","email":"...","games":["flappy"]}   # games in public/arcade/ this family made and may change in the studio (docs/studio.md "One game, one history")
 {"action":"stop","game":"<id in /made/<id>>"}      # off the site at once, and the family cannot put it back; it also takes back our yes and ends its link. "start" lets the family ask again
 {"action":"cap","email":"...","dollars":20}         # what one family may use in a month, at list price; null: back to the limit for everybody (dollarsPerMonth)
+{"action":"invite","email":"..."}  {"action":"uninvite","email":"..."}   # beta testers (docs/beta-testers.md). Until they are open: only a family given the studio with "test":true
 {"action":"look","game":"<id>"}                      # the files of a game that waits, for our agent; never says whose it is
 {"action":"found","game":"<id>","release":"<sha>","said":["..."]}  # what it found, shown to the owner at /studio/review. Nothing here can say yes
 {"action":"wish-done","wish":"<id>"}                # a wish from the studio that has a card now (docs/studio.md)
