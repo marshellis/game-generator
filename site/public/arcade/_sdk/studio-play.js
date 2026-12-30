@@ -55,15 +55,23 @@
   function nextReal() { return new Promise(function (yes) { var done = false, go = function (late) { if (!done) { done = true; stopWait(n); yes(late); } }, n = wait(function () { go(true); }, 1500); raf(function () { go(false); }); }); }
   /** Plays on for `ms` of the game's time, or until `each` says stop. */
   async function run(ms, each) {
-    var end = t + ms;
+    var end = t + ms, from;
     while (t < end) {
-      if (await nextReal() && doc.hidden) throw new Error("hidden");
+      from = clock(); if (await nextReal() && doc.hidden) throw new Error("hidden");
       if (clock() - born > REAL_MS) throw new Error("late");
-      var began = clock(), n = 0;
-      do { tick(); await null; if (each && each()) return true; } while (t < end && ++n < 16 && clock() - began < 10);
+      var began = clock(), n = 0, room = Math.max(8, Math.min(80, began - from));   // as long as the browser itself takes for a picture
+      // Only the last of these is ever on the screen, so only that one is painted: that is what makes a minute of play take seconds.
+      blind = !mustPaint; var stop = false;
+      while (!stop && t < end - FRAME && ++n < 60 && clock() - began < room) { tick(); await null; stop = !!(each && each()); }
+      blind = false; tick(); await null; if (stop || (each && each())) return true;
     }
     return false;
   }
+  var blind = false, mustPaint = false;
+  function skips(proto, names, onScreen) { if (proto) names.forEach(function (k) { var was = proto[k]; if (typeof was === "function") proto[k] = function () { if (blind && onScreen(this)) return undefined; return was.apply(this, arguments); }; }); }
+  function onPage(c) { return !!(c.canvas && c.canvas.isConnected); }
+  skips(w.CanvasRenderingContext2D && w.CanvasRenderingContext2D.prototype, ["fill", "stroke", "fillRect", "strokeRect", "clearRect", "drawImage", "fillText", "strokeText", "putImageData"], onPage);
+  [w.WebGLRenderingContext, w.WebGL2RenderingContext].forEach(function (G) { skips(G && G.prototype, ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"], onPage); });
   // Until the game is there: as fast as a real clock.
   var ready = false, had = born;
   (function idle() { if (ready) return; var n = clock(); tick(Math.min(100, n - had)); had = n; raf(idle); })();
@@ -141,21 +149,23 @@
   var WORDS = /[\p{L}\p{N}]{2}/u, seenText = [];
   var proto = w.CanvasRenderingContext2D && w.CanvasRenderingContext2D.prototype;
   if (proto) {
+    // A game that looks at its own picture (to see what it hit, say) needs all of it painted.
+    var look = proto.getImageData; proto.getImageData = function () { if (!busy && onPage(this)) { mustPaint = true; blind = false; } return look.apply(this, arguments); };
     var fill = proto.fillText, stroke = proto.strokeText, stroked = new Set();
     proto.strokeText = function (s) { if (!busy) stroked.add(String(s)); return stroke.apply(this, arguments); };
     proto.fillText = function (s, x, y) {
       var c = this.canvas; s = String(s);
       if (!busy && ready && WORDS.test(s) && c.isConnected && this.globalAlpha > 0.6 && texts.size < 60) try {
-        var m = this.getTransform(), box = c.getBoundingClientRect(), k = box.width / c.width, px = (parseFloat((/([\d.]+)px/.exec(this.font) || [])[1]) || 10) * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) * k, had = texts.get(s.slice(0, 40)) || { px: px, best: 0, looks: 0 };
+        var m = this.getTransform(), box = c.getBoundingClientRect(), k = box.width / c.width, px = (parseFloat((/([\d.]+)px/.exec(this.font) || [])[1]) || 10) * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) * k, name = s.slice(0, 40).replace(/\d+/g, "0"), had = texts.get(name) || { px: px, best: 0, looks: 0 };
         had.px = Math.max(had.px, px);
         if (had.looks < 3 && reads < 150 && typeof this.fillStyle === "string") {
           var wide = this.measureText(s).width, left = x - (/center/.test(this.textAlign) ? wide / 2 : /right|end/.test(this.textAlign) ? wide : 0), p = m.transformPoint(new w.DOMPoint(left, y)), q = m.transformPoint(new w.DOMPoint(left + wide, y)), high = px / k, up = /top|hanging/.test(this.textBaseline) ? 0 : /middle/.test(this.textBaseline) ? 0.5 : 0.8;
           if (p.x >= -4 && q.x <= c.width + 4 && p.y > 0 && p.y < c.height) {
-            reads++; had.looks++; var back = mean(pixels(function (o) { o.drawImage(c, p.x, p.y - high * up, Math.max(2, q.x - p.x), Math.max(2, high), 0, 0, 24, 24); })), ink = color(this.fillStyle);
-            had.best = Math.max(had.best, back && ink ? contrast(over(ink, back), back) : 99);
+            reads++; var back = mean(pixels(function (o) { o.drawImage(c, p.x, p.y - high * up, Math.max(2, q.x - p.x), Math.max(2, high), 0, 0, 24, 24); })), ink = color(this.fillStyle);
+            if (back && ink) { had.looks++; had.best = Math.max(had.best, contrast(over(ink, back), back)); }
           } else if (p.y > 0 && p.y < c.height && q.x - p.x > c.width + 8) had.wide = true;
         }
-        texts.set(s.slice(0, 40), had);
+        had.s = s; texts.set(name, had);
       } catch (e) { /* not a text we can measure */ }
       return fill.apply(this, arguments);
     };
@@ -186,7 +196,8 @@
       if ((q.x + q.width / 2 < 0 || q.x + q.width / 2 > w.innerWidth || q.y + q.height / 2 < 0 || q.y + q.height / 2 > w.innerHeight) && !scrolls(b)) note("fix", "The button " + name + " is off the screen " + at + ".");
       else if (phone && Math.min(q.width, q.height) < 30) note("fix", "The button " + name + " is too small for a finger (" + Math.round(Math.min(q.width, q.height)) + " px; make it 48).");
     });
-    texts.forEach(function (x, s) {
+    texts.forEach(function (x) {
+      var s = x.s;
       if (x.px < 10) note("fix", "The text " + quote(s) + " is too small to read " + at + " (" + Math.round(x.px) + " px; make it 14 or more).");
       if (x.looks > 1 && x.best < 1.9 && !stroked.has(s)) note("fix", "The text " + quote(s) + " is hard to read " + at + ": its color is almost the color behind it.");
       if (x.wide) note("fix", "The text " + quote(s) + " is wider than the screen " + at + ".");
@@ -195,7 +206,7 @@
   }
 
   // ---- playing
-  var found = { fix: [], fine: [], unknown: [] }, help = null, rounds = 0, played = 0, began = 0;
+  var found = { fix: [], fine: [], unknown: [] }, help = null, rounds = 0, played = 0;
   function note(kind, text) { if (found[kind].indexOf(text) < 0 && found[kind].length < 12) found[kind].push(text); }
   w.MGPlay = function (h) { help = h && typeof h === "object" ? h : null; };
   /** What the game says about itself. A helper that breaks is something to mend, and not the game's end. */
@@ -215,31 +226,31 @@
   async function begin() {
     press(null);
     for (var i = 0; i < 6; i++) {
-      if (see().screen === "play") { began = t; rounds = 0; return true; }
+      if (see().screen === "play") { rounds = 0; return true; }
       var b = goButton(), mid = { x: w.innerWidth / 2, y: w.innerHeight / 2 };
       if (b) tap(b); else if (phone || i % 3 === 2) tap(mid); else { key(i % 3 ? " " : "Enter", true); await run(60); key(i % 3 ? " " : "Enter", false); }
       await run(i < 2 ? 700 : 1500, function () { return see().screen === "play"; });
     }
-    if (see().screen === "play") { began = t; rounds = 0; return true; }
+    if (see().screen === "play") { rounds = 0; return true; }
     return false;
   }
   function over_(s) { return s.screen === "won" || s.screen === "lost"; }
   /** One round, by whoever says what to press. */
   async function round(who, seconds) {
-    var n = 0, last = null, still = 0, moved = drew, froze = false;
+    var n = 0, last = null, still = 0, moved = drew, froze = false, from = t;
     await run(seconds * 1000, function () {
       last = see(); if (over_(last)) return true;
       if (last.screen === "play" && moved && !drew) { if (++still > 150) { froze = true; return true; } } else { still = 0; if (drew) moved = drew; }
       if (n++ % 4 === 0) press(who && last.screen === "play" ? ask(who, help[who]) : last.screen === "paused" ? null : {});
       return false;
     });
-    press(null); played += t - began;
-    if (froze) note("fix", "The game stops moving after about " + Math.max(1, Math.round((t - began) / 1000 - 2.5)) + " seconds, while it says it is being played.");
+    press(null); played += t - from;
+    if (froze) note("fix", "The game stops moving after about " + Math.max(1, Math.round((t - from) / 1000 - 2.5)) + " seconds, while it says it is being played.");
     if (last && over_(last)) { await run(1200); if (!rounds) note("fix", "A round ended and MGRounds.end() was not called."); read("when a round is over"); }
-    return { screen: last && last.screen, score: Number(last && last.score) || 0, froze: froze, took: Math.round((t - began) / 1000) };
+    return { screen: last && last.screen, score: Number(last && last.score) || 0, froze: froze, took: Math.round((t - from) / 1000) };
   }
   async function again() {
-    if (await begin()) return true;
+    if (await begin()) { note("fine", "After a round, another one starts."); return true; }
     note("fix", "It gets stuck when a round is over: the robot could not start another one."); return false;
   }
   async function controls() {
@@ -277,7 +288,7 @@
     note("fine", "It starts.");
     await run(500); read("while playing");
     if (see().screen === "play") { var was = picture(); await run(300); if (help.moves !== false && drew && picture() === was) await run(1500); }
-    var idle = await round(null, 25), most = Math.max(10, Math.min(120, Number(help.seconds) || 60)), lost = idle.screen === "lost", best = null, i;
+    var idle = await round(null, typeof help.lose === "function" ? 6 : 25), most = Math.max(10, Math.min(120, Number(help.seconds) || 60)), lost = idle.screen === "lost", best = null, i;
     if (idle.froze) return;
     if (idle.screen === "won") note("fix", "The game is won without pressing anything.");
     if (see().screen !== "play" && !(await again())) return;
@@ -298,7 +309,7 @@
     }
     if (!lost && typeof help.lose === "function") { if (see().screen !== "play" && !(await again())) return; lost = (await round("lose", most)).screen === "lost"; }
     if (lost) note("fine", "It can be lost."); else note("fix", typeof help.lose === "function" ? "It cannot be lost: the robot played as badly as it could." : "It is not lost by doing nothing. If it can be lost another way, say how in MGPlay `lose`.");
-    if (see().screen !== "play" && await again()) note("fine", "After a round, another one starts.");
+    if (see().screen !== "play") await again();
   }
   /** A game that says nothing about itself: press everything, and say plainly what that cannot tell. */
   async function without() {
