@@ -220,7 +220,7 @@ test("one of the site's own games: opened, changed, on its own page, and taken b
 
 test("from canopy: a link brings a version to try, and nothing else", async ({ browser, playwright }) => {
   const { context, page } = await withStudio(browser); await newGame(page); expect((await ask(page, "tryGame", { slug: SLUG, files: FILES })).ok).toBe(true);
-  await page.getByText("Work on it in canopy").click(); await page.getByRole("button", { name: "Make a link" }).click();
+  await page.getByText("Work on it in canopy").click(); await page.getByRole("button", { name: "Make a link for canopy" }).click();
   const link = await page.getByLabel("The link").inputValue(), agent = await playwright.request.newContext({ extraHTTPHeaders: { authorization: `Bearer ${link.split("#door=")[1]}` } });
   if (process.env.SHOTS) await page.locator(".studio-door").screenshot({ path: `${process.env.SHOTS}/door.png` });
   const read = await (await agent.get(`${SITE}/api/studio-door`)).json(); expect(read.slug).toBe(SLUG); expect(read.files).toHaveLength(3);
@@ -235,7 +235,7 @@ test("from canopy: a link brings a version to try, and nothing else", async ({ b
   await page.getByRole("button", { name: "Try it", exact: true }).click(); await expect(page.getByText("A version came in from canopy")).toHaveCount(0, { timeout: 20_000 });
   await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#studio-frame").locator("#new")).toHaveText("from canopy");
   expect(await ask(page, "makeWish", { about: "online", wish: "Two players in the same race, each on their own tablet." })).toEqual({ ok: true });
-  await page.getByText("Work on it in canopy").click(); await page.getByRole("button", { name: "End the link" }).click(); await expect.poll(async () => (await agent.get(`${SITE}/api/studio-door`)).status()).toBe(404);
+  await page.getByText("Work on it in canopy").click(); await page.getByRole("button", { name: "End the link for canopy" }).click(); await expect.poll(async () => (await agent.get(`${SITE}/api/studio-door`)).status()).toBe(404);
   await agent.dispose(); await context.close();
 });
 
@@ -274,11 +274,11 @@ test("the owner's page, on a phone: play what waits, say no with a reason the fa
 
 test("a link for people the family chooses: plays without our yes, is on no list, and ends at once", async ({ browser }) => {
   const { context, page } = await withStudio(browser); await newGame(page); expect((await ask(page, "tryGame", { slug: SLUG, files: FILES })).ok).toBe(true); const id = new URL(page.url()).searchParams.get("g")!, box = page.getByRole("dialog");
-  await page.getByRole("region", { name: "The game" }).getByRole("button", { name: "Make a link" }).first().click(); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Make the link" }).click();
+  await page.getByRole("button", { name: "Make a link to play" }).click(); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Make the link" }).click();
   const link = (await page.locator(".studio-url").innerText()).trim(); expect(link).toMatch(new RegExp(`/made/${id}\\?key=\\w+`)); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/link.png`, fullPage: true });
   const out = await browser.newContext(), guest = await out.newPage(); await guest.goto(link); await expect(guest.getByText("We have not looked at this game ourselves.")).toBeVisible(); await guest.getByRole("button", { name: /Play/ }).first().click();
   const inFrame = () => guest.frames().find((x) => x.url().includes("/arcade/_g/l/")); await expect.poll(() => !!inFrame()).toBe(true); await expect(guest.frameLocator("#game-frame").locator("body")).toBeVisible(); const files = inFrame()!.url();
   expect((await guest.goto(`/made/${id}`))!.status()).toBe(404); expect((await guest.goto(`/made/${id}?key=guess`))!.status()).toBe(404); await guest.goto("/"); await expect(guest.locator("#made .cart-title")).toHaveCount(0); expect(JSON.stringify(await (await out.request.get("/api/made")).json())).not.toContain(id);
-  await page.getByRole("button", { name: "End the link" }).first().click(); await expect(page.locator(".studio-url")).toHaveCount(0); expect((await guest.goto(link))!.status()).toBe(404); expect((await out.request.get(files)).status()).toBe(404);
+  await page.getByRole("button", { name: "End the link to play" }).click(); await expect(page.locator(".studio-url")).toHaveCount(0); expect((await guest.goto(link))!.status()).toBe(404); expect((await out.request.get(files)).status()).toBe(404);
   await Promise.all([context.close(), out.close()]);
 });

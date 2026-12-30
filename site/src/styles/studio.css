@@ -47,3 +47,4 @@
 .studio-url { overflow-wrap: anywhere; }
 .studio-review { max-width: 46rem; margin-top: 28px; padding: 18px; display: grid; gap: 10px; background: #fff; border: 2px solid var(--edge); border-radius: 12px; line-height: 1.5; } .studio-review > *, .studio-decide > * { min-width: 0; }
 .studio-decide { display: grid; gap: 14px; justify-items: start; margin-top: 12px; padding-top: 16px; border-top: 2px solid var(--edge); } .studio-decide label { width: 100%; font-weight: 700; }
+.studio-moved h3 { font-weight: 700; }

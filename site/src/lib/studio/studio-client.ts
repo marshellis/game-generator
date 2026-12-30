@@ -232,24 +232,24 @@ function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void
 /** A link for whoever would rather work on this game in canopy, with Bailey or Game Maker. */
 function fromCanopy(g: Full, at: string, changed: (g: Full) => void): Node {
   const said = h("div", { role: "status" }), box = h("details", { class: "studio-old studio-door" }, h("summary", {}, "Work on it in canopy"));
-  const link = button("Make a link", async () => {
+  const link = button("Make a link for canopy", async () => {
     const r = await api("POST", `${at}/door`, { open: true }); if (!r.ok) { said.textContent = say(r); return; }
     const field = h("input", { type: "text", readonly: true, class: "studio-input", value: location.origin + r.json.link, "aria-label": "The link" });
     said.replaceChildren(h("p", {}, "Give this link to Bailey or Game Maker in canopy, and to nobody else. It works for one day."), field, button("Copy", async () => { try { await navigator.clipboard.writeText(field.value); } catch { field.select(); return; } said.querySelector("button")!.textContent = "Copied"; }, "studio-quiet")); field.select();
   }, "studio-quiet");
-  box.append(h("p", {}, "In canopy you can ask for bigger changes. With a link, the agent can read this game and send a new version here for you to try. It cannot put anything on the site or delete anything."), h("div", { class: "studio-row" }, link, g.door && button("End the link", async () => { const r = await api("POST", `${at}/door`, { open: false }); if (r.ok) changed(r.json.game); }, "studio-quiet")), said);
+  box.append(h("p", {}, "In canopy you can ask for bigger changes. With a link, the agent can read this game and send a new version here for you to try. It cannot put anything on the site or delete anything."), h("div", { class: "studio-row" }, link, g.door && button("End the link for canopy", async () => { const r = await api("POST", `${at}/door`, { open: false }); if (r.ok) changed(r.json.game); }, "studio-quiet")), said);
   return box;
 }
 /** The link for people the family chooses: they play it without waiting for us. */
 function sharing(s: Studio, g: Full, act: (path: string, body: object) => Promise<{ ok: boolean; json: any }>): Node[] {
   const url = g.link && location.origin + g.link.path, done = h("p", { role: "status", class: "studio-said" });
   const send = (same: boolean) => { const pw = passwordField(), no = h("p", { role: "alert", class: "studio-said" });
-    const d = dialog(same ? "Let the link play this version" : "Make a link", h("form", { onsubmit: async (e: Event) => { e.preventDefault(); const r = await act("/share", { on: true, same, release: g.draft!.release, maker: g.maker ?? s.names[0], ...(s.child && { password: pw.input.value }) }); if (r.ok) d.close(); else no.textContent = [say(r), ...(r.json?.errors ?? [])].join(" "); } },
+    const d = dialog(same ? "Let the link play this version" : "Make a link to play", h("form", { onsubmit: async (e: Event) => { e.preventDefault(); const r = await act("/share", { on: true, same, release: g.draft!.release, maker: g.maker ?? s.names[0], ...(s.child && { password: pw.input.value }) }); if (r.ok) d.close(); else no.textContent = [say(r), ...(r.json?.errors ?? [])].join(" "); } },
       h("p", {}, "Whoever has the link can play the game, and can pass the link on. Send it only to people you know. We have not looked at the game."), h("label", { class: "studio-tick" }, h("input", { type: "checkbox", required: true }), "I played it. There is no real name, school, address, photo of a person or voice in it."), s.child && pw.row, no, h("div", { class: "studio-row" }, h("button", { class: "studio-go" }, same ? "Use this version" : "Make the link"), button("Cancel", () => d.close())))); };
   if (!url && !s.grownUp) return [];
   return [h("h2", {}, "For people you choose"), ...(url ? [h("p", {}, "Whoever has this link can play it:"), h("p", {}, h("a", { class: "studio-link studio-url", href: url }, url)),
-    h("div", { class: "studio-row" }, button("Copy the link", async () => { try { await navigator.clipboard.writeText(url); done.textContent = "Copied."; } catch { done.textContent = "Select the link and copy it."; } }), s.grownUp && s.access && !g.link!.this && button("Let the link play this version", () => send(true)), s.grownUp && s.access && button("End the link", () => act("/share", { on: false }))), done]
-    : [h("p", {}, "Grandparents or a friend can play it with a link. It is not on the site then, and nobody finds it."), h("div", { class: "studio-row" }, button("Make a link", () => send(false)))])];
+    h("div", { class: "studio-row" }, button("Copy the link", async () => { try { await navigator.clipboard.writeText(url); done.textContent = "Copied."; } catch { done.textContent = "Select the link and copy it."; } }), s.grownUp && s.access && !g.link!.this && button("Let the link play this version", () => send(true)), s.grownUp && s.access && button("End the link to play", () => act("/share", { on: false }))), done]
+    : [h("p", {}, "Grandparents or a friend can play it with a link. It is not on the site then, and nobody finds it."), h("div", { class: "studio-row" }, button("Make a link to play", () => send(false)))])];
 }
 async function publish(s: Studio, g: Full, changed: (g: Full) => void): Promise<void> {
   const c = await api("GET", `/games/${g.id}/check`), no = h("p", { role: "alert", class: "studio-said" }, c.ok ? "" : say(c)), pw = passwordField(), names = h("fieldset", {}, h("legend", {}, "Shown as made by"));
