@@ -6,7 +6,7 @@ import { setLine } from "../../src/lib/studio/canopy";
 import { throughTheDoor } from "../../src/lib/studio/door";
 import { draftToken } from "../../src/lib/studio/serve";
 import { setTell } from "../../src/lib/studio/wishes";
-import { at, change, fakeCanopy, gitHome, make, PICTURE, publish, SLUG, studioParent } from "./studio";
+import { at, change, fakeCanopy, gitHome, make, PICTURE, putOn, SLUG, studioParent } from "./studio";
 import type { Parent } from "./actors";
 import { createWorld, type World } from "./world";
 
@@ -29,7 +29,7 @@ describe("the door", () => {
     const last = await open(id); await mum.b.post(at(id, "door"), { open: false }); expect((await go(last)).status).toBe(404);
   });
   it("what comes in is checked, waits, and changes nothing until somebody tries it", async () => {
-    const { id, release } = await make(mum.b), t = await open(id); await publish(mum.b, id, release);
+    const { id, release } = await make(mum.b), t = await open(id); await putOn(w, mum.b, id, release);
     expect((await go(t, say('<script src="https://evil.example/x.js"></script>'))).json).toMatchObject({ ok: false }); expect((await see(id)).brought).toBeNull();
     const r = (await go(t, { ...say("<i>one</i>"), assets: [PICTURE] })).json; expect(r.ok).toBe(true);
     expect(await see(id)).toMatchObject({ draft: { release }, changed: false, brought: { release: r.release, failed: null }, assets: [] });

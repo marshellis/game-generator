@@ -3,7 +3,7 @@
 // agreed to the text as it is today (consent.ts): for a guest, or an account without a family, it stays on the device.
 // We never look inside: a game gets back the words it gave us, and nobody else does.
 import { GAMES } from "../game-state";
-import { getGame, liveVersion, madeId } from "../studio/games";
+import { playedAs } from "../studio/games";
 import { dataKey, parentIdKey, profileKey, householdKey, type FamilyDeps, type FamilyResult } from "./accounts";
 import { agreed } from "./consent";
 import { locked } from "./lock";
@@ -26,10 +26,9 @@ async function childWithYes(r: Req, d: FamilyDeps): Promise<string | null> {
   const parent = hh && (await d.kv.get<ParentRecord>(parentIdKey(hh.parentIds[0]!)));
   return parent && agreed(parent) ? s!.username : null;
 }
-/** One of ours, or a game from the studio that is on the site now. */
+/** One of ours, or a game from the studio that is on the site now, or played with its family's link. */
 async function known(game: unknown, d: FamilyDeps): Promise<string | null> {
-  const made = madeId(game);
-  return GAMES.some((g) => g.bundle === game) || (made && liveVersion(await getGame(d.kv, made))) ? String(game) : null;
+  return GAMES.some((g) => g.bundle === game) || (await playedAs(game, d.kv)) ? String(game) : null;
 }
 
 register({

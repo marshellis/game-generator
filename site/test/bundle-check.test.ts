@@ -1,4 +1,4 @@
-// What happens to a game's files before anybody outside the family could publish one: the automatic check, and who may say yes to what.
+// What happens to a game's files before anybody outside the family could publish one: the automatic check. Who may say yes to what: test/sim/studio-review.sim.test.ts.
 // `hostile` breaks every rule once, in words only: none of it runs here. What the browser does to code that tries is in e2e/hostile.spec.ts.
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
@@ -10,8 +10,6 @@ import { LIBRARIES } from "../src/lib/arcade-libs";
 import { loadBundles } from "../src/lib/arcade-manifest";
 import { readFolder, releaseOf, type Files } from "../src/lib/arcade-release";
 import { checkBundle, LIMITS } from "../src/lib/bundle-check";
-import { decide, handIn, mayPlay, type Who } from "../src/lib/bundle-approval";
-import { memoryKV } from "../src/lib/family/kv";
 
 const ARCADE = fileURLToPath(new URL("../public/arcade", import.meta.url)), template = () => readFolder(path.join(ARCADE, "_template"));
 const withFiles = (f: Files, more: Record<string, string | Buffer>) => new Map([...f, ...Object.entries(more).map(([k, v]) => [k, Buffer.from(v as string)] as const)]);
@@ -90,48 +88,10 @@ describe("a hostile bundle is refused", () => {
     expect(rules({ "index.html": page.replace(/<script src="\/arcade\/_sdk\/rounds.js".*/, "") })).toContain("learning-loop"); expect(rules({ "index.html": page.replace(/MGRounds\.end\(\)/g, "0") })).toContain("learning-loop");
   });
   it("what a program cannot judge is put in front of a person, with the line", () => {
-    for (const [text, rule] of [["a = '\\x68\\x74\\x74\\x70\\x73\\x3a'", "disguised"], ["self['RTCPeer' + 'Connection']", "disguised"], ["atob(a)", "disguised"], ["say('Buy now!')", "money"], ["// a mystery egg", "chance"], ["prompt('Name?')", "typing"], ["x".repeat(2001), "squeezed"], ["// see https://elsewhere.example/licence", "address-in-text"]])
+    for (const [text, rule] of [["if (location.pathname.includes('/d/')) nice()", "knows-where"], ["a = '\\x68\\x74\\x74\\x70\\x73\\x3a'", "disguised"], ["self['RTCPeer' + 'Connection']", "disguised"], ["atob(a)", "disguised"], ["say('Buy now!')", "money"], ["// a mystery egg", "chance"], ["prompt('Name?')", "typing"], ["x".repeat(2001), "squeezed"], ["// see https://elsewhere.example/licence", "address-in-text"]])
       expect(rules({ "a.js": text }, "look"), text).toContain(rule);
     expect(checkBundle(withFiles(template(), { "a.js": "1;\n2;\natob(a)" }), "my-game").look).toEqual([expect.objectContaining({ file: "a.js", line: 3 })]);
     expect(rules(manifest((m) => { m.rewards = { random: true }; }), "look")).toContain("chance"); expect(rules({ "other.html": "<p>" }, "look")).toContain("extra-page");
     expect(rules({ "a.js": "ns = 'http://www.w3.org/2000/svg'" })).toEqual([]);
-  });
-});
-
-describe("who may say yes to what", () => {
-  const maker: Who = { household: "m", reviewer: false }, owner: Who = { household: "o", reviewer: true }, taken = (b: string) => b === "flappy";
-  const start = async () => { const kv = memoryKV(), a = await handIn(kv, template(), "my-game", maker, 1, taken); if (!a.ok) throw new Error(a.error); return { kv, release: a.it.release }; };
-  const say = (kv: any, release: string, decision: any, who = owner, why?: string) => decide(kv, { bundle: "my-game", release, decision, why }, who, 2);
-  const error = async (a: Promise<any>) => (await a).error;
-
-  it("a refused bundle is not kept; a name belongs to who used it first, and never to one of our games", async () => {
-    const { kv } = await start(), bad = withFiles(template(), { "a.js": "eval(1)" });
-    expect(await handIn(kv, bad, "my-game", maker, 1, taken)).toMatchObject({ ok: false, error: "check-failed", refused: [{ rule: "code-from-text" }] }); expect(await kv.get(`store:bundle:my-game:${releaseOf(bad)}`)).toBeNull();
-    expect(await error(handIn(kv, template(), "my-game", { household: "x", reviewer: false }, 1, taken))).toBe("name-taken"); expect(await error(handIn(kv, template(), "flappy", maker, 1, taken))).toBe("name-taken");
-  });
-  it("nothing is played before a yes; invited families come first, then everybody", async () => {
-    const { kv, release } = await start(); expect(await mayPlay(kv, "my-game", release, true)).toBe(false);
-    expect(await error(say(kv, release, "everyone"))).toBe("invited-first");
-    await say(kv, release, "invited"); expect([await mayPlay(kv, "my-game", release, true), await mayPlay(kv, "my-game", release, false)]).toEqual([true, false]);
-    await say(kv, release, "everyone"); expect(await mayPlay(kv, "my-game", release, false)).toBe(true);
-  });
-  it("the maker cannot say yes, not even as a reviewer, and neither can anybody who is not one", async () => {
-    const { kv, release } = await start();
-    expect(await error(say(kv, release, "invited", { ...maker, reviewer: true }))).toBe("own-game"); expect(await error(say(kv, release, "invited", { household: "z", reviewer: false }))).toBe("not-a-reviewer"); expect(await mayPlay(kv, "my-game", release, true)).toBe(false);
-  });
-  it("a yes is for exactly those files: one more byte needs a new one", async () => {
-    const { kv, release } = await start(); await say(kv, release, "invited"); await say(kv, release, "everyone");
-    const more = await handIn(kv, withFiles(template(), { "a.js": "1" }), "my-game", maker, 3, taken); if (!more.ok) throw new Error(more.error);
-    expect(more.it.release).not.toBe(release); expect(more.it.approved).toEqual([]); expect(await mayPlay(kv, "my-game", more.it.release, true)).toBe(false); expect(await mayPlay(kv, "my-game", release, false)).toBe(true);
-    for (const r of [release.slice(0, 32), "maker", "", `${release} `]) { expect(await error(say(kv, r, "invited"))).toBe("no-such-release"); expect(await mayPlay(kv, "my-game", r, true)).toBe(false); }
-  });
-  it("a no needs a reason, ends the game at the next tick, and the same files cannot be handed in again to undo it", async () => {
-    const { kv, release } = await start(); await say(kv, release, "invited"); expect(await error(say(kv, release, "refuse"))).toBe("say-why");
-    await say(kv, release, "refuse", owner, "unkind"); expect(await mayPlay(kv, "my-game", release, true)).toBe(false);
-    await handIn(kv, template(), "my-game", maker, 9, taken); expect(await error(say(kv, release, "everyone"))).toBe("refused-before"); expect(await mayPlay(kv, "my-game", release, true)).toBe(false);
-  });
-  it("it is not open: nothing the site serves uses it", () => {
-    const src = path.join(ARCADE, "../../src"), users = fs.readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) => /\.(ts|astro|mjs)$/.test(f) && !f.endsWith("bundle-approval.ts") && fs.readFileSync(path.join(src, f), "utf8").includes("bundle-approval"));
-    expect(users).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 # Publishing a game made by someone outside the family
 
-**Status: NOT OPEN YET.** Nobody outside the family can send us a game today. The store pages say so and the store's API refuses.
+**Status: NOT OPEN YET**, but for the few families with the [game studio](studio.md), whose games already go through steps 3, 4, 6 and 7 below. Nobody else can send us a game today. The store pages say so and the store's API refuses.
 This page is what a maker will agree to and what will happen, written down first so that the tools are built to match it.
 *A lawyer who knows children's privacy must read it before anybody signs anything.*
 
@@ -56,8 +56,9 @@ It reads text, and text can be disguised. So it is a help to the reviewer, not t
 policy that lets the game load only its own files, and a page that answers only a short list of requests. One thing the browser does not
 stop is a direct connection between two players, so that is refused here and looked for again by the reviewer.
 
-A yes is for one release, named by the SHA-256 of its files. It is given for invited families first and for everybody second, never by the maker's own
-household, and a no takes effect at the next tick (`src/lib/bundle-approval.ts`; nothing on the site calls it yet).
+A yes is for one release, named by the SHA-256 of its files, and only an owner who is logged in and types their password gives it (`src/lib/studio/review.ts`,
+[studio.md](studio.md#before-it-is-on-the-site)). Taking a game off takes effect at the next tick. Before the store opens, two things of the table still need
+building: a child tester's word (step 5), and a second reviewer, so that nobody says yes to a game of their own family.
 
 ## What has to be true before the store opens
 
@@ -65,5 +66,6 @@ household, and a no takes effect at the next tick (`src/lib/bundle-approval.ts`;
 - Built: a game cannot read or wipe another game's saves (it runs isolated).
 - Built: what is live is one exact set of files. Going back to the set before is one step, and a game can be stopped while it is being played.
 - Built: the automatic check, and the rule that a yes is for exactly the files that were checked.
-- **Missing:** somewhere to keep files that did not come from our own repository, the upload itself, and the reviewer's page.
+- Built, for games from the studio: somewhere to keep the files, and the reviewer's page.
+- **Missing:** the same for a game made elsewhere, with its upload; a child tester; a second reviewer.
 - The owner has read this page, and so has a lawyer.

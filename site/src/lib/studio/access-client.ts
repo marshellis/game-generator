@@ -2,17 +2,19 @@ import { api, h } from "./dom";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T, said = $("said"), password = $<HTMLInputElement>("password"), email = $<HTMLInputElement>("email");
 const WORDS: Record<string, string> = { "bad-limit": "A limit is a whole number of dollars, from 0 to 10000.", "no-such-account": "No family account uses that address. They make one at games.marshellis.com/family first.", "password-required": "That password is not right.", locked: "Too many wrong tries. Wait 15 minutes.", "not-found": "You were logged out. Log in on the family page and come back.", "parent-required": "You were logged out. Log in on the family page and come back." };
 interface Sum { usd: number; messages: number; tokens: number; unpriced: number }
-interface View { usageRead: number | null; families: { email: string; since: number; games: number; month: Sum; dollars: number; own: boolean }[]; live: { id: string; title: string; emoji: string; maker: string }[] }
+interface View { usageRead: number | null; families: { email: string; since: number; games: number; month: Sum; dollars: number; own: boolean }[]; live: { id: string; title: string; emoji: string; maker: string }[]; linked: { id: string; title: string; emoji: string; maker: string }[] }
 const usd = (micro: number) => (micro / 1e6).toLocaleString(undefined, { style: "currency", currency: "USD" });
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+const stop = async (g: View["live"][number], ask: string) => { if (confirm(ask)) done(await api("POST", "/owner", { action: "stop", game: g.id }), `${g.title}: nobody outside the family can play it now.`); };
 function show(v: View): void {
+  $("linked").replaceChildren(...(v.linked.length ? v.linked.map((g) => h("li", {}, h("div", {}, h("b", {}, `${g.emoji} ${g.title}`), h("span", {}, `by ${g.maker}`)), h("button", { type: "button", class: "studio-quiet", "aria-label": `End the link to ${g.title}`, onclick: () => stop(g, `End the link to "${g.title}" now? The family cannot make a new one, or put the game on the site, until we allow it.`) }, "End the link"))) : [h("li", {}, "None.")]));
   $("read").textContent = v.usageRead ? `Last read ${new Date(v.usageRead).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : "Nobody has talked to Game Maker yet.";
   $("families").replaceChildren(...(v.families.length ? v.families.map((f) => h("li", {}, h("div", {}, h("b", {}, f.email), h("span", {}, `Since ${day(f.since)}. ${f.games} ${f.games === 1 ? "game" : "games"}.`),
       h("span", {}, `Game Maker this month: ${usd(f.month.usd)} of $${f.dollars}${f.own ? " (their own limit)" : ""}, ${f.month.messages} ${f.month.messages === 1 ? "answer" : "answers"}.${f.month.unpriced ? ` ${f.month.unpriced} of them have no price yet and are not in it.` : ""}`)),
     h("button", { type: "button", class: "studio-quiet", "aria-label": `Change the monthly limit of ${f.email}`, onclick: () => cap(f) }, "Change limit"),
     h("button", { type: "button", class: "studio-quiet", "aria-label": `Take access away from ${f.email}`, onclick: () => take(f.email) }, "Take away"))) : [h("li", {}, "Nobody yet.")]));
   $("live").replaceChildren(...(v.live.length ? v.live.map((g) => h("li", {}, h("div", {}, h("a", { href: `/made/${g.id}`, class: "underline font-bold" }, `${g.emoji} ${g.title}`), h("span", {}, `by ${g.maker}`)),
-    h("button", { type: "button", class: "studio-quiet", "aria-label": `Take ${g.title} off the site`, onclick: async () => { if (confirm(`Take "${g.title}" off the site now? The family cannot put it back until we allow it.`)) done(await api("POST", "/owner", { action: "stop", game: g.id }), `${g.title} is off the site.`); } }, "Take off the site"))) : [h("li", {}, "None yet.")]));
+    h("button", { type: "button", class: "studio-quiet", "aria-label": `Take ${g.title} off the site`, onclick: () => stop(g, `Take "${g.title}" off the site now? The family cannot put it back until we allow it.`) }, "Take off the site"))) : [h("li", {}, "None yet.")]));
 }
 async function cap(f: View["families"][number]): Promise<void> {
   if (!needPassword("Change limit")) return;

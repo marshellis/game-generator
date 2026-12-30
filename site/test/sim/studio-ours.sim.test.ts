@@ -6,7 +6,7 @@ import { setLine } from "../../src/lib/studio/canopy";
 import { shelf } from "../../src/lib/studio/games";
 import { OURS, our, together } from "../../src/lib/studio/ours";
 import { serve } from "../../src/lib/studio/serve";
-import { at, fakeCanopy, gitHome, send, studioParent } from "./studio";
+import { at, fakeCanopy, gitHome, putOn, send, studioParent } from "./studio";
 import type { Parent } from "./actors";
 import { createWorld, type World } from "./world";
 
@@ -15,7 +15,7 @@ beforeEach(async () => { w = createWorld(); fakeCanopy(); git = gitHome(); forge
 afterEach(() => { git.done(); setLine(undefined); forgetGameState(); });
 const open = async (bundle = "flappy") => (await mum.b.post("/api/family/studio/ours", { bundle })).json;
 const edit = (id: string, old: string, now: string, path = "index.html") => send(mum.b, id, { slug: "flappy", edits: [{ path, old, new: now }] });
-const put = async (id: string, release: string) => mum.b.post(at(id, "publish"), { release });
+const put = (id: string, release: string) => putOn(w, mum.b, id, release);
 const playing = async () => { forgetGameState(); return answerFor("flappy", await gameState(w.kv, w.deps().now)); };
 const TITLE = "<title>";
 

@@ -13,8 +13,9 @@ import { assetType, kindOf, putAsset, readAsset, weight, type Asset } from "./as
 import { line, SESSION } from "./canopy";
 import { chatOpened, countBuild, mayBuild, mayChat, passFor, type Why } from "./chat";
 import { applyChange, check, typeOf, type Change, forReading, getFiles, nameOf, putFiles, readList, SLUG, whole, type TextFile } from "./files";
-import { changeGame, deleteGame, factsOf, forgetMessages, gamesOf, getGame, liveVersion, newGame, openGame, setAgreed, shelf, stopGame, type Draft, type Game } from "./games";
+import { changeGame, deleteGame, askedVersion, factsOf, forgetMessages, gamesOf, getGame, linked, linkedTo, liveVersion, newGame, openGame, setAgreed, shelf, stopGame, waiting, type Draft, type Game } from "./games";
 import { doorToken, doorWord } from "./door";
+import { decide, fit, freeze, moved, putUp, tellUs, waitingView } from "./review";
 import { kitFor } from "./kit";
 import { NOTICE, NOTICE_VERSION } from "./notice";
 import { headOf, homeFiles, homeOf, our, oursOf, together, type Side } from "./ours";
@@ -34,10 +35,12 @@ const ofGame = (run: (g: Game, m: Member, r: Req, d: FamilyDeps) => Promise<Fami
 const making = (run: (g: Game, m: Member, r: Req, d: FamilyDeps) => Promise<FamilyResult>, more: 0 | 1 = 0) => ofGame(async (g, m, r, d) => { const why = await mayBuild(m, more, d); return why ? no(why) : run(g, m, r, d); });
 
 const brief = async (g: Game, d: FamilyDeps) => {
-  const v = liveVersion(g), now = g.drafts.find((x) => x.release === g.draft);
+  const v = liveVersion(g), now = g.drafts.find((x) => x.release === g.draft), a = askedVersion(g);
+  /** Where our yes is: waiting since when, for the version they see or an older one, or our no and why. */
+  const review = { waiting: a ? { at: a.at, n: a.n, this: a.release === g.draft } : null, no: g.no?.[g.draft ?? ""] ?? null };
   // One of the site's own games is always on the site. `mine`: what is there now came from here. `moved`: it changed somewhere else since this version was started.
-  if (g.bundle) { const head = await headOf(g.bundle, d.kv), at = now?.release === head; return { id: g.id, title: now?.title ?? g.name, emoji: now?.emoji ?? "🎮", updatedAt: g.updatedAt, playable: !!now, live: true, stopped: !!g.stopped, changed: !at, own: { url: `/arcade/${g.bundle}/play`, author: our(g.bundle)?.author ?? "", mine: v?.release === head, moved: !at && now?.base !== head } }; }
-  return { id: g.id, title: now?.title ?? g.name, emoji: now?.emoji ?? "🎮", updatedAt: g.updatedAt, playable: !!now, live: !!v, stopped: !!g.stopped, changed: !!v && !!g.draft && v.release !== g.draft };
+  if (g.bundle) { const head = await headOf(g.bundle, d.kv), at = now?.release === head; return { id: g.id, title: now?.title ?? g.name, emoji: now?.emoji ?? "🎮", updatedAt: g.updatedAt, playable: !!now, live: true, stopped: !!g.stopped, ...review, changed: !at, own: { url: `/arcade/${g.bundle}/play`, author: our(g.bundle)?.author ?? "", mine: v?.release === head, moved: !at && now?.base !== head } }; }
+  return { id: g.id, title: now?.title ?? g.name, emoji: now?.emoji ?? "🎮", updatedAt: g.updatedAt, playable: !!now, live: !!v, stopped: !!g.stopped, ...review, changed: !!v && !!g.draft && v.release !== g.draft };
 };
 /** The address of a draft: a signed one that ends, on the host that serves games. The page puts the host in front. */
 const draftAt = (g: Game, x: { release: string; path: string }, d: FamilyDeps) => `${FOLDER}/d/${draftToken(g.id, x.release, d)}/${x.path}`;
@@ -46,9 +49,9 @@ const shown = (list: Asset[] | undefined, g: Game, release: string, d: FamilyDep
 const full = async (g: Game, d: FamilyDeps) => {
   const now = g.drafts.find((x) => x.release === g.draft);
   return {
-    ...(await brief(g, d)), slug: g.slug ?? null, session: g.session ?? null, maker: g.maker ?? null, assets: shown(g.assets, g, NOW, d), door: !!g.door, brought: g.brought ? { ...short(g.brought), src: draftAt(g, g.brought, d), failed: g.broughtErrors ?? null } : null,
+    ...(await brief(g, d)), slug: g.slug ?? null, session: g.session ?? null, maker: g.maker ?? null, assets: shown(g.assets, g, NOW, d), door: !!g.door, link: linkedTo(g) ? { path: `/made/${g.id}?key=${g.link!.word}`, this: linkedTo(g)!.release === g.draft } : null, brought: g.brought ? { ...short(g.brought), src: draftAt(g, g.brought, d), failed: g.broughtErrors ?? null } : null,
     draft: now ? { ...short(now), src: draftAt(g, now, d), short: now.short, minAge: now.minAge, controls: now.controls, ...(now.together && { together: now.together }) } : null,
-    drafts: [...g.drafts].reverse().map(short), published: [...g.published].reverse().map((p) => ({ ...short(p), n: p.n, maker: p.maker, live: p.n === liveVersion(g)?.n })),
+    drafts: [...g.drafts].reverse().map(short), published: [...g.published].reverse().map((p) => ({ ...short(p), n: p.n, maker: p.maker, live: p.n === liveVersion(g)?.n, ok: !!g.yes?.[p.release] })),
   };
 };
 
@@ -114,12 +117,6 @@ async function read(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyR
   return ok({ slug: g.slug ?? null, files: forReading(files ?? [], paths), assets: (g.assets ?? []).map(({ path, bytes, size }) => ({ path, kind: kindOf(path), bytes, ...(size && { size }) })), ...(!paths?.length && { kit: kitFor(await limits(d.kv), g.bundle ? our(g.bundle)?.author : undefined) }) });
 }
 
-/** Everything that must hold for a version to be put on the site, now or again: asked every time, from the files themselves. */
-async function fit(g: Game, release: string, d: FamilyDeps) {
-  const files = g.slug ? await getFiles(d.kv, g, release) : null, all = files && (await whole(d.kv, g.id, files, g.held?.[release] ?? []));
-  return all ? check(all, g.slug!, g.homes?.[g.drafts.find((x) => x.release === release)?.base ?? g.published.find((x) => x.release === release)?.base ?? ""]) : null;
-}
-
 // ---- pictures, sounds, fonts and models
 async function addAsset(g: Game, m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const l = await limits(d.kv), a = readAsset(r.body.path, r.body.data, r.body.size, l);
@@ -145,31 +142,55 @@ const toSite = (run: (g: Game, m: Member, r: Req, d: FamilyDeps) => Promise<Fami
   if (!agreed(m.parent!) || m.family.agreed?.textVersion !== NOTICE_VERSION) return no("agree-first");
   return g.stopped ? err(403, "stopped-by-us") : run(g, m, r, d);
 });
+/** The version they looked at, put forward by the grown-up: frozen, and on the site if we said yes to these files before. If not, it waits for our yes. */
 const publish = toSite(async (g, _m, r, d) => {
-  const maker = g.bundle ? our(g.bundle)?.author ?? "" : String(r.body.maker ?? ""), x = g.drafts.find((v) => v.release === g.draft);
-  if (!x || r.body.release !== x.release) return err(409, "another-version");     // the one they looked at, not one that came in since
+  const maker = g.bundle ? our(g.bundle)?.author ?? "" : String(r.body.maker ?? ""), v = g.drafts.find((x) => x.release === g.draft);
+  if (!v || r.body.release !== v.release) return err(409, "another-version");     // the one they looked at, not one that came in since
   if (!g.bundle && !isNickname(maker)) return err(400, "pick-a-name");
-  const moved = async () => { if (!g.bundle) return false; const head = await headOf(g.bundle, d.kv); return head !== x.base && head !== x.release; };
-  if (await moved()) return err(409, "moved");
-  const c = await fit(g, x.release, d);
+  if (g.no?.[v.release]) return err(409, "said-no");
+  if (await moved(g, v, d)) return err(409, "moved");
+  const c = await fit(g, v.release, d);
   if (!c || c.errors.length || !c.entry) return err(409, "check-failed", { errors: c?.errors ?? [] });
   const l = await limits(d.kv);
   const out = await changeGame(g.id, d, async (now) => {
-    if (now.stopped || now.draft !== x.release || (await moved())) return { result: null };
-    const n = Math.max(0, ...now.published.map((p) => p.n)) + 1;
-    const next: Game = { ...now, maker, live: n, ...(g.bundle && { drafts: now.drafts.map((v) => (v.release === x.release ? { ...v, base: x.release } : v)), homes: { ...now.homes, [x.release]: now.homes![x.base!]! }, ...(now.work === x.release && { workBase: x.release }) }),
-      published: [...now.published, { ...factsOf(c.entry!, g.bundle ? null : g.id), release: x.release, at: d.now, n, maker, ...(x.base && { base: x.base }) }].slice(-Math.max(1, l.publishedKept)) };
+    if (now.stopped || now.draft !== v.release || (await moved(now, v, d))) return { result: null };
+    const f = freeze({ ...now, maker }, { ...factsOf(c.entry!, g.bundle ? null : g.id), release: v.release, maker, ...(v.base && { base: v.base }) }, l.publishedKept, d.now), next = putUp(f.game, f.n);
     return { game: next, result: next };
   });
+  if (out?.asked !== undefined) await tellUs(out, d, r.headers?.["user-agent"]);
   return out ? ok(await full(out, d)) : err(409, "another-version");
 });
 const putBack = toSite(async (g, _m, r, d) => {
   const p = g.published.find((v) => v.n === r.body.n), c = p && (await fit(g, p.release, d));
   if (!p) return err(404, "no-such-version");
+  if (g.no?.[p.release]) return err(409, "said-no");
+  if (!g.yes?.[p.release] && (await moved(g, p, d))) return err(409, "moved");
   if (!c || c.errors.length) return err(409, "check-failed", { errors: c?.errors ?? [] });
-  const out = await changeGame(g.id, d, async (now) => (now.stopped || !now.published.some((v) => v.n === p.n) ? { result: null } : { game: { ...now, live: p.n }, result: { ...now, live: p.n } }));
+  const out = await changeGame(g.id, d, async (now) => { if (now.stopped || !now.published.some((v) => v.n === p.n)) return { result: null }; const next = putUp(now, p.n); return { game: next, result: next }; });
+  if (out?.asked !== undefined) await tellUs(out, d, r.headers?.["user-agent"]);
   return out ? ok(await full(out, d)) : err(409, "another-version");
 });
+/** For people the family chooses: whoever has the link plays this version, without our yes and on no list. A new link ends the old one. */
+const shareOn = toSite(async (g, _m, r, d) => {
+  if (g.bundle) return err(400, "not-this-one");
+  const v = g.drafts.find((x) => x.release === g.draft), maker = String(r.body.maker ?? g.maker ?? "");
+  if (!v || r.body.release !== v.release) return err(409, "another-version");
+  if (!isNickname(maker)) return err(400, "pick-a-name");
+  const c = await fit(g, v.release, d), l = await limits(d.kv);
+  if (!c || c.errors.length || !c.entry) return err(409, "check-failed", { errors: c?.errors ?? [] });
+  const out = await changeGame(g.id, d, async (now) => {
+    if (now.stopped || now.draft !== v.release) return { result: null };
+    const f = freeze({ ...now, maker }, { ...factsOf(c.entry!, g.id), release: v.release, maker }, l.publishedKept, d.now), next: Game = { ...f.game, link: { word: r.body.same === true && now.link ? now.link.word : doorWord(), n: f.n } };
+    return { game: next, result: next };
+  });
+  return out ? ok(await full(out, d)) : err(409, "another-version");
+});
+
+/** Ending it is always allowed to the family's grown-up, like taking a game off the site. */
+const share: Route = async (r, d) => (r.body.on === true ? shareOn : ofGame(async (g, m, _r, dd) => {
+  if (!m.parent) return err(401, "parent-required");
+  const out = await changeGame(g.id, dd, async ({ link: _l, ...now }) => ({ game: now, result: now })); return out ? ok(await full(out, dd)) : NOT_HERE;
+}))(r, d);
 
 // ---- from canopy (door.ts)
 async function door(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
@@ -246,8 +267,9 @@ const owners = (run: (p: NonNullable<Awaited<ReturnType<typeof A.parentFrom>>>, 
   const p = await A.parentFrom(r.tokens, d);
   return p && (await isOwner(p, d.kv)) ? run(p, r, d) : NOT_HERE;
 };
-const ownerView = async (d: FamilyDeps) => ok({ families: await listAccess(d), live: (await shelf(d.kv)).map(({ id, title, emoji, maker }) => ({ id, title, emoji, maker })), limits: await limits(d.kv), usageRead: (await lastRead(d.kv))?.at ?? null });
+const ownerView = async (d: FamilyDeps) => ok({ families: await listAccess(d), live: (await shelf(d.kv)).map(({ id, title, emoji, maker }) => ({ id, title, emoji, maker })), linked: await linked(d.kv), limits: await limits(d.kv), usageRead: (await lastRead(d.kv))?.at ?? null });
 
+const waitingWords = async (d: FamilyDeps) => { const n = (await waiting(d.kv)).length; return n ? `Games that wait for your yes: ${n}` : "Games that wait for your yes"; };
 register({
   "GET studio": members(async (m, r, d) => {
     const may = await mayChat(m, d), games = await gamesOf(m.family, d.kv);
@@ -314,13 +336,17 @@ register({
   }),
   "POST studio/games/*/publish": publish,
   "POST studio/games/*/put-back": putBack,
+  "POST studio/games/*/share": share,
   /** Always allowed to the family's grown-up, also when the studio was taken away. */
-  "POST studio/games/*/down": ofGame(async (g, m, _r, d) => {
+  "POST studio/games/*/down": ofGame(async (g, m, r, d) => {
     if (!m.parent) return err(401, "parent-required");
-    const out = await changeGame(g.id, d, async ({ live: _live, ...now }) => ({ game: now, result: now }));
+    const out = await changeGame(g.id, d, async ({ live, asked: _asked, ...now }) => { const next: Game = { ...now, ...(r.body.only === "asking" && live !== undefined && { live }) }; return { game: next, result: next }; });
     return out ? ok(await full(out, d)) : NOT_HERE;
   }),
   "GET studio/owner": owners((_p, _r, d) => ownerView(d)),
+  "GET studio/owner/waiting": owners(async (_p, _r, d) => ok({ waiting: await waitingView(d, (g, v) => draftAt(g, v, d), (g, v) => shown(g.held?.[v.release], g, v.release, d)) })),
+  /** Our yes or no: an owner's own login, and their password every time. */
+  "POST studio/owner/decide": owners(async (_p, r, d) => (await A.confirmPassword(r.tokens, r.body.password, d)) ?? decide(r.body, d)),
   "POST studio/owner": owners(async (_p, r, d) => {
     const { action, email, game } = r.body;
     if (action === "stop") return (await stopGame(String(game), true, d)) ? ownerView(d) : err(404, "no-such-game");
@@ -334,7 +360,7 @@ register({
   "GET household": async (r, d) => {
     const res = await A.getHousehold(r.tokens, d);
     if (res.status !== 200) return res;
-    const p = await A.parentFrom(r.tokens, d), links = [...((await member({ tokens: { parent: r.tokens.parent } }, d)) ? [{ href: "/studio", label: "Game studio" }] : []), ...((await isOwner(p, d.kv)) ? [{ href: "/studio/access", label: "Who has the game studio" }] : [])];
+    const p = await A.parentFrom(r.tokens, d), links = [...((await member({ tokens: { parent: r.tokens.parent } }, d)) ? [{ href: "/studio", label: "Game studio" }] : []), ...((await isOwner(p, d.kv)) ? [{ href: "/studio/review", label: await waitingWords(d) }, { href: "/studio/access", label: "Who has the game studio" }] : [])];
     return links.length ? { ...res, json: { ...(res.json as object), links } } : res;
   },
 });

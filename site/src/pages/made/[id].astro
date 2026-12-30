@@ -1,5 +1,6 @@
 ---
-// A game a family made in the studio and put on the site (docs/studio.md). Asked from the database every time: taken down means gone now.
+// A game a family made in the studio (docs/studio.md): on the site after our yes, or with ?key=, the family's own link, for people they choose.
+// Asked from the database every time: taken down, or a link that was ended, means gone now.
 import Base from "../../layouts/Base.astro";
 import AgeLabel from "../../components/AgeLabel.astro";
 import Crumbs from "../../components/Crumbs.astro";
@@ -8,18 +9,19 @@ import GameStage from "../../components/GameStage.astro";
 import { frameAllow, frameSandbox } from "../../lib/frame";
 import { INPUT_LABEL, type CatalogueGame, type Input } from "../../lib/signs";
 import { upstashKV } from "../../lib/family/kv";
-import { getGame, liveVersion } from "../../lib/studio/games";
-import { FOLDER, publishedPath } from "../../lib/studio/serve";
+import { getGame, linkVersion, liveVersion } from "../../lib/studio/games";
+import { FOLDER, linkPath, publishedPath } from "../../lib/studio/serve";
 
 export const prerender = false;
-const id = String(Astro.params.id), g = await getGame(upstashKV(), id), v = liveVersion(g);
+const id = String(Astro.params.id), g = await getGame(upstashKV(), id), word = Astro.url.searchParams.get("key") ?? "", link = !!word && g?.link?.word === word, v = link ? await linkVersion(g, upstashKV()) : word ? null : liveVersion(g);
 if (v && g?.bundle) return Astro.redirect(`/arcade/${g.bundle}/play`);
 if (!v) return new Response(null, { status: 404 });
 Astro.response.headers.set("cache-control", "no-store");
-const origin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/, ""), at = (file: string) => origin + publishedPath(id, v.release, file);
+if (link) Astro.response.headers.set("referrer-policy", "no-referrer");
+const origin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/, ""), at = (file: string) => origin + (link ? linkPath(id, word, v.release, file) : publishedPath(id, v.release, file));
 const all = v.input as Input[], input: Input = all.includes("tap") ? "tap" : all[0] === "pencil" ? "pencil" : "keys", age = v.minAge;
 const shown: CatalogueGame = { id: `made-${id}`, url: `/made/${id}`, title: v.title, short: v.short, emoji: v.emoji, author: v.maker, makers: [], createdAt: "", isNew: false, shelf: "adventure", input, inputs: all, players: v.together ? `Alone, or up to ${v.together.max} online` : "1 player", friends: !!v.together, phone: v.phone, notes: v.notes, words: [], minAge: age };
-const box = { isolated: true, capabilities: { camera: false, connect: [], rooms: [], peer: false } }, slug = `made-${id}`;
+const box = { isolated: true, capabilities: { camera: false, connect: [], rooms: [], peer: false } }, slug = `${link ? "link" : "made"}-${id}`, boards = link ? [] : v.boards ?? [];
 ---
 <Base title={`${v.title} · Marshellis Games`} noindex night>
   <meta slot="head" http-equiv="Content-Security-Policy" content={origin ? `frame-src ${origin}${FOLDER}/` : "frame-src 'self'"} />
@@ -46,12 +48,12 @@ const box = { isolated: true, capabilities: { camera: false, connect: [], rooms:
   <section class="for-parents" aria-labelledby="parents-title">
     <h2 id="parents-title">What parents need to know</h2>
     <dl>
-      <div><dt>Who made it</dt><dd>A family on this site, with the help of an AI. A grown-up in that family looked at it and put it here.</dd></div>
-      <div><dt>Ages</dt><dd>{age} and up, says its maker. On your family page you choose which ages your child can play.</dd></div>
-      <div><dt>What it can do</dt><dd>It runs locked in: it cannot reach the internet or anything else on this device. It sees the player's nickname and picture, saves how far they are, and may have a leaderboard.</dd></div>
+      <div><dt>Who made it</dt><dd>A family on this site, with the help of an AI. {link ? "A grown-up in that family gave out this link. We have not looked at this game ourselves." : "A grown-up in that family looked at it, and then one of us did."}</dd></div>
+      <div><dt>Ages</dt><dd>{age} and up{v.minAge > g!.published.find((p) => p.n === v.n)!.minAge ? ", say we" : ", says its maker"}. On your family page you choose which ages your child can play.</dd></div>
+      <div><dt>What it can do</dt><dd>It runs locked in: it cannot reach the internet or anything else on this device. It sees the player's nickname and picture, saves how far they are{link ? "" : ", and may have a leaderboard"}.</dd></div>
       {v.together && <div><dt>Playing online</dt><dd>Only with somebody who has the code of the room. The others see the player's nickname. There is no chat: the game can send its moves, as numbers and words from its own fixed list, and nothing a player types.</dd></div>}
-      <div><dt>Something wrong?</dt><dd>Write to <a class="underline" href="mailto:games@marshellis.com">games@marshellis.com</a> and we take it off the site.</dd></div>
+      <div><dt>Something wrong?</dt><dd>Write to <a class="underline" href="mailto:games@marshellis.com">games@marshellis.com</a> and we take it off{link ? "" : " the site"}.</dd></div>
     </dl>
   </section>
-  <GameHost grants={{ slug, bundle: slug, board: v.boards?.[0]?.is ?? slug, boards: (v.boards ?? []).map((b) => b.is), names: Object.fromEntries((v.boards ?? []).map((b) => [b.id, b.is])), rooms: [], challenge: false, storage: null, ...(v.together && { together: v.together }) }} />
+  <GameHost grants={{ slug, bundle: slug, board: boards[0]?.is ?? slug, boards: boards.map((b) => b.is), names: Object.fromEntries(boards.map((b) => [b.id, b.is])), rooms: [], challenge: false, storage: null, ...(v.together && { together: v.together }) }} />
 </Base>
