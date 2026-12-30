@@ -6,23 +6,23 @@ const trophyMeta = boardPages(loadArcadeGames()); // by board: a game can have s
 <div class="trophy">
   <!-- Trophy case: every arcade leaderboard you're on, first places up top. -->
   <button id="trophy-btn" type="button" aria-haspopup="dialog" aria-expanded="false"
-          class="trophy-btn">
+          class="btn-line mt-3">
     <span aria-hidden="true">🏆</span> My trophies
     <span id="trophy-count" class="trophy-count"
           style="display:none"></span>
   </button>
   <div id="trophy-scrim" class="fixed inset-0 z-40" style="display:none"></div>
   <div id="trophy-panel" role="dialog" aria-label="Your trophy case"
-       class="trophy-panel"
+       class="trophy-panel on-paper"
        style="display:none">
-    <div class="flex items-center gap-2 border-b border-amber-100 bg-gradient-to-r from-amber-50 to-white px-4 py-3">
+    <div class="flex items-center gap-2 bg-note-bg px-4 py-3">
       <span class="text-xl" aria-hidden="true">🏆</span>
       <div>
-        <div class="text-sm font-extrabold text-slate-900">Your Trophy Case</div>
+        <div class="font-bold">Your trophy case</div>
         <div id="trophy-sub" class="text-xs text-slate-600">Checking the leaderboards…</div>
       </div>
       <button id="trophy-close" type="button" aria-label="Close"
-              class="ml-auto rounded-lg px-2 py-1 text-lg leading-none min-h-11 min-w-11 text-slate-700 hover:bg-slate-100 hover:text-slate-700">×</button>
+              class="ml-auto min-h-11 min-w-11 rounded-lg text-2xl leading-none hover:bg-slate-100">×</button>
     </div>
     <div id="trophy-body" class="max-h-[60vh] overflow-y-auto p-3"></div>
   </div>
@@ -61,28 +61,14 @@ const trophyMeta = boardPages(loadArcadeGames()); // by board: a game can have s
     const esc = (s: unknown) =>
       String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
-    const ROW =
-      "display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;" +
-      "text-decoration:none;margin-bottom:8px;";
-    const HEAD = "margin:2px 0 8px;font-size:14px;font-weight:800;";
-    const NOTE = "margin:0;padding:14px 6px;font-size:13px;line-height:1.5;color:#475569;text-align:center;";
-
     function rowHtml(r: Row): string {
       const c = r.url ? (r as Card) : card(r.game);
-      const box = r.first
-        ? ROW + "background:linear-gradient(135deg,#fffbeb,#fde68a);border:1px solid #fcd34d;"
-        : ROW + "background:#fff;border:1px solid #e2e8f0;";
       const line = r.first
         ? `🥇 1st place${r.total > 1 ? ` of ${r.total} players` : ""}`
         : `#${r.rank} of ${r.total}` + (r.leader ? ` · ${esc(r.leader.username)} leads with ${r.leader.score}` : "");
       return (
-        `<a href="${esc(c.url)}" style="${box}">` +
-        `<span style="font-size:26px;line-height:1;flex:none;">${esc(c.emoji)}</span>` +
-        `<span style="flex:1;min-width:0;">` +
-        `<span style="display:block;font-weight:800;font-size:14px;color:#0f172a;">${esc(c.title)}</span>` +
-        `<span style="display:block;font-size:14px;font-weight:600;color:${r.first ? "#92400e" : "#475569"};` +
-        `overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${line}</span></span>` +
-        `<span style="flex:none;font-weight:800;font-size:15px;color:${r.first ? "#b45309" : "#475569"};">${r.score}</span></a>`
+        `<a href="${esc(c.url)}" class="trophy-row${r.first ? " first" : ""}"><span class="text-2xl leading-none" aria-hidden="true">${esc(c.emoji)}</span>` +
+        `<span class="min-w-0 flex-1"><b class="block">${esc(c.title)}</b><span class="block text-sm">${line}</span></span><b>${r.score}</b></a>`
       );
     }
 
@@ -96,25 +82,23 @@ const trophyMeta = boardPages(loadArcadeGames()); // by board: a game can have s
       count.style.display = won.length ? "block" : "none";
 
       if (!rows.length) {
-        body.innerHTML = `<p style="${NOTE}">You haven't posted an arcade score yet.<br>Play a game and land on a leaderboard — your trophies show up here.</p>`;
+        body.innerHTML = `<p class="px-2 py-3 text-center">You haven't posted an arcade score yet.<br>Play a game and land on a leaderboard — your trophies show up here.</p>`;
         return;
       }
       body.innerHTML =
-        (won.length ? `<p style="${HEAD}color:#b45309;">🥇 In the lead</p>` + won.map(rowHtml).join("") : "") +
-        (rest.length ? `<p style="${HEAD}color:#475569;${won.length ? "margin-top:14px;" : ""}">Also on the board</p>` + rest.map(rowHtml).join("") : "");
+        (won.length ? `<p class="mb-2 font-bold">🥇 In the lead</p>` + won.map(rowHtml).join("") : "") +
+        (rest.length ? `<p class="mb-2 mt-3 font-bold">Also on the board</p>` + rest.map(rowHtml).join("") : "");
     }
 
     function renderSignedOut(): void {
       sub.textContent = "Sign in to collect trophies";
       count.style.display = "none";
       body.innerHTML =
-        `<p style="${NOTE}">Log in and your arcade high scores follow you around — this panel shows every board you're on, and crowns the ones you lead.</p>`;
+        `<p class="px-2 py-3 text-center">Log in and your arcade high scores follow you around — this panel shows every board you're on, and crowns the ones you lead.</p>`;
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = "Sign in";
-      b.style.cssText =
-        "display:block;width:100%;box-sizing:border-box;padding:10px 16px;border-radius:10px;font-size:14px;" +
-        "font-weight:700;cursor:pointer;border:1px solid #fcd34d;background:#fffbeb;color:#b45309;";
+      b.className = "btn-go w-full";
       b.addEventListener("click", () => window.mgSignIn?.());
       body.appendChild(b);
     }
@@ -130,7 +114,7 @@ const trophyMeta = boardPages(loadArcadeGames()); // by board: a game can have s
           renderRows(((await r.json()) as { games: Row[] }).games ?? []);
         } catch {
           sub.textContent = "Couldn't reach the leaderboards";
-          body.innerHTML = `<p style="${NOTE}">Something went wrong. Try again in a moment.</p>`;
+          body.innerHTML = `<p class="px-2 py-3 text-center">Something went wrong. Try again in a moment.</p>`;
           loading = null; // let a retry re-fetch
         }
       })();

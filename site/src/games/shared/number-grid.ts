@@ -62,8 +62,8 @@ export function initNumberGrid(cfg: NumberGridConfig): void {
     for (const el of cellEls) {
       const r = +el.dataset.r!, c = +el.dataset.c!;
       cfg.writeCell(el, grid[r]![c]! === 0 ? "" : String(grid[r]![c]));
-      el.classList.toggle("bg-red-100", bad.has(`${r},${c}`));
-      el.classList.toggle("text-red-600", bad.has(`${r},${c}`));
+      el.classList.toggle("bg-bad-bg", bad.has(`${r},${c}`));
+      el.classList.toggle("text-bad", bad.has(`${r},${c}`));
       // Selected cell: bold inset ring + a clear fill so "click a cell, then type"
       // is obvious. Inline background beats the bg-* utilities; inset ring can't
       // be clipped by neighbouring cells.
@@ -71,7 +71,7 @@ export function initNumberGrid(cfg: NumberGridConfig): void {
       el.classList.toggle("ring-2", isSel);
       el.classList.toggle("ring-inset", isSel);
       el.classList.toggle("ring-brand-500", isSel);
-      el.style.backgroundColor = isSel ? "#e0e7ff" : "";
+      el.style.backgroundColor = isSel ? "var(--color-brand-100)" : "";
       if (editable(r, c) && !revealed) el.classList.add("cursor-pointer");
     }
     // Dim number-pad keys already placed `size` times — nothing left to enter.

@@ -1,8 +1,7 @@
 ---
+import PrintPage from "../../../layouts/PrintPage.astro";
 import { getCollection, getEntry } from "astro:content";
 import LogicGrid from "../../../components/LogicGrid.astro";
-import "../../../styles/global.css";
-import "../../../styles/print.css";
 
 export async function getStaticPaths() {
   const puzzles = await getCollection("puzzles");
@@ -13,23 +12,10 @@ const { id } = Astro.params;
 const entry = await getEntry("puzzles", id!);
 const puzzle = entry!.data;
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>{puzzle.title} — worksheet</title>
-  </head>
-  <body class="bg-white p-6 text-slate-900">
-    <p class="no-print mb-4 text-sm text-slate-500">
-      <a href={`/puzzle/${puzzle.id}`} class="text-brand-600 no-underline hover:underline">← Back</a>
-      · Use your browser's Print → Save as PDF.
-      · <a href={`/puzzle/${puzzle.id}/answer`} class="text-brand-600 no-underline hover:underline">Answer key →</a>
-    </p>
-
+<PrintPage title={`${puzzle.title} — worksheet`} back={`/puzzle/${puzzle.id}`} other={{ href: `/puzzle/${puzzle.id}/answer`, label: "See the answers" }}>
     <section class="worksheet">
-      <h1 class="text-2xl font-extrabold tracking-tight">{puzzle.title}</h1>
+      <h1>{puzzle.title}</h1>
       <p class="mt-1 mb-4 text-slate-600">{puzzle.themeBlurb}</p>
       <LogicGrid puzzle={puzzle} interactive={false} />
     </section>
-  </body>
-</html>
+</PrintPage>

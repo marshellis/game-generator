@@ -5,15 +5,15 @@
  * script needs no puzzle payload.
  */
 
-const GREEN = ["!border-green-500", "bg-green-50"];
-const RED = ["!border-red-400", "bg-red-50"];
-const CHIP_OK = ["!border-green-500", "ring-2", "ring-green-400"];
-const CHIP_BAD = ["!border-red-400", "ring-2", "ring-red-300"];
+const GREEN = ["!border-good", "bg-good-bg"];
+const RED = ["!border-bad", "bg-bad-bg"];
+const CHIP_OK = ["!border-good", "ring-2", "ring-good"];
+const CHIP_BAD = ["!border-bad", "ring-2", "ring-bad"];
 const SEG_SEL = ["bg-brand-600", "text-white"];
-const SEG_OK = ["bg-green-500", "text-white"];
-const SEG_BAD = ["bg-red-400", "text-white"];
+const SEG_OK = ["bg-good", "text-white"];
+const SEG_BAD = ["bg-bad", "text-white"];
 
-import { celebrate } from "../shared/win";
+import { celebrate, confetti } from "../shared/win";
 
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -24,26 +24,6 @@ function shake(el: Element) {
      { transform: "translateX(-3px)" }, { transform: "translateX(3px)" }, { transform: "translateX(0)" }],
     { duration: 320, easing: "ease-in-out" },
   );
-}
-
-function confetti() {
-  if (reduceMotion()) return;
-  const colors = ["#4f46e5", "#22c55e", "#f59e0b", "#ec4899", "#06b6d4", "#a855f7"];
-  for (let i = 0; i < 70; i++) {
-    const d = document.createElement("div");
-    const size = 7 + Math.random() * 8;
-    d.style.cssText =
-      `position:fixed;top:-24px;left:${Math.random() * 100}vw;width:${size}px;height:${size}px;` +
-      `background:${colors[i % colors.length]};z-index:9999;border-radius:2px;pointer-events:none;`;
-    document.body.appendChild(d);
-    const dur = 1300 + Math.random() * 1400;
-    d.animate(
-      [{ transform: `translateY(0) rotate(0deg)`, opacity: 1 },
-       { transform: `translateY(105vh) rotate(${(Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 540)}deg)`, opacity: 0.9 }],
-      { duration: dur, easing: "cubic-bezier(.18,.6,.4,1)" },
-    );
-    setTimeout(() => d.remove(), dur);
-  }
 }
 
 const WIN = ["🎉 All {n} correct — you're a math star!", "🌟 Perfect! {n} for {n}!", "🚀 Boom! Nailed all {n}!", "🏆 Champion — {n} out of {n}!"];
@@ -143,8 +123,8 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
     if (!el) return;
     el.textContent = msg;
     el.className =
-      "mt-3 min-h-5 text-sm font-semibold " +
-      (tone === "win" ? "text-green-700" : tone === "go" ? "text-slate-700" : "text-slate-700");
+      "gh-result said min-h-5 " +
+      (tone === "win" ? "text-good" : tone === "go" ? "text-slate-700" : "text-slate-700");
   };
   const fill = (tpl: string, c: number, n: number) => tpl.replaceAll("{c}", String(c)).replaceAll("{n}", String(n));
 
@@ -224,7 +204,7 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
       setRevealLabel(true);
       say("Showing the answers.", "none");
       const el = document.getElementById("result");
-      if (el) el.className = "mt-3 min-h-5 text-sm font-semibold text-amber-700";
+      if (el) el.className = "gh-result said min-h-5 text-bad";
     } else {
       if (snap) restoreSnap(snap);
       revealed = false;

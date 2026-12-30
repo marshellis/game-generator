@@ -16,7 +16,7 @@ const labelAt = (r: number, c: number): string | null => {
   if (a.r !== r || a.c !== c) return null;
   return `${cages[ci]!.target}${OPSYM[cages[ci]!.op]}`;
 };
-const THICK = "3px solid #1e293b", THIN = "1px solid #cbd5e1";
+const THICK = "3px solid var(--night)", THIN = "1px solid var(--color-slate-300)";
 const border = (r: number, c: number): string => {
   const ci = cellCage[r]![c]!;
   const diff = (nr: number, nc: number) => nr < 0 || nr >= size || nc < 0 || nc >= size || cellCage[nr]![nc] !== ci;
@@ -25,12 +25,12 @@ const border = (r: number, c: number): string => {
 };
 ---
 <div class="kenken" data-size={size}>
-  <div class="mx-auto w-full max-w-md select-none" style={`display:grid;grid-template-columns:repeat(${size},1fr)`}>
+  <div class="w-full max-w-md select-none" style={`display:grid;grid-template-columns:repeat(${size},1fr)`}>
     {Array.from({ length: size }, (_, r) => Array.from({ length: size }, (_, c) => (
       <div data-r={r} data-c={c}
         class="kenken-cell relative flex aspect-square items-center justify-center bg-white text-xl font-semibold text-brand-700"
         style={border(r, c)}>
-        {labelAt(r, c) && <span class="pointer-events-none absolute left-1 top-0.5 text-[0.7rem] font-bold text-slate-600">{labelAt(r, c)}</span>}
+        {labelAt(r, c) && <span class="pointer-events-none absolute left-1 top-0.5 text-[13px] leading-none pt-0.5 font-bold text-slate-600">{labelAt(r, c)}</span>}
         <span class="val">{showSolution ? solution[r]![c] : ""}</span>
       </div>
     )))}

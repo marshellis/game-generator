@@ -79,52 +79,52 @@ const rowCats = Array.from({ length: N - 1 }, (_, i) => N - 1 - i);   // N-1 .. 
     content: ""; position: absolute; top: 0; bottom: 0; width: 26px;
     pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 1;
   }
-  .grid-frame::before { left: 0; background: linear-gradient(to left, rgba(255,255,255,0), #fff); }
-  .grid-frame::after { right: 0; background: linear-gradient(to right, rgba(255,255,255,0), #fff); }
+  .grid-frame::before { left: 0; background: linear-gradient(to left, transparent, var(--paper)); }
+  .grid-frame::after { right: 0; background: linear-gradient(to right, transparent, var(--paper)); }
   .grid-frame[data-overflow~="left"]::before { opacity: 1; }
   .grid-frame[data-overflow~="right"]::after { opacity: 1; }
 
   .scroll-hint {
     display: none; position: absolute; right: 8px; bottom: 8px; z-index: 2;
-    background: rgba(30,41,59,.88); color: #fff; font-size: 11px; font-weight: 600;
-    padding: 3px 9px; border-radius: 9999px; pointer-events: none; white-space: nowrap;
+    background: var(--night); color: #fff; font-size: 14px; font-weight: 600;
+    padding: 3px 10px; border-radius: 4px; pointer-events: none; white-space: nowrap;
   }
   /* Show the swipe nudge only until the first scroll, and only when there IS more
      to the right. The persistent edge fade carries the affordance after that. */
   .grid-frame[data-overflow~="right"]:not([data-scrolled]) .scroll-hint { display: inline-block; }
 
   table.lg { border-collapse: collapse; }
-  table.lg th, table.lg td { border: 1px solid #cbd5e1; }
+  table.lg th, table.lg td { border: 1px solid var(--color-slate-300); }
 
   /* category labels */
   td.corner { background: #fff; border: none; }
-  th.cat-top { background: #1e293b; color: #fff; font-size: 12px; font-weight: 700;
+  th.cat-top { background: var(--night); color: #fff; font-size: 14px; font-weight: 700;
                padding: 6px 4px; letter-spacing: .02em; }
-  th.cat-left { background: #1e293b; color: #fff; font-size: 12px; font-weight: 700; }
+  th.cat-left { background: var(--night); color: #fff; font-size: 14px; font-weight: 700; }
   th.cat-left span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block;
                      padding: 4px 2px; white-space: nowrap; }
 
   /* item labels */
-  th.item-top { background: #f1f5f9; height: 96px; vertical-align: bottom; padding: 4px 0; }
+  th.item-top { background: var(--color-slate-100); height: 96px; vertical-align: bottom; padding: 4px 0; }
   th.item-top span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block;
-                     font-size: 12px; font-weight: 600; white-space: nowrap; }
-  th.item-left { background: #f1f5f9; font-size: 12px; font-weight: 600; text-align: right;
+                     font-size: 14px; font-weight: 600; white-space: nowrap; }
+  th.item-left { background: var(--color-slate-100); font-size: 14px; font-weight: 600; text-align: right;
                  padding: 4px 8px; white-space: nowrap; }
 
   /* cells */
-  td.cell { width: 30px; height: 30px; min-width: 30px; cursor: pointer; text-align: center;
+  td.cell { width: 36px; height: 36px; min-width: 36px; cursor: pointer; text-align: center;
             font-weight: 700; font-size: 17px; line-height: 1; user-select: none; background: #fff; }
-  td.cell[data-mark="x"] { color: #dc2626; }
-  td.cell[data-mark="o"] { color: #2563eb; }
-  td.blank { background: #f8fafc; border: 1px solid #cbd5e1; }
+  td.cell[data-mark="x"] { color: var(--color-mark-x); }
+  td.cell[data-mark="o"] { color: var(--color-mark-o); }
+  td.blank { background: var(--paper); border: 1px solid var(--color-slate-300); }
 
   /* heavier separators between category blocks */
-  th.block-edge-left, td.cell.block-edge-left { border-left: 2px solid #1e293b; }
-  td.cell.block-edge-top { border-top: 2px solid #1e293b; }
-  tr.block-edge-top th.item-left { border-top: 2px solid #1e293b; }
+  th.block-edge-left, td.cell.block-edge-left { border-left: 2px solid var(--night); }
+  td.cell.block-edge-top { border-top: 2px solid var(--night); }
+  tr.block-edge-top th.item-left { border-top: 2px solid var(--night); }
 
-  .clues { min-width: 260px; max-width: 420px; flex: 1; }
-  .clues li { margin-bottom: 6px; }
+  .clues { min-width: 260px; max-width: 420px; flex: 1; padding-left: 24px; list-style: decimal; font-size: 17px; line-height: 1.45; }
+  .clues li { margin-bottom: 8px; }
   @media (max-width: 640px) {
     .logic-grid { gap: 16px; }
     /* Finger-friendlier tap targets on phones. The grid now scrolls with a

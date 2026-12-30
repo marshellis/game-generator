@@ -1,8 +1,7 @@
 ---
+import PrintPage from "../../../layouts/PrintPage.astro";
 import { getCollection, getEntry } from "astro:content";
 import { answerKey } from "../../../games/logic-grid/grid";
-import "../../../styles/global.css";
-import "../../../styles/print.css";
 
 export async function getStaticPaths() {
   const puzzles = await getCollection("puzzles");
@@ -15,21 +14,9 @@ const puzzle = entry!.data;
 const key = answerKey(puzzle);
 const headers = puzzle.categories.map((c) => c.name);
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>{puzzle.title} — answer key</title>
-  </head>
-  <body class="bg-white p-6 text-slate-900">
-    <p class="no-print mb-4 text-sm text-slate-500">
-      <a href={`/puzzle/${puzzle.id}`} class="text-brand-600 no-underline hover:underline">← Back</a>
-      · Use your browser's Print → Save as PDF.
-      · <a href={`/puzzle/${puzzle.id}/print`} class="text-brand-600 no-underline hover:underline">Worksheet →</a>
-    </p>
-
+<PrintPage title={`${puzzle.title} — answer key`} back={`/puzzle/${puzzle.id}`} other={{ href: `/puzzle/${puzzle.id}/print`, label: "See the puzzle" }}>
     <section class="answer-key">
-      <h1 class="text-2xl font-extrabold tracking-tight">Answer Key</h1>
+      <h1>Answer Key</h1>
       <p class="mt-1 mb-4 text-slate-600">{puzzle.title}</p>
       <table class="border-collapse">
         <thead>
@@ -42,5 +29,4 @@ const headers = puzzle.categories.map((c) => c.name);
         </tbody>
       </table>
     </section>
-  </body>
-</html>
+</PrintPage>

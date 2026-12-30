@@ -9,12 +9,12 @@ const { size, boxW, boxH, givens, solution, interactive = false, showSolution = 
 const cellBorder = (r: number, c: number) => {
   const right = (c + 1) % boxW === 0 && c < size - 1 ? "3px" : "1px";
   const bottom = (r + 1) % boxH === 0 && r < size - 1 ? "3px" : "1px";
-  return `border-right:${right} solid #1e293b;border-bottom:${bottom} solid #1e293b;` +
-    `border-top:${r === 0 ? "3px" : "0"} solid #1e293b;border-left:${c === 0 ? "3px" : "0"} solid #1e293b;`;
+  return `border-right:${right} solid var(--night);border-bottom:${bottom} solid var(--night);` +
+    `border-top:${r === 0 ? "3px" : "0"} solid var(--night);border-left:${c === 0 ? "3px" : "0"} solid var(--night);`;
 };
 ---
 <div class="sudoku" data-size={size} data-boxw={boxW} data-boxh={boxH}>
-  <div class="grid mx-auto w-full max-w-md select-none" style={`display:grid;grid-template-columns:repeat(${size},1fr)`}>
+  <div class="grid w-full max-w-md select-none" style={`display:grid;grid-template-columns:repeat(${size},1fr)`}>
     {givens.map((row, r) => row.map((g, c) => {
       const given = g !== 0;
       const shown = showSolution ? solution[r]![c] : (given ? g : "");

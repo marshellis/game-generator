@@ -1,0 +1,15 @@
+---
+/** "Choose a grade": one card for each grade of a kind of puzzle. */
+interface Props { path: string; noun: string; grades: [string, { label: string; count: number }][] }
+const { path, noun, grades } = Astro.props;
+---
+<ul class="mt-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
+  {grades.map(([g, info]) => (
+    <li>
+      <a href={`${path}/grade/${g}`} class="card-link">
+        <b class="capitalize">{info.label}</b>
+        <small>{info.count} {noun}{info.count === 1 ? "" : "s"}</small>
+      </a>
+    </li>
+  ))}
+</ul>

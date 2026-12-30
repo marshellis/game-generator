@@ -1,0 +1,27 @@
+---
+// A page for paper: the puzzle or its answers, with one bar on top that the printer leaves out. No site header, no colours that need ink.
+import "../styles/global.css";
+import "../styles/print.css";
+interface Props { title: string; /** The puzzle on the screen. */ back: string; /** The other sheet: the answers, or the blank one. */ other: { href: string; label: string } }
+const { title, back, other } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+  </head>
+  <body class="print-page">
+    <nav class="print-bar no-print" aria-label="This sheet">
+      <button type="button" class="btn-go" data-print>Print</button>
+      <a class="btn-line" href={other.href}>{other.label}</a>
+      <a class="btn-text" href={back}>Back to the puzzle</a>
+      <span class="hint">To save it as a PDF, press Print and choose PDF.</span>
+    </nav>
+    <main><slot /></main>
+    <script>
+      document.querySelector("[data-print]")!.addEventListener("click", () => print());
+    </script>
+  </body>
+</html>
