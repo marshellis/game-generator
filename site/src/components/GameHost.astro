@@ -9,7 +9,7 @@ const { grants } = Astro.props;
      browser has no full screen for pages (iPhone). The SDK's own screens sit above it (z-index 99999). */
   html.mg-full, html.mg-full body { overflow: hidden; }
   html.mg-full #game-frame { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; z-index: 9000; background: #000; }
-  #full-off { position: fixed; z-index: 9001; top: env(safe-area-inset-top, 0); left: 50%; transform: translateX(-50%); min-height: 44px; padding: 0 16px; font: 700 14px system-ui, sans-serif; color: #fff; background: rgb(15 23 42 / .75); border: 0; border-radius: 0 0 12px 12px; cursor: pointer; }
+  #full-off { position: fixed; z-index: 9001; top: env(safe-area-inset-top, 0); left: 50%; transform: translateX(-50%); min-height: 44px; padding: 0 16px; font: 700 16px var(--font-sans); color: #fff; background: rgb(16 26 71 / .85); border: 0; border-radius: 0 0 10px 10px; cursor: pointer; }
   #full-off[hidden] { display: none; }
 </style>
 {/* Host-side metering: THIS page (not the game) owns the parent's time limit. The game only loads

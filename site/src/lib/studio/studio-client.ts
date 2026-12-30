@@ -38,7 +38,7 @@ const passwordField = () => { const input = h("input", { type: "password", autoc
 async function start(): Promise<void> {
   const r = await api("GET", "");
   if (r.status === 404) return location.replace("/");
-  if (!r.ok) { root.replaceChildren(h("h1", {}, "Game studio"), h("p", {}, "We could not reach the site."), button("Try again", start)); return; }
+  if (!r.ok) { root.replaceChildren(h("h1", {}, "Game studio"), h("div", { class: "card studio-card" }, h("p", {}, "We could not reach the site."), button("Try again", start))); return; }
   const s = r.json as Studio, id = new URLSearchParams(location.search).get("g");
   if (s.access && !s.notice.agreed) return askFirst(s);
   if (id && s.games.some((g) => g.id === id)) return gameView(s, id);

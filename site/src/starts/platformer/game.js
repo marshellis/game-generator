@@ -91,11 +91,11 @@ function draw(c) {
   }
   for (const o of coins) { const w = Math.abs(Math.cos(G.time * 3 + o.x)) * 10 + 2; c.fillStyle = "#c98a00"; c.beginPath(); c.ellipse(o.x, o.y, w + 2, 13, 0, 0, 7); c.fill(); c.fillStyle = "#ffd23f"; c.beginPath(); c.ellipse(o.x, o.y, w, 10, 0, 0, 7); c.fill(); }
   c.fillStyle = "#fff"; c.fillRect(flag.x - 3, flag.y - 110, 6, 110); c.fillStyle = "#ff4d8d"; c.beginPath(); c.moveTo(flag.x + 3, flag.y - 108); c.lineTo(flag.x + 52 + Math.sin(G.time * 6) * 4, flag.y - 90); c.lineTo(flag.x + 3, flag.y - 72); c.fill();
-  for (const w of walkers) { c.fillStyle = "#7a45d6"; c.beginPath(); c.arc(w.x, w.y - 16, 17, Math.PI, 0); c.lineTo(w.x + 17, w.y); c.lineTo(w.x - 17, w.y); c.fill(); c.fillStyle = "#fff"; c.fillRect(w.x - 10, w.y - 22, 7, 8); c.fillRect(w.x + 3, w.y - 22, 7, 8); c.fillStyle = "#14183a"; const d = w.v > 0 ? 3 : 0; c.fillRect(w.x - 10 + d, w.y - 19, 4, 4); c.fillRect(w.x + 3 + d, w.y - 19, 4, 4); }
+  for (const w of walkers) { c.fillStyle = "#7a45d6"; c.beginPath(); c.arc(w.x, w.y - 16, 17, Math.PI, 0); c.lineTo(w.x + 17, w.y); c.lineTo(w.x - 17, w.y); c.fill(); c.fillStyle = "#fff"; c.fillRect(w.x - 10, w.y - 22, 7, 8); c.fillRect(w.x + 3, w.y - 22, 7, 8); c.fillStyle = "#101a47"; const d = w.v > 0 ? 3 : 0; c.fillRect(w.x - 10 + d, w.y - 19, 4, 4); c.fillRect(w.x + 3 + d, w.y - 19, 4, 4); }
   if (me.blink && Math.floor(me.blink * 6) % 2) return;
   const run = me.air < 0.1 && Math.abs(me.vx) > 30 ? Math.sin(G.time * 22) * 6 : 0;
-  c.fillStyle = "#14183a"; c.fillRect(me.x - 9 + run, me.y - 8, 8, 8); c.fillRect(me.x + 2 - run, me.y - 8, 8, 8);
-  c.fillStyle = "#ff8a1f"; c.beginPath(); c.roundRect(me.x - 14, me.y - 36, 28, 30, 9); c.fill(); c.fillStyle = "#fff"; c.fillRect(me.x - 4 + me.face * 5, me.y - 30, 9, 10); c.fillStyle = "#14183a"; c.fillRect(me.x - 1 + me.face * 7, me.y - 27, 4, 5);
+  c.fillStyle = "#101a47"; c.fillRect(me.x - 9 + run, me.y - 8, 8, 8); c.fillRect(me.x + 2 - run, me.y - 8, 8, 8);
+  c.fillStyle = "#ff8a1f"; c.beginPath(); c.roundRect(me.x - 14, me.y - 36, 28, 30, 9); c.fill(); c.fillStyle = "#fff"; c.fillRect(me.x - 4 + me.face * 5, me.y - 30, 9, 10); c.fillStyle = "#101a47"; c.fillRect(me.x - 1 + me.face * 7, me.y - 27, 4, 5);
 }
 const G = Game({
   at: () => level + 1,

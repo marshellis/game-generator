@@ -37,10 +37,10 @@ function draw(c) {
   for (const s of [0, 1]) { const x = s ? WIDE - 40 : 0; c.strokeStyle = "#ffffff66"; c.lineWidth = 1.5; for (let i = 0; i <= 40; i += 10) { c.beginPath(); c.moveTo(x + i, FLOOR - GOAL); c.lineTo(x + i, FLOOR); c.stroke(); } for (let i = 0; i <= GOAL; i += 12) { c.beginPath(); c.moveTo(x, FLOOR - i); c.lineTo(x + 40, FLOOR - i); c.stroke(); } c.fillStyle = "#fff"; c.fillRect(x - 3, FLOOR - GOAL - 6, 46, 7); c.fillRect(s ? x - 3 : x + 37, FLOOR - GOAL, 6, GOAL); }
   for (const p of [me, bot]) {
     const y = p.y - p.r, foot = p.kick > 0.15 ? 20 : Math.sin(G.time * 20) * (Math.abs(p.vx) > 30 ? 6 : 0); c.fillStyle = "#0003"; c.beginPath(); c.ellipse(p.x, FLOOR + 3, 24, 6, 0, 0, 7); c.fill();
-    c.fillStyle = "#14183a"; c.beginPath(); c.ellipse(p.x + p.face * (8 + foot), p.y - 5, 13, 7, 0, 0, 7); c.fill(); c.fillStyle = p.color; c.beginPath(); c.arc(p.x, y, p.r, 0, 7); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(p.x + p.face * 11, y - 6, 8, 0, 7); c.fill(); c.fillStyle = "#14183a"; c.beginPath(); c.arc(p.x + p.face * 14, y - 5, 4, 0, 7); c.fill();
+    c.fillStyle = "#101a47"; c.beginPath(); c.ellipse(p.x + p.face * (8 + foot), p.y - 5, 13, 7, 0, 0, 7); c.fill(); c.fillStyle = p.color; c.beginPath(); c.arc(p.x, y, p.r, 0, 7); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(p.x + p.face * 11, y - 6, 8, 0, 7); c.fill(); c.fillStyle = "#101a47"; c.beginPath(); c.arc(p.x + p.face * 14, y - 5, 4, 0, 7); c.fill();
     if (p === me) { c.fillStyle = "#fff"; c.beginPath(); c.moveTo(p.x - 8, y - 46); c.lineTo(p.x + 8, y - 46); c.lineTo(p.x, y - 35); c.fill(); }
   }
-  c.save(); c.translate(ball.x, ball.y); c.rotate(ball.spin); c.fillStyle = "#fff"; c.beginPath(); c.arc(0, 0, ball.r, 0, 7); c.fill(); c.fillStyle = "#14183a"; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(Math.cos(i * 1.257) * 9, Math.sin(i * 1.257) * 9, 3, 0, 7); c.fill(); } c.restore();
+  c.save(); c.translate(ball.x, ball.y); c.rotate(ball.spin); c.fillStyle = "#fff"; c.beginPath(); c.arc(0, 0, ball.r, 0, 7); c.fill(); c.fillStyle = "#101a47"; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(Math.cos(i * 1.257) * 9, Math.sin(i * 1.257) * 9, 3, 0, 7); c.fill(); } c.restore();
 }
 const G = Game({
   slug: "sports", title: "Big Head Soccer", how: "Run to the ball and kick it into the goal on the right. First to five.", wide: 480, high: 420,

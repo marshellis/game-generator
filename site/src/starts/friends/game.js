@@ -43,7 +43,7 @@ function draw(c) {
   c.fillStyle = "#3a3180"; c.beginPath(); c.roundRect(-8, -8, W + 16, H + 16, 20); c.fill(); c.fillStyle = "#463b96"; for (let x = 0; x < 5; x++) for (let y = 0; y < 7; y++) if ((x + y) % 2) c.fillRect(x * 80, y * 74.3, 80, 74.3);
   for (const g of gems) { const r = (g.big ? 17 : 11) + Math.sin(G.time * 5 + g.i) * 1.5; c.fillStyle = g.big ? "#ffb3f0" : "#ff6fb5"; c.beginPath(); c.moveTo(g.x, g.y - r); c.lineTo(g.x + r * 0.8, g.y); c.lineTo(g.x, g.y + r); c.lineTo(g.x - r * 0.8, g.y); c.fill(); c.fillStyle = "#fff9"; c.beginPath(); c.moveTo(g.x, g.y - r); c.lineTo(g.x + r * 0.3, g.y - r * 0.1); c.lineTo(g.x - r * 0.3, g.y - r * 0.1); c.fill(); }
   for (const p of players) {
-    c.fillStyle = "#0004"; c.beginPath(); c.ellipse(p.x, p.y + 15, 16, 5, 0, 0, 7); c.fill(); c.fillStyle = COLORS[p.i]; c.beginPath(); c.arc(p.x, p.y, 17, 0, 7); c.fill(); if (p === me()) { c.strokeStyle = "#fff"; c.lineWidth = 4; c.stroke(); } c.fillStyle = "#14183a"; c.font = "700 17px system-ui, sans-serif"; c.textAlign = "center"; c.fillText(SHAPES[p.i], p.x, p.y + 6);
+    c.fillStyle = "#0004"; c.beginPath(); c.ellipse(p.x, p.y + 15, 16, 5, 0, 0, 7); c.fill(); c.fillStyle = COLORS[p.i]; c.beginPath(); c.arc(p.x, p.y, 17, 0, 7); c.fill(); if (p === me()) { c.strokeStyle = "#fff"; c.lineWidth = 4; c.stroke(); } c.fillStyle = "#101a47"; c.font = "700 17px system-ui, sans-serif"; c.textAlign = "center"; c.fillText(SHAPES[p.i], p.x, p.y + 6);
     c.fillStyle = "#fff"; c.font = "700 15px system-ui, sans-serif"; c.fillText(p.name, p.x, p.y < 50 ? p.y + 36 : p.y - 24);
   }
 }

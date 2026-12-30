@@ -53,7 +53,7 @@ function sky() {   // called for every picture: the world is drawn here, by thre
   for (const c of crystals) { c.g.userData.gem.rotation.y = G.time * 2; c.g.userData.gem.position.y = 1.7 + Math.sin(G.time * 3) * 0.2; } follow(G.state === "play" ? 0.12 : 1); view.render(scene, eye);
 }
 function over(c) {   // an arrow to the nearest crystal
-  const n = nearest(); if (!n || G.state !== "play") return; const a = Math.atan2(n[1].x - me.x, n[1].z - me.z), turn = me.a + Math.PI - a, x = G.W / 2, y = 104; c.save(); c.translate(x, y); c.fillStyle = "#14183acc"; c.beginPath(); c.arc(0, 0, 27, 0, 7); c.fill(); c.rotate(turn); c.fillStyle = "#ff8fc0"; c.beginPath(); c.moveTo(0, -19); c.lineTo(13, 13); c.lineTo(0, 6); c.lineTo(-13, 13); c.fill(); c.restore();
+  const n = nearest(); if (!n || G.state !== "play") return; const a = Math.atan2(n[1].x - me.x, n[1].z - me.z), turn = me.a + Math.PI - a, x = G.W / 2, y = 104; c.save(); c.translate(x, y); c.fillStyle = "#101a47cc"; c.beginPath(); c.arc(0, 0, 27, 0, 7); c.fill(); c.rotate(turn); c.fillStyle = "#ff8fc0"; c.beginPath(); c.moveTo(0, -19); c.lineTo(13, 13); c.lineTo(0, 6); c.lineTo(-13, 13); c.fill(); c.restore();
 }
 const G = Game({ slug: "explorer", title: "Crystal Island", how: "Walk to the pink lights and find five crystals before dark. The arrow shows the nearest one.", wide: 400, high: 400, stick: true, keys: { left: ["ArrowLeft", "a"], right: ["ArrowRight", "d"], up: ["ArrowUp", "w"], down: ["ArrowDown", "s"], jump: [" "] }, buttons: [["jump", "Jump"]], start, step, sky, over, fit() { view.setSize(innerWidth, innerHeight); eye.aspect = innerWidth / innerHeight; eye.updateProjectionMatrix(); } });
 
