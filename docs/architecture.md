@@ -131,7 +131,8 @@ Net Rally, Ragdoll Siege, Snowball Arena and Glass Bridge's fallback need no ser
 | `lockout:*`, `plock:*`, `slock:*`, `claimlock:*` | brute-force counters (account PIN, parent password, profile switch, claims per parent); all go through `profile/tries.ts` |
 | `stripe-ev:*`, `store:*`, `health:ping` | webhook replay guard, app-store submissions, health probe |
 
-`family/kv.ts` is the interface; production is Upstash, tests/e2e use the in-memory twin (`E2E_MEMORY=1`, never on Vercel).
+`family/kv.ts` is the interface; production is Upstash, tests/e2e use the in-memory twin (`E2E_MEMORY=1`, never on the live site).
+What depends on Vercel is in one place each, and a container of the same site is checked every week: [hosting.md](hosting.md).
 Read-modify-write on one child's data is serialised by a short `nx` lock (`play.ts: locked`) because Redis here has no compare-and-set.
 
 ## 6. Generated puzzle games

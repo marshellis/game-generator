@@ -1,7 +1,7 @@
 import { defineMiddleware } from "astro:middleware";
-import { waitUntil } from "@vercel/functions";
 import { readCookie, upgradeCookies } from "./lib/cookies";
 import { upstashKV } from "./lib/family/kv";
+import { later } from "./lib/host";
 import { noteSeen } from "./lib/privacy/retention";
 import { upstashStore } from "./lib/profile/store";
 import { observe } from "./lib/report/observe";
@@ -23,6 +23,6 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
       method: ctx.request.method, pathname: ctx.url.pathname, userAgent: ctx.request.headers.get("user-agent"),
       who,
     },
-    next, { store: reportStore(), now: Date.now, later: waitUntil },
+    next, { store: reportStore(), now: Date.now, later },
   );
 });

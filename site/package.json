@@ -19,7 +19,9 @@
     "e2e": "playwright test",
     "e2e:mp": "playwright test -c playwright.mp.config.ts",
     "e2e:mp:setup": "node e2e/multiplayer/setup.mjs",
-    "e2e:fast": "playwright test --grep-invert \"hard limit, for real\""
+    "e2e:fast": "playwright test --grep-invert \"hard limit, for real\"",
+    "build:server": "node scripts/games.mjs && node scripts/releases.mjs && SITE_TARGET=node astro build && node scripts/addresses.mjs",
+    "start": "node server/index.mjs"
   },
   "dependencies": {
     "@astrojs/vercel": "^11.0.17",
@@ -28,12 +30,15 @@
     "astro": "^7.4.4",
     "node-diff3": "4.0.0",
     "qrcode-generator": "^2.0.4",
+    "send": "1.2.1",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@astrojs/node": "^11.1.15",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/ws": "^8.18.2",
+    "@vercel/routing-utils": "6.6.1",
     "colyseus.js": "^0.15.28",
     "jsdom": "^30.1.3",
     "tailwindcss": "^4.3.3",
