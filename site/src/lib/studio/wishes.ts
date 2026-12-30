@@ -5,6 +5,7 @@ import type { FamilyDeps, FamilyResult } from "../family/accounts";
 import { locked } from "../family/lock";
 import type { KV } from "../family/kv";
 import { remember, type Kind } from "../report/errors";
+import { isOurCheck } from "../report/observe";
 import { reportStore } from "../report/store";
 import { err, type Member } from "./access";
 
@@ -20,11 +21,11 @@ const kind = (about: string): Kind => { const at = { file: "site/src/lib/studio/
 let tell = async (about: string, now: number): Promise<void> => remember(kind(about), now, reportStore());
 export const setTell = (f: typeof tell) => { tell = f; };
 
-export async function wish(m: Member, b: Record<string, unknown>, d: FamilyDeps): Promise<FamilyResult> {
+export async function wish(m: Member, b: Record<string, unknown>, d: FamilyDeps, userAgent?: string): Promise<FamilyResult> {
   const about = ABOUT.find((x) => x === b.about) ?? "other", text = typeof b.wish === "string" ? b.wish.replace(/\s+/g, " ").trim() : "";
   if (text.length < 10 || text.length > 200 || PERSONAL.test(text)) return err(400, "wish-words");
   if ((await d.kv.incr(`studio:builds:${m.hid}:wishes-${new Date(d.now).toISOString().slice(0, 10)}`, 86400)) > A_DAY) return err(429, "enough-today");
   await change(d, (w) => [...w, { id: randomBytes(4).toString("hex"), at: d.now, about, wish: text }]);
-  try { await tell(about, d.now); } catch { /* it is on the list all the same */ }
+  if (!isOurCheck(userAgent)) try { await tell(about, d.now); } catch { /* it is on the list all the same */ }
   return { status: 200, json: { ok: true } };
 }

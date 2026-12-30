@@ -282,7 +282,7 @@ register({
     return g ? ok(await full(g, d), 201) : err(409, "too-many-games");
   }),
   "POST studio/ours": members(openOurs),
-  "POST studio/wish": members(async (m, r, d) => { const why = await mayBuild(m, 0, d); return why ? no(why) : wish(m, r.body, d); }),
+  "POST studio/wish": members(async (m, r, d) => { const why = await mayBuild(m, 0, d); return why ? no(why) : wish(m, r.body, d, r.headers?.["user-agent"]); }),
   "POST studio/games/*/door": making(door),
   "POST studio/games/*/brought": making(broughtFailed),
   "POST studio/games/*/newest": making(catchUp),

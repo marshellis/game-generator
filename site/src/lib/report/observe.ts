@@ -10,10 +10,14 @@ import type { ReportStore } from "./store";
 export const SLOW_MS = 1500;
 /** Our own robots (health probe, live smoke, e2e) and everyone else's. */
 export const isRobot = (ua: string | null): boolean => !ua || /MarshellisRobot|HeadlessChrome|Playwright|bot\b|crawl|spider|curl\/|python|node\b|undici/i.test(ua);
+/** Our own live checks (e2e/studio-live.mjs and the like), which print what failed to whoever runs them. */
+export const isOurCheck = (ua: string | null | undefined): boolean => /MarshellisRobot/.test(ua ?? "");
 /** Endpoints for machines: not part of the product anyone uses. */
 const MACHINE = /^\/api\/(admin|e2e|health|beacon|family\/billing\/webhook)(\/|$)/;
 /** Answers that are 5xx on purpose: a feature nobody switched on is not a fault. */
 const BY_DESIGN = new Set(["billing-not-configured", "backup-not-configured", "reporting-not-configured", "not-available-in-e2e"]);
+/** Another service said no. A person who meets it is a problem; our own check that meets it has already said so itself. */
+const NOT_FROM_CHECKS = new Set(["chat-not-available"]);
 
 export interface Observed { method: string; pathname: string; userAgent: string | null; who?: string | null }
 export interface Deps { store: ReportStore; now: () => number; later: (p: Promise<unknown>) => void }
@@ -27,7 +31,7 @@ export async function observe(x: Observed, next: () => Promise<Response>, d: Dep
   let code: string | undefined;
   if (thrown) code = classOf(thrown);
   else if (failed || refused) { try { const j = await res.clone().json(); if (typeof j?.error === "string") code = j.error; } catch { /* not JSON */ } }
-  const fault = failed && !BY_DESIGN.has(code ?? "");
+  const fault = failed && !BY_DESIGN.has(code ?? "") && !(NOT_FROM_CHECKS.has(code ?? "") && isOurCheck(x.userAgent));
   if (failed || refused || ms > SLOW_MS) log({ event: "request", level: fault ? "error" : "warning", request_id: id, route, method: x.method, status: res.status, error: code, ms });
 
   const work: Promise<unknown>[] = [];

@@ -57,6 +57,10 @@ describe("a wish", () => {
     const kept = (await admin({}, w.deps())).json as any; expect(kept.wishes).toEqual([{ id: expect.any(String), at: expect.any(Number), about: "online", wish: "Two players in one race, each on their own tablet." }, expect.anything()]);
     await admin({ action: "wish-done", wish: kept.wishes[0].id }, w.deps()); expect(((await admin({}, w.deps())).json as any).wishes).toHaveLength(1);
   });
+  it("our own live check can send one, and canopy does not hear of it", async () => {
+    const r = await mum.b.request("POST", "/api/family/studio/wish", { about: "sound", wish: "Music that gets faster near the end" }, { headers: { "user-agent": "Mozilla/5.0 MarshellisRobot/1" } });
+    expect(r.ok).toBe(true); expect(((await admin({}, w.deps())).json as any).wishes).toHaveLength(1); expect(told).toEqual([]);
+  });
   it("no address, number or link gets in, and there are five a day", async () => {
     for (const bad of ["short", "x".repeat(201), "write to me at kid@x.com please", "call 555 123 4567 for more", "like https://example.com/game", 7]) expect((await wish(bad)).json).toEqual({ error: "wish-words" });
     for (let i = 0; i < 5; i++) expect((await wish(`A game with ${i} moons and a comet`)).ok).toBe(true); expect((await wish("One more wish for today")).status).toBe(429);

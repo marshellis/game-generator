@@ -69,7 +69,7 @@ Bailey's side: `bin/bailey-studio pull|push <link> <folder>`.
 ## What the studio cannot do yet
 Game Maker says so and sends a **wish** (`makeWish`, `wishes.ts`): a subject from a fixed list and one sentence about the game. It is kept without whose it was; one with an
 address, a number or a link in it is refused. Canopy hears only the subject, as the problem `StudioWish`; Bailey reads the sentence from `/api/admin/studio`, files a card
-and marks it done (`wish-done`). Something built for one wish goes into the shared libraries or the SDK, and into `kit.ts`, and is there for everybody.
+and marks it done (`wish-done`). A wish from our own live check (`MarshellisRobot`) is kept but not told to canopy. Something built for one wish goes into the shared libraries or the SDK, and into `kit.ts`, and is there for everybody.
 
 ## Pictures, sounds, fonts and models
 The maker adds them on the page (`add-client.ts`, `assets.ts`), under a name they make up: never the file's own name, which can say who somebody is. A picture is
