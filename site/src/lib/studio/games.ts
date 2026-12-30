@@ -24,6 +24,8 @@ export interface Game {
   /** We took it off the site: only we can undo that. */ stopped?: number;
   /** The pictures and sounds of the game now, and of each version that has any. */ assets?: Asset[]; held?: Record<string, Asset[]>;
   /** One of the site's own games, by its folder's name (ours.ts), what `work` came from, and what may change in it, by release. */ bundle?: string; workBase?: string; homes?: Record<string, Home>;
+  /** The link that opens this game from canopy (door.ts): the part of it that says it is still good. */ door?: string;
+  /** What came in through it, not tried yet, and what the browser said when it was tried. */ brought?: Draft; broughtErrors?: string[];
   maker?: string; /** canopy's id of the conversation this game is made in. */ session?: string;
 }
 export const GAME_ID = /^[a-f0-9]{12}$/;
@@ -40,7 +42,7 @@ export const factsOf = (e: ArcadeGame, id: string | null): Facts => ({
 export const getGame = (kv: KV, id: string) => (GAME_ID.test(id) ? kv.get<Game>(gameKey(id)) : Promise.resolve(null));
 export const liveVersion = (g: Game | null): Published | null => (g && !g.stopped && g.live !== undefined ? g.published.find((p) => p.n === g.live) ?? null : null);
 
-const uses = (g: Game | null) => new Set(g ? [g.work, g.workBase, g.trying?.release, g.trying?.base, ...g.drafts.flatMap((x) => [x.release, x.base]), ...g.published.map((x) => x.release)].filter((x): x is string => !!x) : []);
+const uses = (g: Game | null) => new Set(g ? [g.work, g.workBase, g.trying?.release, g.trying?.base, g.brought?.release, g.brought?.base, ...g.drafts.flatMap((x) => [x.release, x.base]), ...g.published.map((x) => x.release)].filter((x): x is string => !!x) : []);
 const assetsIn = (g: Game | null) => new Set([g?.assets ?? [], ...Object.values(g?.held ?? {})].flat().map((a) => a.sha));
 /** Read, change, save, one at a time; then files that nothing names any more go. `change` returns null to leave it as it was. */
 export async function changeGame<T>(id: string, d: FamilyDeps, change: (g: Game) => Promise<{ game: Game; result: T } | { result: T }>): Promise<T | null> {

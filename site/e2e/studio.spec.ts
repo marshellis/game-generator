@@ -50,7 +50,7 @@ test("made from an idea, changed, found again on another device, put on the site
 
   // What Game Maker can see and do says nothing of the site.
   const seen = await page.evaluate(() => { const w = (window as any).__w; return { does: Object.keys(w.actions).sort(), text: JSON.stringify([w.state, w.asked]) }; });
-  expect(seen.does).toEqual(["changeGame", "readGame", "tryGame"]); expect(seen.text).not.toMatch(/publish|on the site|take.*off|maker":/i); expect(seen.text).not.toContain(f.email);
+  expect(seen.does).toEqual(["changeGame", "makeWish", "readGame", "tryGame"]); expect(seen.text).not.toMatch(/publish|on the site|take.*off|maker":/i); expect(seen.text).not.toContain(f.email);
 
   // The conversation is kept with the game, and opens again on another device.
   const id = new URL(page.url()).searchParams.get("g")!, session = "3f1c1a52-7c1f-4c47-9d38-0a4c8b1f0a11";
@@ -212,4 +212,25 @@ test("one of the site's own games: opened, changed, on its own page, and taken b
   await page.getByRole("button", { name: "Go back to the version from before" }).click(); await expect(page.getByText("The site has the version from before your changes.")).toBeVisible();
   expect(await (await context.request.get("/api/studio-ahead")).json()).toEqual({});
   await context.close();
+});
+
+test("from canopy: a link brings a version to try, and nothing else", async ({ browser, playwright }) => {
+  const { context, page } = await withStudio(browser); await newGame(page); expect((await ask(page, "tryGame", { slug: SLUG, files: FILES })).ok).toBe(true);
+  await page.getByText("Work on it in canopy").click(); await page.getByRole("button", { name: "Make a link" }).click();
+  const link = await page.getByLabel("The link").inputValue(), agent = await playwright.request.newContext({ extraHTTPHeaders: { authorization: `Bearer ${link.split("#door=")[1]}` } });
+  if (process.env.SHOTS) await page.locator(".studio-door").screenshot({ path: `${process.env.SHOTS}/door.png` });
+  const read = await (await agent.get(`${SITE}/api/studio-door`)).json(); expect(read.slug).toBe(SLUG); expect(read.files).toHaveLength(3);
+  const sendIn = async (now: string) => (await agent.post(`${SITE}/api/studio-door`, { data: { change: { edits: [{ path: "index.html", old: "</body>", new: `${now}</body>` }] } } })).json();
+  // One that breaks: the family's game stays, and the agent reads why.
+  expect((await sendIn("<script>nothingHere.go()</script>")).ok).toBe(true); await page.reload(); await ready(page);
+  await page.getByRole("button", { name: "Try it", exact: true }).click(); await expect(page.getByText("It did not run here")).toBeVisible({ timeout: 20_000 });
+  expect((await (await agent.get(`${SITE}/api/studio-door`)).json()).waiting.errors.join()).toContain("nothingHere");
+  expect((await (await agent.post(`${SITE}/api/studio-door`, { data: { change: { edits: [{ path: "index.html", old: "<script>nothingHere.go()</script>", new: "<p id=\"new\">from canopy</p>" }] } } })).json()).ok).toBe(true);
+  await expect(page.getByRole("button", { name: "Try it", exact: true })).toBeVisible({ timeout: 30_000 });   // it shows up by itself
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/brought.png`, fullPage: true });
+  await page.getByRole("button", { name: "Try it", exact: true }).click(); await expect(page.getByText("A version came in from canopy")).toHaveCount(0, { timeout: 20_000 });
+  await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#studio-frame").locator("#new")).toHaveText("from canopy");
+  expect(await ask(page, "makeWish", { about: "online", wish: "Two players in the same race, each on their own tablet." })).toEqual({ ok: true });
+  await page.getByText("Work on it in canopy").click(); await page.getByRole("button", { name: "End the link" }).click(); await expect.poll(async () => (await agent.get(`${SITE}/api/studio-door`)).status()).toBe(404);
+  await agent.dispose(); await context.close();
 });

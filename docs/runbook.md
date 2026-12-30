@@ -71,6 +71,7 @@ A=https://games.marshellis.com/api/admin/studio
 {"action":"give","email":"..."}  {"action":"take","email":"..."}
 {"action":"own","email":"...","games":["flappy"]}   # games in public/arcade/ this family made and may change in the studio (docs/studio.md "One game, one history")
 {"action":"stop","game":"<id in /made/<id>>"}      # off the site at once, and the family cannot put it back; "start" allows it again
+{"action":"wish-done","wish":"<id>"}                # a wish from the studio that has a card now (docs/studio.md)
 {"action":"limits","limits":{"messagesPerDay":60}} # names as in site/src/data/studio.json; 0 messages closes the chat for everybody
 ```
 

@@ -9,11 +9,12 @@ const root = document.getElementById("studio")!, { origin = "", allow = "", cano
 interface Brief { id: string; title: string; emoji: string; updatedAt: number; playable: boolean; live: boolean; stopped: boolean; changed: boolean; /** One of the site's own games. */ own?: { url: string; author: string; mine: boolean; moved: boolean } }
 interface Our { bundle: string; title: string; emoji: string; author: string; url: string; why?: string }
 interface Version { release: string; at: number; title: string }
-interface Full extends Brief { slug: string | null; session: string | null; maker: string | null; assets: Added[]; draft: (Version & { src: string; short: string; minAge: number; controls: string }) | null; drafts: Version[]; published: (Version & { n: number; maker: string; live: boolean })[] }
+interface Full extends Brief { slug: string | null; session: string | null; maker: string | null; assets: Added[]; door: boolean; brought: (Version & { src: string; failed: string[] | null }) | null; draft: (Version & { src: string; short: string; minAge: number; controls: string }) | null; drafts: Version[]; published: (Version & { n: number; maker: string; live: boolean })[] }
 interface Studio { access: boolean; chat: { ok: boolean; why?: string; left?: number }; games: Brief[]; ours: Our[]; limits: { games: number }; names: string[]; grownUp: boolean; child: boolean; familyYes: boolean | null; notice: { version: string; text: string[]; agreed: boolean } }
 interface Widget { registerAction(name: string, fn: (a: any) => unknown, o: object): void; setPageState(s: object): void; openSession(id: string): void; destroy(): void }
 
 const WORDS: Record<string, string> = {
+  "wish-words": "say it in one sentence of 10 to 200 letters, about the game only: no names, addresses or numbers",
   moved: "This game was changed somewhere else since you started. Bring in the newest version first.", "cannot-open": "The newest version of this game could not be opened. Try again in a few minutes.",
   "parent-required": "A grown-up has to log in first. Open the family page, log in, and come back here.", "password-required": "That password is not right.", locked: "Too many wrong tries. Wait 15 minutes.",
   "file-name": "Give it a short name in small letters, like dragon or jump-sound.", "file-too-big": "That file is too big. A file can be 3 MB.", "not-that-kind": "That file does not work here. Pictures, sounds (mp3, ogg, wav, m4a), fonts and .glb models do.",
@@ -124,7 +125,7 @@ async function gameView(s: Studio, id: string): Promise<void> {
       h("section", { class: "studio-side-chat", "aria-label": "Game Maker" }, h("p", { class: "studio-ai" }, h("b", {}, "Game Maker is a computer (AI), not a person. "), "It can be wrong. Do not type your name, your school, where you live, or anything else about you."), chatSaid, chat)));
   look(g.draft ? "game" : "chat"); draw();
 
-  // ---- what Game Maker may do here: these three, one at a time
+  // ---- what Game Maker may do here: these four, one at a time
   let last: Promise<unknown> = Promise.resolve();
   const inTurn = <T,>(f: () => Promise<T>) => { const p = last.then(f, f); last = p.catch(() => {}); return p; };
   const refused = (r: { status: number; json: any }) => { throw new Error(r.status === 0 ? "the page could not reach the site; try again" : WORDS[r.json?.error] ?? `the site refused: ${r.json?.error ?? r.status}`); };
@@ -147,6 +148,7 @@ async function gameView(s: Studio, id: string): Promise<void> {
     w.registerAction("readGame", (a) => inTurn(async () => { const r = await api("GET", `/games/${id}/files${a?.paths?.length ? `?paths=${encodeURIComponent(a.paths.join("\n"))}` : ""}`); return r.ok ? r.json : refused(r); }), { description: "The open game's files as they are now, and what a game here can use: {slug, files: [{path, text}], kit}. No files: a new game. In a big game a file may come as {path, bytes}: ask for it by its path. Read `kit` every time: it is always up to date.", parameters: { type: "object", properties: { paths: { type: "array", items: { type: "string" }, description: "Only these files" } } } });
     w.registerAction("tryGame", (a) => send({ slug: a?.slug, files: a?.files }), { description: "Send the whole game. It is checked, runs for a few seconds in the maker's browser, and is then the game they see. Answers {ok, errors}.", parameters: { type: "object", properties: { slug, files }, required: ["slug", "files"] } });
     w.registerAction("changeGame", (a) => send({ slug: a?.slug, change: { edits: a?.edits, files: a?.files, remove: a?.remove } }), { description: "Change the open game and keep the rest of it. `edits`: each `old` is in its file exactly once. `files`: whole files that are new or replace one. `remove`: paths. Then the same as tryGame. Answers {ok, errors}.", parameters: { type: "object", properties: { slug, files, remove: { type: "array", items: { type: "string" } }, edits: { type: "array", items: { type: "object", properties: { path: { type: "string" }, old: { type: "string" }, new: { type: "string" } }, required: ["path", "old", "new"] } } }, required: ["slug"] } });
+    w.registerAction("makeWish", async (a) => { const r = await api("POST", "/wish", { about: a?.about, wish: a?.wish }); return r.ok ? { ok: true } : refused(r); }, { description: "The maker wants something the studio cannot do (see kit.cannot). Tell them so, then send it once to the people who build this site: one sentence about the game, in your own words. Never a name, an age, a place or anything else about the maker.", parameters: { type: "object", properties: { about: { type: "string", enum: ["online", "graphics", "sound", "controls", "library", "engine", "saving", "learning", "other"] }, wish: { type: "string", maxLength: 200 } }, required: ["about", "wish"] } });
   }
 
   // ---- the chat
@@ -168,6 +170,8 @@ async function gameView(s: Studio, id: string): Promise<void> {
     if (g.session) { w.openSession(g.session); void api("POST", `/games/${id}/chat`, { session: g.session }); }
   };
   void openChat();
+  // A version that somebody sends in from canopy shows up by itself.
+  setInterval(async () => { if (document.hidden || !g.door) return; const r = await api("GET", `/games/${id}`); if (r.ok && r.json.brought?.release !== g.brought?.release) { g = r.json; draw(); } }, 20_000);
   // Taken away, or enough for today: the page says so within a minute. (The server refuses either way.)
   setInterval(async () => { if (document.hidden) return; const r = await api("GET", ""); if (r.status === 404) return location.replace("/"); if (r.ok) { const c = (r.json as Studio).chat; if (!c.ok) closed(c.why); else if (widget) chatSaid.textContent = c.left! <= 10 ? `${c.left} more messages today.` : ""; } }, 60_000);
 }
@@ -187,6 +191,15 @@ function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void
     const d = dialog(title, h("form", { onsubmit: async (e: Event) => { e.preventDefault(); const r = await run(pw.input.value); if (r.ok) d.close(); else no.textContent = say(r); } }, h("p", {}, words), pw.row, no, h("div", { class: "studio-row" }, h("button", { class: "studio-go" }, go), button("Cancel", () => d.close()))));
     return undefined;
   };
+  if (g.brought && s.access) {
+    const b = g.brought, tried = h("p", { role: "status", class: "studio-said" });
+    out.push(h("div", { class: "studio-moved" }, h("h2", {}, "A version came in from canopy"), h("p", {}, `${b.title}, ${when(b.at)}. ${b.failed ? "It did not run here, so your game stayed as it was. Whoever made it can read why." : "Try it: if it runs, it is the version you see here. Your version stays in the list."}`),
+      button(b.failed ? "Try it again" : "Try it", async () => {
+        tried.textContent = "Trying it…"; const fresh = await api("GET", at), src = (fresh.json as Full | null)?.brought?.src; if (!fresh.ok || !src) { tried.textContent = say(fresh); return; }
+        const errors = await tryRun(origin + src, allow), release = fresh.json.brought.release, r = errors.length ? await api("POST", `${at}/brought`, { release, errors }) : await api("POST", `${at}/keep`, { release });
+        if (r.ok) changed(r.json); else tried.textContent = say(r);
+      }, "studio-go"), tried));
+  }
   if (g.own?.moved && s.access) {
     out.push(h("div", { class: "studio-moved" }, h("h2", {}, "There is a newer version"), h("p", {}, `${g.title} was changed somewhere else since you started. Bring that in before yours can go on the site. We try to keep both changes.`), button("Bring in the newest version", async () => {
       said.textContent = "Bringing them together…"; const r = await api("POST", `${at}/newest`, {}); if (!r.ok) { said.textContent = say(r); return; }
@@ -203,11 +216,23 @@ function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void
     out.push(said);
   }
   out.push(assets);
+  if (s.access) out.push(fromCanopy(g, at, changed));
   const older = h("details", { class: "studio-old" }, h("summary", {}, "Older versions, and deleting"));
   if (g.drafts.length > 1 && s.access) older.append(h("h3", {}, "Go back to an older version here"), h("ul", { class: "studio-list" }, ...g.drafts.filter((v) => v.release !== g.draft?.release).map((v) => h("li", {}, h("span", {}, `${v.title}, ${when(v.at)}`), button("Go back to this one", () => act("/back", { release: v.release }), "studio-quiet")))));
   if (g.published.length && s.grownUp && s.access && !g.stopped) older.append(h("h3", {}, "Versions that were on the site"), h("ul", { class: "studio-list" }, ...g.published.map((v) => h("li", {}, h("span", {}, `Version ${v.n}, ${when(v.at)}${v.live ? ". This one is on the site now" : ""}`), !v.live && button("Put this one on the site", () => withPassword("Put an old version on the site", "Everybody then plays this version.", "Put it on the site", (password) => act("/put-back", { n: v.n, password })), "studio-quiet")))));
   older.append(s.grownUp ? button(g.own ? "Stop changing it here" : "Delete this game", () => withPassword(g.own ? "Stop changing it here?" : "Delete this game?", g.own ? "Your changes here are gone for good. The game stays on the site, as it was before the studio." : "The game and all its versions are gone for good, here and on the site.", g.own ? "Delete my changes" : "Delete it", async (password) => { const r = await api("DELETE", at, { password }); if (r.ok) location.assign("/studio"); return r; }, true), "studio-quiet") : h("p", {}, "Only a grown-up can delete a game."));
   out.push(older); return out;
+}
+/** A link for whoever would rather work on this game in canopy, with Bailey or Game Maker. */
+function fromCanopy(g: Full, at: string, changed: (g: Full) => void): Node {
+  const said = h("div", { role: "status" }), box = h("details", { class: "studio-old studio-door" }, h("summary", {}, "Work on it in canopy"));
+  const link = button("Make a link", async () => {
+    const r = await api("POST", `${at}/door`, { open: true }); if (!r.ok) { said.textContent = say(r); return; }
+    const field = h("input", { type: "text", readonly: true, class: "studio-input", value: location.origin + r.json.link, "aria-label": "The link" });
+    said.replaceChildren(h("p", {}, "Give this link to Bailey or Game Maker in canopy, and to nobody else. It works for one day."), field, button("Copy", async () => { try { await navigator.clipboard.writeText(field.value); } catch { field.select(); return; } said.querySelector("button")!.textContent = "Copied"; }, "studio-quiet")); field.select();
+  }, "studio-quiet");
+  box.append(h("p", {}, "In canopy you can ask for bigger changes. With a link, the agent can read this game and send a new version here for you to try. It cannot put anything on the site or delete anything."), h("div", { class: "studio-row" }, link, g.door && button("End the link", async () => { const r = await api("POST", `${at}/door`, { open: false }); if (r.ok) changed(r.json.game); }, "studio-quiet")), said);
+  return box;
 }
 async function publish(s: Studio, g: Full, changed: (g: Full) => void): Promise<void> {
   const c = await api("GET", `/games/${g.id}/check`), no = h("p", { role: "alert", class: "studio-said" }, c.ok ? "" : say(c)), pw = passwordField(), names = h("fieldset", {}, h("legend", {}, "Shown as made by"));

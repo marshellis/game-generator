@@ -23,7 +23,7 @@ All on the server (`site/src/lib/studio/`), asked on every request; `test/sim/st
 
 - **Access** is a record per family account (`access.ts`, `studio:access`), off for everybody.
 - **May this family chat now?** One function: `mayChat` in `chat.ts`. A pass for canopy is made only after it says yes. Metering by canopy goes there.
-- **A person publishes, never the agent.** The page offers Game Maker three actions (`readGame`, `tryGame`, `changeGame`) and tells it nothing about the site.
+- **A person publishes, never the agent.** The page offers Game Maker four actions (`readGame`, `tryGame`, `changeGame`, `makeWish`) and tells it nothing about the site.
   Publishing needs the parent's own login, and the password too when a child is signed in on the device. A child's login never does it.
 - **Every version is checked twice** with the site's own bundle check, on the server: when it comes in, and again from the stored files when it is published or
   put back. One entry, no servers, no camera, at most the sizes in `studio.json`.
@@ -58,6 +58,18 @@ is said by us (`own` in the [runbook](runbook.md#the-game-studio)), in the datab
 - **What can change:** in game.json only its words, how it is played and its picture. Not who made it, its boards or its ages. Older games have things in them the check refuses
   (their own localStorage, say): what was there may stay, nothing new of the kind comes in.
 - **Another person's game:** the page says who made it and to ask them first.
+
+## From canopy
+Canopy is a second door to the same games, for who prefers it and for work this page cannot do. **"Work on it in canopy"** on a game's page makes a link for the agent
+(`door.ts`). It opens that one game for a day: the agent reads it (`GET /api/studio-door`) and sends a version in (`POST`), with pictures if it likes. The version goes
+through the same check, waits as `brought`, shows up on the page, and becomes the family's version only when somebody there tries it and it runs; if not, the
+agent reads why. The link says nothing about the family and cannot keep, publish, take down or delete. A new link ends the old one.
+Bailey's side: `bin/bailey-studio pull|push <link> <folder>`.
+
+## What the studio cannot do yet
+Game Maker says so and sends a **wish** (`makeWish`, `wishes.ts`): a subject from a fixed list and one sentence about the game. It is kept without whose it was; one with an
+address, a number or a link in it is refused. Canopy hears only the subject, as the problem `StudioWish`; Bailey reads the sentence from `/api/admin/studio`, files a card
+and marks it done (`wish-done`). Something built for one wish goes into the shared libraries or the SDK, and into `kit.ts`, and is there for everybody.
 
 ## Pictures, sounds, fonts and models
 The maker adds them on the page (`add-client.ts`, `assets.ts`), under a name they make up: never the file's own name, which can say who somebody is. A picture is

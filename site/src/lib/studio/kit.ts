@@ -21,6 +21,7 @@ const OWN = [
 ];
 const CANNOT = [
   "No online play yet.",
+  "No Unity or Godot here. Those games are made through canopy.",
   "No server of its own, no other website, no camera and no microphone.",
 ];
 /** `author`: this is one of the site's own games, and who made it. */
@@ -28,4 +29,5 @@ export const kitFor = (l: Limits, author?: string) => ({
   ...(author && { thisGame: OWN.map((x) => x.replace("AUTHOR", author)) }),
   libraries: LIBRARIES.map(({ src, gives, after }) => ({ src, gives, ...(after && { after }) })),
   limits: { files: l.files, kilobytesOfText: Math.floor(l.bytes / 1000), kilobytesOfPicturesAndSounds: Math.floor(l.gameAssets / 1000) }, can: CAN, cannot: CANNOT,
+  whenItCannot: "Say so plainly, offer what comes closest, and send it to the people who build this site with page_makeWish, once. Then it can become possible for everybody.",
 });
