@@ -132,3 +132,15 @@ test("a wrong answer is not celebrated and earns nothing (sudoku)", async ({ pag
   await expect(win(page)).toHaveCount(0);
   expect((await status(context)).remainingSec).toBe(0);
 });
+
+// The numbers were white on white: a style of the front page had the same class name, and a test that clicks by position does not see it.
+test("worksheets: the numbers to circle can be read", async ({ page }) => {
+  const p = pick("packets", ["g7"])[0];
+  await page.goto(`/packet/${p.id}`);
+  const chips = page.locator("button.chip"); expect(await chips.count()).toBeGreaterThan(4);
+  const light = await chips.evaluateAll((all) => all.map((e) => {
+    const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!; c.fillStyle = getComputedStyle(e).color; c.fillRect(0, 0, 1, 1);
+    const [r, g, b] = c.getImageData(0, 0, 1, 1).data; return (r! + g! + b!) / 765;
+  }));
+  for (const x of light) expect(x).toBeLessThan(0.4); // the tile is white
+});
