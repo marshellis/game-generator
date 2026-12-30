@@ -74,6 +74,7 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | How many new accounts were made from one internet connection today (the same scrambled code) | To stop somebody making thousands | 1 day |
 | Notes the computers leave themselves so nothing is counted twice | To keep the site working | Up to 7 days, most a few seconds |
 | Gift codes we have made, scrambled, and what each one gives. Nothing about a person | So a family can use one | Until the code ends, at most 1 year |
+| For a game made by a family with the game studio: how often it was played each week and for how long, how many rounds were won and lost, and in which part of the game players lost. Only totals for everybody together. To count different players we scramble their number with a key we destroy after the week, and keep no list | So the family that made the game can make it better. They see rounded totals, and only for a week in which at least 5 people outside their family played | 60 days, or until the game is deleted |
 | Weekly totals of how much each part of the site is used, and errors. No names | To see what works and what is broken | Up to 60 days |
 
 <!-- /stored -->

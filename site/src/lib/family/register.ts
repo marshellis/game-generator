@@ -14,4 +14,5 @@ import "../studio/routes";
 import { playStatus, playTick } from "./play";
 import { register } from "./router";
 import { withGame } from "../game-state";
-register({ "GET play/status": withGame(playStatus), "POST play/tick": withGame(playTick) });   // the clock's answers also say whether the game may go on
+import { countPlays } from "../studio/plays";
+register({ "GET play/status": withGame(playStatus), "POST play/tick": async (r, d) => { const res = await withGame(playTick)(r, d); await countPlays(r, res, d).catch(() => {}); return res; } });   // the clock's answers also say whether the game may go on

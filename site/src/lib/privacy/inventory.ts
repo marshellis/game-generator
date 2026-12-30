@@ -46,7 +46,8 @@ export const STORED: Stored[] = [
   { keys: /^near:new:/, ttl: DAY, what: "How many new accounts were made from one internet connection today (the same scrambled code)", why: "To stop somebody making thousands", long: "1 day" },
   { keys: /^(lock:|data:[^:]+:(ans:|lock$)|stripe-ev:|rc-ev:|health:)/, ttl: 7 * DAY, what: "Notes the computers leave themselves so nothing is counted twice", why: "To keep the site working", long: "up to 7 days, most a few seconds" },
   { keys: /^gift:/, fields: ["product", "days", "left", "ends"], ttl: 365 * DAY, what: "Gift codes we have made, scrambled, and what each one gives. Nothing about a person", why: "So a family can use one", long: "Until the code ends, at most 1 year" },
-  { keys: /^rep:/, ttl: 60 * DAY, what: "Weekly totals of how much each part of the site is used, and errors. No names", why: "To see what works and what is broken", long: "up to 60 days" },
+  { keys: /^rep:plays:/, ttl: 60 * DAY, what: "For a game made by a family with the game studio: how often it was played each week and for how long, how many rounds were won and lost, and in which part of the game players lost. Only totals for everybody together. To count different players we scramble their number with a key we destroy after the week, and keep no list", why: "So the family that made the game can make it better. They see rounded totals, and only for a week in which at least 5 people outside their family played", long: "60 days, or until the game is deleted" },
+  { keys: /^rep:(?!plays:)/, ttl: 60 * DAY, what: "Weekly totals of how much each part of the site is used, and errors. No names", why: "To see what works and what is broken", long: "up to 60 days" },
 ];
 
 export const COOKIES: { name: string; what: string; long: string }[] = [

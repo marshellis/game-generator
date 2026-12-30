@@ -5,6 +5,7 @@ import { pictures, show, type Added } from "./add-client";
 import { api, h } from "./dom";
 import { answerGame, kept, robotPlays, tryRun, type Played } from "./try-client";
 import { findings } from "./played-client";
+import { plays } from "./plays-client";
 import { KINDS } from "./start-kinds";
 
 const root = document.getElementById("studio")!, { origin = "", allow = "", canopy = "" } = root.dataset;
@@ -123,13 +124,17 @@ async function gameView(s: Studio, id: string): Promise<void> {
   };
   /** What Game Maker is told about this page. Not a word about the site: whether, when or as whom a game is published is not its business. */
   const tellPage = () => widget?.setPageState({ resource: `marshellis-studio://game/${id}`, page: "Game studio", game: { slug: g.slug, title: g.draft?.title ?? null, started: !!g.draft, ...(g.draft?.untouched && { untouchedStart: true }), version: g.draft?.release.slice(0, 8) ?? null, assets: g.assets.map((a) => a.path).slice(0, 80) }, errorsWhilePlaying: [...seen] });
+  /** The totals of how it is played, once a page view, and only while it is on the site. */
+  let numbers: HTMLElement | null = null, counting = false;
+  const count = async () => { if (counting || !g.live) return; counting = true; const r = await api("GET", `/games/${id}/plays`); if (r.ok && r.json.on) { numbers = plays(r.json.plays, r.json.stages); draw(); } };
   const draw = () => {
+    void count();
     title.textContent = g.draft ? g.title : "Your new game"; document.title = `${title.textContent} · Game studio`;
     if (!g.draft) stage.replaceChildren(h("div", { class: "studio-empty" }, h("span", { "aria-hidden": "true" }, "🎮"), h("p", {}, "Tell Game Maker what your game is about. It shows up here when it is ready to play.")));
     else if (shown !== g.draft.release) stage.replaceChildren(h("button", { type: "button", class: "studio-play", onclick: () => play(true) }, h("span", { class: "studio-emoji", "aria-hidden": "true" }, g.emoji), h("b", {}, shown ? "Play the new version" : "Play"), g.draft.short && h("span", {}, g.draft.short)));
     const was = [...more.querySelectorAll("details")].map((x) => x.open), now = (x: Full) => { g = x; draw(); };
     
-    more.replaceChildren(...(g.draft?.untouched ? [h("p", { class: "studio-fresh" }, h("b", {}, "This game works already. "), "Play it, then tell Game Maker what to change. For example who you are in the game, what you collect, or how hard it is.")] : []), ...panel(s, g, now, g.draft && shown === g.draft.release ? () => play(true) : null, g.draft && findings(g.draft.played, robot?.release === g.draft.release && robot.busy, s.access ? sendRobot : null), s.access ? sendRobot : null, pictures({ at: `/games/${id}`, list: g.assets, origin, words: say, changed: now, making: s.access, again: () => { if (g.draft) void send({ slug: g.slug, change: { same: true } }); } })));
+    more.replaceChildren(...(g.draft?.untouched ? [h("p", { class: "studio-fresh" }, h("b", {}, "This game works already. "), "Play it, then tell Game Maker what to change. For example who you are in the game, what you collect, or how hard it is.")] : []), ...panel(s, g, now, g.draft && shown === g.draft.release ? () => play(true) : null, g.draft && findings(g.draft.played, robot?.release === g.draft.release && robot.busy, s.access ? sendRobot : null), g.live ? numbers : null, s.access ? sendRobot : null, pictures({ at: `/games/${id}`, list: g.assets, origin, words: say, changed: now, making: s.access, again: () => { if (g.draft) void send({ slug: g.slug, change: { same: true } }); } })));
     more.querySelectorAll("details").forEach((x, i) => { x.open = was[i] ?? false; }); tellPage();
   };
 
@@ -223,7 +228,7 @@ function dialog(title: string, ...parts: (Node | string | false)[]): HTMLDialogE
   const d = h("dialog", { class: "studio-dialog", "aria-label": title }, h("h2", {}, title), ...parts);
   d.addEventListener("close", () => d.remove()); document.body.append(d); d.showModal(); return d;
 }
-function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void) | null, robot: Node | null, robotAgain: (() => unknown) | null, assets: Node): Node[] {
+function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void) | null, robot: Node | null, numbers: Node | null, robotAgain: (() => unknown) | null, assets: Node): Node[] {
   const at = `/games/${g.id}`, said = h("p", { role: "status", class: "studio-said" }), out: Node[] = [];
   const act = async (path: string, body: object) => { const r = await api("POST", at + path, body); if (r.ok) changed(r.json); else said.textContent = say(r); return r; };
   /** The password too, when a child is signed in on this device. */
@@ -262,6 +267,7 @@ function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void
     else if (up && s.grownUp) out.push(button(g.own ? "Go back to the version from before" : "Take it off the site", () => act("/down", {})));
     if (!g.own && !g.stopped && (s.access || g.link)) out.push(...sharing(s, g, act));
     out.push(said);
+    if (numbers) out.push(numbers);
   }
   out.push(assets);
   if (s.access) out.push(fromCanopy(g, at, changed));

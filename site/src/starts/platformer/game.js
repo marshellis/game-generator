@@ -98,6 +98,7 @@ function draw(c) {
   c.fillStyle = "#ff8a1f"; c.beginPath(); c.roundRect(me.x - 14, me.y - 36, 28, 30, 9); c.fill(); c.fillStyle = "#fff"; c.fillRect(me.x - 4 + me.face * 5, me.y - 30, 9, 10); c.fillStyle = "#14183a"; c.fillRect(me.x - 1 + me.face * 7, me.y - 27, 4, 5);
 }
 const G = Game({
+  at: () => level + 1,
   slug: "platformer", title: "Hop to the Flag", how: "Run and jump to the flag. Jump on the purple walkers. Mind the spikes.", wide: 460, high: 420,
   keys: { left: ["ArrowLeft", "a"], right: ["ArrowRight", "d"], jump: ["ArrowUp", "w", " "] }, buttons: [["left", "◀"], ["right", "▶"], ["jump", "Jump"]],
   start() { hearts = 3; score = 0; load(0); }, step, sky, draw,

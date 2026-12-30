@@ -6,6 +6,7 @@
 //          buttons: [["left", "◀"], ["jump", "Jump"]],   the same names as buttons for a finger; those called left, right, up, down sit on the left
 //          stick: true,                         a stick for the thumb; G.stick is { x, y } from -1 to 1, from the stick or from left/right/up/down
 //          start(), step(dt), sky(c), draw(c), over(c), tap(x, y) })
+//          at() })                              which part the player is in, 1 to 20 (the names are "stages" in game.json): you see where players lose
 //   sky and over draw on the screen; draw is in the world, moved by G.cam. step runs 120 times a second. tap: a finger or mouse in the world.
 //   G.win("text", score)  G.lose("text", score)  G.hud("text")  G.sound("good")  G.pop(x, y, "+1")  G.burst(x, y, color)  G.shake(6)
 function Game(o) {
@@ -63,7 +64,7 @@ function Game(o) {
     state = how; down.clear(); thumb = null; G.sound(how === "won" ? "win" : "lose");
     const record = score > best; if (record) { best = score; mg.save({ best }); }
     show(how === "won" ? "You did it!" : "So close!", text + (score === undefined ? "" : record ? " That is your best!" : ` Your best: ${best}.`), "Play again");
-    window.MGRounds && MGRounds.end();   // the round is over: the platform counts it
+    window.MGRounds && MGRounds.end({ won: how === "won", at: o.at && o.at() });   // the round is over: the platform counts it, and you see where players lose
   }
   function pause() { if (state === "play") { state = "paused"; down.clear(); thumb = null; show("Paused", o.how, "Go on"); } }
   function begin() { bits = []; shaking = 0; G.time = 0; o.start(); }

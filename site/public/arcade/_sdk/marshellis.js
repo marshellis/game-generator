@@ -647,7 +647,7 @@
     }
     // The wrapper page (same origin, outside the iframe) may own the clock; see opts.host.
     function hostApi() {
-      if (framed) return { gate: function () { return rpc("gate").then(function (m) { return !m || m.data !== false; }); }, roundEnded: function () { return rpc("roundEnded").then(function (m) { return m && m.data; }); },
+      if (framed) return { gate: function () { return rpc("gate").then(function (m) { return !m || m.data !== false; }); }, roundEnded: function (how) { return rpc("roundEnded", { how: how }).then(function (m) { return m && m.data; }); },
         account: function () { return rpc("account").then(function (m) { return m && m.ok ? m.data || null : me; }); },
         askQuestion: function (o) { return rpc("ask", { subject: o && o.subject }).then(function (m) { return (m && m.data) || { asked: false }; }); } };
       try { var h = root.parent && root.parent !== root && root.parent.__mgHost; return h && h.gate ? h : null; } catch (e) { return null; }
@@ -657,17 +657,21 @@
       lastTick = Date.now();
       timer = root.setInterval(function () { tickNow(false); }, 15000);
     }
-    async function tickNow(round) {
+    /** How a round went, as the page passes it on: won or not, and which part of the game it ended in (1 to 20). Nothing else a game says is passed on. */
+    function howOf(h) { var x = {}; if (h && typeof h.won === "boolean") x.won = h.won; if (h && Number.isInteger(h.at) && h.at >= 1 && h.at <= 20) x.at = h.at; return x; }
+    var played = { told: false, after: 0 };   // for the numbers the maker of a game sees: totals only (lib/studio/plays.ts)
+    async function tickNow(round, how) {
       if ((doc.hidden || gating || asking) && !round) { lastTick = Date.now(); return null; } // a hidden tab, or a child answering a question, is not playing
       var secs = Math.round((Date.now() - lastTick) / 1000); lastTick = Date.now();
-      var r = await safe(api("/api/family/play/tick", { method: "POST", body: JSON.stringify({ seconds: secs, round: round, game: opts.host ? game : undefined }) }));
+      var r = await safe(api("/api/family/play/tick", { method: "POST", body: JSON.stringify(Object.assign({ seconds: secs, round: round, game: opts.host ? game : undefined }, opts.host && !played.told && { first: true }, opts.host && played.after && { after: played.after }, opts.host && round && { how: howOf(how) })) }));
+      if (r && r.ok) { played.told = true; } played.after = 0;
       return r && r.ok ? hear(await r.json()) : null;
     }
     async function stopPlaying() { if (hostApi()) return; if (timer) { root.clearInterval(timer); timer = null; await tickNow(false); } }   // guests are metered too
     // call when a round/game-over happens: stops the clock and counts the round toward "break every N rounds"
-    async function roundEnded() {
-      var h = hostApi(); if (h) return h.roundEnded();
-      if (opts.host) { return tickNow(true); } // the host clock keeps running between rounds
+    async function roundEnded(how) {
+      var h = hostApi(); if (h) return h.roundEnded(how);
+      if (opts.host) { return tickNow(true, how); } // the host clock keeps running between rounds
       if (timer) { root.clearInterval(timer); timer = null; } return tickNow(true);
     }
     var gateImpl = gate;
@@ -726,7 +730,7 @@
         if (m.type === "together") { if (opts.together && !rooms) rooms = root.MGTogether({ frame: frame, game: opts.saves || game, version: function () { return (frame.dataset && frame.dataset.release) || "1"; }, together: opts.together, pass: function () { return getPass("play-together"); }, to: to }); return (rooms ? rooms.open() : Promise.resolve(null)).then(function (d) { reply({ ok: true, data: d }); }); }
         if (m.type === "together-send") return rooms && rooms.send(m);
         if (m.type === "together-leave") return rooms && rooms.leave();
-        if (m.type === "roundEnded") return tickNow(true).then(function (d) { reply({ ok: true, data: d }); });
+        if (m.type === "roundEnded") return tickNow(true, m.how).then(function (d) { reply({ ok: true, data: d }); });
       });
     }
 
@@ -747,7 +751,7 @@
         var seenSec = 0;
         timer = root.setInterval(async function () {
           if (closed || gating || asking || (opts.waits && !opened)) { lastTick = Date.now(); return; }   // `waits`: the cover is showing, nobody pressed Play
-          if (!doc.hidden && (seenSec += 15) === 180) tell("stayed");
+          if (!doc.hidden) { seenSec += 15; played.after = { 60: 1, 180: 3, 600: 10 }[seenSec] || 0; if (seenSec === 180) tell("stayed"); }
           await tickNow(false);
           if (stopped) { closed = true; gate(); return; }
           var st = await status();
@@ -755,7 +759,7 @@
         }, 15000);
       });
       if (opts.frame) installProxy(opts.frame);
-      try { root.__mgHost = { account: function () { return account(true).then(publicMe); }, gate: gate, score: hostScore, askQuestion: askQuestion, roundEnded: function () { return tickNow(true); } }; } catch (e) { /* not a window */ }
+      try { root.__mgHost = { account: function () { return account(true).then(publicMe); }, gate: gate, score: hostScore, askQuestion: askQuestion, roundEnded: function (how) { return tickNow(true, how); } }; } catch (e) { /* not a window */ }
     }
     return api2;
   }

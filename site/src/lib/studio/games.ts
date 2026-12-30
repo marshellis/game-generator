@@ -1,5 +1,6 @@
 // The games a family makes in the studio. Three things are kept apart: `work`, what Game Maker sent last (it may be broken); `draft`, the
 // last one that passed the site's check and ran; `published`, versions the family's grown-up put on the site, which never change.
+import { dropPlays } from "./plays";
 import { forgetUsage, workOf } from "./usage";
 import { randomBytes } from "node:crypto";
 import type { FamilyDeps } from "../family/accounts";
@@ -14,7 +15,7 @@ import { dropFiles, getFiles } from "./files";
 import { disown, setAhead, type Home } from "./ours";
 
 /** What a card and a play page show. Never game.json's "author": that is typed, and could be anybody's name. */
-export interface Facts { path: string; title: string; short: string; description: string; emoji: string; minAge: number; input: string[]; phone: boolean; controls: string; notes: string[]; cover?: string; /** Its leaderboards: the name the game uses, and the one it has here. */ boards?: MadeBoard[]; /** Online with friends. */ together?: Together }
+export interface Facts { path: string; title: string; short: string; description: string; emoji: string; minAge: number; input: string[]; phone: boolean; controls: string; notes: string[]; cover?: string; /** Its leaderboards: the name the game uses, and the one it has here. */ boards?: MadeBoard[]; /** Online with friends. */ together?: Together; /** The names of its parts. */ stages?: string[] }
 export interface MadeBoard { id: string; is: string; title?: string }
 /** What the robot found when it played this version in the maker's browser (_sdk/studio-play.js). Theirs to send, so it helps and decides nothing. */
 export interface Played { at: number; fix: string[]; fine: string[]; unknown: string[] }
@@ -47,7 +48,7 @@ const boardName = (id: string, e: ArcadeGame, b: Board) => `made-${id}-${b.order
 export const factsOf = (e: ArcadeGame, id: string | null): Facts => ({
   path: e.path, title: e.title, short: e.short, description: e.description.slice(0, 1000), emoji: e.emoji, minAge: e.minAge!, input: e.input, phone: e.phone === "yes", controls: (e.controls ?? "").slice(0, 300), notes: e.notes.slice(0, 6), ...(e.cover && { cover: e.cover }),
   ...(id && e.boards.length && { boards: e.boards.map((b) => ({ id: b.id, is: boardName(id, e, b), ...(b.title && { title: b.title }) })) }),
-  ...(e.together && { together: e.together }),
+  ...(e.together && { together: e.together }), ...(e.stages && { stages: e.stages }),
 });
 
 export const getGame = (kv: KV, id: string) => (GAME_ID.test(id) ? kv.get<Game>(gameKey(id)) : Promise.resolve(null));
@@ -115,6 +116,7 @@ export async function openGame(hid: string, make: (id: string) => Omit<Game, "id
   });
 }
 export async function deleteGame(g: Game, d: FamilyDeps): Promise<void> {
+  await dropPlays(`made-${g.id}`, d.now).catch(() => {});
   await locked(`lock:studio:${g.id}`, d, async () => {
     const now = (await getGame(d.kv, g.id)) ?? g;
     await onShelf({ ...now, live: undefined }, d); for (const l of [WAITING, LINKED]) await onList(l, g.id, false, d);

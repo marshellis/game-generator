@@ -60,6 +60,8 @@ export class Browser {
   private jar = new Map<string, { value: string; expires: number }>();
   /** The page origin this browser is "on": sent as Origin on writes, like a real browser. */
   origin = SITE_ORIGIN;
+  /** What it calls itself. */
+  agent = "Mozilla/5.0 (a person's browser)";
   /** Which internet connection it is on (place.ts); none = not limited. */
   place?: string;
   /** The live site's rules for a new account's nickname and PIN. */
@@ -103,7 +105,7 @@ export class Browser {
         method, path: p.slice("/api/family/".length).split("/").filter(Boolean), body: b,
         raw: extra.raw ?? (body === undefined ? "" : JSON.stringify(body)),
         tokens: { parent: this.cookie(PARENT_COOKIE), household: this.cookie(HOUSEHOLD_COOKIE), guest: this.cookie(GUEST_COOKIE) },
-        childToken: token, query: Object.fromEntries(u.searchParams), headers: extra.headers ?? {},
+        childToken: token, query: Object.fromEntries(u.searchParams), headers: { "user-agent": this.agent, ...extra.headers },
       }, deps);
     } else if (p === "/api/auth/login") res = await P.login(b, pdeps);
     else if (p === "/api/auth/signup") res = await P.signup(b, pdeps);

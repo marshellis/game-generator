@@ -21,6 +21,7 @@ import { kitFor } from "./kit";
 import { NOTICE, NOTICE_VERSION } from "./notice";
 import { headOf, homeFiles, homeOf, our, oursOf, together, type Side } from "./ours";
 import { draftToken, FOLDER, NOW } from "./serve";
+import { playsOf } from "./plays";
 import { startOf, untouched } from "./starts";
 import { wish } from "./wishes";
 
@@ -344,6 +345,8 @@ register({
     await deleteGame(g, d); return ok({ deleted: g.id });
   }),
   "GET studio/games/*/files": making(read),
+  /** How often it is played, as totals and only when enough people did (plays.ts). Only for the family that made it, and never told to Game Maker. */
+  "GET studio/games/*/plays": ofGame(async (g, _m, _r, d) => { const v = liveVersion(g); return ok({ on: !!g.bundle || !!v, plays: g.bundle || v ? await playsOf(g.bundle ?? `made-${g.id}`, d.now) : null, stages: v?.stages ?? g.drafts.at(-1)?.stages ?? [] }); }),
   "POST studio/games/*/start": making(startFrom),
   "POST studio/games/*/try": making(tryGame, 1),
   "POST studio/games/*/assets": making(addAsset),

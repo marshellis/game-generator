@@ -40,7 +40,7 @@ const MOVES = { a1: ["1"], a2: ["2"], a3: ["3"], a4: ["4"] };
 const box = document.createElement("div"), question = document.createElement("h2"), grid = document.createElement("div");
 box.style.cssText = "position:fixed;z-index:1;inset:110px 20px 20px;display:grid;align-content:center;justify-items:center;gap:22px;text-align:center"; question.style.cssText = "margin:0;max-width:20em;font-size:clamp(24px,5vw,34px)"; grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;width:min(560px,100%)";
 answers = [0, 1, 2, 3].map((i) => { const b = document.createElement("button"); b.id = "a" + (i + 1); b.style.cssText = "min-height:70px;padding:8px 14px;font-size:20px;color:#14183a;opacity:1"; b.onclick = () => { answer(i); b.blur(); }; grid.append(b); return b; }); box.append(question, grid); document.body.append(box);
-const G = Game({ slug: "quiz", title: "Animal Quiz", how: "Eight questions about animals. Three mistakes and it is over. Quick answers get more points.", wide: 400, high: 500, keys: MOVES, key: (name) => answer(Number(name[1]) - 1), start, step, sky });
+const G = Game({ at: () => now + 1, slug: "quiz", title: "Animal Quiz", how: "Eight questions about animals. Three mistakes and it is over. Quick answers get more points.", wide: 400, high: 500, keys: MOVES, key: (name) => answer(Number(name[1]) - 1), start, step, sky });
 setInterval(() => { box.hidden = G.state !== "play"; }, 60);
 
 // ---- for the robot that tries the game in the studio

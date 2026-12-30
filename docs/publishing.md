@@ -8,6 +8,7 @@ This page is what a maker will agree to and what will happen, written down first
 
 1. **Data.** Collect nothing about players. No analytics, no tracking, no sign-in of your own. Your game is told a nickname and an avatar, nothing
    else. Camera pictures never leave the device, and we approve each camera game separately.
+   We show a maker totals of how the game is played, made by us: rounded, never who, and nothing for a week in which fewer than 5 people outside their family played.
 2. **Ads.** None.
 3. **Links.** No links out of the game, and nothing loaded from other sites. Everything the game needs is in the files you give us.
 4. **Chat.** No text, voice or picture chat, and no names typed by players. A fixed set of emotes is fine.

@@ -25,7 +25,8 @@
       "tags": [],
       "minAge": 7,
       "controls": "Pick a helper with the buttons or 1, 2 and 3, then click or tap the grass.",
-      "cover": "cover.svg"
+      "cover": "cover.svg",
+      "stages": ["Wave 1", "Wave 2", "Wave 3", "Wave 4", "Wave 5", "Wave 6", "Wave 7"]
     }
   ]
 }

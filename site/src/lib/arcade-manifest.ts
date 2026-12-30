@@ -41,6 +41,8 @@ export interface ArcadeGame {
   cover?: string;
   /** Plays online with friends through mg.playTogether(): how many, and the only words it may send (docs/online-rooms.md). */
   together?: Together;
+  /** What its parts are called (levels, waves), for MGRounds.end({ won, at }): whoever made it sees by name where players lose. */
+  stages?: string[];
   /** A page that leads to the other entries of its bundle. */
   collection: boolean;
   /** Its own boards; the first is the one "Challenge a friend" is about. */
@@ -133,7 +135,7 @@ function version1(m: Obj, id: string): Bundle {
 }
 
 const TOP = ["schema", "engine", "capabilities", "entries", "retiredBoards", "sharesBuildWith", "isolated", "storage", "source", "rewards", "checks"];
-const ENTRY = ["slug", "path", "title", "short", "description", "emoji", "author", "createdAt", "tags", "shelf", "input", "players", "phone", "minAge", "notes", "controls", "cover", "collection", "boards", "together"];
+const ENTRY = ["slug", "path", "title", "short", "description", "emoji", "author", "createdAt", "tags", "shelf", "input", "players", "phone", "minAge", "notes", "controls", "cover", "collection", "boards", "together", "stages"];
 
 function entry(raw: unknown, id: string, i: number): ArcadeGame {
   const e = obj(raw, `entries[${i}]`, ENTRY);
@@ -153,6 +155,8 @@ function entry(raw: unknown, id: string, i: number): ArcadeGame {
   // Whole words of the game: with single letters somebody could spell.
   const together = t && { max: t.max as number, words: strings(t, "words", (s) => /^[a-z][a-zA-Z0-9_-]{2,23}$/.test(s), "words of 3 to 24 letters, like \"jump\"") };
   if (together && together.words.length > 60) fail(`"words" has at most 60 words`);
+  const stages = strings(e, "stages", (s) => s.trim() !== "" && s.length <= 30, "names of 30 letters or fewer");
+  if (stages.length > 20) fail(`"stages" has at most 20 names`);
   const cover = optional(e, "cover");
   if (cover && !(inside(cover) && /\.(webp|png|jpg|svg)$/.test(cover))) fail(`"cover" must be a picture in the game's folder`);
   const listed = e.boards === undefined ? [] : e.boards;
@@ -167,7 +171,7 @@ function entry(raw: unknown, id: string, i: number): ArcadeGame {
     createdAt: date(e), tags: strings(e, "tags"), shelf: oneOf(e, "shelf", SHELVES), input: strings(e, "input", (s) => INPUTS.includes(s as Input), INPUTS.join(", ")) as Input[],
     ...(players && { players: { min: players.min as number, ...(players.max !== undefined && { max: players.max as number }), ...(flag(players, "online") && { online: true as const }), ...(flag(players, "sameDevice") && { sameDevice: true as const }) } }),
     phone: oneOf(e, "phone", ["yes", "no", "unsure"] as const), minAge: oneOf<number>(e, "minAge", AGES), notes: strings(e, "notes", (s) => s.trim() !== "" && s.length <= 24, "short labels (24 characters or fewer)"),
-    controls: optional(e, "controls"), cover, ...(together && { together }), collection: flag(e, "collection"), boards,
+    controls: optional(e, "controls"), cover, ...(together && { together }), ...(stages.length && { stages }), collection: flag(e, "collection"), boards,
   };
 }
 

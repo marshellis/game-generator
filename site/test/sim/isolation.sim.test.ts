@@ -1,7 +1,7 @@
 // The isolated arcade origin: a game running on play.marshellis.com has no cookies and no site access;
 // the host page relays an allowlist. These tests play the part of a hostile game trying to get out.
 import { describe, it, expect, afterEach } from "vitest";
-import { createWorld, ARCADE_ORIGIN, SITE_ORIGIN } from "./world";
+import { Browser, createWorld, ARCADE_ORIGIN, SITE_ORIGIN } from "./world";
 import { Parent } from "./actors";
 import { openTab, flush } from "./dom";
 import { verifyPass } from "../../src/lib/family/pass";
@@ -246,5 +246,15 @@ describe("SDK robustness", () => {
     const w = createWorld(), b = w.browser(), tab = openTab(w, b); tabs.push(tab);
     tab.sdk({ game: "x" }); tab.sdk({ game: "x" }); tab.sdk({ game: "x" });
     expect(tab.doc.querySelectorAll("#mg-sdk-css").length).toBe(1);
+  });
+});
+
+describe("how a round went, for the maker's totals (studio/plays.ts)", () => {
+  it("passes on won or not and a part from 1 to 20, and nothing else a game puts in it", async () => {
+    const { gsdk } = await setup(), sent: any[] = [], request = Browser.prototype.request; Browser.prototype.request = function (m: string, u: string, b?: any, x?: any) { if (u.endsWith("/play/tick") && b?.round) sent.push(b.how); return request.call(this, m, u, b, x); };
+    try {
+      for (const how of [{ won: true, at: 4 }, { won: "ava", at: "ava", name: "ava" }, { at: 21 }, { at: 0 }, { at: 1.5, won: false }, "ava", null, undefined]) { await gsdk.roundEnded(how); await flush(10); }
+    } finally { Browser.prototype.request = request; }
+    expect(sent).toEqual([{ won: true, at: 4 }, {}, {}, {}, { won: false }, {}, {}, {}]);
   });
 });
