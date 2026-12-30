@@ -2,7 +2,7 @@
 
 A family that tries new things first. Its grown-up signs one agreement, and after that a change to the terms, the studio's notice, wording or features
 does not stop them or ask again: the family page shows "what changed". Code: `site/src/lib/family/beta.ts` (who, how), `family/changes.ts` (what is new, and
-whom it asks). Tests: `site/test/sim/beta.sim.test.ts`.
+whom it asks), `site/src/lib/beta-family.ts` (the family page's part). Tests: `site/test/sim/beta.sim.test.ts`.
 
 **Not open yet.** `OPEN` in `beta.ts` is `false` until Jonathan has read the agreement and said yes. Until then an invitation works only for our own test family (the studio given with `"test": true`).
 

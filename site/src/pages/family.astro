@@ -124,6 +124,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         history.replaceState(null, "", "/family"); note = "Thank you. We sent you an email that says what you agreed to and how to take it back."; load();
       };
     }
+    var betaBox = function () { return '<section data-beta="' + esc(JSON.stringify(hh.beta)) + '"></section>'; }; // lib/beta-family.ts fills it in
     var val = function (id) { return document.getElementById(id).value; };
 
     var AGES = [[7, "Up to 7+"], [10, "Up to 10+"], [13, "All, also 13+"]];
@@ -240,9 +241,9 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         '<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2"><h2 class="text-xl font-bold">' + esc(hh.household.name) + '</h2><span class="min-w-0 break-all text-sm text-slate-500">' + esc(hh.email) + '</span><button id="lock" class="ml-auto ' + btn2 + '">Lock parent mode</button></div>' +
         (hh.links ? '<p class="mb-4 flex flex-wrap gap-2">' + hh.links.map((l) => '<a class="inline-flex min-h-11 items-center ' + btn2 + '" href="' + esc(l.href) + '">' + esc(l.label) + "</a>").join("") + "</p>" : "") +
         (note ? '<p role="status" class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">' + esc(note) + "</p>" : "") +
-        consentView() + joinView() + hh.profiles.map(profileView).join("") + (hh.consent.agreed ?
+        consentView() + (hh.beta && !hh.beta.on && !hh.beta.left ? betaBox() : "") + joinView() + hh.profiles.map(profileView).join("") + (hh.consent.agreed ?
         '<div class="' + card + '"><h3 class="font-bold">Add a child</h3><p class="mb-2 text-sm text-slate-600">We pick the nickname, so your child\'s real name is never on this site.</p><div class="grid items-end gap-3 sm:grid-cols-4"><div class="flex items-center gap-2"><b id="nn" aria-live="polite" class="flex-1">' + nickname() + '</b><button id="reroll" type="button" class="' + btn2 + '">Another one</button></div><label class="block text-sm font-semibold text-slate-700">Birth year<input id="by" class="' + inp + ' mt-1 font-normal" type="number" inputmode="numeric" placeholder="2017"></label><label class="block text-sm font-semibold text-slate-700">PIN, if they share the device (optional)<input id="np" class="' + inp + ' mt-1 font-normal" inputmode="numeric" autocomplete="off" placeholder="4 to 8 numbers"></label><button id="add" class="' + btn + ' min-h-11">Add my child</button></div><div id="aerr" class="text-sm text-red-600 mt-1"></div></div>' + (!joinCode ? '<form id="typed" class="' + card + '"><label class="block font-bold">Is your child\'s screen showing a code?<input id="tc" class="' + inp + ' mt-2 max-w-40 font-normal uppercase" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><button class="' + btn2 + ' mt-2 min-h-11">Next</button></form>' : "") + '<div id="claim" class="' + card + '"></div>' : "") +
-        (sub ? subView() : "") +
+        (sub ? subView() : "") + (hh.beta && (hh.beta.on || hh.beta.left) ? betaBox() : "") +
         '<div class="' + card + '"><h2 class="font-bold">Your family\'s data</h2><p class="mt-1 text-sm text-slate-600">' + (hh.consent.agreed ? "You agreed on " + new Date(hh.consent.ts).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) + ". " : "") + 'Read our <a class="underline" href="/privacy">privacy policy</a>.</p><div class="mt-3 flex flex-wrap gap-2"><button id="allout" class="' + btn2 + '">Download everything</button><button id="withdraw" class="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700 hover:bg-red-50">Take back my yes and delete everything</button></div></div>';
       note = "";
       if (fresh) { var fc = document.getElementById(joinCode ? "waiting" : "p-" + fresh); if (fc) fc.scrollIntoView({ block: "center" }); fresh = null; }
@@ -315,10 +316,12 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     var yes = /^#yes=(.+)$/.exec(location.hash);
     var lost = /^#reset=(.+)$/.exec(location.hash), waits = /^#join=([0-9A-Z]{6})$/i.exec(location.hash);
     if (waits) joinCode = waits[1].toUpperCase();
-    if (yes) yesView(yes[1]); else if (lost) resetView(lost[1]); else load();
+    if (yes) yesView(yes[1]); else if (/^#beta=/.test(location.hash)) return; // lib/beta-family.ts
+    else if (lost) resetView(lost[1]); else load();
   })();
   </script>
   <script>
     import "../lib/learner-family";
+    import "../lib/beta-family";
   </script>
 </Base>

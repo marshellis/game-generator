@@ -358,3 +358,24 @@ test("a family reads how its game is played: what the page around the game sends
   for (const width of [1280, 390]) { await page.setViewportSize({ width, height: 900 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); if (process.env.SHOTS) await page.locator(".studio-plays").screenshot({ path: `${process.env.SHOTS}/plays-${width}.png` }); }
   expect(await page.evaluate(() => JSON.stringify((window as any).__w.state))).not.toMatch(/Question 2|played it/); await Promise.all([context.close(), one.close()]);
 });
+
+test("beta testers: an owner invites, the family reads it, says no or yes, sees what changed, and stops with one press", async ({ browser }) => {
+  const boss = await owner(browser), o = await boss.newPage(), context = await browser.newContext({ viewport: { width: 390, height: 844 } }), f = await makeFamily(context), page = await context.newPage();
+  await page.goto("/family"); await expect(page.getByRole("heading", { name: "Your family's data" })).toBeVisible(); await expect(page.getByText(/beta tester/)).toHaveCount(0);
+  await o.goto("/studio/access"); await o.locator("#beta-email").fill(f.email); await o.getByRole("button", { name: "Invite" }).click(); await expect(o.locator("#beta-said")).toContainText("Type your own password");
+  await o.locator("#password").fill(PASSWORD); await o.getByRole("button", { name: "Invite" }).click(); await expect(o.locator("#beta")).toContainText(`${f.email}Invited on`);
+  await page.reload(); await expect(page.getByRole("heading", { name: "You are invited to be a beta tester" })).toBeVisible(); await expect(page.getByText("Things change and break:")).toBeHidden();
+  await page.getByText("Read it, then decide").click(); await expect(page.getByText("Things change and break:")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // A server with its data in memory sends no email and says so; the emailed link and the yes itself are in test/sim/beta.sim.test.ts and the live check.
+  await page.getByRole("button", { name: "Send me the email to agree" }).click(); await expect(page.locator("[data-beta] [role=alert]")).toHaveText("We cannot send email right now. Try again later.");
+  const link = await context.newPage(); await link.goto("/family#beta=not-a-link"); await expect(link.getByRole("heading", { name: "Become a beta tester" })).toBeVisible(); await expect(link.getByText("Things change and break:")).toBeVisible();
+  await link.getByRole("button", { name: "I agree" }).click(); await expect(link.getByRole("alert")).toContainText("This link has ended.");
+  await page.getByRole("button", { name: "No, thank you" }).click(); await expect(page.getByRole("heading", { name: "Your family's data" })).toBeVisible(); await expect(page.getByText(/beta tester/)).toHaveCount(0);
+  // One who signed.
+  const real = "**/api/family/household"; await page.route(real, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), beta: { on: true, since: Date.UTC(2026, 11, 31), waiting: false, left: false, changes: [{ day: "2027-01-02", text: "Friends can race." }] } } }); });
+  let pressed = 0; await page.route("**/api/family/beta/leave", (r) => { pressed++; return r.fulfill({ json: { beta: null } }); });
+  await page.reload(); await expect(page.getByRole("heading", { name: "You are a beta tester" })).toBeVisible(); await expect(page.getByText("January 2, 2027: Friends can race.")).toBeVisible();
+  await page.unroute(real); await page.getByRole("button", { name: "Stop being a beta tester" }).click(); await expect(page.getByText(/beta tester/)).toHaveCount(0); expect(pressed).toBe(1);
+  await context.close(); await boss.close();
+});

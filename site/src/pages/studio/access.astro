@@ -24,6 +24,14 @@ Astro.response.headers.set("cache-control", "no-store");
   <h2 class="mt-8 text-xl font-bold">Families who have it</h2>
   <p class="mt-1 max-w-xl text-slate-700">The dollars are what the same work costs at Anthropic's public prices. It is not a bill: nobody is charged, and families do not see it. The numbers are up to 15 minutes old, so a family can go a little over its limit. <span id="read"></span></p>
   <ul id="families" class="studio-list"></ul>
+  <h2 class="mt-8 text-xl font-bold">Beta testers</h2>
+  <p id="beta-what" class="mt-1 max-w-xl text-slate-700">They try new things first and are not asked again when those change. An invitation shows on their family page, and their grown-up signs by email. We send nothing by ourselves.</p>
+  <form id="beta-form" class="mt-3 max-w-xl">
+    <label class="field-label">The email address they log in with<input id="beta-email" type="email" required autocomplete="off" autocapitalize="off" class="field max-w-md" /></label>
+    <button class="btn-line mt-3">Invite</button>
+  </form>
+  <p id="beta-said" role="status" class="said mt-3"></p>
+  <ul id="beta" class="studio-list"></ul>
   <h2 class="mt-8 text-xl font-bold">Studio games on the site</h2>
   <ul id="live" class="studio-list"></ul>
   <h2 class="mt-8 text-xl font-bold">Games with a link</h2>
