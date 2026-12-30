@@ -9,7 +9,9 @@ whom it asks), `site/src/lib/beta-family.ts` (the family page's part). Tests: `s
 ## Who, and how
 - **An owner invites**, by the address of the family's login, on `/studio/access`. No email goes out: the invitation is on their family page. An account whose own yes is still waiting cannot be invited.
 - **The grown-up signs by email plus**: a link by email with the whole agreement, a button, and a second email that confirms it and says how to stop. The link works once, for 7 days, and only while the invitation stands.
-- **A child cannot sign.** Signing takes the parent's login (and the password again when a child is signed in on that device). An account made alone with a nickname and a PIN cannot sign either: nothing tells us whose it is. A family account without children is a single grown-up, and can.
+- **A child cannot sign.** Signing takes the parent's login (and the password again when a child is signed in on that device). An account made alone with a nickname and a PIN cannot sign either: nothing tells us whose it is. 
+- **For a family, or only for themself.** With no child on the account the page asks which. A grown-up who signs for themself gets the same agreement in words that fit (`BETA_TEXT_ALONE`) and their own line to sign. When a child
+  joins that account the yes ends, and the page asks them to agree again as the parent: they never agreed to anything for a child. A parent can sign for the family before adding the first child.
 - **Leaving is one press.** The family is back at the ordinary questions and nothing is deleted. They stay invited; "No, thank you" takes the invitation away. An owner can end it too.
 - Being a beta tester gives nobody the studio: that stays the owners' own choice ([studio.md](studio.md)).
 

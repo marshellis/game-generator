@@ -26,6 +26,7 @@ import { limit } from "./money";
 import { purchases } from "./purchases";
 import { agreed, askConsent, byEmail, CONSENT_VERSION, consentView } from "./consent";
 import { inUse } from "../studio/access";
+import { childJoined } from "./beta";
 
 export const PARENT_COOKIE = "mg_parent";
 export const HOUSEHOLD_COOKIE = "mg_household";
@@ -233,6 +234,7 @@ export async function addProfile(
   await d.kv.set(profileKey(username), profile);
   hh.profiles.push(username);
   await d.kv.set(householdKey(hh.id), hh);
+  await childJoined(parent, d);
   return { status: 201, json: { username, settings: profile.settings } };
 }
 
@@ -259,6 +261,7 @@ export async function claimLegacy(t: Tokens, input: { username?: string; pin?: s
   if (!(await d.kv.set(profileKey(username), profile, { nx: true }))) return err(409, "already-claimed");
   hh.profiles.push(username);
   await d.kv.set(householdKey(hh.id), hh);
+  await childJoined(parent, d);
   await (profile.settings.leaderboard ? putOnBoards : takeOffBoards)(username, d);
   return { status: 201, json: { username } };
 }

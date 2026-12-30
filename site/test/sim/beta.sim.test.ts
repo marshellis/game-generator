@@ -5,7 +5,7 @@ import { Parent, PASSWORD } from "./actors";
 import { fakeCanopy, make, owner, publish } from "./studio";
 import { setMailer, type Mail } from "../../src/lib/mail";
 import { AGREEMENTS, CHANGES, FIRST, mayTry, type Change } from "../../src/lib/family/changes";
-import { BETA_SIGN, BETA_TEXT, BETA_VERSION, setBetaOpen } from "../../src/lib/family/beta";
+import { BETA_SIGN, BETA_SIGN_ALONE, BETA_TEXT, BETA_TEXT_ALONE, BETA_VERSION, setBetaOpen } from "../../src/lib/family/beta";
 import { agreed, agreedTo, CONSENT_VERSION, SAME_PRACTICE } from "../../src/lib/family/consent";
 import { NOTICE, NOTICE_VERSION } from "../../src/lib/studio/notice";
 import { changeAccess } from "../../src/lib/studio/access";
@@ -25,9 +25,9 @@ const ask = (b: Browser, more: object = {}) => b.post(`${F}beta/ask`, { version:
 /** Long enough for the next email (the storage has a clock of its own). */
 const minute = async () => { w.advance(61e3); for (const k of await w.kv.keys("near:mail:")) await w.kv.del(k); };
 /** Invited by an owner, and signed the way a parent does it. */
-async function sign(p: Parent): Promise<void> {
+async function sign(p: Parent, alone?: true): Promise<void> {
   if (!(await view(p)).beta) expect((await ofOwner("invite", p.email)).status).toBe(200);
-  await minute(); expect((await ask(p.b)).status).toBe(200); expect((await w.browser().post(`${F}beta/confirm`, { token: link("beta") })).status).toBe(200);
+  await minute(); expect((await ask(p.b, { alone })).status).toBe(200); expect((await w.browser().post(`${F}beta/confirm`, { token: link("beta") })).status).toBe(200);
 }
 const view = async (p: Parent) => (await p.b.get(`${F}household`)).json;
 const record = async (p: Parent) => (await w.kv.get<any>(`parentid:${await w.kv.get<string>(`parent:${p.email}`)}`));
@@ -43,7 +43,7 @@ describe("who may sign", () => {
     expect((await mum.b.post(`${F}studio/owner`, { action: "invite", email: mum.email, password: PASSWORD })).status).toBe(404);
     expect((await ofOwner("invite", mum.email, { password: "wrong" })).ok).toBe(false); expect((await view(mum)).beta).toBeUndefined();
     expect((await ofOwner("invite", "nobody@x.com")).json.error).toBe("no-such-account");
-    const r = await ofOwner("invite", mum.email); expect(r.json.beta).toEqual([{ email: mum.email, invited: w.now, since: null, left: null }]); expect((await view(mum)).beta).toMatchObject({ on: false, waiting: false, changes: [] });
+    const r = await ofOwner("invite", mum.email); expect(r.json.beta).toEqual([{ email: mum.email, invited: w.now, since: null, alone: false, left: null }]); expect((await view(mum)).beta).toMatchObject({ on: false, waiting: false, changes: [] });
   });
   it("an account that has not said yes to anything yet cannot be invited, and still ends by itself", async () => {
     const p = await Parent.signup(w, "new@x.com"); expect((await ofOwner("invite", p.email)).json.error).toBe("not-confirmed"); expect((await record(p)).beta).toBeUndefined();
@@ -84,6 +84,36 @@ describe("who may sign", () => {
   });
 });
 
+describe("a grown-up who signs only for themself", () => {
+  const child = { nickname: "leo", birthYear: 2016 };
+  it("gets the words that fit in both emails, and the page behind the link can tell which", async () => {
+    const uncle = await parent("uncle@x.com"); await sign(uncle, true); expect((await record(uncle)).beta.yes).toEqual({ ts: w.now, textVersion: BETA_VERSION, alone: true });
+    const two = sent.slice(-2); for (const m of two) { for (const t of BETA_TEXT_ALONE) expect(m.text).toContain(t); expect(m.text).not.toMatch(/your child|your family (?!page)|for your family/i); }
+    expect(/#beta=beta~[^~]*:alone~/.test(two[0]!.text)).toBe(true); expect((await uncle.b.get(`${F}beta`)).json.alone).toEqual({ text: BETA_TEXT_ALONE, sign: BETA_SIGN_ALONE });
+    await yesTo(uncle, OLD); newText(isNew("friends")); expect((await view(uncle)).consent.agreed).toBe(true);
+  });
+  it("whose account gets a child: the yes ends, nothing is lost, and only a yes as the parent brings it back", async () => {
+    for (const how of ["new", "claimed"]) {
+      const uncle = await parent(`${how}@x.com`); await sign(uncle, true); await yesTo(uncle, OLD);
+      if (how === "claimed") await w.browser().post("/api/auth/signup", { username: "brave-fox-12", pin: "739154" });
+      expect((await uncle.b.post(how === "new" ? `${F}profiles` : `${F}profiles/claim`, how === "new" ? child : { username: "brave-fox-12", pin: "739154", birthYear: 2016 })).status, how).toBe(201);
+      expect((await view(uncle)).beta).toMatchObject({ on: false, grew: true, left: false }); expect((await view(uncle)).profiles).toHaveLength(1);
+      CHANGES.push(isNew("friends")); SAME_PRACTICE.splice(0); expect((await view(uncle)).consent.agreed).toBe(false); CHANGES.pop(); SAME_PRACTICE.push(...same);
+      await minute(); expect((await ask(uncle.b, { alone: true })).json.error).toBe("has-children"); await sign(uncle); expect((await view(uncle)).beta).toMatchObject({ on: true, grew: false }); expect((await record(uncle)).beta.yes.alone).toBeUndefined();
+    }
+  });
+  it("a child who joins between the email and the button ends that link", async () => {
+    const uncle = await parent("uncle@x.com"); await ofOwner("invite", uncle.email); await minute(); await ask(uncle.b, { alone: true }); const token = link("beta");
+    await uncle.b.post(`${F}profiles`, child); expect((await w.browser().post(`${F}beta/confirm`, { token })).status).toBe(410); expect((await view(uncle)).beta.on).toBe(false);
+  });
+  it("a child who joins meanwhile does not end a link the parent asked for as a parent", async () => {
+    const mum = await parent("mum@x.com"); await ofOwner("invite", mum.email); await minute(); await ask(mum.b); const token = link("beta"); await mum.b.post(`${F}profiles`, child); expect((await w.browser().post(`${F}beta/confirm`, { token })).status).toBe(200);
+  });
+  it("a parent can sign for the family before the first child, and adding one changes nothing", async () => {
+    const mum = await parent("mum@x.com"); await sign(mum); expect((await mum.b.post(`${F}profiles`, child)).status).toBe(201); expect((await view(mum)).beta).toMatchObject({ on: true, grew: false });
+  });
+});
+
 describe("a change, for a beta parent and an ordinary one", () => {
   let mum: Parent, dad: Parent;
   beforeEach(async () => { mum = await parent("mum@x.com"); dad = await parent("dad@x.com"); await sign(mum); w.advance(86400e3); await mum.login(); await dad.login(); });
@@ -94,7 +124,7 @@ describe("a change, for a beta parent and an ordinary one", () => {
     expect((await view(mum)).beta.changes.slice(0, 2).map((c: any) => c.text)).toEqual(["Friends can race.", "Something about undefined."]); expect((await view(dad)).beta).toBeUndefined();
   });
   it("in what we do with something the agreement names: the ordinary parent is asked, the beta parent is not and nothing stops", async () => {
-    expect((await view(mum)).beta.changes[0].text).toMatch(/plays are in those totals/); expect(JSON.stringify((await view(mum)).beta)).not.toContain("If you agree");
+    expect((await view(mum)).beta.changes[0].text).toMatch(/are in those totals/); expect(JSON.stringify((await view(mum)).beta)).not.toContain("If you agree");
     await yesTo(mum, OLD); await yesTo(dad, OLD); newText(isNew("friends"));
     expect(await consent(dad)).toMatchObject({ agreed: false, news: ["Something about friends."] }); expect((await dad.b.post(`${F}profiles`, child)).json.error).toBe("consent-needed");
     expect(await consent(mum)).toMatchObject({ agreed: true, news: [] }); expect((await mum.b.post(`${F}profiles`, { ...child, nickname: "ava" })).status).toBe(201);
@@ -163,6 +193,9 @@ describe("leaving", () => {
 });
 
 describe("the words", () => {
+  it("for one grown-up speak of no child of theirs, and name the same things in the same order", () => {
+    expect(BETA_TEXT_ALONE.map((t) => t.split(/[:,]/)[0]!.replace("you make", "your family makes"))).toEqual(BETA_TEXT.map((t) => t.split(/[:,]/)[0])); expect(BETA_TEXT_ALONE.join(" ")).not.toMatch(/your child|your family(?! page)/i); expect(BETA_SIGN_ALONE).toMatch(/grown-up/); expect(BETA_SIGN_ALONE).not.toMatch(/child/);
+  });
   const all = BETA_TEXT.join(" ");
   it("name what beta testers try, what is still asked, and how to stop", () => {
     for (const must of [/game studio/, /computer program \(AI\), not a person/, /Canopy/, /Anthropic/, /Play totals/, /Playing with friends/, /a robot plays/, /an AI of ours/, /stop working/, /saved games can get lost/, /What we still ask you: a new kind of information about your child, a new use of it, or somebody new who gets it/, /leaderboard keeps its own yes/, /nothing ever costs money/, /one press/]) expect(all).toMatch(must);
