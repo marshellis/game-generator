@@ -1,0 +1,31 @@
+{
+  "schema": 2,
+  "engine": "web",
+  "isolated": true,
+  "entries": [
+    {
+      "slug": "platformer",
+      "path": "index.html",
+      "title": "Hop to the Flag",
+      "short": "Run, jump and reach the flag.",
+      "description": "Run and jump through three worlds, collect the coins and touch every flag. Jump on the purple walkers, and mind the spikes.",
+      "emoji": "🏃",
+      "author": "A maker",
+      "createdAt": "2026-12-30",
+      "shelf": "jump",
+      "input": [
+        "keys",
+        "tap"
+      ],
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "phone": "yes",
+      "tags": [],
+      "minAge": 5,
+      "controls": "Arrows, or A and D, and Space to jump. On a phone, the buttons.",
+      "cover": "cover.svg"
+    }
+  ]
+}

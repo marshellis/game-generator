@@ -1,6 +1,6 @@
 // The game studio on the live site, from an idea to a published game and back (docs/testing.md "Live smoke"). It needs a TEST family whose
 // account is confirmed, and leaves nothing of the studio behind: its games are deleted and the access taken away, also when a check fails.
-//   node e2e/studio-live.mjs [stand-in|chat|together] < secrets.json     {"email","password","reportToken","child"}: on stdin, never on the command line
+//   node e2e/studio-live.mjs [stand-in|chat|together] [name of a kind to start from, like "Racing"] < secrets.json     {"email","password","reportToken","child"}: on stdin, never on the command line
 // "stand-in": canopy's panel is replaced and this script does what Game Maker would. "chat": the real one is asked, in words; takes minutes.
 // It cannot go as far as a game on the site: that takes the owner's own yes (docs/studio.md), which no script and no key can give. So it plays through the
 // family's link, and checks that nobody else can.
@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import { chromium } from "playwright";
 
-const mode = process.argv[2] ?? "stand-in", BASE = process.env.SITE_URL ?? "https://games.marshellis.com", UA = "Mozilla/5.0 MarshellisRobot/1 (studio check)", SHOTS = process.env.SHOTS;
+const mode = process.argv[2] ?? "stand-in", KIND = process.argv[3], BASE = process.env.SITE_URL ?? "https://games.marshellis.com", UA = "Mozilla/5.0 MarshellisRobot/1 (studio check)", SHOTS = process.env.SHOTS;
 const s = JSON.parse(fs.readFileSync(0, "utf8")), FIX = new URL("../test/fixtures/studio-game/", import.meta.url), files = ["index.html", "game.json", "cover.svg"].map((p) => ({ path: p, text: fs.readFileSync(new URL(p, FIX), "utf8") }));
 let failed = 0; const check = (ok, what, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${what}${extra ? "  - " + String(extra).slice(0, 300) : ""}`); if (!ok) failed++; };
 const admin = async (body) => (await fetch(`${BASE}/api/admin/studio`, { method: "POST", headers: { authorization: `Bearer ${s.reportToken}`, "content-type": "application/json", "user-agent": UA }, body: JSON.stringify(body) })).status;
@@ -54,7 +54,7 @@ journey: try {
     const none = await api(c, "GET", "no-such-thing"); for (const [m, a] of [["GET", "studio"], ["POST", "studio/games"], ["POST", "studio/pass"], ["GET", "studio/owner"]]) { const r = await api(c, m, a, m === "POST" ? {} : undefined); check(r.status === none.status && JSON.stringify(r.json) === JSON.stringify(none.json), `  ${m} ${a}: like an unknown address`, r.status); } await p.close(); }
   check((await admin({ action: "give", email: s.email })) === 200, "access given");
   if (mode === "together") { await together(); break journey; }
-  const page = await main.newPage(); await page.goto(`${BASE}/studio`); const yes = page.getByRole("button", { name: "I am their parent or guardian, and I agree" }), make = page.getByRole("button", { name: "Make a new game" }); await yes.or(make).first().waitFor(); if (await yes.isVisible()) await yes.click(); await page.getByRole("button", { name: "Make a new game" }).click(); await page.waitForURL(/\?g=/); id = new URL(page.url()).searchParams.get("g");
+  const page = await main.newPage(); await page.goto(`${BASE}/studio`); const yes = page.getByRole("button", { name: "I am their parent or guardian, and I agree" }), make = page.getByRole("link", { name: "Make a new game" }); await yes.or(make).first().waitFor(); if (await yes.isVisible()) await yes.click(); await make.click(); await page.getByRole("button", { name: KIND ?? /Something else/ }).click(); await page.waitForURL(/\?g=/); id = new URL(page.url()).searchParams.get("g");
   let g;
   if (mode === "chat") {
     g = await say(page, "Make a small game: a frog jumps to catch flies before the time is up. Please just build it, no questions.", undefined); check(true, "made from an idea", g.title); await shot(page, "1-made");

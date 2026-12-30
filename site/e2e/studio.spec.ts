@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { becomeKid, makeFamily, PASSWORD, SITE } from "./helpers";
 import { owner, sayYes } from "./studio-owner";
 import { ORIGINS } from "../playwright.config";
+import { KINDS } from "../src/lib/studio/start-kinds";
 
 const FIX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../test/fixtures/studio-game"), SLUG = "star-catcher";
 const FILES = ["index.html", "game.json", "cover.svg"].map((p) => ({ path: p, text: fs.readFileSync(path.join(FIX, p), "utf8") }));
@@ -25,7 +26,7 @@ async function withStudio(browser: Browser) {
 }
 async function newGame(page: Page) {
   await page.goto("/studio"); await page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click();
-  await page.getByRole("button", { name: "Make a new game" }).click(); await ready(page);
+  await page.getByRole("link", { name: "Make a new game" }).click(); await page.getByRole("button", { name: /Something else/ }).click(); await ready(page);
 }
 
 test("made from an idea, changed, found again on another device, put on the site, changed there, taken off", async ({ browser }) => {
@@ -51,7 +52,7 @@ test("made from an idea, changed, found again on another device, put on the site
 
   // What Game Maker can see and do says nothing of the site.
   const seen = await page.evaluate(() => { const w = (window as any).__w; return { does: Object.keys(w.actions).sort(), text: JSON.stringify([w.state, w.asked]) }; });
-  expect(seen.does).toEqual(["changeGame", "makeWish", "readGame", "robotSays", "tryGame"]); expect(seen.text).not.toMatch(/publish|on the site|take.*off|maker":/i); expect(seen.text).not.toContain(f.email);
+  expect(seen.does).toEqual(["changeGame", "makeWish", "readGame", "robotSays", "startFrom", "tryGame"]); expect(seen.text).not.toMatch(/publish|on the site|take.*off|maker":/i); expect(seen.text).not.toContain(f.email);
 
   // The conversation is kept with the game, and opens again on another device.
   const id = new URL(page.url()).searchParams.get("g")!, session = "3f1c1a52-7c1f-4c47-9d38-0a4c8b1f0a11";
@@ -302,4 +303,36 @@ test("the robot plays each new version on two screens: Game Maker mends what it 
   await expect(w.getByRole("heading", { name: "The robot, in the family's browser" })).toBeVisible(); await w.getByRole("button", { name: "Let the robot play it here" }).click();
   await expect(w.getByRole("heading", { name: "The robot, here just now" })).toBeVisible({ timeout: 60_000 }); await expect(w.getByText(/found .* to mend/)).toHaveCount(0); if (process.env.SHOTS) await me.screenshot({ path: `${process.env.SHOTS}/robot-owner.png`, fullPage: true });
   await Promise.all([context.close(), boss.close()]);
+});
+
+test("a new game begins with one that works: picked by the maker, or by Game Maker on an empty page, and then it is theirs", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { context, page } = await withStudio(browser); await page.goto("/studio"); await page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click();
+  await page.getByRole("link", { name: "Make a new game" }).click(); await expect(page.getByRole("heading", { level: 1, name: "Pick a game to start from" })).toBeVisible();
+  const kinds = page.locator(".studio-kinds button"); await expect(kinds).toHaveCount(10); await expect.poll(() => page.locator(".studio-kinds img").evaluateAll((l) => (l as HTMLImageElement[]).filter((x) => x.complete && x.naturalWidth > 0).length)).toBe(9);
+  for (const width of [1280, 390]) { await page.setViewportSize({ width, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pick-${width}.png`, fullPage: true }); }
+  // With the keyboard, like every other button.
+  await page.setViewportSize({ width: 1280, height: 900 }); await page.getByRole("button", { name: /Racing/ }).focus(); await page.keyboard.press("Enter"); await ready(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Sunset Sprint" })).toBeVisible(); await expect(page.getByText("This game works already.")).toBeVisible(); await expect(page.getByRole("button", { name: "Put it on the site" })).toHaveCount(0); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/started.png`, fullPage: true });
+  await page.locator(".studio-play").click(); const game = page.frameLocator("#studio-frame"); await game.getByRole("button", { name: "Play" }).click(); await expect(game.locator("#hud")).toContainText("of 8");
+  await expect(ask(page, "startFrom", { kind: "quiz" })).rejects.toThrow(/begun already/);
+  const read = await ask(page, "readGame"); expect(read.slug).toBe("racer"); expect(read.kit.starts).toBeUndefined();
+  expect(await ask(page, "changeGame", { slug: "racer", edits: [{ path: "game.json", old: '"title": "Sunset Sprint"', new: '"title": "Snail Sprint"' }] })).toMatchObject({ ok: true, errors: [] });
+  await expect(page.getByRole("heading", { level: 1, name: "Snail Sprint" })).toBeVisible(); await expect(page.getByText("This game works already.")).toHaveCount(0); await expect(page.getByRole("button", { name: "Put it on the site" })).toBeVisible();
+
+  await page.goto("/studio?new"); await page.getByRole("button", { name: /Something else/ }).click(); await ready(page);
+  expect((await ask(page, "readGame")).kit.starts.kinds).toHaveLength(9); expect(await ask(page, "startFrom", { kind: "quiz" })).toMatchObject({ slug: "quiz", files: expect.arrayContaining([expect.objectContaining({ path: "game.js" })]) });
+  await expect(page.getByRole("heading", { level: 1, name: "Animal Quiz" })).toBeVisible(); await context.close();
+});
+
+// Every start, on both screens. `npm run robot -- start` says the same in more detail.
+for (const half of [0, 1]) test(`the robot finds nothing to mend in the games one can start from (${half + 1} of 2)`, async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { context, page } = await withStudio(browser); await page.goto("/studio"); await page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click(); await expect(page.getByRole("link", { name: "Make a new game" })).toBeVisible();
+  for (const { kind } of KINDS.filter((_, i) => i % 2 === half)) {
+    const made = await context.request.post("/api/family/studio/games", { headers: { origin: SITE }, data: { kind } }); expect(made.status(), kind).toBe(201); const { id } = await made.json(); await page.goto(`/studio?g=${id}`); await ready(page);
+    let r: any; do r = await ask(page, "robotSays"); while (r.playing);
+    expect(r.mend, kind).toEqual([]); expect(r.works.join("\n"), kind).toMatch(/It starts[\s\S]*These controls work[\s\S]*It can be won/);
+  }
+  await context.close();
 });

@@ -13,11 +13,13 @@ import { err } from "./access";
 import { check, getFiles, whole, type TextFile } from "./files";
 import { askedVersion, changeGame, getGame, keepPublished, liveVersion, waiting, type Game, type Played, type Published } from "./games";
 import { headOf } from "./ours";
+import { untouched } from "./starts";
 
 /** Everything that must hold for a version to be put on the site, now or again: asked every time, from the files themselves. */
 export async function fit(g: Game, release: string, d: FamilyDeps) {
   const files = g.slug ? await getFiles(d.kv, g, release) : null, all = files && (await whole(d.kv, g.id, files, g.held?.[release] ?? []));
-  return all ? check(all, g.slug!, g.homes?.[g.drafts.find((x) => x.release === release)?.base ?? g.published.find((x) => x.release === release)?.base ?? ""]) : null;
+  const c = all && check(all, g.slug!, g.homes?.[g.drafts.find((x) => x.release === release)?.base ?? g.published.find((x) => x.release === release)?.base ?? ""]);
+  return c && untouched(release) ? { ...c, look: ["This is one of our own starting games, and nothing in it was changed", ...c.look] } : c;
 }
 /** One of the site's own games changed somewhere else since this version was started: what is there now would be written over. */
 export async function moved(g: Game, v: { release: string; base?: string }, d: FamilyDeps): Promise<boolean> {

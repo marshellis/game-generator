@@ -21,6 +21,7 @@ import { kitFor } from "./kit";
 import { NOTICE, NOTICE_VERSION } from "./notice";
 import { headOf, homeFiles, homeOf, our, oursOf, together, type Side } from "./ours";
 import { draftToken, FOLDER, NOW } from "./serve";
+import { startOf, untouched } from "./starts";
 import { wish } from "./wishes";
 
 const ok = (json: object, status = 200): FamilyResult => ({ status, json });
@@ -57,7 +58,7 @@ const full = async (g: Game, d: FamilyDeps) => {
   const now = g.drafts.find((x) => x.release === g.draft);
   return {
     ...(await brief(g, d)), slug: g.slug ?? null, session: g.session ?? null, maker: g.maker ?? null, assets: shown(g.assets, g, NOW, d), door: !!g.door, link: linkedTo(g) ? { path: `/made/${g.id}?key=${g.link!.word}`, this: linkedTo(g)!.release === g.draft } : null, brought: g.brought ? { ...short(g.brought), src: draftAt(g, g.brought, d), failed: g.broughtErrors ?? null } : null,
-    draft: now ? { ...short(now), src: draftAt(g, now, d), short: now.short, minAge: now.minAge, controls: now.controls, phone: now.phone, played: now.played ?? null, ...(now.together && { together: now.together }) } : null,
+    draft: now ? { ...short(now), src: draftAt(g, now, d), short: now.short, minAge: now.minAge, controls: now.controls, phone: now.phone, played: now.played ?? null, ...(untouched(now.release) && { untouched: true }), ...(now.together && { together: now.together }) } : null,
     drafts: [...g.drafts].reverse().map(short), published: [...g.published].reverse().map((p) => ({ ...short(p), n: p.n, maker: p.maker, live: p.n === liveVersion(g)?.n, ok: !!g.yes?.[p.release] })),
   };
 };
@@ -91,6 +92,20 @@ async function tryGame(g: Game, m: Member, r: Req, d: FamilyDeps): Promise<Famil
   if (!saved) return NOT_HERE;
   if (saved === "again") return bad("the maker changed a picture or a sound just now: send this again");
   return trying ? ok({ ok: true, release, src: draftAt(g, trying, d) }) : bad(...c.errors);
+}
+/** A new game that is one of our starting games to begin with. We tried those ourselves, so it can be played at once. Never over a game that is there. */
+async function startFrom(g: Game, m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
+  const files = startOf(r.body.kind), slug = String(r.body.kind);
+  if (!files) return err(400, "no-such-kind");
+  const c = check((await whole(d.kv, g.id, files, []))!, slug);
+  if (c.errors.length || !c.entry) return err(503, "cannot-open");
+  const out = await changeGame<Game | "started">(g.id, d, async (now) => {
+    if (now.slug || now.draft || now.work || now.assets?.length) return { result: "started" };
+    await putFiles(d.kv, g.id, files, []);
+    const first: Draft = { ...factsOf(c.entry!, g.id), release: c.release, at: d.now }, next: Game = { ...now, slug, work: c.release, draft: c.release, name: first.title, drafts: [first], updatedAt: d.now };
+    return { game: next, result: next };
+  });
+  return !out ? NOT_HERE : out === "started" ? err(409, "started-already") : ok(await full(out, d), r.path[2] ? 200 : 201);
 }
 /** It ran in the maker's browser without an error: now it is the game they see. */
 async function keep(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
@@ -126,7 +141,7 @@ async function read(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyR
   const at = g.draft ?? g.work, files = await getFiles(d.kv, g, at);
   if (files && g.work !== at) await changeGame(g.id, d, async (now) => ({ game: { ...now, work: at, ...(now.bundle && { workBase: now.drafts.find((x) => x.release === at)?.base }), trying: undefined }, result: true }));
   const paths = r.query.paths?.split("\n").filter(Boolean);
-  return ok({ slug: g.slug ?? null, files: forReading(files ?? [], paths), assets: (g.assets ?? []).map(({ path, bytes, size }) => ({ path, kind: kindOf(path), bytes, ...(size && { size }) })), ...(!paths?.length && { kit: kitFor(await limits(d.kv), g.bundle ? our(g.bundle)?.author : undefined) }) });
+  return ok({ slug: g.slug ?? null, files: forReading(files ?? [], paths), assets: (g.assets ?? []).map(({ path, bytes, size }) => ({ path, kind: kindOf(path), bytes, ...(size && { size }) })), ...(!paths?.length && { kit: kitFor(await limits(d.kv), g.bundle ? our(g.bundle)?.author : undefined, !files) }) });
 }
 
 // ---- pictures, sounds, fonts and models
@@ -309,11 +324,12 @@ register({
     const p = l ? await passFor(m, l, d) : "no-answer";
     return p === "no-answer" ? err(503, "chat-not-available") : typeof p === "string" ? no(p) : ok(p);
   }),
-  "POST studio/games": members(async (m, _r, d) => {
+  "POST studio/games": members(async (m, r, d) => {
     const may = await mayChat(m, d);
     if (!may.ok) return no(may.why);
+    if (r.body.kind !== undefined && !startOf(r.body.kind)) return err(400, "no-such-kind");
     const g = await newGame(m.hid, await limits(d.kv), d);
-    return g ? ok(await full(g, d), 201) : err(409, "too-many-games");
+    return !g ? err(409, "too-many-games") : r.body.kind !== undefined ? startFrom(g, m, r, d) : ok(await full(g, d), 201);
   }),
   "POST studio/ours": members(openOurs),
   "POST studio/wish": members(async (m, r, d) => { const why = await mayBuild(m, 0, d); return why ? no(why) : wish(m, r.body, d, r.headers?.["user-agent"]); }),
@@ -328,6 +344,7 @@ register({
     await deleteGame(g, d); return ok({ deleted: g.id });
   }),
   "GET studio/games/*/files": making(read),
+  "POST studio/games/*/start": making(startFrom),
   "POST studio/games/*/try": making(tryGame, 1),
   "POST studio/games/*/assets": making(addAsset),
   "POST studio/games/*/drop": making(dropOne),

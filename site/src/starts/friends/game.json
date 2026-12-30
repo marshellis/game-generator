@@ -1,0 +1,36 @@
+{
+  "schema": 2,
+  "engine": "web",
+  "isolated": true,
+  "entries": [
+    {
+      "slug": "friends",
+      "path": "index.html",
+      "title": "Gem Grab",
+      "short": "Grab the most gems, with friends or robots.",
+      "description": "Everybody grabs gems on the same field for 45 seconds. Play with up to three friends, each on their own device, or alone against robots.",
+      "emoji": "💎",
+      "author": "A maker",
+      "createdAt": "2026-12-30",
+      "shelf": "party",
+      "input": [
+        "keys",
+        "tap"
+      ],
+      "players": {
+        "min": 1,
+        "max": 4,
+        "online": true
+      },
+      "phone": "yes",
+      "tags": [],
+      "minAge": 5,
+      "controls": "Arrows or W A S D to move. On a phone, the stick.",
+      "cover": "cover.svg",
+      "together": {
+        "max": 4,
+        "words": []
+      }
+    }
+  ]
+}
