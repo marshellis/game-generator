@@ -126,7 +126,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         history.replaceState(null, "", "/family"); note = "Thank you. We sent you an email that says what you agreed to and how to take it back."; load();
       };
     }
-    var betaBox = function () { return '<section data-beta="' + esc(JSON.stringify(hh.beta)) + '"></section>'; }; // lib/beta-family.ts fills it in
+    var betaBox = function () { return '<section data-beta="' + esc(JSON.stringify(hh.beta)) + '" data-children="' + hh.profiles.length + '"></section>'; }; // lib/beta-family.ts fills it in
     var val = function (id) { return document.getElementById(id).value; };
 
     var AGES = [[7, "Up to 7+"], [10, "Up to 10+"], [13, "All, also 13+"]];

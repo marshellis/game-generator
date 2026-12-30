@@ -5,7 +5,7 @@ import { test, expect, type APIRequestContext, type Browser, type Page } from "@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { becomeKid, makeFamily, PASSWORD, SITE } from "./helpers";
+import { becomeKid, makeFamily, PASSWORD, SITE, uniq } from "./helpers";
 import { owner, sayYes } from "./studio-owner";
 import { ORIGINS } from "../playwright.config";
 import { KINDS } from "../src/lib/studio/start-kinds";
@@ -377,5 +377,18 @@ test("beta testers: an owner invites, the family reads it, says no or yes, sees 
   let pressed = 0; await page.route("**/api/family/beta/leave", (r) => { pressed++; return r.fulfill({ json: { beta: null } }); });
   await page.reload(); await expect(page.getByRole("heading", { name: "You are a beta tester" })).toBeVisible(); await expect(page.getByText("January 2, 2027: Friends can race.")).toBeVisible();
   await page.unroute(real); await page.getByRole("button", { name: "Stop being a beta tester" }).click(); await expect(page.getByText(/beta tester/)).toHaveCount(0); expect(pressed).toBe(1);
+  await context.close(); await boss.close();
+});
+
+test("beta testers: an account without a child is asked who it is for, and the words follow", async ({ browser }) => {
+  const boss = await owner(browser), context = await browser.newContext({ viewport: { width: 390, height: 844 } }), email = `${uniq("solo")}@example.com`, at = "/api/family/";
+  const { version } = await (await context.request.get(`${at}notice`)).json(); expect((await context.request.post(`${at}parent/signup`, { data: { email, password: PASSWORD, consent: true, version, householdName: "Solo", timezone: "UTC" } })).status()).toBe(201);
+  expect((await boss.request.post(`${at}studio/owner`, { data: { action: "invite", email, password: PASSWORD } })).ok()).toBe(true);
+  const page = await context.newPage(); await page.goto("/family"); await page.getByText("Read it, then decide").click(); const box = page.locator("[data-beta]");
+  await expect(box.getByText("Please tell your child too.")).toBeVisible(); await box.getByLabel("Only me").check(); await expect(box.getByText("Please tell your child too.")).toHaveCount(0); await expect(box.getByText("If you add a child to your account")).toBeVisible();
+  let sent: any; await page.route("**/api/family/beta/ask", (r) => { sent = r.request().postDataJSON(); return r.fulfill({ status: 503, json: { error: "no-email" } }); });
+  if (process.env.SHOTS) { await box.screenshot({ path: `${process.env.SHOTS}/alone.png` }); }
+  await box.getByRole("button", { name: "Send me the email to agree" }).click(); await expect(box.getByRole("alert")).toContainText("We cannot send email"); expect(sent.alone).toBe(true);
+  const link = await context.newPage(); await link.goto("/family#beta=beta~someone:2026-12-30:1:alone~1~x"); await expect(link.getByText("I am a grown-up, and this account is mine.")).toBeVisible();
   await context.close(); await boss.close();
 });

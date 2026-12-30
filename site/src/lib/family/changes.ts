@@ -15,7 +15,7 @@ export interface Change {
 export const PLAYS_SINCE = "2026-12-30e";
 export const CHANGES: Change[] = [
   { version: PLAYS_SINCE, in: "family", practice: "plays", text: "A family that made a game here can see how it is played by everybody together: how often, for how long, and where players win or lose. If you agree, your child's plays are added to those totals. To count how many different people played, we scramble your child's account with a key we destroy after the week. Nobody can see who played.",
-    told: "A family that made a game here can see how everybody together plays it: how often, for how long, and where players win or lose. Your child's plays are in those totals. Nobody can see who played." },
+    told: "A family that made a game here can see how everybody together plays it: how often, for how long, and where players win or lose. Plays from your account are in those totals. Nobody can see who played." },
 ];
 
 /** Every beta agreement there has been: what it named, and the studio notice whose substance it holds. A yes to an older one goes on covering what THAT one named. */
@@ -25,8 +25,8 @@ export const AGREEMENTS: Record<string, { names: Named[]; studio: string }> = {
 export interface Beta {
   /** An owner invited them. They stay invited after leaving, so they can come back. */ invited: number;
   /** The email with the link went out. The link works for this moment only. */ asked?: number;
-  yes?: { ts: number; textVersion: string };
-  /** Earlier yeses, and when they left. */ was?: { ts: number; textVersion: string; until: number }[];
+  /** `alone`: a grown-up signed for themself, not for children. It ends when a child joins the account. */ yes?: { ts: number; textVersion: string; alone?: true };
+  /** Earlier yeses, and when they ended. `grew`: because a child joined. */ was?: { ts: number; textVersion: string; alone?: true; until: number; grew?: true }[];
 }
 type Has = { beta?: Beta };
 export const inBeta = (p: Has): boolean => !!p.beta?.yes && Object.hasOwn(AGREEMENTS, p.beta.yes.textVersion);
