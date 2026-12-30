@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last changed: December 29, 2026
+Last changed: December 30, 2026
 
 ## The short version
 
@@ -58,13 +58,14 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | Which families we have given the game studio, since when, how much Game Maker may do for each in a month, and the email address of the grown-up here who gives it | So only they can use it | Until we take it back, or the account is deleted |
 | For a family with the game studio: a random number that stands for the family at Canopy, which games are theirs, and when the parent said yes to the studio | To find their games again, and to prove a parent said yes | Until the account is deleted, or not used for 12 months |
 | Which of the games on the site a family with the game studio made, and which version of such a game they put on the site | So only they can change those games in the studio, and the site shows the right version | Until the account is deleted, or the version is taken off |
-| A game made in the studio: its name and description, its versions, the names of its pictures and sounds, the made-up maker name, and which conversation it was made in | To go on with it on any device, and to put an old version back | Until the family deletes the game or the account, or as above |
+| A game made in the studio: its name and description, its versions, the names of its pictures and sounds, the made-up maker name, which conversation it was made in, whether we said yes or no to it and why, and the link the family gives out if it made one | To go on with it on any device, to put an old version back, and so that nothing is on the site that we did not look at | Until the family deletes the game or the account, or as above |
 | The files of a game made in the studio: anything they asked Game Maker to write in it | To play it and change it | Until the family deletes the game or the account, or as above |
 | Pictures, sounds, fonts and 3D models a family adds to its game in the studio. We ask for no photos of people and no voices | To show and play them in the game | Until no version of the game uses it, or the family deletes the game or the account, or as above |
 | What somebody wished the game studio could do: one sentence about the game in Game Maker's words, without saying whose wish it was | To know what to build next | Until we have dealt with it, at most 180 days after the last wish |
 | The random numbers of families whose messages to Game Maker Canopy has still to delete | So the deletion is asked for again until it is done | Until it is done, most a few seconds |
 | How much work Game Maker did for a family each day, as Canopy counts it: how many answers, how long they were, and what that comes to at the AI company's list price. Not what was said | To stop at a monthly limit, and to know what the studio costs us | Until the account is deleted, at most 400 days |
 | Which random number at Canopy belongs to which family, and up to where we have read those counts | To put the counts with the right family | Until the account is deleted |
+| Which games from the studio wait until we have looked at them | So that we look at them | Until we said yes or no, or the family stops asking |
 | The games from the studio that are on the site now, each with its made-up maker name | To show them to everybody | Until the family or we take the game off the site |
 | How many messages a family sent to Game Maker today, and how many versions it made | To stop at a daily number | 3 days |
 | How many wrong PINs, passwords or codes were tried, and how many joining codes were asked for, per account and per internet connection. The connection is a scrambled code that changes every day, not its address | To stop somebody guessing | 15 minutes |
@@ -132,7 +133,7 @@ Everybody in the family who opens the studio sees the same games and messages. A
 
 **Friends in Above Treeline.** Two players who are skiing in the same party can become friends, if both say yes. After that each can see when the other has the game open, at which mountain, and whether they are in a party, and can join that party without a code. Nobody can look for a player or be added without saying yes. Either one can end it at any time in the Friends list, and then neither sees the other. The list is kept with the player's own save of the game.
 
-**Games from the studio.** Only the parent can put a game on the site, and take it off again. Then anybody can play it. It shows a made-up maker name that we pick, like "brave-fox-12", and never who made it.
+**Games from the studio.** Only the parent can ask to put a game on the site, and take it off again. Before anybody else can find it, one of us plays it, and an AI of ours (Claude, at Canopy) reads its files and tells us what it found. When we say yes, anybody can play it. It shows a made-up maker name that we pick, like "brave-fox-12", and never who made it. The parent can also make a link to a game and give it to people they choose: whoever has the link can play that game, without our having looked at it, until the parent ends the link.
 
 Those are the only ways to show something to others here. We pick nicknames so that they do not say who somebody is.
 

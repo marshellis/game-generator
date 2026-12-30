@@ -7,11 +7,11 @@ import type { FamilyDeps } from "../../src/lib/family/accounts";
 import { readUsage } from "../../src/lib/studio/usage";
 import { line, setLine, type Line } from "../../src/lib/studio/canopy";
 import type { Used } from "../../src/lib/studio/usage";
-import { changeAccess } from "../../src/lib/studio/access";
+import { changeAccess, setOwners } from "../../src/lib/studio/access";
 import type { TextFile } from "../../src/lib/studio/files";
 import { our, OURS, setHome } from "../../src/lib/studio/ours";
 import { readFolder, releaseOf } from "../../src/lib/arcade-release";
-import { Parent } from "./actors";
+import { Parent, PASSWORD } from "./actors";
 import type { Browser, World } from "./world";
 
 const DIR = path.join(__dirname, "../fixtures/studio-game");
@@ -50,6 +50,23 @@ export async function send(b: Browser, id: string, body: object): Promise<string
 }
 export const change = (b: Browser, id: string, old: string, now: string, slug = SLUG) => send(b, id, { slug, edits: [{ path: "index.html", old, new: now }] });
 export const publish = (b: Browser, id: string, release: string, more: object = {}) => b.post(at(id, "publish"), { release, maker: MAKER, ...more });
+const bosses = new WeakMap<World, Parent>();
+/** The owner of the site, logged in just now. */
+export async function owner(w: World): Promise<Parent> {
+  let boss = bosses.get(w);
+  if (!boss) { boss = await Parent.signup(w, "owner@x.com"); await setOwners(w.kv, ["owner@x.com"]); bosses.set(w, boss); } else await boss.login();
+  return boss;
+}
+/** Our word on the version that waits, the way the owner's page sends it. */
+export async function say(w: World, game: string, word: "yes" | "no" = "yes", more: object = {}, boss?: Parent) {
+  const b = (boss ?? (await owner(w))).b, it = (await b.get("/api/family/studio/owner/waiting")).json.waiting?.find((x: { id: string }) => x.id === game);
+  return b.post("/api/family/studio/owner/decide", { game, release: it?.release, say: word, password: PASSWORD, ...more });
+}
+/** Published by the family, and our yes to it: now everybody can play it. */
+export async function putOn(w: World, b: Browser, id: string, release: string, more: object = {}, boss?: Parent) {
+  const p = await publish(b, id, release, more); if (!p.ok || !p.json.waiting) return p;
+  const y = await say(w, id, "yes", {}, boss); if (!y.ok) throw new Error(JSON.stringify(y.json)); return b.get(at(id));
+}
 /** Every studio route there is, from the router itself, so a new one is in the tests by being there. */
 export const studioRoutes = (id: string) => routeKeys().filter((k) => k.includes(" studio")).map((k) => { const [method, p] = k.split(" "); return [method!, `/api/family/${p!.replace("*", id)}`] as [string, string]; });
 export { at };

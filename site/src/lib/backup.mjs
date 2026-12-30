@@ -12,12 +12,12 @@ export const SKIP = [/^lockout:/, /^plock:/, /^slock:/, /^claimlock:/, /^near:/,
 export const shouldSkip = (key) => SKIP.some((re) => re.test(key));
 
 // The files, pictures and sounds of games made in the studio could grow past what one answer of the server may hold, and then there would be no backup at all. So
-// only the version on the site and the one being worked on go in, those on the site first, up to a limit. `left` says how many did not fit.
+// only the version on the site, the ones that wait for our yes or have a link, and the one being worked on go in, those on the site first, up to a limit. `left` says how many did not fit.
 const FILES = /^studio:(?:files|asset):([a-f0-9]+):([a-f0-9]+)$/;
 export const FILES_LIMIT = 2_500_000;
 function studioFiles(out, keys) {
   const wanted = out.filter((x) => x.k.startsWith("studio:game:") && x.v).sort((a, b) => (b.v.updatedAt ?? 0) - (a.v.updatedAt ?? 0));
-  const live = wanted.map(({ v }) => [v.id, v.published?.find((p) => p.n === v.live)?.release]), work = wanted.map(({ v }) => [v.id, v.draft ?? v.work]);
+  const live = [(v) => v.live, (v) => v.asked, (v) => v.link?.n].flatMap((n) => wanted.map(({ v }) => [v.id, v.published?.find((p) => p.n === n(v))?.release])), work = wanted.map(({ v }) => [v.id, v.draft ?? v.work]);
   const held = new Map(wanted.map(({ v }) => [v.id, v.held ?? {}])), named = [...live, ...work].filter(([, r]) => r);
   return [...new Set([...named.map(([id, r]) => `studio:files:${id}:${r}`), ...named.flatMap(([id, r]) => (held.get(id)[r] ?? []).map((a) => `studio:asset:${id}:${a.sha}`))])].filter((k) => keys.has(k));
 }
