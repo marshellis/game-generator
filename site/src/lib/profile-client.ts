@@ -16,8 +16,7 @@ type Meta = { game?: string; puzzleId?: string; grade?: string };
 
 /** A solid-color circle holding the avatar emoji — reused in chip, modal, profile. */
 function avatarCircle(avatar: string, color: string, size = 28): string {
-  return `<span style="display:inline-flex;align-items:center;justify-content:center;flex:none;` +
-    `width:${size}px;height:${size}px;border-radius:9999px;background:${color};font-size:${Math.round(size * 0.58)}px;line-height:1;">${avatar}</span>`;
+  return `<span class="avatar" style="width:${size}px;height:${size}px;background:${color};font-size:${Math.round(size * 0.58)}px">${avatar}</span>`;
 }
 
 const GAME_META: Record<string, { label: string; emoji: string; path: string }> = {
@@ -55,9 +54,6 @@ let currentMe: Me = null;
 // A solve made while logged out, held so we can save it the moment the player signs in.
 let pendingCompletion: Meta | null = null;
 
-const FONT =
-  "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
-
 async function fetchCompletions(): Promise<Completion[]> {
   try {
     const r = await fetch("/api/me/completions", { credentials: "same-origin" });
@@ -92,38 +88,20 @@ async function postCompletion(meta: Meta): Promise<void> {
   }
 }
 
-// One-time inline <style> for hover states (inline element styles can't do :hover,
-// and a dedicated style block can't be stripped by Tailwind purging).
-function ensureStyles(): void {
-  if (document.getElementById("mg-profile-styles")) return;
-  const s = document.createElement("style");
-  s.id = "mg-profile-styles";
-  s.textContent =
-    "#profile-chip [data-chip]:hover{background:#f8fafc;border-color:#94a3b8}" +
-    "[data-menu] a:hover,[data-menu] [data-logout]:hover{background:#f1f5f9}";
-  document.head.appendChild(s);
-}
-
 // ---- header chip + menu ---------------------------------------------------
 function renderChip(me: Me): void {
   const slot = document.getElementById("profile-chip");
   if (!slot) return;
-  ensureStyles();
   slot.style.position = "relative";
   slot.innerHTML = "";
   const btn = document.createElement("button");
   btn.type = "button";
   btn.setAttribute("data-chip", "");
+  btn.className = "who";
   if (me) {
-    btn.style.cssText =
-      "display:inline-flex;align-items:center;gap:6px;border:1px solid #cbd5e1;background:#fff;border-radius:9999px;" +
-      `min-height:44px;padding:3px 14px 3px 8px;font-size:16px;font-weight:600;color:#334155;cursor:pointer;transition:background .15s,border-color .15s;font-family:${FONT};`;
-    btn.innerHTML = `${avatarCircle(sanitizeAvatar(me.avatar), sanitizeColor(me.avatarColor), 24)}<span>${me.username}</span><span aria-hidden="true" style="color:#475569;">▾</span>`;
+    btn.innerHTML = `${avatarCircle(sanitizeAvatar(me.avatar), sanitizeColor(me.avatarColor), 24)}<span class="who-name">${me.username}</span><span aria-hidden="true">▾</span>`;
     btn.addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(); });
   } else {
-    btn.style.cssText =
-      "border:1px solid #cbd5e1;background:#fff;border-radius:9999px;padding:0 18px;min-height:44px;" +
-      `font-size:16px;font-weight:600;color:#334155;cursor:pointer;transition:background .15s,border-color .15s;font-family:${FONT};`;
     btn.textContent = "Sign in";
     btn.addEventListener("click", () => void signIn());
   }
@@ -144,19 +122,13 @@ function toggleMenu(): void {
 
   const menu = document.createElement("div");
   menu.setAttribute("data-menu", "");
-  menu.style.cssText =
-    "position:absolute;right:0;top:calc(100% + 6px);min-width:170px;background:#fff;" +
-    "border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);" +
-    `padding:6px;z-index:10020;font-family:${FONT};`;
-  const item =
-    "display:block;width:100%;box-sizing:border-box;text-align:left;min-height:44px;padding:11px 12px;" +
-    "border:none;background:none;border-radius:7px;font-size:16px;color:#334155;cursor:pointer;text-decoration:none;";
+  menu.className = "menu";
   menu.innerHTML =
-    `<a href="/profile" style="${item}">My profile</a>` +
-    (currentMe?.studio ? `<a href="/studio" style="${item}">Make a game</a>` : "") +
-    `<button type="button" data-switch hidden style="${item}display:none;">Someone else is playing</button>` +
-    `<a href="/family" style="${item}">For parents</a>` +
-    `<button type="button" data-logout style="${item}color:#dc2626;">Log out</button>`;
+    `<a href="/profile">My profile</a>` +
+    (currentMe?.studio ? `<a href="/studio">Make a game</a>` : "") +
+    `<button type="button" data-switch hidden>Someone else is playing</button>` +
+    `<a href="/family">For parents</a>` +
+    `<button type="button" data-logout>Log out</button>`;
   slot.appendChild(menu);
 
   menu.querySelector<HTMLButtonElement>("[data-logout]")!.addEventListener("click", () => {
@@ -166,7 +138,7 @@ function toggleMenu(): void {
 
   void players().then((list) => { // only a family's own device has anybody to switch to
     const b = menu.querySelector<HTMLButtonElement>("[data-switch]")!;
-    b.hidden = !list.some((p) => p.username !== currentMe?.username); if (b.hidden) b.style.display = "none"; else b.style.display = "block";
+    b.hidden = !list.some((p) => p.username !== currentMe?.username);
     b.addEventListener("click", () => { cleanup(); whoIsPlaying(list, () => openAuthModal()); });
   });
 
@@ -186,25 +158,20 @@ function toggleMenu(): void {
 // ---- auth modal -----------------------------------------------------------
 function openAuthModal(): void {
   const overlay = document.createElement("div");
-  overlay.style.cssText =
-    "position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;" +
-    `padding:24px;background:rgba(15,23,42,.6);font-family:${FONT};`;
-  const label = "display:block;margin-top:14px;font-size:16px;font-weight:700;color:#0f172a;";
-  const input = "width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid #64748b;border-radius:10px;font-size:16px;margin-top:4px;";
-  const btn = "display:block;width:100%;box-sizing:border-box;padding:11px 16px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;border:none;";
+  overlay.className = "dialog-back !z-[10050] on-paper";
   overlay.innerHTML = `
-    <div role="dialog" aria-modal="true" aria-labelledby="mg-auth-title" style="max-height:100%;overflow:auto;width:100%;max-width:340px;background:#fff;border-radius:16px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.25);">
-      <h2 id="mg-auth-title" style="margin:0 0 4px;font-size:20px;font-weight:800;color:#0f172a;">Sign in</h2>
-      <p style="margin:0;font-size:16px;line-height:1.45;color:#475569;">Username + PIN. No email needed. <b>You don't need an account to play</b> &mdash; guests can play. An account keeps your scores, and a grown-up makes it for you.</p>
-      <a href="/join" style="display:block;margin-top:12px;padding:12px;border:2px solid #4f46e5;border-radius:12px;font-size:16px;font-weight:700;color:#4338ca;text-align:center;text-decoration:none;">Did a grown-up add you? Join your family</a>
-      <label for="mg-username" style="${label}">Username</label>
-      <input id="mg-username" data-username autocomplete="username" maxlength="20" style="${input}" />
-      <label for="mg-pin" style="${label}">PIN <span style="font-weight:400;">(4 to 8 numbers)</span></label>
-      <input id="mg-pin" data-pin inputmode="numeric" autocomplete="off" maxlength="8" style="${input}" />
-      <p data-error role="alert" style="margin:10px 0 0;font-size:16px;color:#b91c1c;min-height:16px;"></p>
-      <button data-submit style="${btn}background:#4f46e5;color:#fff;margin-top:8px;">Sign in</button>
-      <a href="/join#ask" style="display:flex;align-items:center;justify-content:center;margin-top:8px;min-height:44px;font-size:16px;font-weight:600;color:#4338ca;">New here? Ask my grown-up</a>
-      <button data-cancel style="background:none;border:none;min-height:44px;width:100%;font-size:16px;color:#475569;cursor:pointer;">Keep playing as a guest</button>
+    <div role="dialog" aria-modal="true" aria-labelledby="mg-auth-title" class="dialog">
+      <h2 id="mg-auth-title">Sign in</h2>
+      <p class="mt-1">Username + PIN. No email needed. <b>You don't need an account to play</b> &mdash; guests can play. An account keeps your scores, and a grown-up makes it for you.</p>
+      <a href="/join" class="btn-line mt-4 w-full">Did a grown-up add you? Join your family</a>
+      <label for="mg-username" class="field-label mt-4">Username</label>
+      <input id="mg-username" data-username autocomplete="username" maxlength="20" class="field mt-1 w-full" />
+      <label for="mg-pin" class="field-label mt-3">PIN <span class="font-normal">(4 to 8 numbers)</span></label>
+      <input id="mg-pin" data-pin inputmode="numeric" autocomplete="off" maxlength="8" class="field mt-1 w-full" />
+      <p data-error role="alert" class="said bad mt-2"></p>
+      <button data-submit class="btn-go mt-3 w-full">Sign in</button>
+      <a href="/join#ask" class="btn-text mt-3 w-full">New here? Ask my grown-up</a>
+      <button data-cancel class="btn-text w-full">Keep playing as a guest</button>
     </div>`;
   document.body.appendChild(overlay);
 
@@ -277,14 +244,12 @@ function injectSaveNudge(): void {
   if (!target || target.querySelector("[data-save-nudge]")) return;
   const wrap = document.createElement("div");
   wrap.setAttribute("data-save-nudge", "");
-  wrap.style.cssText = "margin-top:18px;padding-top:16px;border-top:1px solid #e2e8f0;";
-  wrap.innerHTML = `<p style="margin:0 0 8px;font-size:16px;color:#475569;">Want to keep track of what you've solved?</p>`;
+  wrap.className = "mt-4 border-t-2 border-slate-200 pt-4";
+  wrap.innerHTML = `<p class="mb-2">Want to keep track of what you've solved?</p>`;
   const b = document.createElement("button");
   b.type = "button";
   b.textContent = "Sign in to save your progress";
-  b.style.cssText =
-    "display:block;width:100%;box-sizing:border-box;padding:10px 16px;border-radius:10px;" +
-    `font-size:14px;font-weight:600;cursor:pointer;border:1px solid #c7d2fe;background:#eef2ff;color:#4f46e5;font-family:${FONT};`;
+  b.className = "btn-line w-full";
   b.addEventListener("click", () => openAuthModal());
   wrap.appendChild(b);
   target.appendChild(wrap);
@@ -330,14 +295,8 @@ async function maybeCelebrateBadges(meta: Meta): Promise<void> {
 function toastBadge(b: Pick<Badge, "emoji" | "label">, title = "New badge!"): void {
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const t = document.createElement("div");
-  t.style.cssText =
-    "position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:10080;" +
-    "display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:12px 18px;" +
-    `box-shadow:0 16px 40px rgba(15,23,42,.28);font-family:${FONT};border:2px solid #facc15;max-width:90vw;`;
-  t.innerHTML =
-    `<span style="font-size:30px;line-height:1;">${b.emoji}</span>` +
-    `<span style="text-align:left;"><span style="display:block;font-size:11px;font-weight:700;letter-spacing:.04em;color:#854d0e;">${title}</span>` +
-    `<span style="display:block;font-size:16px;font-weight:800;color:#0f172a;">${b.label}</span></span>`;
+  t.className = "toast"; t.setAttribute("role", "status");
+  t.innerHTML = `<span class="text-3xl leading-none" aria-hidden="true">${b.emoji}</span><span><span class="block text-sm font-bold">${title}</span><b class="block text-lg leading-tight">${b.label}</b></span>`;
   if (!reduce) t.animate(
     [{ transform: "translateX(-50%) translateY(-16px)", opacity: 0 }, { transform: "translateX(-50%) translateY(0)", opacity: 1 }],
     { duration: 260, easing: "cubic-bezier(.2,.9,.3,1.3)" },
@@ -380,21 +339,10 @@ async function renderHomeCount(): Promise<void> {
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]!));
 
 function badgeChip(b: Badge): string {
-  const ring = b.earned ? "#facc15" : "#e2e8f0";
-  const bg = b.earned ? "#fffbeb" : "#f8fafc";
-  const titleColor = b.earned ? "#0f172a" : "#475569";
-  const emoji = b.earned
-    ? `<span style="font-size:30px;line-height:1;">${b.emoji}</span>`
-    : `<span style="font-size:30px;line-height:1;filter:grayscale(1);opacity:.45;">${b.emoji}</span>`;
-  const sub = b.earned
-    ? `<span style="font-size:14px;color:#854d0e;font-weight:600;">${esc(b.description)}</span>`
-    : `<span style="font-size:14px;color:#475569;">${esc(b.description)}</span>` +
-      `<span style="display:block;margin-top:4px;height:5px;border-radius:9999px;background:#e2e8f0;overflow:hidden;">` +
-        `<span style="display:block;height:100%;width:${Math.min(100, Math.round((b.have / b.need) * 100))}%;background:#cbd5e1;"></span></span>`;
-  return `<div title="${esc(b.label)}" style="border:2px solid ${ring};background:${bg};border-radius:14px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;">
-    ${emoji}
-    <span style="font-size:13px;font-weight:800;color:${titleColor};line-height:1.15;">${esc(b.label)}</span>
-    ${sub}
+  return `<div class="card grid content-start justify-items-center gap-1 !p-3 text-center${b.earned ? " !border-[var(--yellow)] !bg-note-bg" : ""}">
+    <span class="text-3xl leading-none${b.earned ? "" : " opacity-50 grayscale"}" aria-hidden="true">${b.emoji}</span>
+    <b class="leading-tight">${esc(b.label)}</b><span class="text-sm">${esc(b.description)}</span>
+    ${b.earned ? "" : `<span class="bar mt-1 w-full"><span style="width:${Math.min(100, Math.round((b.have / b.need) * 100))}%"></span></span>`}
   </div>`;
 }
 
@@ -402,13 +350,10 @@ async function renderProfile(me: Me): Promise<void> {
   const root = document.getElementById("profile-root");
   if (!root) return;
   if (!me) {
-    root.innerHTML = `<div style="background:#fff;border:1px solid #cbd5e1;border-radius:14px 14px 6px 6px;padding:24px;max-width:36rem;">
-      <h2 style="margin:0;font-size:20px;font-weight:800;color:#0f172a;">Nothing here yet</h2>
-      <p style="margin:8px 0 16px;font-size:16px;line-height:1.5;color:#334155;">Puzzles you solve, badges and high scores show up here when you sign in. You can play every game without signing in.</p>
-      <div style="display:flex;flex-wrap:wrap;gap:12px;">
-        <button id="profile-signin" type="button" style="min-height:44px;padding:0 20px;border:none;border-radius:10px;background:#17245c;color:#fff;font-size:16px;font-weight:700;cursor:pointer;">Sign in</button>
-        <a href="/" style="display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:10px;border:2px solid #17245c;color:#17245c;font-size:16px;font-weight:700;text-decoration:none;">Pick a game</a>
-      </div></div>`;
+    root.innerHTML = `<div class="card max-w-xl">
+      <h2>Nothing here yet</h2>
+      <p class="mb-4 mt-2">Puzzles you solve, badges and high scores show up here when you sign in. You can play every game without signing in.</p>
+      <div class="flex flex-wrap gap-3"><button id="profile-signin" type="button" class="btn-go">Sign in</button><a href="/" class="btn-line">Pick a game</a></div></div>`;
     document.getElementById("profile-signin")?.addEventListener("click", () => openAuthModal());
     return;
   }
@@ -420,60 +365,35 @@ async function renderProfile(me: Me): Promise<void> {
   const streak = currentStreak(completions, Date.now());
 
   const av = sanitizeAvatar(me.avatar), avc = sanitizeColor(me.avatarColor);
-  const header = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
-      ${avatarCircle(av, avc, 56)}
-      <span style="font-size:22px;font-weight:800;color:#0f172a;">${esc(me.username)}</span>
-    </div>`;
+  const header = `<div class="mb-5 flex items-center gap-3">${avatarCircle(av, avc, 56)}<b class="min-w-0 break-words text-2xl">${esc(me.username)}</b></div>`;
 
   if (total === 0) {
-    root.innerHTML = header + `<div style="text-align:center;padding:32px 16px;background:#f8fafc;border-radius:16px;">
-      <div style="font-size:48px;">🎯</div>
-      <p style="font-size:17px;font-weight:700;margin:10px 0 4px;color:#0f172a;">No trophies yet, ${esc(me.username)}!</p>
-      <p style="color:#475569;margin:0 0 16px;">Solve your first puzzle to start your collection.</p>
-      <a href="/" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px;">Pick a game →</a>
-    </div>`;
+    root.innerHTML = header + `<div class="card max-w-xl"><h2>No trophies yet</h2><p class="mb-4 mt-2">Solve your first puzzle to start your collection.</p><a href="/" class="btn-go">Pick a game</a></div>`;
     return;
   }
 
   const stat = (big: string, small: string) =>
-    `<div style="flex:1;min-width:96px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 12px;text-align:center;">
-      <div style="font-size:26px;font-weight:800;color:#0f172a;line-height:1;">${big}</div>
-      <div style="font-size:14px;color:#475569;margin-top:4px;">${small}</div></div>`;
+    `<div class="card min-w-24 flex-1 !p-3 text-center"><b class="block text-3xl leading-none">${big}</b><span class="mt-1 block text-sm">${small}</span></div>`;
 
   const cards = groups.map((g) => {
     const meta = GAME_META[g.game] ?? { label: g.game, emoji: "🎮", path: "/" };
     const mastered = g.count >= MASTERY_NEED;
     const progress = mastered
-      ? `<span style="font-size:14px;color:#854d0e;font-weight:700;">⭐ Mastered</span>`
-      : `<span style="display:block;margin-top:6px;height:6px;border-radius:9999px;background:#eef2f7;overflow:hidden;">
-           <span style="display:block;height:100%;width:${Math.round((g.count / MASTERY_NEED) * 100)}%;background:#4f46e5;"></span></span>
-         <span style="font-size:14px;color:#475569;">${g.count}/${MASTERY_NEED} to master</span>`;
-    return `<a href="${meta.path}" style="display:block;text-decoration:none;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span style="font-size:26px;line-height:1;">${meta.emoji}</span>
-        <span style="flex:1;"><span style="display:block;font-size:15px;font-weight:800;color:#0f172a;">${esc(meta.label)}</span>
-        <span style="font-size:14px;color:#475569;">${g.count} solved</span></span>
-      </div>
-      <div style="margin-top:10px;">${progress}</div>
-    </a>`;
+      ? `<span class="tag good">⭐ Mastered</span>`
+      : `<span class="bar"><span style="width:${Math.round((g.count / MASTERY_NEED) * 100)}%"></span></span><span class="text-sm">${g.count}/${MASTERY_NEED} to master</span>`;
+    return `<a href="${meta.path}" class="card-link gap-3"><span class="flex items-center gap-3"><span class="text-3xl leading-none" aria-hidden="true">${meta.emoji}</span><span><b class="block">${esc(meta.label)}</b><small>${g.count} solved</small></span></span><span>${progress}</span></a>`;
   }).join("");
 
   root.innerHTML = header + `
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
+    <div class="mb-8 flex flex-wrap gap-3">
       ${stat(String(total), "puzzles solved")}
-      ${stat(`${earnedCount}<span style="font-size:16px;color:#475569;">/${badges.length}</span>`, "badges earned")}
+      ${stat(`${earnedCount}/${badges.length}`, "badges earned")}
       ${stat(streak > 0 ? `🔥 ${streak}` : "—", streak > 0 ? "day streak" : "no streak yet")}
     </div>
-
-    <h2 style="font-size:16px;font-weight:800;color:#0f172a;margin:0 0 12px;">🏆 Trophy shelf</h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:28px;">
-      ${badges.map(badgeChip).join("")}
-    </div>
-
-    <h2 style="font-size:16px;font-weight:800;color:#0f172a;margin:0 0 12px;">By game</h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;">
-      ${cards}
-    </div>`;
+    <h2 class="mb-3">🏆 Trophy shelf</h2>
+    <div class="mb-8 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">${badges.map(badgeChip).join("")}</div>
+    <h2 class="mb-3">By game</h2>
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">${cards}</div>`;
 
   // Earned badges shown here count as "seen" so the next solve only toasts new ones.
   saveSeen(earnedBadgeIds(completions, Date.now()));
@@ -485,21 +405,20 @@ async function renderOwnAccount(me: NonNullable<Me>): Promise<void> {
   if (!root) return;
   const st = await fetch("/api/family/play/status", { credentials: "same-origin" }).then((r) => r.json(), () => null) as { unmanaged?: boolean; alone?: boolean } | null;
   if (!st?.unmanaged && !st?.alone) return; // in a family: the parent does this on /family
-  const btn = "min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #64748b;background:#fff;font-size:16px;font-weight:600;color:#334155;cursor:pointer;";
-  root.innerHTML = `<h2 style="font-size:20px;font-weight:800;color:#0f172a;margin:0;">My account</h2>
-    <p style="margin:6px 0 12px;font-size:16px;line-height:1.5;color:#334155;">${st.alone ? 'You get the same play time as a guest each day. For more, <a href="/family" style="color:#4338ca;font-weight:600;">ask a grown-up to add you</a>. ' : '<a href="/family" style="color:#4338ca;font-weight:600;">Ask a grown-up to add you</a> to a family. '}</p>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="/api/me/export" download="${esc(me.username)}-data.json" style="${btn}display:inline-flex;align-items:center;text-decoration:none;">Download my data</a>
-      <button type="button" data-do="nick" style="${btn}">Change my nickname</button><button type="button" data-do="gone" style="${btn}color:#b91c1c;">Delete my account</button></div>
-    <form hidden style="margin-top:14px;max-width:28rem;border:1px solid #cbd5e1;border-radius:14px;background:#fff;padding:16px;"></form>`;
+  root.innerHTML = `<h2>My account</h2>
+    <p class="mb-3 mt-2">${st.alone ? 'You get the same play time as a guest each day. For more, <a href="/family" class="link">ask a grown-up to add you</a>. ' : '<a href="/family" class="link">Ask a grown-up to add you</a> to a family. '}</p>
+    <div class="flex flex-wrap gap-3"><a href="/api/me/export" download="${esc(me.username)}-data.json" class="btn-line">Download my data</a>
+      <button type="button" data-do="nick" class="btn-line">Change my nickname</button><button type="button" data-do="gone" class="btn-danger">Delete my account</button></div>
+    <form hidden class="card mt-4 max-w-md"></form>`;
   const form = root.querySelector("form")!;
   root.querySelectorAll<HTMLElement>("[data-do]").forEach((b) => b.addEventListener("click", () => {
     const rename = b.dataset.do === "nick";
     form.hidden = false;
     form.innerHTML = (rename
-      ? `<p style="margin:0;font-size:16px;color:#334155;">Your new nickname. Your scores and puzzles come with you.</p><div style="display:flex;align-items:center;gap:10px;margin-top:6px;"><b data-nick aria-live="polite" style="flex:1;font-size:18px;">${nickname()}</b><button type="button" data-reroll style="${btn}">Another one</button></div>`
-      : `<p style="margin:0;font-size:16px;color:#334155;">This deletes <b>${esc(me.username)}</b>, your scores and your puzzles for good. Nobody can bring them back.</p>`) +
-      `<label style="display:block;margin-top:12px;font-size:16px;font-weight:700;">Your PIN<input data-pin inputmode="numeric" autocomplete="off" maxlength="8" required style="display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:4px;padding:10px 12px;border:1px solid #64748b;border-radius:10px;font-size:16px;"></label>
-      <p role="alert" style="margin:8px 0;font-size:16px;color:#b91c1c;"></p><button style="${btn}border:none;color:#fff;background:${rename ? "#17245c" : "#b91c1c"};">${rename ? "Use this nickname" : "Delete for good"}</button>`;
+      ? `<p>Your new nickname. Your scores and puzzles come with you.</p><div class="mt-2 flex items-center gap-3"><b data-nick aria-live="polite" class="flex-1 text-lg">${nickname()}</b><button type="button" data-reroll class="btn-line">Another one</button></div>`
+      : `<p>This deletes <b>${esc(me.username)}</b>, your scores and your puzzles for good. Nobody can bring them back.</p>`) +
+      `<label class="field-label mt-3">Your PIN<input data-pin inputmode="numeric" autocomplete="off" maxlength="8" required class="field"></label>
+      <p role="alert" class="said bad my-2"></p><button class="${rename ? "btn-go" : "btn-delete"}">${rename ? "Use this nickname" : "Delete for good"}</button>`;
     form.querySelector("[data-reroll]")?.addEventListener("click", () => { form.querySelector("[data-nick]")!.textContent = nickname(); });
     const pin = form.querySelector<HTMLInputElement>("[data-pin]")!;
     pin.focus();

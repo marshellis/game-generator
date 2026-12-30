@@ -61,3 +61,30 @@ h2 { font-size: 24px; line-height: 1.2; }
 .print-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: -20px -20px 20px; padding: 14px 20px 16px; background: var(--paper); border-bottom: 2px solid var(--rule); }
 .print-page h1 { font-size: 26px; }
 @media print { .print-page { padding: 0; } .print-page .hint { display: none; } }
+
+/* Two or three views of one thing: the chosen one is yellow. */
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--hover); border-radius: 12px 12px 6px 6px; }
+.tabs button { flex: 1; min-height: 44px; padding: 4px 12px; border-radius: 9px 9px 4px 4px; color: var(--text); font-weight: 700; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--yellow); color: var(--night); }
+/* Pick as many as you like. */
+.pick { min-height: 44px; padding: 6px 14px; background: var(--panel); color: var(--text); border: 2px solid var(--line); border-radius: 8px 8px 4px 4px; font-size: 16px; cursor: pointer; }
+.pick:hover { background: var(--hover); }
+.pick[aria-pressed="true"] { background: var(--yellow); color: var(--night); border-color: var(--under); font-weight: 700; }
+/* How far along: <span class="bar"><span style="width:40%"></span></span> */
+.bar { display: block; height: 10px; overflow: hidden; background: var(--rule); border-radius: 4px; } .bar > span { display: block; height: 100%; background: var(--color-brand-500); } .bar.good > span { background: var(--good); }
+.avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; line-height: 1; }
+/* A person or a thing to choose, a line each. */
+.choice { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; background: #fff; color: var(--night); border: 2px solid var(--line); border-radius: 10px 10px 4px 4px; font-size: 18px; font-weight: 700; text-align: left; cursor: pointer; }
+.choice:hover { background: var(--hover); }
+dialog.dialog { margin: auto; width: calc(100% - 40px); max-height: calc(100dvh - 32px); overflow: auto; } dialog.dialog::backdrop { background: rgb(8 12 35 / .75); }
+.dialog-back > .dialog { max-height: 100%; overflow: auto; }
+
+/* Top right on every page: who you are, and what you can do. */
+.who { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px; background: transparent; color: #fff; border: 2px solid var(--edge); border-radius: 10px 10px 4px 4px; font-size: 16px; font-weight: 700; cursor: pointer; }
+.who:hover { background: var(--cart); }
+.who-name { overflow: hidden; max-width: 14rem; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) { .who { gap: 6px; padding-inline: 8px; } .who:has(.who-name) { padding-right: 10px; } .who-name { max-width: calc(100vw - 315px); min-width: 3rem; } .who-name + span { display: none; } }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10020; min-width: 200px; padding: 6px; background: #fff; border: 2px solid var(--night); border-radius: 10px 10px 4px 4px; box-shadow: 0 4px 0 var(--ledge); }
+.menu > * { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 6px; color: var(--night); font-size: 16px; text-align: left; text-decoration: none; cursor: pointer; }
+.menu > :hover { background: var(--hover); }
+.toast { position: fixed; left: 50%; top: 24px; z-index: 10080; display: flex; align-items: center; gap: 12px; max-width: 90vw; padding: 12px 18px; transform: translateX(-50%); background: #fff; color: var(--night); border: 3px solid var(--yellow); border-radius: 14px 14px 6px 6px; box-shadow: 0 4px 0 var(--ledge); }
