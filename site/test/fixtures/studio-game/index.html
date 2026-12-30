@@ -133,6 +133,30 @@ requestAnimationFrame(frame);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
 $("go").onclick = press; $("pause").onclick = pause;
 $("mute").onclick = () => { muted = !muted; $("mute").style.opacity = muted ? 0.4 : 1; };
+
+// ---- for the robot that tries the game in the studio (in a published game MGPlay does not exist)
+const px = (x) => x * scale + (innerWidth - W * scale) / 2;
+window.MGPlay && MGPlay({
+  see: () => ({ screen: { menu: "title", loading: "title", over: "lost" }[state] || state, score, x: me ? me.x : 0 }),
+  controls: [
+    { does: "goes left", keys: ["ArrowLeft"], touch: { x: 5, y: innerHeight / 2 }, then: (a, b) => b.x < a.x - 5 },
+    { does: "goes right", keys: ["ArrowRight"], touch: { x: innerWidth - 5, y: innerHeight / 2 }, then: (a, b) => b.x > a.x + 5 },
+  ],
+  endless: true,
+  win() {
+    const near = things.filter((t) => t.y > H - 300 && t.y < H - 20), rocks = near.filter((t) => t.rock), stars = near.filter((t) => !t.rock).sort((a, b) => b.y - a.y);
+    let best = me.x, most = -1e9;
+    for (let x = me.r; x <= W - me.r; x += 10) {
+      let good = -Math.abs(x - me.x) / 40;
+      for (const r of rocks) if (Math.abs(r.x - x) < 50 || (r.y > H - 150 && (r.x - x) * (r.x - me.x) < 0)) good -= 20;
+      if (stars[0]) good -= Math.abs(stars[0].x - x) / 20;
+      if (good > most) { most = good; best = x; }
+    }
+    return { keys: Math.abs(best - me.x) < 6 ? [] : [best < me.x ? "ArrowLeft" : "ArrowRight"], touch: { x: px(best), y: innerHeight / 2 } };
+  },
+  lose: () => { const r = things.filter((t) => t.rock)[0]; return r ? { keys: [r.x < me.x ? "ArrowLeft" : "ArrowRight"], touch: { x: px(r.x), y: innerHeight / 2 } } : {}; },
+  seconds: 40,
+});
 </script>
 </body>
 </html>
