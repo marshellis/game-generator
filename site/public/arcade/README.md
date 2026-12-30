@@ -75,6 +75,7 @@ Everything the site knows about your game is in this one file: there is no list 
     "players": { "min": 1, "max": 4, "online": true },   // or "sameDevice": true; leave max out if you don't know
     "phone": "yes",                        // yes, no or unsure
     "tags": ["shooter"], "minAge": 7,      // minAge: 3, 5, 7, 10 or 13, the "7+" on the card (docs/ages.md says how to pick)
+    "stages": ["World 1", "World 2"],                    // optional: names of its parts, for MGRounds.end({ won, at })
     "together": { "max": 4, "words": ["jump"] },         // optional: online with friends, mg.playTogether() (docs/online-rooms.md)
     "notes": ["Scary"],                    // what a parent wants to know first: Blood, Shooting, Fighting... (docs/ages.md)
     "controls": "Arrows to move.",         // optional
@@ -100,6 +101,8 @@ the game calls `/api/...` itself):
 <script src="/arcade/_sdk/rounds.js" data-game="my-slug"></script>
 ```
 and wherever a round / match / life ends (game over, win, death): `window.MGRounds && MGRounds.end();`
+Better: `MGRounds.end({ won: false, at: 2 })`, won or not and in which part of the game (1 to 20: the level, the wave), with `"stages": ["The cave", "The lake"]` in `game.json`.
+A family with the game studio then sees where players of its game lose, as totals.
 (counts the round; the brain break is drawn over your game by the wrapper; safe to call repeatedly - calls within 2.5s are one round).
 `arcade-contract.test.ts` fails a game that skips it; `e2e/rounds.spec.ts` proves it reaches a real child's brain break.
 Engine exports (Godot/Unity) must call it from the engine's JS bridge (`reverse-zelda` is the one documented exception today).

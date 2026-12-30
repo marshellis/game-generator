@@ -107,9 +107,9 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     }
     // Above the children: the text to agree to (again), or the email we are waiting for. Nothing the family already uses stops.
     function consentView() {
-      if (hh.consent.agreed) return "";
+      if (hh.consent.agreed && !hh.consent.news.length) return "";
       return '<div class="' + card + ' border-amber-300"><h3 class="text-lg font-bold">' + (hh.consent.waiting ? "Check your email" : hh.consent.news.length ? "Something is new. Is it OK with you?" : "Before we save anything about your child") + "</h3>" +
-        (hh.consent.waiting ? '<p class="mt-1 text-slate-700">We sent a link to ' + esc(hh.email) + ". Open it and agree there. Then you can add your child.</p>" : "") +
+        (hh.consent.waiting ? '<p class="mt-1 text-slate-700">We sent a link to ' + esc(hh.email) + ". Open it and agree there." + (hh.consent.agreed ? "" : " Then you can add your child.") + "</p>" : "") +
         hh.consent.news.map(function (t) { return '<p class="mt-2 text-slate-800">' + esc(t) + "</p>"; }).join("") +
         (hh.consent.news.length ? '<p class="mt-2 text-slate-700">Until you agree, we do not do this. Everything you have goes on as before.</p><h4 class="mt-4 font-bold">All of it, with the new part</h4>' : "") + noticeList() +
         '<button data-agree class="' + (hh.consent.waiting ? btn2 : btn) + ' min-h-11">' + (hh.consent.waiting ? "Send the email again" : "I am their parent or guardian, and I agree") + '</button> <a class="inline-block px-2 py-2.5 underline" href="/privacy" target="_blank">Full privacy policy</a><p role="alert" data-aerr class="mt-1 text-sm text-red-700"></p></div>';
@@ -234,7 +234,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     async function load() {
       var r = await api("household");
       if (!r.ok) return authView();
-      hh = r.json; if (!hh.consent.agreed) notice = notice || (await api("notice")).json;
+      hh = r.json; if (!hh.consent.agreed || hh.consent.news.length) notice = notice || (await api("notice")).json;
       sub = (await api("billing/subscription")).json;
       root.innerHTML =
         '<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2"><h2 class="text-xl font-bold">' + esc(hh.household.name) + '</h2><span class="min-w-0 break-all text-sm text-slate-500">' + esc(hh.email) + '</span><button id="lock" class="ml-auto ' + btn2 + '">Lock parent mode</button></div>' +
@@ -255,7 +255,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       var nj = root.querySelector("[data-nojoin]"); if (nj) nj.onclick = function () { joinCode = null; history.replaceState(null, "", "/family"); load(); };
       var tf = document.getElementById("typed"); if (tf) tf.onsubmit = function (ev) { ev.preventDefault(); joinCode = val("tc").toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 6) || null; load(); window.scrollTo(0, 0); };
       var ag = root.querySelector("[data-agree]");
-      if (ag) ag.onclick = async function () { ag.disabled = true; var ra = await api("parent/agree", "POST", { version: notice.version }); if (ra.ok) { note = ra.json.consent.agreed ? (hh.profiles.length ? "Thank you. We saved your yes." : "Thank you. You can add a child now.") : "We sent you an email."; return load(); } ag.disabled = false; root.querySelector("[data-aerr]").textContent = msg(ra.json); };
+      if (ag) ag.onclick = async function () { ag.disabled = true; var ra = await api("parent/agree", "POST", { version: notice.version }); if (ra.ok) { note = ra.json.consent.agreed && !ra.json.consent.news.length ? (hh.profiles.length ? "Thank you. We saved your yes." : "Thank you. You can add a child now.") : "We sent you an email."; return load(); } ag.disabled = false; root.querySelector("[data-aerr]").textContent = msg(ra.json); };
       document.getElementById("allout").onclick = async function () { var ro = await api("household/export"); if (!ro.ok) return alert(msg(ro.json)); download("family-data.json", ro.json); };
       document.getElementById("withdraw").onclick = async function () {
         if (!confirm("This deletes your account" + (hh.profiles.length ? ", " + hh.profiles.join(", ") : "") + ", all scores and all progress, for good. Nobody can bring them back.")) return;

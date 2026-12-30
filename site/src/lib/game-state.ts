@@ -19,6 +19,8 @@ export interface GameState {
   live: Record<string, string>;
   /** By bundle: the version its family published from the studio. */
   ahead?: Ahead;
+  /** By bundle: the family that made it, when it may change it in the studio. */
+  ours?: Record<string, string>;
 }
 /** Games of ours whose newest version came from the studio and may not be in git yet (lib/studio/ours.ts). */
 export type Ahead = Record<string, { id: string; release: string }>;
@@ -31,7 +33,7 @@ export const forgetGameState = () => { held = null; };
 /** At most ten seconds old. If the store cannot be read the games go on as they were: the clock itself stops working then, and says so. */
 export async function gameState(kv: KV, now: number): Promise<GameState> {
   if (held && held.kv === kv && now - held.at < FRESH_MS && now >= held.at) return held.state;
-  try { const [s, ahead] = await Promise.all([kv.get<GameState>(KEY), kv.get<Ahead>("studio:ahead")]); held = { at: now, kv, state: { ...EMPTY, ...s, ...(ahead && { ahead }) } }; } catch { return held?.kv === kv ? held.state : EMPTY; }
+  try { const [s, ahead, ours] = await Promise.all([kv.get<GameState>(KEY), kv.get<Ahead>("studio:ahead"), kv.get<Record<string, string>>("studio:ours")]); held = { at: now, kv, state: { ...EMPTY, ...s, ...(ahead && { ahead }), ...(ours && { ours }) } }; } catch { return held?.kv === kv ? held.state : EMPTY; }
   return held.state;
 }
 /** For the page around a game. `release` only when it is not the one the page was built with. */

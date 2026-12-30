@@ -6,7 +6,7 @@ import { FREE_WORDS } from "./ours";
 import { KINDS } from "./start-kinds";
 
 const CAN = [
-  "Everything the site's SDK does for a game that needs no server: /arcade/_sdk/marshellis.js and /arcade/_sdk/rounds.js, and MGRounds.end() when a round ends.",
+  "Everything the site's SDK does for a game that needs no server: /arcade/_sdk/marshellis.js and /arcade/_sdk/rounds.js, and MGRounds.end({ won: false, at: 2 }) when a round ends: won or not, and in which part of the game (1 to 20: the level, the wave). Name the parts in game.json, \"stages\": [\"The cave\", \"The lake\"], so that the maker can see later where players lose.",
   "Save with mg.save() and mg.load(): 64 KB. On the site a child in a family goes on from there on another device.",
   "Leaderboards: \"boards\" in game.json, at most 4, then mg.submitScore(). Here, while the game is being made, they are empty and nothing is kept.",
   "Learning questions as part of play: mg.askQuestion(). Here it always answers { asked: false }, so open the door then too. Brain breaks come by themselves after MGRounds.end().",
@@ -27,11 +27,11 @@ const CANNOT = [
   "No Unity or Godot here. Those games are made through canopy.",
   "No server of its own, no other website, no camera and no microphone.",
 ];
-const FROM_START = "A game that began as one of our starting games has all that every game needs in base.js: the screen, keys, touch buttons, a stick, sound, pause, best score, the end of a round. Read the top of base.js, and make changes in game.js. Make it the maker's own: another title, who you are, what you meet, colors, levels and the cover. Keep the robot's part at the end of game.js true when the controls or the goal change.";
+const FROM_START = "A game that began as one of our starting games has all that every game needs in base.js: the screen, keys, touch buttons, a stick, sound, pause, best score, the end of a round. Read the top of base.js, and make changes in game.js with `edits`: never send base.js again, or all of game.js when a part of it changes. Keep its slug, in game.json and in Game({ slug }): nobody sees it, and a version with another one is refused. Make it the maker's own: another title, who you are, what you meet, colors, levels and the cover. Keep the robot's part at the end of game.js true when the controls or the goal change.";
 /** `author`: this is one of the site's own games, and who made it. */
 /** `empty`: nothing is made yet, so a start is worth choosing. */
 export const kitFor = (l: Limits, author?: string, empty = false) => ({
-  ...(empty && { starts: { how: "Whole games that play well already, with sound, pause, touch, a win and a lose. When one is close to what the maker wants, take it with page_startFrom and change it: quicker and better than from nothing. When none is close, send your own with page_tryGame.", kinds: KINDS } }),
+  ...(empty && { starts: { how: "Whole games that play well already, with sound, pause, touch, a win and a lose. When one is close to what the maker wants, take it with page_startFrom: they can play at once. Then change it with `edits` in page_changeGame, small ones first. When none is close, send your own with page_tryGame.", kinds: KINDS } }),
   ...(author && { thisGame: OWN.map((x) => x.replace("AUTHOR", author)) }),
   libraries: LIBRARIES.map(({ src, gives, after }) => ({ src, gives, ...(after && { after }) })),
   limits: { files: l.files, kilobytesOfText: Math.floor(l.bytes / 1000), kilobytesOfPicturesAndSounds: Math.floor(l.gameAssets / 1000) }, can: author ? CAN : [...CAN, FROM_START], cannot: CANNOT,

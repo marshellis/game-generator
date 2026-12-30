@@ -25,7 +25,8 @@
       "tags": [],
       "minAge": 7,
       "controls": "Arrows or W A S D to move; you throw by yourself. On a phone, the stick.",
-      "cover": "cover.svg"
+      "cover": "cover.svg",
+      "stages": ["Wave 1", "Wave 2", "Wave 3", "Wave 4"]
     }
   ]
 }

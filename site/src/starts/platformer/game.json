@@ -25,7 +25,8 @@
       "tags": [],
       "minAge": 5,
       "controls": "Arrows, or A and D, and Space to jump. On a phone, the buttons.",
-      "cover": "cover.svg"
+      "cover": "cover.svg",
+      "stages": ["World 1", "World 2", "World 3"]
     }
   ]
 }

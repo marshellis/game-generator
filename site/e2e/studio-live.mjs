@@ -52,7 +52,7 @@ journey: try {
   for (const c of [out, main]) { if (c === main) { const l = await login(c); check(l.status === 200, "the test family logs in", l.json?.error); }
     const p = await c.newPage(); check((await p.goto(`${BASE}/studio`)).status() === 404, `${c === main ? "a family without access" : "signed out"}: /studio is not there`);
     const none = await api(c, "GET", "no-such-thing"); for (const [m, a] of [["GET", "studio"], ["POST", "studio/games"], ["POST", "studio/pass"], ["GET", "studio/owner"]]) { const r = await api(c, m, a, m === "POST" ? {} : undefined); check(r.status === none.status && JSON.stringify(r.json) === JSON.stringify(none.json), `  ${m} ${a}: like an unknown address`, r.status); } await p.close(); }
-  check((await admin({ action: "give", email: s.email })) === 200, "access given");
+  check((await admin({ action: "give", email: s.email, test: true })) === 200, "access given (as our test family: no parent is asked anything)");
   if (mode === "together") { await together(); break journey; }
   const page = await main.newPage(); await page.goto(`${BASE}/studio`); const yes = page.getByRole("button", { name: "I am their parent or guardian, and I agree" }), make = page.getByRole("link", { name: "Make a new game" }); await yes.or(make).first().waitFor(); if (await yes.isVisible()) await yes.click(); await make.click(); await page.getByRole("button", { name: KIND ?? /Something else/ }).click(); await page.waitForURL(/\?g=/); id = new URL(page.url()).searchParams.get("g");
   let g;

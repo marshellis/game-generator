@@ -2,7 +2,7 @@
 // anybody else as if it were not there. What comes from the page or from Game Maker is only ever text to check, never believed.
 import { createHash } from "node:crypto";
 import * as A from "../family/accounts";
-import { agreed, consentView } from "../family/consent";
+import { agreed } from "../family/consent";
 import type { FamilyDeps, FamilyResult } from "../family/accounts";
 import { register, type Req, type Route } from "../family/router";
 import { signToken } from "../family/token";
@@ -21,6 +21,7 @@ import { kitFor } from "./kit";
 import { NOTICE, NOTICE_VERSION } from "./notice";
 import { headOf, homeFiles, homeOf, our, oursOf, together, type Side } from "./ours";
 import { draftToken, FOLDER, NOW } from "./serve";
+import { playsOf } from "./plays";
 import { startOf, untouched } from "./starts";
 import { wish } from "./wishes";
 
@@ -301,7 +302,7 @@ register({
   "GET studio": members(async (m, r, d) => {
     const may = await mayChat(m, d), games = await gamesOf(m.family, d.kv);
     return ok({
-      access: m.access, chat: may, games: await Promise.all(games.map((g) => brief(g, d))), ours: await others(m, games, d), limits: await limits(d.kv), names: nicknames(6), grownUp: !!m.parent, child: m.child, familyYes: m.parent ? consentView(m.parent).agreed : null,
+      access: m.access, chat: may, games: await Promise.all(games.map((g) => brief(g, d))), ours: await others(m, games, d), limits: await limits(d.kv), names: nicknames(6), grownUp: !!m.parent, child: m.child, familyYes: m.parent ? agreed(m.parent) : null,
       notice: { version: NOTICE_VERSION, text: NOTICE, agreed: m.family.agreed?.textVersion === NOTICE_VERSION },
     });
   }),
@@ -344,6 +345,8 @@ register({
     await deleteGame(g, d); return ok({ deleted: g.id });
   }),
   "GET studio/games/*/files": making(read),
+  /** How often it is played, as totals and only when enough people did (plays.ts). Only for the family that made it, and never told to Game Maker. */
+  "GET studio/games/*/plays": ofGame(async (g, _m, _r, d) => { const v = liveVersion(g); return ok({ on: !!g.bundle || !!v, plays: g.bundle || v ? await playsOf(g.bundle ?? `made-${g.id}`, d.now) : null, stages: v?.stages ?? g.drafts.at(-1)?.stages ?? [] }); }),
   "POST studio/games/*/start": making(startFrom),
   "POST studio/games/*/try": making(tryGame, 1),
   "POST studio/games/*/assets": making(addAsset),

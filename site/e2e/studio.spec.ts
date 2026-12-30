@@ -336,3 +336,25 @@ for (const half of [0, 1]) test(`the robot finds nothing to mend in the games on
   }
   await context.close();
 });
+
+test("a family reads how its game is played: what the page around the game sends, the numbers in words, and nothing while too few played", async ({ browser }) => {
+  test.setTimeout(270_000); const PERSON = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36";   // a robot is not counted
+  const { context, page } = await withStudio(browser); await page.goto("/studio"); await page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click(); await expect(page.getByRole("link", { name: "Make a new game" })).toBeVisible();
+  const post = async (r: APIRequestContext, url: string, data: object) => { const x = await r.post(url, { headers: { origin: SITE }, data }); expect(x.ok(), `${url} ${await x.text()}`).toBe(true); return x.json(); }, g = await post(context.request, "/api/family/studio/games", { kind: "quiz" }), id = g.id as string, names = (await (await context.request.get("/api/family/studio")).json()).names;
+  await post(context.request, `/api/family/studio/games/${id}/publish`, { release: g.draft.release, maker: names[0], password: PASSWORD }); await sayYes(browser, id);
+
+  // One plays for real, with three wrong answers: the page says won or not, and at which question, and nothing else.
+  const one = await browser.newContext({ userAgent: PERSON }), kid = await one.newPage(); await kid.goto(`/made/${id}`); await kid.getByRole("button", { name: /Play/ }).first().click(); const game = kid.frameLocator("#game-frame"); await game.getByRole("button", { name: "Play" }).click();
+  const ends: any[] = []; kid.on("request", (r) => { if (r.url().endsWith("/play/tick")) ends.push(r.postDataJSON()); });
+  const told = await (async () => { for (let q = 1; q <= 8; q++) { await expect(game.locator("#hud")).toContainText(new RegExp(`Question ${q} `), { timeout: 30_000 }); const right = await kid.frames().find((x) => x.url().includes("/_g/"))!.evaluate("order.indexOf(1)") as number; await game.locator(`#a${((right + 1) % 4) + 1}`).click(); if (q === 3) break; } await expect.poll(() => ends.some((x) => x.round), { timeout: 30_000 }).toBe(true); return ends; })();
+  expect(told.filter((x) => x.first)).toEqual([told[0]]); expect(told.find((x) => x.round)).toEqual({ seconds: expect.any(Number), round: true, game: `made-${id}`, ...(told.length === 1 && { first: true }), how: { won: false, at: 3 } });
+
+  await page.goto(`/studio?g=${id}`); await ready(page); await expect(page.getByRole("heading", { name: "How your game is played" })).toBeVisible(); await expect(page.getByText("Not enough people have played it yet to show numbers.", { exact: false })).toBeVisible();
+  for (let i = 0; i < 5; i++) {
+    const c = await browser.newContext({ userAgent: PERSON }), at = `/api/family/play/`; await becomeKid(c, await makeFamily(c)); expect(await (await c.request.get(`${at}status?game=made-${id}`)).json()).toMatchObject({ game: { counted: true } });   // children whose parent agreed
+    await post(c.request, `${at}tick`, { seconds: 15, round: false, game: `made-${id}`, first: true, ...(i < 3 && { after: 1 }) }); for (let n = 0; n < 2; n++) await post(c.request, `${at}tick`, { seconds: 30, round: true, game: `made-${id}`, how: { won: false, at: 2 } }); await c.close();
+  }
+  await page.reload(); await expect(page.getByText("When players lose, it is most often here: Question 2.")).toBeVisible(); await expect(page.getByText("People played it about 5 times.")).toBeVisible(); await expect(page.getByText("Almost nobody wins. Make it a little easier.")).toBeVisible();
+  for (const width of [1280, 390]) { await page.setViewportSize({ width, height: 900 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); if (process.env.SHOTS) await page.locator(".studio-plays").screenshot({ path: `${process.env.SHOTS}/plays-${width}.png` }); }
+  expect(await page.evaluate(() => JSON.stringify((window as any).__w.state))).not.toMatch(/Question 2|played it/); await Promise.all([context.close(), one.close()]);
+});

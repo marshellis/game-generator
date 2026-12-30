@@ -68,7 +68,7 @@ What it is: [studio.md](studio.md). `/api/admin/studio` takes the same bearer to
 ```
 A=https://games.marshellis.com/api/admin/studio
 {"action":"owners","emails":["..."]}               # who may open /studio/access and say yes to games: family accounts, at most 5. Only while there is none: after that, change studio:owners in the database (Upstash)
-{"action":"give","email":"..."}  {"action":"take","email":"..."}
+{"action":"give","email":"..."}  {"action":"take","email":"..."}   our own test family: add "test":true, or every parent is asked about play totals (docs/studio.md)
 {"action":"own","email":"...","games":["flappy"]}   # games in public/arcade/ this family made and may change in the studio (docs/studio.md "One game, one history")
 {"action":"stop","game":"<id in /made/<id>>"}      # off the site at once, and the family cannot put it back; it also takes back our yes and ends its link. "start" lets the family ask again
 {"action":"cap","email":"...","dollars":20}         # what one family may use in a month, at list price; null: back to the limit for everybody (dollarsPerMonth)

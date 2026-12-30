@@ -63,7 +63,7 @@ function draw(c) {
   c.fillStyle = "#fff"; c.beginPath(); c.arc(me.x + Math.cos(me.aim) * 21, me.y + Math.sin(me.aim) * 21, 6, 0, 7); c.fill();
 }
 const MOVES = { left: ["ArrowLeft", "a"], right: ["ArrowRight", "d"], up: ["ArrowUp", "w"], down: ["ArrowDown", "s"] };
-const G = Game({ slug: "battle", title: "Robot Yard", how: "Move all the time. You throw by yourself at the nearest robot. Get through four waves.", wide: 420, high: 460, keys: MOVES, stick: true, start, step, sky, draw });
+const G = Game({ at: () => wave + 1, slug: "battle", title: "Robot Yard", how: "Move all the time. You throw by yourself at the nearest robot. Get through four waves.", wide: 420, high: 460, keys: MOVES, stick: true, start, step, sky, draw });
 
 // ---- for the robot that tries the game in the studio
 const to = (x, y) => { const n = Math.hypot(x, y) || 1; x /= n; y /= n; return { keys: [...(x < -0.38 ? ["ArrowLeft"] : x > 0.38 ? ["ArrowRight"] : []), ...(y < -0.38 ? ["ArrowUp"] : y > 0.38 ? ["ArrowDown"] : [])], touch: G.thumb(x, y) }; };

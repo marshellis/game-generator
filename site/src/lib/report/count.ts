@@ -21,7 +21,8 @@ export const weekKeys = (week: string) => ({
 let secrets = new Map<string, string>(), seen = new Set<string>();
 export function forgetCaches(): void { secrets = new Map(); seen = new Set(); }
 
-async function secretOf(week: string, store: ReportStore): Promise<string> {
+/** This week's key for telling people apart without keeping who. Gone when the week is over. */
+export async function secretOf(week: string, store: ReportStore): Promise<string> {
   const have = secrets.get(week);
   if (have) return have;
   const { secret } = weekKeys(week);

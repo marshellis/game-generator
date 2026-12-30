@@ -27,9 +27,11 @@ export async function setLimits(kv: KV, change: unknown): Promise<Limits | null>
 }
 
 // ---- which families
-type Access = Record<string, { at: number; /** This family's own limit a month, instead of the one for everybody (`dollarsPerMonth`). */ dollars?: number }>;
+type Access = Record<string, { at: number; /** Not our own test family. */ real?: true; /** This family's own limit a month, instead of the one for everybody (`dollarsPerMonth`). */ dollars?: number }>;
 const ACCESS = "studio:access", OWNERS = "studio:owners";
 const accessMap = async (kv: KV) => (await kv.get<Access>(ACCESS)) ?? {};
+/** Does a real family have the studio? Until then no parent is asked whether their child's plays may be counted (family/consent.ts). */
+export const inUse = async (kv: KV): Promise<boolean> => Object.values(await accessMap(kv)).some((a) => a.real);
 export const hasAccess = async (kv: KV, hid: string): Promise<boolean> => Object.hasOwn(await accessMap(kv), hid);
 
 /** What the studio keeps about a family. `sub` is all canopy ever learns about who they are: made up here, the same every time, and it says nothing. */
@@ -52,12 +54,12 @@ export async function familyOf(email: unknown, d: FamilyDeps): Promise<string | 
   const id = await d.kv.get<string>(parentKey(String(email ?? "").trim().toLowerCase()));
   return id ? (await d.kv.get<ParentRecord>(parentIdKey(id)))?.householdId ?? null : null;
 }
-export async function changeAccess(action: "give" | "take", email: unknown, d: FamilyDeps): Promise<boolean> {
+export async function changeAccess(action: "give" | "take", email: unknown, d: FamilyDeps, test = false): Promise<boolean> {
   const hid = await familyOf(email, d);
   if (!hid) return false;
   await locked("lock:studio:access", d, async () => {
     const all = await accessMap(d.kv);
-    if (action === "give") all[hid] ??= { at: d.now }; else delete all[hid];
+    if (action === "give") { const { real: _was, ...had } = all[hid] ?? { at: d.now }; all[hid] = { ...had, ...(!test && { real: true as const }) }; } else delete all[hid];
     await d.kv.set(ACCESS, all);
   });
   return true;
@@ -71,7 +73,7 @@ export async function setMonthCap(email: unknown, dollars: unknown, d: FamilyDep
   return locked("lock:studio:access", d, async () => {
     const all = await accessMap(d.kv), had = all[hid];
     if (!had) return false;
-    all[hid] = { at: had.at, ...(dollars !== null && { dollars: dollars as number }) };
+    all[hid] = { at: had.at, ...(had.real && { real: true as const }), ...(dollars !== null && { dollars: dollars as number }) };
     await d.kv.set(ACCESS, all); return true;
   });
 }

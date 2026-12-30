@@ -80,7 +80,7 @@ describe("what the server says about a game", () => {
   });
   it("another server hears of it within ten seconds, and a store that is down stops no game", async () => {
     const kv = memoryKV(); let down = false, reads = 0; const k = { ...kv, get: async <T,>(x: string) => { reads++; if (down) throw new Error("down"); return kv.get<T>(x); } };
-    await gameState(k, 1000); await gameState(k, 9000); expect(reads).toBe(2);   // two records, each once
+    await gameState(k, 1000); await gameState(k, 9000); expect(reads).toBe(3);   // three records, each once
     await kv.set("games:state", { stopped: { one: 1 }, live: {} });
     expect(answerFor("one", await gameState(k, 11_500), games)).toEqual({ stopped: true });
     down = true; expect(answerFor("one", await gameState(k, 60_000), games)).toEqual({ stopped: true }); forgetGameState(); expect(answerFor("one", await gameState(k, 60_000), games)).toEqual({});
