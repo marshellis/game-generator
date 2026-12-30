@@ -13,10 +13,12 @@ import { line, SESSION } from "./canopy";
 import { chatOpened, countBuild, mayBuild, mayChat, passFor, type Why } from "./chat";
 import { applyChange, check, typeOf, type Change, forReading, getFiles, nameOf, putFiles, readList, SLUG, whole, type TextFile } from "./files";
 import { changeGame, deleteGame, factsOf, forgetMessages, gamesOf, getGame, liveVersion, newGame, openGame, setAgreed, shelf, stopGame, type Draft, type Game } from "./games";
+import { doorToken, doorWord } from "./door";
 import { kitFor } from "./kit";
 import { NOTICE, NOTICE_VERSION } from "./notice";
 import { headOf, homeFiles, homeOf, our, oursOf, together, type Side } from "./ours";
 import { draftToken, FOLDER, NOW } from "./serve";
+import { wish } from "./wishes";
 
 const ok = (json: object, status = 200): FamilyResult => ({ status, json });
 const no = (why: Why) => err(why === "enough-today" ? 429 : 403, why);
@@ -43,7 +45,7 @@ const shown = (list: Asset[] | undefined, g: Game, release: string, d: FamilyDep
 const full = async (g: Game, d: FamilyDeps) => {
   const now = g.drafts.find((x) => x.release === g.draft);
   return {
-    ...(await brief(g, d)), slug: g.slug ?? null, session: g.session ?? null, maker: g.maker ?? null, assets: shown(g.assets, g, NOW, d),
+    ...(await brief(g, d)), slug: g.slug ?? null, session: g.session ?? null, maker: g.maker ?? null, assets: shown(g.assets, g, NOW, d), door: !!g.door, brought: g.brought ? { ...short(g.brought), src: draftAt(g, g.brought, d), failed: g.broughtErrors ?? null } : null,
     draft: now ? { ...short(now), src: draftAt(g, now, d), short: now.short, minAge: now.minAge, controls: now.controls } : null,
     drafts: [...g.drafts].reverse().map(short), published: [...g.published].reverse().map((p) => ({ ...short(p), n: p.n, maker: p.maker, live: p.n === liveVersion(g)?.n })),
   };
@@ -83,9 +85,10 @@ async function tryGame(g: Game, m: Member, r: Req, d: FamilyDeps): Promise<Famil
 async function keep(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
   const l = await limits(d.kv), at = String(r.body.release ?? "");
   const out = await changeGame(g.id, d, async (now) => {
-    const t = now.trying?.release === at ? now.trying : now.drafts.find((x) => x.release === at);
+    const here = now.brought?.release === at, t = now.trying?.release === at ? now.trying : here ? now.brought : now.drafts.find((x) => x.release === at);
     if (!t) return { result: null };
-    const next: Game = { ...now, trying: undefined, draft: t.release, name: t.title, drafts: [...now.drafts.filter((x) => x.release !== t.release), { ...t, at: d.now }].slice(-Math.max(1, l.draftsKept)), updatedAt: d.now };
+    // One that came from canopy brings its pictures along, and the chat here goes on from it.
+    const next: Game = { ...now, trying: undefined, ...(here && { brought: undefined, broughtErrors: undefined, work: t.release, workBase: t.base, assets: now.held?.[t.release] ?? [] }), draft: t.release, name: t.title, drafts: [...now.drafts.filter((x) => x.release !== t.release), { ...t, at: d.now }].slice(-Math.max(1, l.draftsKept)), updatedAt: d.now };
     return { game: next, result: next };
   });
   return out ? ok(await full(out, d)) : err(409, "another-version");
@@ -166,6 +169,19 @@ const putBack = toSite(async (g, _m, r, d) => {
   const out = await changeGame(g.id, d, async (now) => (now.stopped || !now.published.some((v) => v.n === p.n) ? { result: null } : { game: { ...now, live: p.n }, result: { ...now, live: p.n } }));
   return out ? ok(await full(out, d)) : err(409, "another-version");
 });
+
+// ---- from canopy (door.ts)
+async function door(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
+  const n = r.body.open === true ? doorWord() : undefined;
+  const out = await changeGame(g.id, d, async (now) => ({ game: { ...now, door: n }, result: { ...now, door: n } }));
+  return out ? ok({ game: await full(out, d), ...(n && { link: `/studio#door=${doorToken(g.id, n, d)}` }) }) : NOT_HERE;
+}
+/** It did not run in the maker's browser: whoever brought it reads why. */
+async function broughtFailed(g: Game, _m: Member, r: Req, d: FamilyDeps): Promise<FamilyResult> {
+  const errors = (Array.isArray(r.body.errors) ? r.body.errors : []).slice(0, 12).map((e) => String(e).slice(0, 400));
+  const out = await changeGame(g.id, d, async (now) => (now.brought?.release === r.body.release ? { game: { ...now, broughtErrors: errors }, result: { ...now, broughtErrors: errors } } : { result: null }));
+  return out ? ok(await full(out, d)) : err(409, "another-version");
+}
 
 // ---- the site's own games (ours.ts)
 /** The family's games that are on the site and not open here yet. */
@@ -265,6 +281,9 @@ register({
     return g ? ok(await full(g, d), 201) : err(409, "too-many-games");
   }),
   "POST studio/ours": members(openOurs),
+  "POST studio/wish": members(async (m, r, d) => { const why = await mayBuild(m, 0, d); return why ? no(why) : wish(m, r.body, d); }),
+  "POST studio/games/*/door": making(door),
+  "POST studio/games/*/brought": making(broughtFailed),
   "POST studio/games/*/newest": making(catchUp),
   "GET studio/games/*": ofGame(async (g, _m, _r, d) => ok(await full(g, d))),
   "DELETE studio/games/*": ofGame(async (g, m, r, d) => {

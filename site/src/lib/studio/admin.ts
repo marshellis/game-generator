@@ -4,6 +4,7 @@ import { aheadOf, OURS, own } from "./ours";
 import { changeAccess, familyOf, limits, listAccess, setLimits, setOwners } from "./access";
 import { stillToForget } from "./forget";
 import { shelf, stopGame } from "./games";
+import { dropWish, wishes } from "./wishes";
 
 export async function admin(b: Record<string, unknown>, d: FamilyDeps): Promise<{ status: number; json: object }> {
   const no = (status: number, error: string) => ({ status, json: { error } });
@@ -17,9 +18,10 @@ export async function admin(b: Record<string, unknown>, d: FamilyDeps): Promise<
       if (!games.length || !games.every((g) => OURS.some((o) => o.bundle === g))) return no(400, "games: folders of games on the site");
       await own(hid, games, d); break;
     }
+    case "wish-done": if (!(await dropWish(String(b.wish), d))) return no(404, "no-such-wish"); break;
     case "stop": case "start": if (!(await stopGame(String(b.game), b.action === "stop", d))) return no(404, "no-such-game"); break;
     case "limits": if (!(await setLimits(d.kv, b.limits))) return no(400, "limits: whole numbers, by their names"); break;
-    default: return no(400, "owners, give, take, own, stop, start or limits");
+    default: return no(400, "owners, give, take, own, stop, start, wish-done or limits");
   }
-  return { status: 200, json: { owners: ((await d.kv.get<string[]>("studio:owners")) ?? []).length, families: await listAccess(d), live: await shelf(d.kv), /** The site's own games with a version from the studio. */ ahead: await aheadOf(d.kv), /** Families whose messages canopy has still to delete: 0, but for a moment. */ forgetting: await stillToForget(d.kv), limits: await limits(d.kv) } };
+  return { status: 200, json: { owners: ((await d.kv.get<string[]>("studio:owners")) ?? []).length, families: await listAccess(d), live: await shelf(d.kv), /** The site's own games with a version from the studio. */ ahead: await aheadOf(d.kv), wishes: await wishes(d.kv), /** Families whose messages canopy has still to delete: 0, but for a moment. */ forgetting: await stillToForget(d.kv), limits: await limits(d.kv) } };
 }
