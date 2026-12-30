@@ -20,6 +20,7 @@ const WORDS: Record<string, string> = {
   "file-name": "Give it a short name in small letters, like dragon or jump-sound.", "file-too-big": "That file is too big. A file can be 3 MB.", "not-that-kind": "That file does not work here. Pictures, sounds (mp3, ogg, wav, m4a), fonts and .glb models do.",
   "file-tells-more": "This file says where or when it was made, so we did not take it. Save a copy without that, and add the copy.", "game-full": "This game has as many pictures and sounds as fit. Remove one first.", "family-full": "Your games together have as many pictures and sounds as fit. Remove some, or delete a game.",
   "another-version": "The game has changed since you opened this. Look at the new version first.", "too-many-games": "You have as many games as fit here. Delete one to make room.", "enough-today": "That is all for today. Game Maker is back tomorrow.", "enough-month": "Game Maker has done all it can for your family this month. It is back on the first of next month.",
+  deleting: "Your messages are being deleted. You can talk to Game Maker again when that is done, within an hour.",
   paused: "The studio is closed for your family right now. Your games are still here.", "stopped-by-us": "We took this game off the site. Write to games@marshellis.com to ask why.", "pick-a-name": "Pick one of the names.",
   "said-no": "We said no to this version. Change it first, then ask again.", "not-this-one": "This game is on the site already.",
   "notice-changed": "The text has changed. Reload the page and read it again.", "consent-needed": "First say yes to the family account itself, on the family page.", "check-failed": "This version does not pass the site's check. Ask Game Maker to mend it.", "agree-first": "A grown-up has to say yes to the studio first.",
@@ -69,11 +70,11 @@ function list(s: Studio): void {
   const make = async () => { const r = await api("POST", "/games", {}); if (r.ok) open(r.json.id); else said.textContent = say(r); };
   const clear = () => {
     const pw = passwordField(), no = h("p", { role: "alert", class: "studio-said" });
-    const d = dialog("Delete all messages?", h("form", { onsubmit: async (e: Event) => { e.preventDefault(); const r = await api("POST", "/forget", { password: pw.input.value }); if (!r.ok) { no.textContent = say(r); return; } said.textContent = r.json.done ? "All messages are deleted." : "The messages are being deleted. That can take until tomorrow."; d.close(); } },
-      h("p", {}, "Everything your family typed to Game Maker, and its answers, is gone for good. Your games stay."), pw.row, no, h("div", { class: "studio-row" }, h("button", { class: "studio-go" }, "Delete all messages"), button("Cancel", () => d.close()))));
+    const d = dialog("Delete all messages?", h("form", { onsubmit: async (e: Event) => { e.preventDefault(); const r = await api("POST", "/forget", { password: pw.input.value }); if (!r.ok) { no.textContent = say(r); return; } d.close(); await start(); document.getElementById("forgotten")!.textContent = r.json.done ? "All messages are deleted." : WORDS.deleting!; } },
+      h("p", {}, "Everything your family typed to Game Maker, and its answers, is gone for good, within an hour. Until then you cannot talk to Game Maker. Your games stay."), pw.row, no, h("div", { class: "studio-row" }, h("button", { class: "studio-go" }, "Delete all messages"), button("Cancel", () => d.close()))));
   };
   root.replaceChildren(h("h1", { class: "home-title" }, "Game studio"), h("p", { class: "game-short" }, "Tell Game Maker about a game. It builds it, you play it, and you say what to change."),
-    s.chat.ok ? button("Make a new game", make, "studio-go") : h("p", { class: "studio-said" }, WORDS[s.chat.why!] ?? ""), said,
+    s.chat.ok ? button("Make a new game", make, "studio-go") : h("p", { class: "studio-said" }, s.chat.why === "deleting" ? "" : WORDS[s.chat.why!] ?? ""), h("p", { id: "forgotten", role: "status", class: "studio-said" }, s.chat.why === "deleting" ? WORDS.deleting! : ""), said,
     s.games.length ? h("ul", { class: "studio-games" }, ...s.games.map((g) => h("li", {}, h("a", { href: `/studio?g=${g.id}` }, h("span", { class: "studio-emoji", "aria-hidden": "true" }, g.emoji), h("span", {}, h("b", {}, g.title), h("span", {}, sign(g)), h("span", {}, `Changed ${when(g.updatedAt)}`)))))) : h("p", {}, "Your games will be here."), ...before(s, said), ...(s.grownUp && s.notice.agreed ? [h("p", { class: "studio-clear" }, button("Delete all messages to Game Maker", clear, "studio-quiet"))] : []));
 }
 /** The family's games that were on the site before there was a studio. */
@@ -156,6 +157,7 @@ async function gameView(s: Studio, id: string): Promise<void> {
   const closed = (why: string | undefined) => { chatSaid.textContent = WORDS[why ?? ""] ?? "The chat is closed right now."; if (!why?.startsWith("enough")) { widget?.destroy(); widget = null; chat.replaceChildren(); } };
   const openChat = async () => {
     if (!s.chat.ok) return closed(s.chat.why);
+    chatSaid.textContent = "";
     try { await new Promise((yes, no) => { document.head.append(h("script", { src: `${canopy}/embed/widget.js`, onload: yes, onerror: no })); }); } catch { chatSaid.textContent = "Game Maker cannot be reached right now. Reload the page to try again."; return; }
     const w: Widget = (window as any).canopy.init({
       baseUrl: canopy, app: "marshellis-games", agent: "game-maker", tokenUrl: "/api/family/studio/pass", mode: "inline", target: chat, title: "Game Maker", theme: { mode: "dark", accent: "#ffd23f", radius: 10 },
@@ -175,7 +177,7 @@ async function gameView(s: Studio, id: string): Promise<void> {
   const news = (x: Full) => JSON.stringify([x.brought?.release, x.waiting, x.no, x.live, x.stopped]);
   setInterval(async () => { if (document.hidden || !(g.door || g.waiting)) return; const r = await api("GET", `/games/${id}`); if (r.ok && news(r.json) !== news(g)) { g = r.json; draw(); } }, 20_000);
   // Taken away, or enough for today: the page says so within a minute. (The server refuses either way.)
-  setInterval(async () => { if (document.hidden) return; const r = await api("GET", ""); if (r.status === 404) return location.replace("/"); if (r.ok) { const c = (r.json as Studio).chat; if (!c.ok) closed(c.why); else if (widget) chatSaid.textContent = c.left! <= 10 ? `${c.left} more messages today.` : ""; } }, 60_000);
+  setInterval(async () => { if (document.hidden) return; const r = await api("GET", ""); if (r.status === 404) return location.replace("/"); if (r.ok) { const c = (r.json as Studio).chat; if (!c.ok) { if (c.why === "deleting") g.session = null; s.chat = c; closed(c.why); } else if (!widget && s.chat.why === "deleting") { s.chat = c; void openChat(); } else if (widget) chatSaid.textContent = c.left! <= 10 ? `${c.left} more messages today.` : ""; } }, 60_000);
 }
 
 // ---- for the grown-up, and older versions

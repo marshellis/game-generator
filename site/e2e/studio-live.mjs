@@ -100,7 +100,9 @@ journey: try {
     const r = await fetch(`${BASE}/api/admin/canopy-report`, { method: "POST", headers: { authorization: `Bearer ${s.reportToken}`, "user-agent": UA } }), read = (await r.json()).usage; check(read === "done", "canopy says what was used", String(read));
     await cap(0); const shut = await pass(); check(shut.status === 429 && shut.json.error === "enough-month", "at the monthly limit the chat is closed"); await cap(null); check((await pass()).status === 200, "and open again after");
   } else { const no = await pass(); check(false, "canopy gives a pass for the chat", `${no.status} ${JSON.stringify(no.json).slice(0, 200)}`); }
-  const gone = mode === "together" ? null : await api(main, "POST", "studio/forget", { password: s.password }); if (gone) check(gone.status === 200 && gone.json.done === true, "canopy deleted the family's messages", JSON.stringify(gone.json));
+  const gone = mode === "together" ? null : await api(main, "POST", "studio/forget", { password: s.password }); if (gone) check(gone.status === 200 && (gone.json.done === true || mode === "chat"), "canopy deletes the family's messages", JSON.stringify(gone.json));
+  // Something was typed just now: its work is counted first (docs/studio.md), and there is no chat until all is gone.
+  if (gone?.json?.done === false) { const no = await pass(); check(no.status === 403 && no.json.error === "deleting", "  and there is no chat until that is done", no.json?.error); for (let i = 0; i < 40 && (await pass()).json?.error === "deleting"; i++) await new Promise((r) => setTimeout(r, 30_000)); check((await pass()).status === 200, "  and there is one after it"); }
   check((await admin({ action: "take", email: s.email })) === 200, "access taken away"); check((await api(main, "GET", "studio")).status === 404, "and the studio is not there for them any more"); await browser.close();
 }
 console.log(failed ? `${failed} FAILED` : "all passed"); process.exit(failed ? 1 : 0);

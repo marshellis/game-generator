@@ -10,6 +10,7 @@ import { checkSite } from "../../../lib/report/site-check";
 import { runReport, sendTestError } from "../../../lib/report/send";
 import { reportStore } from "../../../lib/report/store";
 import { line } from "../../../lib/studio/canopy";
+import { forgetWaiting } from "../../../lib/studio/forget";
 import { readUsage } from "../../../lib/studio/usage";
 
 export const prerender = false;
@@ -25,6 +26,8 @@ async function boardsOnce(): Promise<number | undefined> {
 export const POST: APIRoute = async ({ request, url }) => {
   if (!authorized(request)) return answer(401, { error: "unauthorized" });
   if (url.searchParams.has("schedule")) return answer(200, { schedule: await ensureSchedule() });
+  // Before anything that can fail or take long: a deletion that is due waits for nothing.
+  const studio = () => ({ kv: upstashKV(), store: upstashStore(), secret: "", now: Date.now() }); await forgetWaiting(studio()).catch(() => undefined);
   const schedule = await keepSchedule(reportStore());
   await boardsOnce().catch(() => undefined);
   const key = signingKey();
@@ -32,7 +35,8 @@ export const POST: APIRoute = async ({ request, url }) => {
   const send = canopySend(key), release = (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 12);
   if (url.searchParams.has("test")) return answer(200, { test: (await sendTestError(send, Date.now(), release)).code });
   const mail = await askMail(upstashKV(), key).catch(() => undefined);   // may we write to parents? (lib/mail.ts)
-  const usage = await readUsage(line(), { kv: upstashKV(), store: upstashStore(), secret: "", now: Date.now() }).catch(() => "failed");   // what the studio's families used
+  const usage = await readUsage(line(), studio()).catch(() => "failed");   // what the studio's families used
+  await forgetWaiting(studio()).catch(() => undefined);   // and with that read, more can be due
   const down = await checkSite(reportStore(), Date.now());   // before the report, so that it goes along
   return answer(200, { ...(await runReport({ store: reportStore(), send, now: Date.now(), release })), ...(schedule && { schedule }), ...(down.length && { down }), ...(mail && { mail }), ...(usage !== "nobody" && { usage }) }); // 200 also when canopy refused: that is not our fault to report
 };

@@ -9,9 +9,9 @@ import { log } from "../report/log";
 import type { Line } from "./canopy";
 
 /** One record as canopy sends it; a newer copy with the same id replaces it. */
-export interface Used { id: number; day: string; updated_at: string; sub: string; model: string; messages: number; input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_creation_tokens: number; list_price_microusd: number | null }
+export interface Used { id: number; day: string; /** When its turn began: just after the message it answers. */ started_at?: string; updated_at: string; sub: string; model: string; messages: number; input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_creation_tokens: number; list_price_microusd: number | null }
 export interface UsedPage { records: Used[]; next_cursor: string; more: boolean }
-interface Kept { at: string; model: string; messages: number; tokens: [input: number, output: number, cacheRead: number, cacheWrite: number]; /** Null: this model has no list price yet. */ usd: number | null }
+interface Kept { at: string; /** `started_at`, in milliseconds. */ from?: number; model: string; messages: number; tokens: [input: number, output: number, cacheRead: number, cacheWrite: number]; /** Null: this model has no list price yet. */ usd: number | null }
 export interface Sum { usd: number; messages: number; tokens: number; /** Calls to a model without a list price: not in `usd`. */ unpriced: number }
 const READ = "studio:usage", PAYERS = "studio:payers", KEEP = 400 * 86400, PAGES = 10;
 const dayKey = (hid: string, day: string) => `studio:used:${hid}:${day}`, sumKey = (hid: string) => `studio:spent:${hid}`;
@@ -41,7 +41,8 @@ async function take(records: Used[], d: FamilyDeps): Promise<void> {
     if (!hid) continue;
     const day = await dayOf(hid, r.day), had = day[r.id];
     if (had && Date.parse(had.at) >= Date.parse(r.updated_at)) continue;
-    day[r.id] = { at: r.updated_at, model: String(r.model ?? "").slice(0, 60), messages: count(r.messages), tokens: [count(r.input_tokens), count(r.output_tokens), count(r.cache_read_tokens), count(r.cache_creation_tokens)], usd: r.list_price_microusd === null ? null : count(r.list_price_microusd) };
+    const from = Date.parse(r.started_at ?? "");
+    day[r.id] = { at: r.updated_at, ...(Number.isFinite(from) && { from }), model: String(r.model ?? "").slice(0, 60), messages: count(r.messages), tokens: [count(r.input_tokens), count(r.output_tokens), count(r.cache_read_tokens), count(r.cache_creation_tokens)], usd: r.list_price_microusd === null ? null : count(r.list_price_microusd) };
     changed.add(`${hid} ${r.day}`);
   }
   const oldest = new Date(d.now - KEEP * 1000).toISOString().slice(0, 10), sums = new Map<string, Record<string, Sum>>();
@@ -76,6 +77,12 @@ export async function readUsage(line: Pick<Line, "usage"> | null, d: FamilyDeps)
 /** The month canopy's days are counted in. */
 export const month = (now: number) => new Date(now).toISOString().slice(0, 7);
 export const spentIn = async (kv: KV, hid: string, m: string): Promise<Sum> => sum(Object.entries(await days(kv, hid)).filter(([day]) => day.startsWith(m)).map(([, s]) => s));
+/** Has the work for a message typed at `t` been read? True when nothing was typed. */
+export async function readSince(kv: KV, hid: string, t: number): Promise<boolean> {
+  if (!t) return true;
+  for (const at of new Set([t, t + 86400_000].map((x) => new Date(x).toISOString().slice(0, 10)))) if (Object.values((await kv.get<Record<string, Kept>>(dayKey(hid, at))) ?? {}).some((r) => (r.from ?? 0) >= t)) return true;
+  return false;
+}
 /** For the family's own copy of their data: the work, not the price. */
 export const workOf = async (kv: KV, hid: string) => Object.fromEntries(Object.entries(await days(kv, hid)).map(([day, { messages, tokens }]) => [day, { answers: messages, tokens }]));
 export const forgetUsage = (hid: string, d: FamilyDeps) => locked(LOCK, d, async () => {
