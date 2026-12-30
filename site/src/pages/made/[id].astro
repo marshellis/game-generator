@@ -52,7 +52,7 @@ const box = { isolated: true, capabilities: { camera: false, connect: [], rooms:
       <div><dt>Ages</dt><dd>{age} and up{v.minAge > g!.published.find((p) => p.n === v.n)!.minAge ? ", say we" : ", says its maker"}. On your family page you choose which ages your child can play.</dd></div>
       <div><dt>What it can do</dt><dd>It runs locked in: it cannot reach the internet or anything else on this device. It sees the player's nickname and picture, saves how far they are{link ? "" : ", and may have a leaderboard"}.</dd></div>
       {v.together && <div><dt>Playing online</dt><dd>Only with somebody who has the code of the room. The others see the player's nickname. There is no chat: the game can send its moves, as numbers and words from its own fixed list, and nothing a player types.</dd></div>}
-      <div><dt>Something wrong?</dt><dd>Write to <a class="underline" href="mailto:games@marshellis.com">games@marshellis.com</a> and we take it off{link ? "" : " the site"}.</dd></div>
+      <div><dt>Something wrong?</dt><dd>Write to <a class="link" href="mailto:games@marshellis.com">games@marshellis.com</a> and we take it off{link ? "" : " the site"}.</dd></div>
     </dl>
   </section>
   <GameHost grants={{ slug, bundle: slug, board: boards[0]?.is ?? slug, boards: boards.map((b) => b.is), names: Object.fromEntries(boards.map((b) => [b.id, b.is])), rooms: [], challenge: false, storage: null, ...(v.together && { together: v.together }) }} />
