@@ -40,12 +40,14 @@ h2 { font-size: 24px; line-height: 1.2; }
 .note.good { background: var(--good-bg); border-color: var(--good); }
 .note.bad { background: var(--bad-bg); border-color: var(--bad); }
 .night .note:not(.good, .bad) { background: var(--night-deep); color: #fff; }
+.night .card .note:not(.good, .bad) { background: var(--cart); }
 .said { font-weight: 700; line-height: 1.4; } .said.bad { color: var(--error); }
 
 /* Forms. The label stands over its field. */
 .field-label { display: block; font-size: 16px; font-weight: 700; line-height: 1.4; }
 .field { display: block; min-height: 48px; padding: 8px 12px; background: #fff; color: var(--night); border: 2px solid var(--line); border-radius: 8px; font-size: 17px; font-weight: 400; }
 .field-label > .field { width: 100%; margin-top: 4px; }
+.field[type="file"] { padding: 5px; } .field::file-selector-button { min-height: 34px; margin-right: 12px; padding: 0 14px; background: var(--night); color: #fff; border: 0; border-radius: 6px 6px 3px 3px; font-weight: 700; cursor: pointer; }
 .field::placeholder { color: var(--ink-soft); opacity: 1; }
 .hint { font-size: 16px; line-height: 1.45; color: var(--quiet); }
 .tick { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 16px; } .tick input { flex: none; width: 22px; height: 22px; accent-color: #33479e; }

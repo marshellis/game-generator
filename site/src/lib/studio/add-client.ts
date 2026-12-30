@@ -24,10 +24,10 @@ export const show = (a: Added, origin: string) => (a.kind === "picture" ? h("img
 
 /** `changed` gets the game as the server has it now; `again` makes a new version when a file the game may use was replaced. */
 export function pictures(o: { at: string; list: Added[]; origin: string; words: (r: { json: any }) => string; changed: (g: any) => void; again: () => void; making: boolean }): HTMLElement {
-  const said = h("p", { role: "status", class: "studio-said" }), box = h("details", { class: "studio-old studio-assets" }, h("summary", {}, `Pictures and sounds${o.list.length ? ` (${o.list.length})` : ""}`));
-  if (o.list.length) box.append(h("ul", { class: "studio-list" }, ...o.list.map((a) => h("li", {}, h("span", { class: "studio-asset" }, show(a, o.origin), h("b", {}, a.path)), o.making && h("button", { type: "button", class: "studio-quiet", onclick: async () => { const r = await api("POST", `${o.at}/drop`, { path: a.path }); if (r.ok) o.changed(r.json); else said.textContent = o.words(r); } }, `Remove ${a.path}`)))));
+  const said = h("p", { role: "status", class: "said" }), box = h("details", { class: "studio-old studio-assets" }, h("summary", {}, `Pictures and sounds${o.list.length ? ` (${o.list.length})` : ""}`));
+  if (o.list.length) box.append(h("ul", { class: "studio-list" }, ...o.list.map((a) => h("li", {}, h("span", { class: "studio-asset" }, show(a, o.origin), h("b", {}, a.path)), o.making && h("button", { type: "button", class: "btn-danger", onclick: async () => { const r = await api("POST", `${o.at}/drop`, { path: a.path }); if (r.ok) o.changed(r.json); else said.textContent = o.words(r); } }, `Remove ${a.path}`)))));
   if (!o.making) return box;
-  const file = h("input", { type: "file", required: true, class: "studio-input", accept: "image/*,.mp3,.ogg,.wav,.m4a,.woff2,.woff,.ttf,.glb" }), name = h("input", { type: "text", required: true, maxlength: 30, pattern: "[a-z0-9]+(-[a-z0-9]+)*", autocomplete: "off", autocapitalize: "none", spellcheck: "false", class: "studio-input", placeholder: "dragon" });
+  const file = h("input", { type: "file", required: true, class: "field", accept: "image/*,.mp3,.ogg,.wav,.m4a,.woff2,.woff,.ttf,.glb" }), name = h("input", { type: "text", required: true, maxlength: 30, pattern: "[a-z0-9]+(-[a-z0-9]+)*", autocomplete: "off", autocapitalize: "none", spellcheck: "false", class: "field", placeholder: "dragon" });
   box.append(h("p", {}, "Add your own drawing, sound, font or 3D model, then tell Game Maker what to do with it. No photos of people, and no recordings of anybody's voice."),
     h("form", { class: "studio-add", onsubmit: async (e: Event) => {
       e.preventDefault(); const f = file.files?.[0], go = (e.currentTarget as HTMLElement).querySelector("button")!; if (!f) return;
@@ -40,6 +40,6 @@ export function pictures(o: { at: string; list: Added[]; origin: string; words: 
         if (!r.ok) { said.textContent = o.words(r); return; }
         o.changed(r.json); if (had) o.again();
       } finally { go.disabled = false; }
-    } }, h("label", {}, "File", file), h("label", {}, "What is it? One word, like dragon (small letters, no names of people)", name), h("button", { class: "btn-line" }, "Add it to the game")), said);
+    } }, h("label", { class: "field-label" }, "File", file), h("label", { class: "field-label" }, "What is it? One word, like dragon (small letters, no names of people)", name), h("button", { class: "btn-line" }, "Add it to the game")), said);
   return box;
 }
