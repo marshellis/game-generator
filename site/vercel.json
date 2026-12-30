@@ -37,6 +37,11 @@
       ]
     },
     {
+      "source": "/arcade/:file((?!_g/).*)",
+      "has": [{ "type": "host", "value": "play.marshellis.com" }],
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
       "source": "/arcade/_r/:game/:release([a-f0-9]{64})/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" },

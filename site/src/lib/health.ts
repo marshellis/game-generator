@@ -1,4 +1,5 @@
 import type { KV } from "./family/kv";
+import { version } from "./host";
 
 export interface Health {
   ok: boolean;
@@ -28,6 +29,6 @@ export async function healthCheck(kv: KV, env: Record<string, string | undefined
   return {
     ok: storage === "ok" && sessionSecret !== "missing",
     checks: { storage, storageMs: Date.now() - t0, sessionSecret, passSecret },
-    version: (env.VERCEL_GIT_COMMIT_SHA ?? "dev").slice(0, 7),
+    version: (version(env) || "dev").slice(0, 7),
   };
 }

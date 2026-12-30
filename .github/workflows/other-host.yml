@@ -1,0 +1,37 @@
+name: Could we move? (the site on a server of its own)
+
+# The site runs on Vercel. This builds the same site as an ordinary container and compares its answers with the live site's, so that moving stays
+# possible (docs/hosting.md). Not a required check: a change to our address rules differs from the live site until it is live.
+on:
+  schedule:
+    - cron: "37 11 * * 1"   # Mondays
+  workflow_dispatch:
+  pull_request:
+    paths: ["site/server/**", "site/Dockerfile", "site/.dockerignore", "site/vercel.json", "site/astro.config.mjs", "site/package-lock.json", "site/src/lib/host.ts", "site/src/middleware.ts", "site/scripts/addresses.mjs", "site/scripts/compare-hosts.mjs", ".github/workflows/other-host.yml"]
+
+concurrency:
+  group: other-host-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: site } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run build:server
+        env: { PUBLIC_ARCADE_ORIGIN: "https://play.marshellis.com", KEEP_FROM: "https://play.marshellis.com" }   # with the releases people have open, like a real build
+      - run: docker build --build-arg SITE_VERSION=${{ github.sha }} -t games-site .
+      - name: Start it (a copy, nothing real - its storage is memory)
+        run: |
+          docker run -d --name site -p 8080:8080 -e SITE_STAGE=copy -e SESSION_SECRET=only-for-this-check-only-for-this-check games-site
+          for i in $(seq 20); do curl -fs http://127.0.0.1:8080/healthz && break; sleep 1; done
+          curl -fs -H "host: games.marshellis.com" http://127.0.0.1:8080/api/health | tee /dev/stderr | grep -q "\"version\":\"$(echo ${{ github.sha }} | cut -c1-7)\""
+      - name: Does it answer like the live site?
+        run: node scripts/compare-hosts.mjs http://127.0.0.1:8080
+      - if: failure()
+        run: docker logs site | tail -50

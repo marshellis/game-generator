@@ -1,38 +1,32 @@
-// Which host answers which address: vercel.json, compiled by Vercel's own route compiler.
+// Which host answers which address: vercel.json, compiled by Vercel's own route compiler and followed by server/addresses.mjs.
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { getTransformedRoutes } from "@vercel/routing-utils";
+import { headersOf as headersFor, redirectOf, rulesFrom } from "../server/addresses.mjs";
 import { ARCADE_DIR, frameSources } from "../src/lib/arcade";
 import { loadBundles } from "../src/lib/arcade-manifest";
 import { gamePolicy, MADE_POLICY, POLICY_HEADER, policyRules } from "../src/lib/arcade-policy";
 
 const SITE = "games.marshellis.com", PLAY = "play.marshellis.com";
 const conf = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../vercel.json"), "utf8"));
-const { routes, error } = getTransformedRoutes({ redirects: conf.redirects });
-const headerRoutes = getTransformedRoutes({ headers: conf.headers }).routes as any[];
-/** The headers Vercel sends with host + path: every rule that matches, a later one replacing an earlier one. */
-function headersOf(host: string, p: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const r of headerRoutes) {
-    if (!(r.has ?? []).every((h: any) => h.value === host) || (r.missing ?? []).some((h: any) => h.value === host) || !new RegExp(r.src).test(p)) continue;
-    for (const [k, v] of Object.entries(r.headers as Record<string, string>)) out[k.toLowerCase()] = v;
-  }
-  return out;
-}
-
+// The same code that a server of our own runs (server/index.mjs), so these tests hold for Vercel's rules and for ours.
+const rules = rulesFrom(getTransformedRoutes, conf);
+const headersOf = (host: string, p: string): Record<string, string> => headersFor(rules, host, p);
 /** Where a redirect sends host + path, or null when the file (or function) itself answers. */
-function go(host: string, p: string, headers: Record<string, string> = {}): string | null {
-  for (const r of routes as any[]) {
-    if (!r.has.every((h: any) => (h.type === "host" ? h.value === host : h.type === "header" && h.value === headers[h.key]))) continue;
-    const m = new RegExp(r.src).exec(p);
-    if (m) return r.headers.Location.replace(/\$(\d)/g, (_: string, n: string) => m[Number(n)] ?? "");
-  }
-  return null;
-}
+const go = (host: string, p: string, headers: Record<string, string> = {}): string | null => redirectOf(rules, host, p, headers)?.to ?? null;
 
 describe("addresses", () => {
-  it("compiles", () => expect(error).toBeNull());
+  it("a rule we could not follow ourselves stops the build instead of being left out", () => {
+    const with_ = (r: object) => () => rulesFrom(getTransformedRoutes, { redirects: [...conf.redirects, r], headers: conf.headers });
+    expect(with_({ source: "/x", has: [{ type: "cookie", key: "a", value: "b" }], destination: "/y" })).toThrow(/does not know this condition/);
+    expect(with_({ source: "/x", has: [{ type: "header", key: "a" }], destination: "/y" })).toThrow(/does not know this condition/);
+    expect(with_({ source: "/x(", destination: "/y" })).toThrow(/vercel\.json/);
+  });
+  it("a game without an origin may read the arcade's files, and nobody is told so about the site's own", () => {
+    for (const p of ["/arcade/_sdk/marshellis.js", "/arcade/nexus/index.html"]) { expect(headersOf(PLAY, p)["access-control-allow-origin"], p).toBe("*"); expect(headersOf(SITE, p)["access-control-allow-origin"], p).toBeUndefined(); }
+    expect(headersOf(PLAY, "/api/turn")["access-control-allow-origin"]).toBeUndefined();
+  });
 
   it("the site's host serves no game file, however the address is written", () => {
     for (const p of ["hand-wizard/blade/index.html", "hand-wizard/blade/", "hand-wizard/blade", "hand-wizard/kit/shell.js", "flappy/game.json", "flappy/index.html/", "_template", "_template/", "_template/index.html", "README.md", "_sdkx/a.js", "a/play/b.html"]) {

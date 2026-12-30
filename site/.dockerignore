@@ -1,0 +1,6 @@
+# only what the Dockerfile copies: no settings files, no sources
+*
+!package.json
+!package-lock.json
+!server
+!dist
