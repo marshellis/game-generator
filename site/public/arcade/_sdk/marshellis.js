@@ -436,9 +436,10 @@
     // ---- play gate: parent-set time limits and learning breaks (managed profiles only)
     var timer = null, lastTick = 0;
     /** The server's word on the game itself, in the clock's answers: stopped, or another release is live. */
-    var stopped = false;
+    var stopped = false, counted = false;   // counted: its maker sees totals of how it is played (lib/studio/plays.ts). Without this word nothing is sent for them
     function hear(j) {
       if (!opts.host || !j) return j;
+      counted = !!(j.game && j.game.counted);
       if (j.game && j.game.release && opts.onRelease) opts.onRelease(j.game.release, j.game.at);
       if (j.game && j.game.stopped && !stopped) { stopped = true; if (opts.onStop) opts.onStop(); }
       return j;
@@ -663,8 +664,9 @@
     async function tickNow(round, how) {
       if ((doc.hidden || gating || asking) && !round) { lastTick = Date.now(); return null; } // a hidden tab, or a child answering a question, is not playing
       var secs = Math.round((Date.now() - lastTick) / 1000); lastTick = Date.now();
-      var r = await safe(api("/api/family/play/tick", { method: "POST", body: JSON.stringify(Object.assign({ seconds: secs, round: round, game: opts.host ? game : undefined }, opts.host && !played.told && { first: true }, opts.host && played.after && { after: played.after }, opts.host && round && { how: howOf(how) })) }));
-      if (r && r.ok) { played.told = true; } played.after = 0;
+      var more = counted ? Object.assign({}, !played.told && { first: true }, played.after && { after: played.after }, round && { how: howOf(how) }) : null;
+      var r = await safe(api("/api/family/play/tick", { method: "POST", body: JSON.stringify(Object.assign({ seconds: secs, round: round, game: opts.host ? game : undefined }, more)) }));
+      if (r && r.ok && more) { played.told = true; } played.after = 0;
       return r && r.ok ? hear(await r.json()) : null;
     }
     async function stopPlaying() { if (hostApi()) return; if (timer) { root.clearInterval(timer); timer = null; await tickNow(false); } }   // guests are metered too

@@ -68,7 +68,8 @@ Under a game that is on the site, its family reads how often it was played, for 
   With fewer, the page says only that there are not enough yet, not how many.
 - **Different people without who:** the week's key and HyperLogLog of [logging.md](logging.md). The key is destroyed after the week.
 - **Not counted:** the maker's own family (by account, and by device for guests), games played through a family's link, drafts, and robots.
-- **Which games:** games from the studio, and the site's own games that belong to a family with the studio. Nobody else sees the numbers, and Game Maker is not told them.
+- **Which games:** games from the studio, and the site's own games that belong to a family, while that family has the studio. The server says so in the play clock's answer (`game.counted`); without that word the page
+  sends nothing of this and the server keeps nothing (tested for every game on the site). Nobody else sees the numbers, and Game Maker is not told them.
 - Tests: `test/sim/studio-plays.sim.test.ts` (the attacker is a maker who wants to know what one child did).
 
 ## Before it is on the site

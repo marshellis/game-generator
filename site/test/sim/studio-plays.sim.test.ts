@@ -6,12 +6,14 @@ import { own } from "../../src/lib/studio/ours";
 import { ENOUGH, setPlaysStore } from "../../src/lib/studio/plays";
 import { playWords } from "../../src/lib/studio/plays-client";
 import { forgetCaches } from "../../src/lib/report/count";
-import { forgetGameState } from "../../src/lib/game-state";
+import { forgetGameState, GAMES } from "../../src/lib/game-state";
+import { changeAccess, familyOf } from "../../src/lib/studio/access";
+import { flush, openTab } from "./dom";
 import { memoryReportStore } from "../../src/lib/report/store";
 import { Parent, PASSWORD } from "./actors";
-import { at, fakeCanopy, make, publish, putOn, say, studioParent } from "./studio";
-import { createWorld, type World } from "./world";
-import type { Browser } from "./world";
+import { at, fakeCanopy, make, putOn, studioParent } from "./studio";
+import { ARCADE_ORIGIN, createWorld, SITE_ORIGIN, type World } from "./world";
+import { Browser } from "./world";
 
 let w: World, mum: Parent, store: ReturnType<typeof memoryReportStore>, id: string, release: string;
 beforeEach(async () => {
@@ -61,9 +63,41 @@ it("deleting the game deletes its numbers", async () => {
   await guests(ENOUGH, { lost: 1 }); expect(JSON.stringify(Object.keys(store.dump()))).toContain(id); await mum.login(); expect((await mum.b.request("DELETE", at(id), { password: PASSWORD })).ok).toBe(true); expect(JSON.stringify(Object.keys(store.dump()))).not.toContain(id);
 });
 it("the clock answers the same when counting goes wrong", async () => {
-  setPlaysStore({ ...store, write: async () => { throw new Error("the store is away"); } }); expect((await tick(await guest(), { first: true })).ok).toBe(true); void own; void publish; void say;
+  setPlaysStore({ ...store, write: async () => { throw new Error("the store is away"); } }); expect((await tick(await guest(), { first: true })).ok).toBe(true);
 });
 it("the words fit the numbers", () => {
   const p = { times: 30, minutes: 4, after: [4, 2, 0] as [number, number, number], won: 1, lost: 2 }, { facts, tips } = playWords(p, ["The cave", "The lake"]);
   expect(facts.join("\n")).toContain("about 30 times"); expect(facts.join("\n")).toContain("most often here: The lake."); expect(tips).toHaveLength(3); expect(tips[1]).toContain("easier"); expect(playWords({ ...p, won: 10, after: [9, 7, 3], lost: null }).tips).toEqual([expect.stringContaining("harder")]); expect(playWords({ ...p, lost: 3 }).facts.at(-1)).toContain("part 3");
+});
+
+/** Eleven minutes with the real page around a game, as a guest or a child: every body the page sent to the play clock, and what the clock answered. */
+async function realPlay(b: Browser, game: string) {
+  const sent: any[] = [], said: any[] = [], request = b.request.bind(b); b.request = async (m, u, body, x) => { const r = await request(m, u, body, x); if (u.includes("/play/")) { said.push(r.json); if (u.endsWith("/play/tick")) sent.push(body); } return r; };
+  const host = openTab(w, b, { url: `${SITE_ORIGIN}/arcade/x/play` }), inside = openTab(w, w.browser(ARCADE_ORIGIN), { url: `${ARCADE_ORIGIN}/arcade/x/index.html`, parent: host, crossOrigin: true });
+  try {
+    const page = host.sdk({ game, host: true, frame: inside.frame }); await flush(20); await page.gate(); const mg = inside.sdk({ game }); await flush(20);
+    await host.fire(660); await mg.roundEnded({ won: false, at: 3 }); await flush(10);
+  } finally { inside.close(); host.close(); }
+  return { sent, said };
+}
+const keptKeys = () => Object.keys(w.kv.dump()).filter((k) => /plays/.test(k));
+it("a game that belongs to no family with the studio: the page sends nothing new and nothing is kept, for a guest and for a child", async () => {
+  const kid = await (await Parent.signup(w, "dad@x.com")).addChild("shy-otter-31", 2016, { allowance: { freePlayMin: 60, maxPlayMin: 60 } }), other = await studioParent(w, "other@x.com");
+  await own((await familyOf(other.email, w.deps()))!, ["maze-muncher"], w.deps()); forgetGameState();   // some other game being a family's changes nothing for this one
+  for (const b of [await guest(), kid.b]) {
+    const { sent, said } = await realPlay(b, "flappy"); expect(sent.length).toBeGreaterThan(20); expect(sent.some((x) => x.round)).toBe(true);
+    for (const x of sent) expect(Object.keys(x).sort()).toEqual(["game", "round", "seconds"]);
+    expect(JSON.stringify(said)).not.toContain("counted");
+  }
+  expect(store.dump()).toEqual({}); expect(keptKeys()).toEqual([]);
+  // The same play of the same game once it is theirs: so the test above can see it.
+  await own((await familyOf(other.email, w.deps()))!, ["flappy"], w.deps()); forgetGameState(); const { sent } = await realPlay(await guest(), "flappy");
+  expect(sent.filter((x) => x.first)).toHaveLength(1); expect(sent.map((x) => x.after).filter(Boolean)).toEqual([1, 3, 10]); expect(sent.at(-1).how).toEqual({ won: false, at: 3 }); expect(JSON.stringify(Object.keys(store.dump()))).toContain("flappy");
+  // And not any more when the family no longer has the studio.
+  await changeAccess("take", other.email, w.deps()); forgetGameState(); const was = JSON.stringify(store.dump()); for (const x of (await realPlay(await guest(), "flappy")).sent) expect(Object.keys(x).sort()).toEqual(["game", "round", "seconds"]); expect(JSON.stringify(store.dump())).toBe(was);
+}, 60_000);
+it("no game on the site is counted while no family with the studio owns one, even when a page sends the numbers by itself", async () => {
+  expect(GAMES.length).toBeGreaterThan(20);
+  for (const game of [...GAMES.map((g) => g.slug), "no-such-game"]) { const b = await guest(), r = await tick(b, { first: true, after: 1, round: true, how: { won: false, at: 2 } }, game); expect(r.ok, game).toBe(true); expect(JSON.stringify(r.json), game).not.toContain("counted"); }
+  expect(store.dump()).toEqual({}); expect(keptKeys()).toEqual([]);
 });

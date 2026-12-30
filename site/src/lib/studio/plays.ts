@@ -4,15 +4,16 @@
 // can point at one child.
 import { createHmac } from "node:crypto";
 import { GAMES, gameState } from "../game-state";
-import type { FamilyDeps, FamilyResult } from "../family/accounts";
+import type { FamilyDeps } from "../family/accounts";
 import { GUEST_MAX_AGE, HOUSEHOLD_MAX_AGE, profileKey } from "../family/accounts";
 import type { ProfileRecord } from "../family/types";
-import type { Req } from "../family/router";
+import type { Req, Route } from "../family/router";
 import { verifyToken } from "../family/token";
 import { verifySession } from "../profile/session";
 import { secretOf, weekOf } from "../report/count";
 import { isRobot } from "../report/observe";
 import { reportStore, type Op, type ReportStore } from "../report/store";
+import { hasAccess } from "./access";
 import { getGame, liveVersion, madeName } from "./games";
 
 /** So many different people outside the family in one week, or that week is not shown. The same for "where they lose". */
@@ -26,6 +27,9 @@ export const setPlaysStore = (s?: ReportStore) => { store = s ? () => s : report
 
 /** The game this is about and the family that made it; null for a game nobody here is shown numbers for. A family's link is for people it knows: never counted. */
 async function counted(name: unknown, d: FamilyDeps): Promise<{ name: string; hid: string } | null> {
+  const g = await familysGame(name, d); return g && (await hasAccess(d.kv, g.hid)) ? g : null;
+}
+async function familysGame(name: unknown, d: FamilyDeps): Promise<{ name: string; hid: string } | null> {
   const m = madeName(name);
   if (m) { const g = m.link ? null : await getGame(d.kv, m.id); return g && liveVersion(g) ? { name: `made-${m.id}`, hid: g.hid } : null; }
   const bundle = GAMES.find((x) => x.slug === name)?.bundle, hid = bundle && (await gameState(d.kv, d.now)).ours?.[bundle];
@@ -38,11 +42,18 @@ async function player(r: Req, hid: string, d: FamilyDeps): Promise<string | null
   if (user) return (await d.kv.get<ProfileRecord>(profileKey(user)))?.householdId === hid ? null : `u:${user}`;
   const guest = verifyToken("guest", r.tokens.guest, d.secret, now, GUEST_MAX_AGE); return guest && `g:${guest}`;
 }
-/** One tick of the play clock that the server took (family/play.ts). Never in the way of the game: whatever goes wrong here, nothing is counted. */
-export async function countPlays(r: Req, res: FamilyResult, d: FamilyDeps): Promise<void> {
-  if (res.status !== 200 || isRobot(r.headers?.["user-agent"] ?? null)) return;
-  const g = await counted(r.body.game, d), who = g && (await player(r, g.hid, d));
-  if (!g || !who) return;
+/** Around the play clock's two calls (family/play.ts): counts a tick the server took, and tells the page `counted`. Without that word the page sends
+ *  nothing for these totals, so for every other game nothing is sent and nothing is kept. Never in the way of the game: whatever goes wrong here, nothing is counted. */
+export const withPlays = (route: Route): Route => async (r, d) => {
+  const res = await route(r, d); if (res.status !== 200) return res;
+  try {
+    const get = r.method === "GET", g = await counted(get ? r.query.game : r.body.game, d); if (!g) return res;
+    if (!get) await countPlays(r, g, d);
+    const json = res.json as { game?: object }; return { ...res, json: { ...json, game: { ...json.game, counted: true } } };
+  } catch { return res; }
+};
+async function countPlays(r: Req, g: { name: string; hid: string }, d: FamilyDeps): Promise<void> {
+  const who = isRobot(r.headers?.["user-agent"] ?? null) ? null : await player(r, g.hid, d); if (!who) return;
   const s = store(), week = weekOf(d.now), k = keys(week, g.name), ops: Op[] = [], add = (f: string, n = 1) => ops.push(["hincrby", k.totals, f, n]);
   const mac = async () => createHmac("sha256", await secretOf(week, s)).update(who).digest("hex").slice(0, 32);
   add("sec", Math.max(0, Math.min(60, Math.round(Number(r.body.seconds) || 0))));

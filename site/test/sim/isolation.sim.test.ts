@@ -1,18 +1,21 @@
 // The isolated arcade origin: a game running on play.marshellis.com has no cookies and no site access;
 // the host page relays an allowlist. These tests play the part of a hostile game trying to get out.
 import { describe, it, expect, afterEach } from "vitest";
-import { Browser, createWorld, ARCADE_ORIGIN, SITE_ORIGIN } from "./world";
+import { Browser, createWorld, ARCADE_ORIGIN, SITE_ORIGIN, type World } from "./world";
 import { Parent } from "./actors";
 import { openTab, flush } from "./dom";
 import { verifyPass } from "../../src/lib/family/pass";
 import { originAllowed, selfOrigins } from "../../src/lib/origin";
+import { forgetGameState } from "../../src/lib/game-state";
+import { changeAccess, familyOf } from "../../src/lib/studio/access";
+import { own } from "../../src/lib/studio/ours";
 
 const tabs: ReturnType<typeof openTab>[] = [];
 afterEach(() => { tabs.splice(0).forEach((t) => t.close()); });
 
-async function setup(settings: object = { allowance: { freePlayMin: 10, maxPlayMin: 10 }, enforcement: "hard" }) {
+async function setup(settings: object = { allowance: { freePlayMin: 10, maxPlayMin: 10 }, enforcement: "hard" }, first?: (w: World, mum: Parent) => Promise<void>) {
   const w = createWorld();
-  const mum = await Parent.signup(w);
+  const mum = await Parent.signup(w); await first?.(w, mum);
   const kid = await mum.addChild("ava", 2017, { leaderboard: true, ...settings });
   const host = openTab(w, kid.b, { url: `${SITE_ORIGIN}/arcade/x/play` }); tabs.push(host);
   // The game: its own origin, so its own (empty) cookie jar. It never sees the kid's cookies.
@@ -251,7 +254,7 @@ describe("SDK robustness", () => {
 
 describe("how a round went, for the maker's totals (studio/plays.ts)", () => {
   it("passes on won or not and a part from 1 to 20, and nothing else a game puts in it", async () => {
-    const { gsdk } = await setup(), sent: any[] = [], request = Browser.prototype.request; Browser.prototype.request = function (m: string, u: string, b?: any, x?: any) { if (u.endsWith("/play/tick") && b?.round) sent.push(b.how); return request.call(this, m, u, b, x); };
+    const { gsdk, mg } = await setup(undefined, async (w, mum) => { const hid = (await familyOf(mum.email, w.deps()))!; await changeAccess("give", mum.email, w.deps()); await own(hid, ["flappy"], w.deps()); forgetGameState(); }), sent: any[] = [], request = Browser.prototype.request; await mg.gate(); Browser.prototype.request = function (m: string, u: string, b?: any, x?: any) { if (u.endsWith("/play/tick") && b?.round) sent.push(b.how); return request.call(this, m, u, b, x); };
     try {
       for (const how of [{ won: true, at: 4 }, { won: "ava", at: "ava", name: "ava" }, { at: 21 }, { at: 0 }, { at: 1.5, won: false }, "ava", null, undefined]) { await gsdk.roundEnded(how); await flush(10); }
     } finally { Browser.prototype.request = request; }
