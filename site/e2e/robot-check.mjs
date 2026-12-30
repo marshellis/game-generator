@@ -27,14 +27,14 @@ export const BROKEN = [
   ["hop: the flag does nothing", "hop", "if (me.x >= LEVEL.end) finish(true);", "", /could not win/],
   ["hop: spikes do not hurt", "hop", "LEVEL.spikes.some((s) => Math.abs(s - me.x) < 22", "LEVEL.spikes.some((s) => Math.abs(s - me.x) < 0", /cannot be lost/],
   ["hop: Play again does nothing", "hop", 'function start() {', 'function start() { if (state !== "title") return;', /stuck/],
-  ["hop: text too small", "hop", '"700 18px system-ui', '"700 7px system-ui', /too small to read/],
-  ["hop: text in the color of the sky", "hop", 'ctx.font = "700 18px', 'ctx.fillStyle = "#96d6ff"; ctx.font = "700 18px', /hard to read/],
+  ["hop: text too small", "hop", '"700 18px system-ui', '"700 7px system-ui', /[Tt]oo small to read/],
+  ["hop: text in the color of the sky", "hop", 'ctx.font = "700 18px', 'ctx.fillStyle = "#96d6ff"; ctx.font = "700 18px', /[Hh]ard to read/],
   ["hop: jump off the screen on a phone", "hop", "#jump { margin-left: auto; }", "#jump { margin-left: 420px; }", /Jump.*off the screen/],
   ["hop: wins by itself", "hop", '(down.has("right") ? 1 : 0)', '(true ? 1 : 0)', /goes left|without pressing/, [["LEVEL.spikes.some((s) => Math.abs(s - me.x) < 22", "LEVEL.spikes.some((s) => Math.abs(s - me.x) < 0"]]],
   ["quiz: the right answer is wrong", "quiz", "if (n === sum) right++", "if (n === sum + 1) right++", /could not win/],
   ["quiz: mistakes do not count", "quiz", "else wrong++;", "", /cannot be lost/],
   ["quiz: the round is not counted", "quiz", "MGRounds.end(); }", "}", /MGRounds\.end/],
-  ["quiz: pale words", "quiz", "color: #2b2140", "color: #efe6cc", /hard to read/],
+  ["quiz: pale words", "quiz", "color: #2b2140", "color: #efe6cc", /[Hh]ard to read/],
   ["quiz: tiny buttons", "quiz", "min-width: 120px; min-height: 60px;", "font-size: 12px; width: 22px; padding: 0;", /too small for a finger/],
 ];
 const args = process.argv.slice(2), folder = args[0] === "--game" ? path.resolve(args[1]) : null, only = folder ? null : args[0];

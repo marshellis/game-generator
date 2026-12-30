@@ -54,8 +54,8 @@ export function tryRun(src: string, allow: string, wait = { load: LOAD_MS, play:
 }
 
 // ---- the robot that plays it (_sdk/studio-play.js): twice at the same time, on a laptop's and on a phone's screen
-export interface Played { fix: string[]; fine: string[]; unknown: string[] }
-export const PLAYED_MS = 32_000, SIZES = { laptop: [1100, 700], phone: [390, 760] } as const;
+export interface Played { at?: number; fix: string[]; fine: string[]; unknown: string[] }
+export const PLAYED_MS = 26_000, SIZES = { laptop: [1100, 700], phone: [390, 760] } as const;
 const NOTHING: Played = { fix: [], fine: [], unknown: [] };
 function onOne(src: string, allow: string, device: keyof typeof SIZES, wait: number): Promise<Played> {
   return new Promise((done) => {
@@ -80,7 +80,7 @@ function onOne(src: string, allow: string, device: keyof typeof SIZES, wait: num
 /** What is so on both screens is said once. */
 export function bothScreens(laptop: Played, phone: Played | null): Played {
   if (!phone) return laptop;
-  const join = (k: keyof Played) => [...laptop[k].map((x) => (phone[k].includes(x) ? x : `On a laptop: ${x}`)), ...phone[k].filter((x) => !laptop[k].includes(x)).map((x) => `On a phone: ${x}`)];
+  const join = (k: "fix" | "fine" | "unknown") => [...laptop[k].map((x) => (phone[k].includes(x) ? x : `On a laptop: ${x}`)), ...phone[k].filter((x) => !laptop[k].includes(x)).map((x) => `On a phone: ${x}`)];
   return { fix: join("fix").slice(0, 16), fine: join("fine").slice(0, 16), unknown: join("unknown").slice(0, 10) };
 }
 /** `phone`: its game.json says it can be played on one. */

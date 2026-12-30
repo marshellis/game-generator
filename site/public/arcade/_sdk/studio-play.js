@@ -16,7 +16,7 @@
   "use strict";
   var device = (/[?&]mgplay=(laptop|phone)\b/.exec(w.location.search) || [])[1];
   if (!device) return;
-  var doc = w.document, phone = device === "phone", REAL_MS = 25000, FRAME = 1000 / 60, SCREENS = ["title", "play", "paused", "won", "lost"];
+  var doc = w.document, phone = device === "phone", REAL_MS = 20000, FRAME = 1000 / 60, SCREENS = ["title", "play", "paused", "won", "lost"];
   var raf = w.requestAnimationFrame.bind(w), wait = w.setTimeout.bind(w), stopWait = w.clearTimeout.bind(w), clock = w.performance.now.bind(w.performance), RealDate = w.Date;
   var born = clock(), t = born, skew = RealDate.now() - t, id = 1e6, frames = new Map(), timers = new Map(), drew = 0;
 
@@ -146,7 +146,7 @@
     Array.from(doc.querySelectorAll("body *")).slice(0, 250).forEach(function (e) { var r = e.getBoundingClientRect(), s = w.getComputedStyle(e); out.push(Math.round(r.x) + "," + Math.round(r.y) + "," + Math.round(r.width) + s.backgroundColor + s.opacity + s.visibility); });
     return out.join("|");
   }
-  var WORDS = /[\p{L}\p{N}]{2}/u, seenText = [];
+  var WORDS = /[\p{L}\p{N}]{2}/u, toldText = new Set();
   var proto = w.CanvasRenderingContext2D && w.CanvasRenderingContext2D.prototype;
   if (proto) {
     // A game that looks at its own picture (to see what it hit, say) needs all of it painted.
@@ -180,16 +180,17 @@
   /** Every text and button on the screen now: big enough, clear enough, and on the screen. */
   function read(at) {
     if (!doc.body) return;
-    var walk = doc.createTreeWalker(doc.body, w.NodeFilter.SHOW_TEXT), n, count = 0;
+    function text(s, what, why) { var k = what + s.replace(/\d+/g, "0"); if (toldText.has(k)) return; toldText.add(k); (bad[what] = bad[what] || []).push([s, why]); }
+    var bad = {}, walk = doc.createTreeWalker(doc.body, w.NodeFilter.SHOW_TEXT), n, count = 0;
     while ((n = walk.nextNode()) && count++ < 400) {
       var e = n.parentElement, s = n.nodeValue.trim(); if (!WORDS.test(s) || !e || /^(SCRIPT|STYLE|NOSCRIPT|TITLE|OPTION)$/.test(e.tagName) || !shown(e)) continue;
       var range = doc.createRange(); range.selectNodeContents(n); var r = range.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
       var style = w.getComputedStyle(e), px = parseFloat(style.fontSize) * (e.offsetWidth ? e.getBoundingClientRect().width / e.offsetWidth : 1), off = r.x < -6 || r.right > w.innerWidth + 6 || r.y < -6 || r.bottom > w.innerHeight + 6;
-      if (off) { if (!scrolls(e)) note("fix", "Part of the text " + quote(s) + " is off the screen " + at + "."); continue; }
+      if (off) { if (!scrolls(e)) text(s, "off", ""); continue; }
       var top = doc.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (style.pointerEvents !== "none" && top && !e.contains(top) && !top.contains(e)) continue;   // something is in front of it
-      if (px < 11) note("fix", "The text " + quote(s) + " is too small to read " + at + " (" + Math.round(px) + " px; make it 14 or more).");
+      if (px < 11) text(s, "small", px);
       var back = style.textShadow === "none" && !parseFloat(style.webkitTextStrokeWidth) ? behind(e, r) : null, ink = back && color(style.color);
-      if (back && ink && contrast(over(ink, back), back) < 2.5) note("fix", "The text " + quote(s) + " is hard to read " + at + ": its color is almost the color behind it.");
+      if (back && ink && contrast(over(ink, back), back) < 2.5) text(s, "pale", "");
     }
     Array.from(doc.querySelectorAll("button,[role=button]")).slice(0, 40).forEach(function (b) {
       var q = b.getBoundingClientRect(), name = quote(b.textContent.trim() || b.getAttribute("aria-label") || b.id || "without a name"); if (!q.width || !shown(b)) return;
@@ -198,9 +199,13 @@
     });
     texts.forEach(function (x) {
       var s = x.s;
-      if (x.px < 10) note("fix", "The text " + quote(s) + " is too small to read " + at + " (" + Math.round(x.px) + " px; make it 14 or more).");
-      if (x.looks > 1 && x.best < 1.9 && !stroked.has(s)) note("fix", "The text " + quote(s) + " is hard to read " + at + ": its color is almost the color behind it.");
-      if (x.wide) note("fix", "The text " + quote(s) + " is wider than the screen " + at + ".");
+      if (x.px < 10) text(s, "small", x.px);
+      if (x.looks > 1 && x.best < 1.9 && !stroked.has(s)) text(s, "pale", "");
+      if (x.wide) text(s, "off", "");
+    });
+    Object.keys(bad).forEach(function (k) {
+      var l = bad[k], names = l.slice(0, 3).map(function (x) { return quote(x[0]); }).join(", ") + (l.length > 3 ? " and " + (l.length - 3) + " more" : ""), px = Math.round(Math.min.apply(null, l.map(function (x) { return x[1]; })));
+      note("fix", (k === "small" ? "Too small to read " + at + " (" + px + " px; make it 14 or more): " : k === "pale" ? "Hard to read " + at + ", because the color is almost the color behind it: " : "Partly off the screen " + at + ": ") + names + ".");
     });
     texts.clear(); reads = 0;
   }
@@ -212,7 +217,7 @@
   /** What the game says about itself. A helper that breaks is something to mend, and not the game's end. */
   function ask(what, f, a) { try { return f.apply(help, a || []); } catch (e) { note("fix", "MGPlay: `" + what + "` broke: " + String(e && e.message).slice(0, 120)); return undefined; } }
   function see() { var s = ask("see", help.see) || {}; if (SCREENS.indexOf(s.screen) < 0) note("fix", "MGPlay: `see().screen` must be \"title\", \"play\", \"paused\", \"won\" or \"lost\", and was " + JSON.stringify(s.screen === undefined ? null : s.screen).slice(0, 30) + "."); Object.keys(s).forEach(function (k) { if (typeof s[k] === "number" && !isFinite(s[k])) note("fix", "`" + k.slice(0, 20) + "` is not a number any more while it is played: something is counted wrong."); }); return Object.assign({}, s); }
-  var GO = /play|start|go\b|go on|again|next|ok\b|ready|retry|resume|continue|new game/i, NOT = /pause|mute|sound|music|menu|help|how|setting/i;
+  var GO = /play|start|go\b|go on|again|next|ok\b|ready|retry|resume|continue|new game/i, NOT = /pause|mute|sound|music|menu|help|how|setting|sign|log ?in|log ?out|account|home|back|store|shop/i;
   function goButton() {
     var best = null, most = 0;
     doc.querySelectorAll("button,[role=button],a").forEach(function (b) {
@@ -314,14 +319,15 @@
   /** A game that says nothing about itself: press everything, and say plainly what that cannot tell. */
   async function without() {
     var first = picture(), b = goButton(), keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "a", "d", "w", "s"], changed = false, i;
-    if (b) { tap(b); await run(900); if (picture() === first) note("fix", "Pressing " + quote(b.name) + " changes nothing on the screen."); else { note("fine", "It starts."); changed = true; } } else { key("Enter", true); await run(60); key("Enter", false); tap({ x: w.innerWidth / 2, y: w.innerHeight / 2 }); await run(900); }
+    if (b && GO.test(b.name)) { tap(b); await run(900); if (picture() === first) { await run(1500); if (picture() === first) note("unknown", "Whether " + quote(b.name) + " does anything: the robot saw no change."); } else { note("fine", "It starts."); changed = true; } }
+    else { key("Enter", true); await run(60); key("Enter", false); tap({ x: w.innerWidth / 2, y: w.innerHeight / 2 }); await run(900); }
     read("while playing");
-    for (i = 0; i < 70 && !rounds; i++) {
+    for (i = 0; i < 70 && !rounds && clock() - born < 14000; i++) {
       var g = i % 6 === 5 ? goButton() : null;
       if (g && GO.test(g.name)) tap(g); else press(phone || i % 4 === 3 ? { touch: { x: w.innerWidth * (0.1 + 0.8 * w.Math.random()), y: w.innerHeight * (0.2 + 0.75 * w.Math.random()) } } : { keys: [keys[Math.floor(w.Math.random() * keys.length)]] });
-      await run(350); press(null); await run(60); if (i % 10 === 9 && picture() !== first) changed = true; played += 410;
+      await run(350); press(null); await run(60); if (i % 5 === 4 && picture() !== first) changed = true; played += 410;
     }
-    if (!changed) note("fix", "Nothing on the screen ever changed, whatever the robot pressed.");
+    if (!changed && !rounds && picture() === first) note("fix", "Nothing on the screen ever changed, whatever the robot pressed.");
     if (rounds) { note("fine", "A round was played to its end."); await run(1200); read("when a round is over"); }
     note("unknown", "Whether it can be won and lost, and whether each control does what the game says: the game has no MGPlay.");
   }

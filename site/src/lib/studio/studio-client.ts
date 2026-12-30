@@ -3,13 +3,14 @@
 // that is offered to Game Maker or in what it is told about the page.
 import { pictures, show, type Added } from "./add-client";
 import { api, h } from "./dom";
-import { answerGame, kept, tryRun } from "./try-client";
+import { answerGame, kept, robotPlays, tryRun, type Played } from "./try-client";
+import { findings } from "./played-client";
 
 const root = document.getElementById("studio")!, { origin = "", allow = "", canopy = "" } = root.dataset;
 interface Brief { id: string; title: string; emoji: string; updatedAt: number; playable: boolean; live: boolean; stopped: boolean; changed: boolean; /** Our yes: asked for, or refused and why. */ waiting: { at: number; n: number; this: boolean } | null; no: { at: number; why: string } | null; /** One of the site's own games. */ own?: { url: string; author: string; mine: boolean; moved: boolean } }
 interface Our { bundle: string; title: string; emoji: string; author: string; url: string; why?: string }
 interface Version { release: string; at: number; title: string }
-interface Full extends Brief { slug: string | null; session: string | null; maker: string | null; assets: Added[]; door: boolean; link: { path: string; this: boolean } | null; brought: (Version & { src: string; failed: string[] | null }) | null; draft: (Version & { src: string; short: string; minAge: number; controls: string; together?: { max: number; words: string[] } }) | null; drafts: Version[]; published: (Version & { n: number; maker: string; ok: boolean; live: boolean })[] }
+interface Full extends Brief { slug: string | null; session: string | null; maker: string | null; assets: Added[]; door: boolean; link: { path: string; this: boolean } | null; brought: (Version & { src: string; failed: string[] | null }) | null; draft: (Version & { src: string; short: string; minAge: number; controls: string; phone: boolean; played: Played | null; together?: { max: number; words: string[] } }) | null; drafts: Version[]; published: (Version & { n: number; maker: string; ok: boolean; live: boolean })[] }
 interface Studio { access: boolean; chat: { ok: boolean; why?: string; left?: number }; games: Brief[]; ours: Our[]; limits: { games: number }; names: string[]; grownUp: boolean; child: boolean; familyYes: boolean | null; notice: { version: string; text: string[]; agreed: boolean } }
 interface Widget { registerAction(name: string, fn: (a: any) => unknown, o: object): void; setPageState(s: object): void; openSession(id: string): void; destroy(): void }
 
@@ -94,6 +95,7 @@ async function gameView(s: Studio, id: string): Promise<void> {
   const first = await api("GET", `/games/${id}`);
   if (!first.ok) { list(s); return; }
   let g = first.json as Full, shown = "", widget: Widget | null = null, playing: ((e: MessageEvent) => void) | null = null;
+  let robot: { release: string; done: Promise<void>; busy: boolean } | null = null, mends = 0, mended = 0;
   const seen: string[] = [];   // what the browser said while they played, for Game Maker when they ask about it
   const title = h("h1", { class: "home-title" }), stage = h("div", { class: "studio-stage" }), status = h("p", { role: "status", class: "studio-said" }), more = h("div", { class: "studio-more" }), chat = h("div", { class: "studio-chat-box" }), chatSaid = h("p", { role: "status", class: "studio-said" });
 
@@ -115,10 +117,21 @@ async function gameView(s: Studio, id: string): Promise<void> {
     if (!g.draft) stage.replaceChildren(h("div", { class: "studio-empty" }, h("span", { "aria-hidden": "true" }, "🎮"), h("p", {}, "Tell Game Maker what your game is about. It shows up here when it is ready to play.")));
     else if (shown !== g.draft.release) stage.replaceChildren(h("button", { type: "button", class: "studio-play", onclick: () => play(true) }, h("span", { class: "studio-emoji", "aria-hidden": "true" }, g.emoji), h("b", {}, shown ? "Play the new version" : "Play"), g.draft.short && h("span", {}, g.draft.short)));
     const was = [...more.querySelectorAll("details")].map((x) => x.open), now = (x: Full) => { g = x; draw(); };
-    more.replaceChildren(...panel(s, g, now, g.draft && shown === g.draft.release ? () => play(true) : null, pictures({ at: `/games/${id}`, list: g.assets, origin, words: say, changed: now, making: s.access, again: () => { if (g.draft) void send({ slug: g.slug, change: { same: true } }); } })));
+    more.replaceChildren(...panel(s, g, now, g.draft && shown === g.draft.release ? () => play(true) : null, g.draft && findings(g.draft.played, robot?.release === g.draft.release && robot.busy, s.access ? sendRobot : null), s.access ? sendRobot : null, pictures({ at: `/games/${id}`, list: g.assets, origin, words: say, changed: now, making: s.access, again: () => { if (g.draft) void send({ slug: g.slug, change: { same: true } }); } })));
     more.querySelectorAll("details").forEach((x, i) => { x.open = was[i] ?? false; }); tellPage();
   };
 
+  /** The robot plays the version that is open, on a laptop's and a phone's screen, out of sight. What it found is kept with the version. */
+  const sendRobot = (): Promise<void> => {
+    const v = g.draft; if (!v || !s.access) return Promise.resolve(); if (robot?.release === v.release && robot.busy) return robot.done;
+    const mine = { release: v.release, busy: true, done: Promise.resolve() }; robot = mine;
+    mine.done = (async () => {
+      const fresh = await api("GET", `/games/${id}`), src = (fresh.json as Full | null)?.draft; if (!fresh.ok || src?.release !== v.release) return;
+      const played = await robotPlays(origin + src.src, allow, src.phone), r = await api("POST", `/games/${id}/played`, { release: v.release, played });
+      if (r.ok && g.draft?.release === v.release) g = r.json;
+    })().catch(() => {}).finally(() => { mine.busy = false; draw(); });
+    draw(); return mine.done;
+  };
   const tabs = h("div", { class: "studio-tabs", role: "group", "aria-label": "Show" }), look = (which: "chat" | "game") => { root.dataset.show = which; for (const b of tabs.children) b.setAttribute("aria-pressed", String((b as HTMLElement).dataset.tab === which)); };
   tabs.append(h("button", { type: "button", "data-tab": "chat", onclick: () => look("chat") }, "Chat"), h("button", { type: "button", "data-tab": "game", onclick: () => look("game") }, "Game"));
   root.replaceChildren(h("a", { class: "studio-link", href: "/studio" }, "All your games"), title, tabs,
@@ -141,15 +154,24 @@ async function gameView(s: Studio, id: string): Promise<void> {
       if (errors.length) return { ok: false, errors };
       const k = await api("POST", `/games/${id}/keep`, { release: t.json.release });
       if (!k.ok) return refused(k);
-      g = k.json; draw(); tabs.querySelector('[data-tab="game"]')!.textContent = "Game: new version"; return { ok: true, errors: [] };
+      g = k.json; void sendRobot(); draw(); tabs.querySelector('[data-tab="game"]')!.textContent = "Game: new version"; return { ok: true, errors: [], next: "The robot is playing it now. Call robotSays before you tell the maker that it is done." };
     } finally { status.textContent = ""; }
   });
   tabs.lastElementChild!.addEventListener("click", () => { tabs.lastElementChild!.textContent = "Game"; });
   const files = { type: "array", items: { type: "object", properties: { path: { type: "string" }, text: { type: "string" } }, required: ["path", "text"] } }, slug = { type: "string", description: "The game's folder name: lower-case words joined by -" };
   function offer(w: Widget): void {
     w.registerAction("readGame", (a) => inTurn(async () => { const r = await api("GET", `/games/${id}/files${a?.paths?.length ? `?paths=${encodeURIComponent(a.paths.join("\n"))}` : ""}`); return r.ok ? r.json : refused(r); }), { description: "The open game's files as they are now, and what a game here can use: {slug, files: [{path, text}], kit}. No files: a new game. In a big game a file may come as {path, bytes}: ask for it by its path. Read `kit` every time: it is always up to date.", parameters: { type: "object", properties: { paths: { type: "array", items: { type: "string" }, description: "Only these files" } } } });
-    w.registerAction("tryGame", (a) => send({ slug: a?.slug, files: a?.files }), { description: "Send the whole game. It is checked, runs for a few seconds in the maker's browser, and is then the game they see. Answers {ok, errors}.", parameters: { type: "object", properties: { slug, files }, required: ["slug", "files"] } });
-    w.registerAction("changeGame", (a) => send({ slug: a?.slug, change: { edits: a?.edits, files: a?.files, remove: a?.remove } }), { description: "Change the open game and keep the rest of it. `edits`: each `old` is in its file exactly once. `files`: whole files that are new or replace one. `remove`: paths. Then the same as tryGame. Answers {ok, errors}.", parameters: { type: "object", properties: { slug, files, remove: { type: "array", items: { type: "string" } }, edits: { type: "array", items: { type: "object", properties: { path: { type: "string" }, old: { type: "string" }, new: { type: "string" } }, required: ["path", "old", "new"] } } }, required: ["slug"] } });
+    w.registerAction("tryGame", (a) => send({ slug: a?.slug, files: a?.files }), { description: "Send the whole game. It is checked, runs for a few seconds in the maker's browser, and is then the game they see. Answers {ok, errors}. Then call robotSays.", parameters: { type: "object", properties: { slug, files }, required: ["slug", "files"] } });
+    w.registerAction("changeGame", (a) => send({ slug: a?.slug, change: { edits: a?.edits, files: a?.files, remove: a?.remove } }), { description: "Change the open game and keep the rest of it. `edits`: each `old` is in its file exactly once. `files`: whole files that are new or replace one. `remove`: paths. Then the same as tryGame. Answers {ok, errors}. Then call robotSays.", parameters: { type: "object", properties: { slug, files, remove: { type: "array", items: { type: "string" } }, edits: { type: "array", items: { type: "object", properties: { path: { type: "string" }, old: { type: "string" }, new: { type: "string" } }, required: ["path", "old", "new"] } } }, required: ["slug"] } });
+    // canopy waits 20 seconds for an answer, and the robot can need a little longer.
+    w.registerAction("robotSays", async () => {
+      if (!g.draft) throw new Error("there is no game yet"); const v = g.draft.release; if (!g.draft.played && !(robot?.release === v)) void sendRobot();
+      if (robot?.busy) await Promise.race([robot.done, new Promise((yes) => setTimeout(yes, 14_000))]);
+      if (robot?.busy) return { playing: true, next: "It is still playing. Ask again." };
+      const p = g.draft?.release === v ? g.draft.played : null; if (!p) return { playing: false, next: "It could not play this version. Say to the maker that nobody has tried it yet." };
+      if (!p.fix.length) mends = 0; else if (p.at && mended !== p.at) { mends = p.at - mended > 600_000 ? 1 : mends + 1; mended = p.at; }   // after a while it is another request
+      return { mend: p.fix, works: p.fine, couldNotTell: p.unknown, next: !p.fix.length ? "Nothing to mend. Say in one or two sentences what was tried, and what it could not tell." : mends < 3 ? "Mend these with changeGame, then ask again. If one of them is meant to be so, leave it and tell the maker." : "That is enough mending for now: it costs the family's monthly work. Tell the maker plainly what still does not work, and ask what they want." };
+    }, { description: "What the robot found when it played the newest version of this game on a laptop's and a phone's screen: {mend, works, couldNotTell, next}. Call it after every tryGame or changeGame that was ok, before you tell the maker it is done, and mend what it found. It can win, lose and try each control only when the game has MGPlay (see kit.can).", parameters: { type: "object", properties: {} } });
     w.registerAction("makeWish", async (a) => { const r = await api("POST", "/wish", { about: a?.about, wish: a?.wish }); return r.ok ? { ok: true } : refused(r); }, { description: "The maker wants something the studio cannot do (see kit.cannot). Tell them so, then send it once to the people who build this site: one sentence about the game, in your own words. Never a name, an age, a place or anything else about the maker.", parameters: { type: "object", properties: { about: { type: "string", enum: ["online", "graphics", "sound", "controls", "library", "engine", "saving", "learning", "other"] }, wish: { type: "string", maxLength: 200 } }, required: ["about", "wish"] } });
   }
 
@@ -185,7 +207,7 @@ function dialog(title: string, ...parts: (Node | string | false)[]): HTMLDialogE
   const d = h("dialog", { class: "studio-dialog", "aria-label": title }, h("h2", {}, title), ...parts);
   d.addEventListener("close", () => d.remove()); document.body.append(d); d.showModal(); return d;
 }
-function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void) | null, assets: Node): Node[] {
+function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void) | null, robot: Node | null, robotAgain: (() => unknown) | null, assets: Node): Node[] {
   const at = `/games/${g.id}`, said = h("p", { role: "status", class: "studio-said" }), out: Node[] = [];
   const act = async (path: string, body: object) => { const r = await api("POST", at + path, body); if (r.ok) changed(r.json); else said.textContent = say(r); return r; };
   /** The password too, when a child is signed in on this device. */
@@ -201,7 +223,7 @@ function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void
       button(b.failed ? "Try it again" : "Try it", async () => {
         tried.textContent = "Trying it…"; const fresh = await api("GET", at), src = (fresh.json as Full | null)?.brought?.src; if (!fresh.ok || !src) { tried.textContent = say(fresh); return; }
         const errors = await tryRun(origin + src, allow), release = fresh.json.brought.release, r = errors.length ? await api("POST", `${at}/brought`, { release, errors }) : await api("POST", `${at}/keep`, { release });
-        if (r.ok) changed(r.json); else tried.textContent = say(r);
+        if (r.ok) { changed(r.json); if (!errors.length) robotAgain?.(); } else tried.textContent = say(r);
       }, "studio-go"), tried));
   }
   if (g.own?.moved && s.access) {
@@ -213,6 +235,7 @@ function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void
   }
   if (g.draft) {
     if (play) out.push(h("div", { class: "studio-row" }, button("Play again from the start", play)));
+    if (robot) out.push(robot);
     const up = g.own ? g.own.mine : g.live, asking = g.waiting?.this;
     out.push(h("h2", {}, "On the site"), h("p", {}, g.stopped ? WORDS["stopped-by-us"]! : g.own ? (g.changed ? (g.own.mine ? "A version from here is on the site. You have newer changes. " : "The site has the version from before your changes. ") : "This version is on the site. ") : g.live ? "Everybody can play it. " : g.link ? "Only your family, and people who have your link, can play this game. " : "Only your family can play this game. ", g.live && h("a", { class: "studio-link", href: page(g) }, "See it on the site")));
     if (g.waiting && !g.stopped) out.push(h("div", { class: "studio-moved" }, h("h3", {}, asking ? "We are looking at this version" : "We are looking at an older version"), h("p", {}, `You asked us ${when(g.waiting.at)}. A person here plays it before everybody can. ${up ? "Until we say yes, the site keeps the version it has." : ""}${asking ? "" : " Ask again if you want this newer one there instead."}`), s.grownUp && button("Stop asking", () => act("/down", { only: "asking" }), "studio-quiet")));
@@ -266,6 +289,7 @@ async function publish(s: Studio, g: Full, changed: (g: Full) => void): Promise<
     d.replaceChildren(h("h2", {}, "It is on the site"), h("p", {}, "Everybody can play it now, at:"), h("p", {}, h("a", { class: "studio-link", href: page(g) }, `${location.host}${page(g)}`)), button("Done", () => d.close(), "studio-go"));
   } }, h("p", {}, "First a person here plays it, and says yes or what to change. After a yes, everybody sees: ", h("b", {}, c.json.title), `. ${c.json.short} Ages ${c.json.minAge} and up${c.json.notes.length ? `. ${c.json.notes.join(", ")}` : ""}.`), h("p", {}, c.json.description),
   c.json.look.length > 0 && h("div", {}, h("h3", {}, "Our check asks you to look at"), h("ul", { class: "studio-notice" }, ...c.json.look.map((x: string) => h("li", {}, x)))),
+  findings(c.json.played, false, null),
   c.json.assets.length > 0 && h("div", {}, h("h3", {}, "Pictures and sounds your family added"), h("ul", { class: "studio-list" }, ...c.json.assets.map((a: Added) => h("li", {}, h("span", { class: "studio-asset" }, show(a, origin), a.path))))),
   g.own ? h("p", {}, `Shown as made by ${g.own.author}, as before. If that is not you, did you ask them?`) : names, !g.own && button("Show other names", async () => { const r = await api("GET", ""); if (r.ok) offer((r.json as Studio).names); }, "studio-quiet"),
   h("label", { class: "studio-tick" }, read, "I played it. There is no real name, school, address, photo of a person or voice in it, and it is fine for other children."), s.child && pw.row, no,
