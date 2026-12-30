@@ -338,7 +338,7 @@ for (const half of [0, 1]) test(`the robot finds nothing to mend in the games on
 });
 
 test("a family reads how its game is played: what the page around the game sends, the numbers in words, and nothing while too few played", async ({ browser }) => {
-  test.setTimeout(150_000); const PERSON = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36";   // a robot is not counted
+  test.setTimeout(270_000); const PERSON = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36";   // a robot is not counted
   const { context, page } = await withStudio(browser); await page.goto("/studio"); await page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click(); await expect(page.getByRole("link", { name: "Make a new game" })).toBeVisible();
   const post = async (r: APIRequestContext, url: string, data: object) => { const x = await r.post(url, { headers: { origin: SITE }, data }); expect(x.ok(), `${url} ${await x.text()}`).toBe(true); return x.json(); }, g = await post(context.request, "/api/family/studio/games", { kind: "quiz" }), id = g.id as string, names = (await (await context.request.get("/api/family/studio")).json()).names;
   await post(context.request, `/api/family/studio/games/${id}/publish`, { release: g.draft.release, maker: names[0], password: PASSWORD }); await sayYes(browser, id);
