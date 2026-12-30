@@ -22,6 +22,7 @@ In `CHANGES` (`family/changes.ts`), with the version of the text it is in:
 | How something named in the agreement uses information about a child | its name (`studio`, `plays`, `friends`, `checks`) | is asked, as [legal/README.md](legal/README.md) says | sees it in the list |
 | A new kind of information about a child, a new use, or somebody new who gets it, not named | `"new"` | is asked | is asked too, once |
 
+- **`told`** is the same line for a beta tester, when `text` says "if you agree": they are told, not asked.
 - **A new studio notice needs a line too** (`in: "studio"`): without one, beta families are asked like everybody else. The same for the family's notice. A test reminds you.
 - A change of the family's notice that must not stop a beta tester's other things while it waits: keep the older versions in `SAME_PRACTICE`, as for play totals.
 - **A new plan?** Name it in `BETA_TEXT`, with a new `BETA_VERSION` and a line in `AGREEMENTS`. Who signed the older one is not asked again; it covers only what it named.

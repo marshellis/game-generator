@@ -94,6 +94,7 @@ describe("a change, for a beta parent and an ordinary one", () => {
     expect((await view(mum)).beta.changes.slice(0, 2).map((c: any) => c.text)).toEqual(["Friends can race.", "Something about undefined."]); expect((await view(dad)).beta).toBeUndefined();
   });
   it("in what we do with something the agreement names: the ordinary parent is asked, the beta parent is not and nothing stops", async () => {
+    expect((await view(mum)).beta.changes[0].text).toMatch(/plays are in those totals/); expect(JSON.stringify((await view(mum)).beta)).not.toContain("If you agree");
     await yesTo(mum, OLD); await yesTo(dad, OLD); newText(isNew("friends"));
     expect(await consent(dad)).toMatchObject({ agreed: false, news: ["Something about friends."] }); expect((await dad.b.post(`${F}profiles`, child)).json.error).toBe("consent-needed");
     expect(await consent(mum)).toMatchObject({ agreed: true, news: [] }); expect((await mum.b.post(`${F}profiles`, { ...child, nickname: "ava" })).status).toBe(201);
@@ -171,6 +172,7 @@ describe("the words", () => {
   it("every change of the texts that made people be asked again is in the log", () => {
     const last = [CONSENT_VERSION, ...SAME_PRACTICE].sort()[0]!; if (last !== "2026-12-25") expect(CHANGES.some((c) => c.in === "family" && c.version === last)).toBe(true);
     if (NOTICE_VERSION !== "2026-12-30d") expect(CHANGES.some((c) => c.in === "studio" && c.version === NOTICE_VERSION)).toBe(true);
-    for (const c of CHANGES) { expect(c.version).toMatch(/^20\d\d-\d\d-\d\d[a-z]?$/); expect(c.text.length).toBeGreaterThan(20); }
+    for (const c of CHANGES) { expect(c.version).toMatch(/^20\d\d-\d\d-\d\d[a-z]?$/); expect(c.text.length).toBeGreaterThan(20);
+      if (c.practice !== "new") expect(c.told ?? c.text, "a beta tester is told, not asked: write `told`").not.toMatch(/if you agree|until you agree|your yes/i); }
   });
 });
