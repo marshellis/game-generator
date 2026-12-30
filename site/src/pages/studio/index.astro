@@ -15,6 +15,6 @@ const origin = (import.meta.env.PUBLIC_ARCADE_ORIGIN ?? "").replace(/\/$/, "");
 ---
 <Base title="Game studio · Marshellis Games" noindex night>
   <meta slot="head" http-equiv="Content-Security-Policy" content={`frame-src ${origin ? `${origin}${FOLDER}/` : "'self'"} ${CANOPY}`} />
-  <div id="studio" data-origin={origin} data-allow={frameAllow({ isolated: true, capabilities: { camera: false, connect: [], rooms: [], peer: false } })} data-canopy={CANOPY}><h1 class="home-title">Game studio</h1><p>Loading…</p></div>
+  <div id="studio" data-origin={origin} data-allow={frameAllow({ isolated: true, capabilities: { camera: false, connect: [], rooms: [], peer: false } })} data-canopy={CANOPY}><h1>Game studio</h1><p>Loading…</p></div>
 </Base>
 <script>import "../../lib/studio/studio-client";</script>

@@ -18,5 +18,5 @@ export function playWords(p: Plays | null, stages: string[] = []): { facts: stri
 }
 export function plays(p: Plays | null, stages?: string[]): HTMLElement {
   const { facts, tips } = playWords(p, stages), list = (l: string[]) => h("ul", { class: "studio-notice" }, ...l.map((x) => h("li", {}, x)));
-  return h("div", { class: "studio-plays" }, h("h2", {}, "How your game is played"), p ? list(facts) : h("p", {}, facts[0]!), tips.length > 0 && h("h3", {}, "You could try"), tips.length > 0 && list(tips), p && h("p", { class: "studio-small" }, WHO));
+  return h("div", { class: "card studio-block" }, h("h2", {}, "How your game is played"), p ? list(facts) : h("p", {}, facts[0]!), tips.length > 0 && h("h3", {}, "You could try"), tips.length > 0 && list(tips), p && h("p", { class: "hint" }, WHO));
 }
