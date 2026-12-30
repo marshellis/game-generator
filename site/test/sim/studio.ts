@@ -6,6 +6,8 @@ import { NOTICE_VERSION } from "../../src/lib/studio/notice";
 import { setLine, type Line } from "../../src/lib/studio/canopy";
 import { changeAccess } from "../../src/lib/studio/access";
 import type { TextFile } from "../../src/lib/studio/files";
+import { our, OURS, setHome } from "../../src/lib/studio/ours";
+import { readFolder, releaseOf } from "../../src/lib/arcade-release";
 import { Parent } from "./actors";
 import type { Browser, World } from "./world";
 
@@ -51,3 +53,11 @@ export { at };
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 export const PICTURE = { path: "dragon.png", data: PNG.toString("base64"), size: "1x1" };
 export const picture = (path: string, more: string | Buffer = "") => ({ path, data: Buffer.concat([PNG, Buffer.from(more as string, "latin1")]).toString("base64") });
+/** The site's own games come from the folder instead of the live host; `edits` is a change that came through git. */
+export function gitHome(edits: Record<string, (text: string) => string> = {}) {
+  const dir = path.join(__dirname, "../../public/arcade"), was = new Map(OURS.map((o) => [o.bundle, o.release]));
+  const read = (bundle: string) => { const f = readFolder(path.join(dir, bundle)); for (const [p, e] of Object.entries(edits)) if (p.startsWith(`${bundle}/`)) { const at = p.slice(bundle.length + 1); f.set(at, Buffer.from(e(f.get(at)!.toString("utf8")))); } return f; };
+  const relabel = () => { for (const o of OURS) if (o.release) o.release = releaseOf(read(o.bundle)); };
+  relabel(); setHome(async (p) => { const [, bundle, , ...rest] = p.replace("/arcade/", "").split("/"); return read(bundle!).get(rest.map(decodeURIComponent).join("/")) ?? null; });
+  return { change: (p: string, e: (t: string) => string) => { edits[p] = e; const b = p.split("/")[0]!; our(b)!.release = releaseOf(read(b)); }, done: () => { setHome(); for (const o of OURS) o.release = was.get(o.bundle); } };
+}

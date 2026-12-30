@@ -40,6 +40,13 @@ jobs:
           npm ci
           npm run typecheck
           npm test
+      - name: A game changed in the studio is not written over (docs/studio.md)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        working-directory: site
+        run: |
+          [ -z "$BASE" ] || git fetch -q --depth=1 origin "$BASE"
+          node scripts/studio.mjs check
       - name: Site tests + production build
         working-directory: site
         run: |

@@ -1,7 +1,8 @@
 # The game studio
 
 A family we gave access to makes its own games on the site: they tell **Game Maker** (an AI agent that runs in canopy) what they want, it builds the
-game, they play it on the page and ask for changes, and a grown-up puts it on the site. No pull request, no deploy. Games in git are not touched by any of this.
+game, they play it on the page and ask for changes, and a grown-up puts it on the site. No pull request, no deploy.
+The site's own games can be changed here too, by the family that made them: [One game, one history](#one-game-one-history).
 
 | Page | Who |
 |---|---|
@@ -41,6 +42,23 @@ the version they play. Errors go back to Game Maker, and the maker keeps the goo
 something new: **a feature that reaches the studio is added to `kit.ts` in the same pull request.** A big game's big files come as a name and a size, and are
 asked for by path; `changeGame` takes edits, whole files and files to remove, so nobody has to send a whole game again.
 
+## One game, one history
+The site's own games (`public/arcade/`) live in git and are often changed there, through canopy. Their family can also open them in the studio. Whose they are
+is said by us (`own` in the [runbook](runbook.md#the-game-studio)), in the database and never in git.
+
+- **What opens** (`vite.shared.mjs` decides, `ours.ts` lists): web games that are `isolated`, are not built elsewhere and have no server of their own. The others are
+  listed with the reason and where they are changed.
+- **Opening** copies the game's release into the studio. Every version remembers the release it came from (`base`).
+- **Publishing** puts it on the game's own page at once, under its maker's name: `studio:ahead` says which version, and the play clock tells open pages
+  (`game-state.ts`). The same address, the same saves, the same leaderboards. Its card, title and picture on the front page follow when git has it.
+- **Nothing is written over.** A version can be published only when its `base` is still the newest one. If the game changed meanwhile, the page brings both together,
+  line by line; when both changed the same place, the newest opens and the family's own stays in its list.
+- **Into git:** `npm run studio` says what git does not have yet, `npm run studio -- pull <game>` takes it in, and `src/data/studio-merged.json` remembers it. A pull
+  request that changes such a game without that is refused (`check`, in deploy.yml). Even past that check the site keeps showing the studio's version.
+- **What can change:** in game.json only its words, how it is played and its picture. Not who made it, its boards or its ages. Older games have things in them the check refuses
+  (their own localStorage, say): what was there may stay, nothing new of the kind comes in.
+- **Another person's game:** the page says who made it and to ask them first.
+
 ## Pictures, sounds, fonts and models
 The maker adds them on the page (`add-client.ts`, `assets.ts`), under a name they make up: never the file's own name, which can say who somebody is. A picture is
 drawn anew on the device first, so what a camera writes into it stays behind; the server refuses a file that still says where or when it was made, or that is not
@@ -67,3 +85,4 @@ most), so a family can go over by what it types in that time.
 
 ## Not done
 - Made games are not in the site's search, and cannot be played online.
+- The site's own games with a server, built from another repository, or made with Unity or Godot are listed but not changed here.

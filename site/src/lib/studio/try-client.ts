@@ -19,10 +19,12 @@ export function answerGame(frame: HTMLIFrameElement, saves: string | null): (ev:
     reply({ ok: true, data });
   };
 }
+/** What a game written for localStorage finds there (_sdk/storage.js reads the frame's name). */
+export const kept = (saves: string | null): string => { let had: unknown; try { had = saves && JSON.parse(localStorage.getItem(`mg-studio:${saves}`) ?? "null")?.localStorage; } catch { /* nothing kept */ } return JSON.stringify({ mgStorage: had || {} }); };
 export function tryRun(src: string, allow: string, wait = { load: LOAD_MS, play: PLAY_MS }): Promise<string[]> {
   return new Promise((done) => {
     // In the window and see-through: a frame outside it is not drawn, and the game would stand still.
-    const frame = h("iframe", { sandbox: "allow-scripts allow-pointer-lock", allow, title: "Trying the game", "aria-hidden": "true", tabindex: "-1", class: "studio-trying" });
+    const frame = h("iframe", { sandbox: "allow-scripts allow-pointer-lock", allow, title: "Trying the game", "aria-hidden": "true", tabindex: "-1", class: "studio-trying", name: kept(null) });
     const errors: string[] = [], games = answerGame(frame, null); let loaded = false, timer = 0;
     const end = () => {
       clearTimeout(timer); removeEventListener("message", hear); removeEventListener("message", games); frame.remove();

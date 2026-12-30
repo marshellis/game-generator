@@ -187,3 +187,29 @@ test("on the site it is an arcade game: a child's save and score go to their acc
   expect((await (await context.request.get("/api/me/trophies")).json()).games).toEqual([expect.objectContaining({ title: "Star Catcher", score: 12, private: true })]);
   await context.close();
 });
+
+test("one of the site's own games: opened, changed, on its own page, and taken back", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const { context, f, page } = await withStudio(browser); expect((await admin(context.request, { action: "own", email: f.email, games: ["bounce", "bedfire"] })).ok()).toBe(true);
+  await page.goto("/studio"); await page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click();
+  await expect(page.getByRole("heading", { name: "Your games that are already on the site" })).toBeVisible(); await expect(page.getByText("It is made with Unity or Godot")).toBeVisible();
+  if (process.env.SHOTS) { await page.screenshot({ path: `${process.env.SHOTS}/ours.png`, fullPage: true }); await page.setViewportSize({ width: 390, height: 800 }); await page.screenshot({ path: `${process.env.SHOTS}/ours-phone.png`, fullPage: true }); await page.setViewportSize({ width: 1280, height: 900 }); }
+  await page.getByRole("button", { name: "Change it here" }).click(); await ready(page); await expect(page.getByText("This version is on the site.")).toBeVisible();
+  const read = await ask(page, "readGame"); expect(read.slug).toBe("bounce"); expect(read.kit.thisGame.join()).toContain("Marshall made it");
+  // It runs as it is, with its own localStorage, and the change is on its own page after publishing.
+  const mark = `<script>localStorage.setItem("bounce:best", "1"); document.documentElement.dataset.mine = localStorage.getItem("bounce:best");</script></body>`;
+  expect(await ask(page, "changeGame", { slug: "bounce", edits: [{ path: "index.html", old: "</body>", new: mark }] })).toEqual({ ok: true, errors: [] });
+  await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#studio-frame").locator("html")).toHaveAttribute("data-mine", "1");
+  const box = page.getByRole("dialog"); await page.getByRole("button", { name: "Put the new version on the site" }).click(); await expect(box.getByText("Shown as made by Marshall")).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/ours-publish.png` });
+  await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Put it on the site" }).click(); await expect(box.getByRole("heading", { name: "It is on the site" })).toBeVisible(); await box.getByRole("button", { name: "Done" }).click();
+  const ahead = await (await context.request.get("/api/studio-ahead")).json(); expect(ahead["bounce"].files).toContain("game.json");
+  for (const p of ahead["bounce"].files) expect((await context.request.get(ORIGINS.PLAY + ahead["bounce"].at + p)).status(), p).toBe(200);
+  const out = await browser.newContext(), guest = await out.newPage(), told = async () => (await (await out.request.get("/api/family/play/status?game=bounce")).json()).game;
+  await expect.poll(told, { timeout: 20_000 }).toMatchObject({ release: ahead["bounce"].release });   // (the server may hold what it knew for ten seconds)
+  await guest.goto("/arcade/bounce/play"); await guest.getByRole("button", { name: /Play/ }).first().click();
+  await expect(guest.frameLocator("#game-frame").locator("html")).toHaveAttribute("data-mine", "1", { timeout: 20_000 }); expect(guest.frames().some((x) => x.url().includes("/arcade/_g/p/"))).toBe(true); await out.close();
+  await page.getByRole("button", { name: "Go back to the version from before" }).click(); await expect(page.getByText("The site has the version from before your changes.")).toBeVisible();
+  expect(await (await context.request.get("/api/studio-ahead")).json()).toEqual({});
+  await context.close();
+});

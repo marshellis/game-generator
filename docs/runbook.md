@@ -69,6 +69,7 @@ What it is: [studio.md](studio.md). `/api/admin/studio` takes the same bearer to
 A=https://games.marshellis.com/api/admin/studio
 {"action":"owners","emails":["..."]}               # who may open /studio/access: family accounts, at most 5; replaces the list
 {"action":"give","email":"..."}  {"action":"take","email":"..."}
+{"action":"own","email":"...","games":["flappy"]}   # games in public/arcade/ this family made and may change in the studio (docs/studio.md "One game, one history")
 {"action":"stop","game":"<id in /made/<id>>"}      # off the site at once, and the family cannot put it back; "start" allows it again
 {"action":"limits","limits":{"messagesPerDay":60}} # names as in site/src/data/studio.json; 0 messages closes the chat for everybody
 ```

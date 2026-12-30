@@ -7,6 +7,7 @@ import { parseManifest, type ArcadeGame } from "../arcade-manifest";
 import type { KV } from "../family/kv";
 import type { Limits } from "./access";
 import { assetType, getAsset, type Asset } from "./assets";
+import { FREE_WORDS, known, sameManifest, type Home } from "./ours";
 
 export interface TextFile { path: string; text: string }
 export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -77,12 +78,14 @@ export function forReading(files: TextFile[], paths: unknown): ({ path: string; 
 const say = (f: Finding) => `${[f.file, f.line].filter(Boolean).join(":")}${f.file ? ": " : ""}${f.why}`;
 export interface Checked { release: string; errors: string[]; look: string[]; entry: ArcadeGame | null }
 /** The site's own check, the one every game from outside gets, and what only the studio asks. */
-export function check(files: Files, slug: string): Checked {
-  const r = checkBundle(files, slug), errors = r.refused.map(say);
+export function check(files: Files, slug: string, home?: Home): Checked {
+  const r = checkBundle(files, slug), errors = r.refused.filter((f) => !home?.known.includes(known(f))).map(say);
+  if (home && !errors.length && !sameManifest(home, files.get("game.json")!.toString("utf8"))) errors.push(`game.json: in this game only ${FREE_WORDS} can change here. Leave the rest as it was`);
   let entry: ArcadeGame | null = null;
   if (!errors.length) {
     const b = parseManifest(JSON.parse(files.get("game.json")!.toString("utf8")), slug);
     entry = b.entries[0]!;
+    if (home) return { release: r.release, errors, look: [...new Set(r.look.map(say))].slice(0, 30), entry };
     if (b.entries.length > 1) errors.push("game.json: one game here has one entry");
     if (entry.players?.online) errors.push("game.json: a game made here cannot be played online");
     if (entry.boards.length > 4 || entry.boards.some((x) => x.pairs)) errors.push("game.json: a game made here has at most 4 boards, and none for pairs");

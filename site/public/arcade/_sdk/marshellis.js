@@ -407,7 +407,7 @@
     var stopped = false;
     function hear(j) {
       if (!opts.host || !j) return j;
-      if (j.game && j.game.release && opts.onRelease) opts.onRelease(j.game.release);
+      if (j.game && j.game.release && opts.onRelease) opts.onRelease(j.game.release, j.game.at);
       if (j.game && j.game.stopped && !stopped) { stopped = true; if (opts.onStop) opts.onStop(); }
       return j;
     }
