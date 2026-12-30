@@ -140,7 +140,7 @@ async function gameView(s: Studio, id: string): Promise<void> {
       h("section", { class: "studio-side-chat", "aria-label": "Game Maker" }, h("p", { class: "studio-ai" }, h("b", {}, "Game Maker is a computer (AI), not a person. "), "It can be wrong. Do not type your name, your school, where you live, or anything else about you."), chatSaid, chat)));
   look(g.draft ? "game" : "chat"); draw();
 
-  // ---- what Game Maker may do here: these four, one at a time
+  // ---- what Game Maker may do here: these few, one at a time
   let last: Promise<unknown> = Promise.resolve();
   const inTurn = <T,>(f: () => Promise<T>) => { const p = last.then(f, f); last = p.catch(() => {}); return p; };
   const refused = (r: { status: number; json: any }) => { throw new Error(r.status === 0 ? "the page could not reach the site; try again" : WORDS[r.json?.error] ?? `the site refused: ${r.json?.error ?? r.status}`); };

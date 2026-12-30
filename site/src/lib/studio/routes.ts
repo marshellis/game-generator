@@ -46,7 +46,11 @@ const brief = async (g: Game, d: FamilyDeps) => {
 /** The address of a draft: a signed one that ends, on the host that serves games. The page puts the host in front. */
 const draftAt = (g: Game, x: { release: string; path: string }, d: FamilyDeps) => `${FOLDER}/d/${draftToken(g.id, x.release, d)}/${x.path}`;
 /** Lines about the game from the robot in their browser: text, and not much of it. */
-const readPlayed = (v: any, now: number): Played | null => { const l = (x: unknown, n: number) => (Array.isArray(x) ? x : []).slice(0, n).map((y) => String(y).replace(/\s+/g, " ").slice(0, 300)); return v && typeof v === "object" ? { at: now, fix: l(v.fix, 16), fine: l(v.fine, 16), unknown: l(v.unknown, 10) } : null; };
+/** Three lists of plain lines, or nothing: half a report would read as "nothing to mend". */
+const readPlayed = (v: any, now: number): Played | null => {
+  const l = (x: unknown, n: number) => (Array.isArray(x) && x.every((y) => typeof y === "string") ? x.slice(0, n).map((y: string) => y.replace(/[\s\p{C}]+/gu, " ").trim().slice(0, 300)) : null);
+  const fix = l(v?.fix, 16), fine = l(v?.fine, 16), unknown = l(v?.unknown, 10); return fix && fine && unknown && { at: now, fix, fine, unknown };
+};
 const short = ({ release, at, title }: Draft) => ({ release, at, title });
 const shown = (list: Asset[] | undefined, g: Game, release: string, d: FamilyDeps) => (list ?? []).map(({ path, bytes, size }) => ({ path, bytes, ...(size && { size }), kind: kindOf(path), src: draftAt(g, { release, path }, d) }));
 const full = async (g: Game, d: FamilyDeps) => {

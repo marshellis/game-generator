@@ -51,7 +51,7 @@ test("made from an idea, changed, found again on another device, put on the site
 
   // What Game Maker can see and do says nothing of the site.
   const seen = await page.evaluate(() => { const w = (window as any).__w; return { does: Object.keys(w.actions).sort(), text: JSON.stringify([w.state, w.asked]) }; });
-  expect(seen.does).toEqual(["changeGame", "makeWish", "readGame", "tryGame"]); expect(seen.text).not.toMatch(/publish|on the site|take.*off|maker":/i); expect(seen.text).not.toContain(f.email);
+  expect(seen.does).toEqual(["changeGame", "makeWish", "readGame", "robotSays", "tryGame"]); expect(seen.text).not.toMatch(/publish|on the site|take.*off|maker":/i); expect(seen.text).not.toContain(f.email);
 
   // The conversation is kept with the game, and opens again on another device.
   const id = new URL(page.url()).searchParams.get("g")!, session = "3f1c1a52-7c1f-4c47-9d38-0a4c8b1f0a11";
@@ -281,4 +281,25 @@ test("a link for people the family chooses: plays without our yes, is on no list
   expect((await guest.goto(`/made/${id}`))!.status()).toBe(404); expect((await guest.goto(`/made/${id}?key=guess`))!.status()).toBe(404); await guest.goto("/", { waitUntil: "networkidle" }); await expect(guest.locator(`#made a[href="/made/${id}"]`)).toHaveCount(0); expect(JSON.stringify(await (await out.request.get("/api/made")).json())).not.toContain(id);
   await page.getByRole("button", { name: "End the link to play" }).click(); await expect(page.locator(".studio-url")).toHaveCount(0); expect((await guest.goto(link))!.status()).toBe(404); expect((await out.request.get(files)).status()).toBe(404);
   await Promise.all([context.close(), out.close()]);
+});
+
+test("the robot plays each new version on two screens: Game Maker mends what it found, the grown-up and the owner read it, and the owner lets it play again", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { context, page } = await withStudio(browser); await newGame(page);
+  const said = async () => { for (let i = 0; i < 6; i++) { const r = await ask(page, "robotSays"); if (!r.playing) return r; } throw new Error("still playing"); };
+  // The rocks do not hurt: nothing in the browser complains, and only playing it shows that.
+  const soft = FILES.map((x) => (x.path === "index.html" ? { ...x, text: x.text.replace("if (t.rock) return lose();", "if (t.rock) continue;") } : x)); expect(soft).not.toEqual(FILES);
+  expect(await ask(page, "tryGame", { slug: SLUG, files: soft })).toMatchObject({ ok: true, errors: [], next: expect.stringContaining("robotSays") });
+  const bad = await said(); expect(bad.mend.join("\n")).toMatch(/cannot be lost/); expect(bad.next).toContain("Mend these");
+  await expect(page.getByText("The robot played this version and found", { exact: false })).toBeVisible(); if (process.env.SHOTS) { await page.getByText("What the robot found").click(); await page.screenshot({ path: `${process.env.SHOTS}/robot-bad.png`, fullPage: true }); }
+
+  expect((await ask(page, "changeGame", { slug: SLUG, edits: [{ path: "index.html", old: "if (t.rock) continue;", new: "if (t.rock) return lose();" }] })).ok).toBe(true);
+  const good = await said(); expect(good.mend).toEqual([]); expect(good.works.join("\n")).toMatch(/lost/); await expect(page.getByText(/The robot played this version(\.|, and everything)/)).toBeVisible();
+  await page.getByRole("button", { name: "Put it on the site" }).click(); const box = page.getByRole("dialog"); await expect(box.getByText(/The robot played this version/)).toBeVisible(); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/robot-ask.png` });
+  await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
+
+  const boss = await owner(browser, { width: 390, height: 844 }), me = await boss.newPage(); await me.goto("/studio/review"); const w = me.getByRole("region", { name: "Star Catcher" });
+  await expect(w.getByRole("heading", { name: "The robot, in the family's browser" })).toBeVisible(); await w.getByRole("button", { name: "Let the robot play it here" }).click();
+  await expect(w.getByRole("heading", { name: "The robot, here just now" })).toBeVisible({ timeout: 60_000 }); await expect(w.getByText(/found .* to mend/)).toHaveCount(0); if (process.env.SHOTS) await me.screenshot({ path: `${process.env.SHOTS}/robot-owner.png`, fullPage: true });
+  await Promise.all([context.close(), boss.close()]);
 });
