@@ -1,0 +1,31 @@
+{
+  "schema": 2,
+  "engine": "web",
+  "isolated": true,
+  "entries": [
+    {
+      "slug": "battle",
+      "path": "index.html",
+      "title": "Robot Yard",
+      "short": "Dodge, and get through three waves of robots.",
+      "description": "Keep moving and dodge while you throw balls at runaway robots until their batteries are empty. Three waves, five hearts.",
+      "emoji": "🤖",
+      "author": "A maker",
+      "createdAt": "2026-12-30",
+      "shelf": "battle",
+      "input": [
+        "keys",
+        "tap"
+      ],
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "phone": "yes",
+      "tags": [],
+      "minAge": 7,
+      "controls": "Arrows or W A S D to move; you throw by yourself. On a phone, the stick.",
+      "cover": "cover.svg"
+    }
+  ]
+}

@@ -11,7 +11,7 @@ import { chromium } from "playwright-core";
 import { rolldown } from "rolldown";
 
 const site = fileURLToPath(new URL("..", import.meta.url)), at = (p) => path.join(site, p), FIX = "test/fixtures/";
-const GOOD = { star: `${FIX}studio-game`, hop: `${FIX}playtest/hop-to-the-flag`, quiz: `${FIX}playtest/sum-quiz`, penguin: `${FIX}playtest/penguin-slide` };
+const GOOD = { star: `${FIX}studio-game`, hop: `${FIX}playtest/hop-to-the-flag`, quiz: `${FIX}playtest/sum-quiz`, penguin: `${FIX}playtest/penguin-slide`, ...Object.fromEntries(fs.readdirSync(at("src/starts"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => [`start ${d.name}`, `src/starts/${d.name}`])) };
 /** [name, game, what is replaced, by what, words the robot must say] */
 export const BROKEN = [
   ["star: Play does nothing", "star", '$("go").onclick = press;', "", /does not start|does nothing|changes nothing/, [["(e.key === \" \" || e.key === \"Enter\") && state", "false && state"]]],
@@ -48,7 +48,7 @@ export const BROKEN = [
   ["penguin: the round is not counted", "penguin", "window.MGRounds && MGRounds.end();", "", /MGRounds\.end/],
 ];
 const args = process.argv.slice(2), folder = args[0] === "--game" ? path.resolve(args[1]) : null, only = folder ? null : args[0];
-const read = (dir) => new Map(fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => { const p = path.join(f.parentPath, f.name); return [path.relative(dir, p), fs.readFileSync(p)]; }));
+const base = fs.readFileSync(at("src/starts/base.js")), read = (dir) => new Map([...(dir.includes("src/starts") ? [["base.js", base]] : []), ...fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => { const p = path.join(f.parentPath, f.name); return [path.relative(dir, p), fs.readFileSync(p)]; })]);
 const TYPE = { html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css", json: "application/json", svg: "image/svg+xml", png: "image/png", webp: "image/webp", mp3: "audio/mpeg", glb: "model/gltf-binary" };
 const games = new Map(), jobs = [];
 const add = (name, files, want) => { const id = String(games.size); games.set(id, files); jobs.push({ name, id, want, phone: JSON.parse(files.get("game.json") ?? '{"entries":[{}]}').entries[0].phone !== "no" }); };
@@ -67,13 +67,13 @@ const server = http.createServer((q, s) => {
   s.writeHead(404); s.end();
 }).listen(0);
 await new Promise((r) => server.once("listening", r));
-const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const home = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 let right = 0, wrong = 0; const list = jobs.filter((j) => !only || j.name.includes(only)), began = Date.now();
 // Two at a time: more, and they slow each other down until the robot runs out of time.
 await Promise.all([0, 1].map(async () => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }); await page.goto(base);
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }); await page.goto(home);
   for (let j; (j = list.shift());) {
-    const t = Date.now(), r = await page.evaluate(([src, phone]) => window.Try.robotPlays(src, "", phone), [`${base}/g/${j.id}/index.html`, j.phone]);
+    const t = Date.now(), r = await page.evaluate(([src, phone]) => window.Try.robotPlays(src, "", phone), [`${home}/g/${j.id}/index.html`, j.phone]);
     const ok = j.want ? r.fix.some((x) => j.want.test(x)) : !r.fix.length && !r.unknown.length; if (ok) right++; else wrong++;
     console.log(`${ok ? "right" : "WRONG"}  ${j.name} (${((Date.now() - t) / 1000).toFixed(1)} s)`);
     if (!ok || only || folder) for (const k of ["fix", "fine", "unknown"]) for (const x of r[k]) console.log(`         ${k}: ${x}`);

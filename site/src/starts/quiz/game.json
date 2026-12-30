@@ -1,0 +1,31 @@
+{
+  "schema": 2,
+  "engine": "web",
+  "isolated": true,
+  "entries": [
+    {
+      "slug": "quiz",
+      "path": "index.html",
+      "title": "Animal Quiz",
+      "short": "Eight questions about animals. Be quick!",
+      "description": "Eight questions about animals, four answers each. Quick answers and answers in a row give more points. Three mistakes and it is over.",
+      "emoji": "🦒",
+      "author": "A maker",
+      "createdAt": "2026-12-30",
+      "shelf": "think",
+      "input": [
+        "keys",
+        "tap"
+      ],
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "phone": "yes",
+      "tags": [],
+      "minAge": 7,
+      "controls": "Click or tap the answer, or press 1 to 4.",
+      "cover": "cover.svg"
+    }
+  ]
+}

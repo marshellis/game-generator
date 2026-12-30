@@ -1,0 +1,31 @@
+{
+  "schema": 2,
+  "engine": "web",
+  "isolated": true,
+  "entries": [
+    {
+      "slug": "puzzle",
+      "path": "index.html",
+      "title": "Three in a Row",
+      "short": "Swap shapes and fill both orders in time.",
+      "description": "Swap two neighbours to make three or more in a row. Fill both orders before the time is up; long chains give more points.",
+      "emoji": "🧩",
+      "author": "A maker",
+      "createdAt": "2026-12-30",
+      "shelf": "think",
+      "input": [
+        "keys",
+        "tap"
+      ],
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "phone": "yes",
+      "tags": [],
+      "minAge": 5,
+      "controls": "Click or tap two neighbours, or slide from one to the other. Or arrows and Space.",
+      "cover": "cover.svg"
+    }
+  ]
+}
