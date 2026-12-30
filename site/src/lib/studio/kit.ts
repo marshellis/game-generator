@@ -27,11 +27,11 @@ const CANNOT = [
   "No Unity or Godot here. Those games are made through canopy.",
   "No server of its own, no other website, no camera and no microphone.",
 ];
-const FROM_START = "A game that began as one of our starting games has all that every game needs in base.js: the screen, keys, touch buttons, a stick, sound, pause, best score, the end of a round. Read the top of base.js, and make changes in game.js. Keep its slug, in game.json and in Game({ slug }): nobody sees it, and a version with another one is refused. Make it the maker's own: another title, who you are, what you meet, colors, levels and the cover. Keep the robot's part at the end of game.js true when the controls or the goal change.";
+const FROM_START = "A game that began as one of our starting games has all that every game needs in base.js: the screen, keys, touch buttons, a stick, sound, pause, best score, the end of a round. Read the top of base.js, and make changes in game.js with `edits`: never send base.js again, or all of game.js when a part of it changes. Keep its slug, in game.json and in Game({ slug }): nobody sees it, and a version with another one is refused. Make it the maker's own: another title, who you are, what you meet, colors, levels and the cover. Keep the robot's part at the end of game.js true when the controls or the goal change.";
 /** `author`: this is one of the site's own games, and who made it. */
 /** `empty`: nothing is made yet, so a start is worth choosing. */
 export const kitFor = (l: Limits, author?: string, empty = false) => ({
-  ...(empty && { starts: { how: "Whole games that play well already, with sound, pause, touch, a win and a lose. When one is close to what the maker wants, take it with page_startFrom and change it: quicker and better than from nothing. When none is close, send your own with page_tryGame.", kinds: KINDS } }),
+  ...(empty && { starts: { how: "Whole games that play well already, with sound, pause, touch, a win and a lose. When one is close to what the maker wants, take it with page_startFrom: they can play at once. Then change it with `edits` in page_changeGame, small ones first. When none is close, send your own with page_tryGame.", kinds: KINDS } }),
   ...(author && { thisGame: OWN.map((x) => x.replace("AUTHOR", author)) }),
   libraries: LIBRARIES.map(({ src, gives, after }) => ({ src, gives, ...(after && { after }) })),
   limits: { files: l.files, kilobytesOfText: Math.floor(l.bytes / 1000), kilobytesOfPicturesAndSounds: Math.floor(l.gameAssets / 1000) }, can: author ? CAN : [...CAN, FROM_START], cannot: CANNOT,

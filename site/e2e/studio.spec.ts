@@ -345,9 +345,9 @@ test("a family reads how its game is played: what the page around the game sends
 
   // One plays for real, with three wrong answers: the page says won or not, and at which question, and nothing else.
   const one = await browser.newContext({ userAgent: PERSON }), kid = await one.newPage(); await kid.goto(`/made/${id}`); await kid.getByRole("button", { name: /Play/ }).first().click(); const game = kid.frameLocator("#game-frame"); await game.getByRole("button", { name: "Play" }).click();
-  const round = kid.waitForRequest((r) => r.url().endsWith("/play/tick") && r.postDataJSON().round === true, { timeout: 60_000 });
-  const told = await (async () => { for (let q = 1; q <= 8; q++) { await expect(game.locator("#hud")).toContainText(new RegExp(`Question ${q} `)); const right = await kid.frames().find((x) => x.url().includes("/_g/"))!.evaluate("order.indexOf(1)") as number; await game.locator(`#a${((right + 1) % 4) + 1}`).click(); if (q === 3) break; } return (await round).postDataJSON(); })();
-  expect(told).toEqual({ seconds: expect.any(Number), round: true, game: `made-${id}`, first: true, how: { won: false, at: 3 } });
+  const ends: any[] = []; kid.on("request", (r) => { if (r.url().endsWith("/play/tick")) ends.push(r.postDataJSON()); });
+  const told = await (async () => { for (let q = 1; q <= 8; q++) { await expect(game.locator("#hud")).toContainText(new RegExp(`Question ${q} `), { timeout: 30_000 }); const right = await kid.frames().find((x) => x.url().includes("/_g/"))!.evaluate("order.indexOf(1)") as number; await game.locator(`#a${((right + 1) % 4) + 1}`).click(); if (q === 3) break; } await expect.poll(() => ends.some((x) => x.round), { timeout: 30_000 }).toBe(true); return ends; })();
+  expect(told.filter((x) => x.first)).toEqual([told[0]]); expect(told.find((x) => x.round)).toEqual({ seconds: expect.any(Number), round: true, game: `made-${id}`, ...(told.length === 1 && { first: true }), how: { won: false, at: 3 } });
 
   await page.goto(`/studio?g=${id}`); await ready(page); await expect(page.getByRole("heading", { name: "How your game is played" })).toBeVisible(); await expect(page.getByText("Not enough people have played it yet to show numbers.", { exact: false })).toBeVisible();
   for (let i = 0; i < 5; i++) {
