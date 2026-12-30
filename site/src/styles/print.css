@@ -3,6 +3,8 @@
   body { margin: 0; }
   .answer-key { page-break-before: always; }
   main { max-width: none; padding: 0; }
+  .activity, .worksheet svg, .answer-key svg, tr, li { break-inside: avoid; } /* a puzzle is not cut in two by the end of a page */
+  h1, h2 { break-after: avoid; }
 }
 .worksheet { padding: 16px; }
 .answer-key { padding: 16px; }

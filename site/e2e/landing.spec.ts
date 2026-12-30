@@ -16,6 +16,16 @@ test("a teacher finds a grade, a kind and a sheet to print, without signing in",
   await expect(page.locator('a[href$="/print"]').first()).toBeVisible();
 });
 
+test("on paper a puzzle is not cut in two, clues use the whole width, and nobody is told to tap", async ({ page }) => {
+  await page.emulateMedia({ media: "print" }); await page.setViewportSize({ width: 740, height: 980 }); // Letter, less a browser's usual margins
+  await page.goto("/packet/2026-06-01-math-mix-g3-1264355969/print");
+  await expect(page.getByText("Circle the number that matches each picture.")).toBeVisible(); await expect(page.getByText(/^Tap /)).toHaveCount(0);
+  for (const a of await page.locator(".activity").all()) await expect(a).toHaveCSS("break-inside", "avoid");
+  await page.goto("/puzzle/2026-06-01-the-great-pet-mix-up-3271092847/print");
+  expect((await page.locator(".clues").boundingBox())!.width).toBeGreaterThan(600);
+  expect(await page.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, document.querySelector("main")!.getBoundingClientRect().height <= 980])).toEqual([true, true]);
+});
+
 test("a coach sees both lacrosse games and gets to one", async ({ page }) => {
   await page.goto("/lacrosse");
   await both(page, "lacrosse", () => expect(page.locator(".feature").filter({ visible: true })).toHaveCount(2));
