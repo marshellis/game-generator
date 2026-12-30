@@ -1,4 +1,4 @@
-// Does the studio's robot (_sdk/studio-play.js) tell a good game from a broken one? It plays three known-good games and copies of them that were each
+// Does the studio's robot (_sdk/studio-play.js) tell a good game from a broken one? It plays known-good games and copies of them that were each
 // broken in one way, on both screens, with the studio page's own code around it, and prints what it got right (docs/testing.md).
 //   npm run robot                 all of them
 //   npm run robot -- hop          those with "hop" in the name, with everything the robot said
@@ -11,7 +11,7 @@ import { chromium } from "playwright-core";
 import { rolldown } from "rolldown";
 
 const site = fileURLToPath(new URL("..", import.meta.url)), at = (p) => path.join(site, p), FIX = "test/fixtures/";
-const GOOD = { star: `${FIX}studio-game`, hop: `${FIX}playtest/hop-to-the-flag`, quiz: `${FIX}playtest/sum-quiz` };
+const GOOD = { star: `${FIX}studio-game`, hop: `${FIX}playtest/hop-to-the-flag`, quiz: `${FIX}playtest/sum-quiz`, penguin: `${FIX}playtest/penguin-slide` };
 /** [name, game, what is replaced, by what, words the robot must say] */
 export const BROKEN = [
   ["star: Play does nothing", "star", '$("go").onclick = press;', "", /does not start|does nothing|changes nothing/, [["(e.key === \" \" || e.key === \"Enter\") && state", "false && state"]]],
@@ -36,6 +36,16 @@ export const BROKEN = [
   ["quiz: the round is not counted", "quiz", "MGRounds.end(); }", "}", /MGRounds\.end/],
   ["quiz: pale words", "quiz", "color: #2b2140", "color: #efe6cc", /[Hh]ard to read/],
   ["quiz: tiny buttons", "quiz", "min-width: 120px; min-height: 60px;", "font-size: 12px; width: 22px; padding: 0;", /too small for a finger/],
+  // Penguin Slide was made by Game Maker itself, and these were written before the robot had ever seen them.
+  ["penguin: the seal does nothing", "penguin", "< 29) return finish(false)", "< 0) return finish(false)", /lost/],
+  ["penguin: fish do not count", "penguin", "f.gone = true; score++;", "f.gone = true;", /could not win/],
+  ["penguin: up does nothing", "penguin", 'keys.has("arrowup")', 'keys.has("arowup")', /slides up/],
+  ["penguin: breaks at the third fish", "penguin", "beep(480 + score * 45);", "beep(480 + score * 45); if (score === 3) me.party.start();", /browser said/],
+  ["penguin: no finger", "penguin", '$("c").addEventListener("pointerdown"', '$("c").addEventListener("pointerdow"', /finger/],
+  ["penguin: the seal is far too fast", "penguin", "190, 0.7, 95 + score * 7", "2900, 0.7, 700", /could not win/],
+  ["penguin: tiny words", "penguin", "p { max-width: 24em;", "p { font-size: 8px; max-width: 24em;", /[Tt]oo small to read/],
+  ["penguin: stops after three seconds", "penguin", "draw(); requestAnimationFrame(frame);", "draw(); if (time < 3) requestAnimationFrame(frame);", /stops moving|stuck/],
+  ["penguin: the round is not counted", "penguin", "window.MGRounds && MGRounds.end();", "", /MGRounds\.end/],
 ];
 const args = process.argv.slice(2), folder = args[0] === "--game" ? path.resolve(args[1]) : null, only = folder ? null : args[0];
 const read = (dir) => new Map(fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => { const p = path.join(f.parentPath, f.name); return [path.relative(dir, p), fs.readFileSync(p)]; }));

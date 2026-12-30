@@ -269,21 +269,24 @@
     for (var pass = 0; pass < 5 && (todo = list.filter(function (x) { return !x.ok; })).length; pass++) for (var i = 0; i < todo.length; i++) {
       var x = todo[i], ms = Math.max(50, Math.min(2000, Number(x.c.ms) || 300)), p = phone || !x.c.keys ? x.c.touch : null;
       if (see().screen !== "play" && !(await again())) return false;
+      if (pass) { await run(300 + 300 * pass); if (see().screen !== "play") continue; }   // on ice, or in the air: wait until the last thing is over
       var a = see(); await run(ms); var b = see(), alone = !!ask("then", x.c.then, [a, b]);
       if (b.screen !== "play") continue;
       a = see(); press(x.c); await run(60);
       if (p && (p.dx || p.dy)) for (var k = 1, o = where(p); k <= 5 && o; k++) { if (fingers[0]) point(0, "move", o.x + (p.dx || 0) * k / 5, o.y + (p.dy || 0) * k / 5); await run(20); }
       if (p && (p.dx || p.dy) || x.c.tap) press(null);
-      await run(ms); b = see(); press(null); x.tries++;
-      if (ask("then", x.c.then, [a, b])) { x.ok = true; x.alone = alone; }
+      await run(ms); b = see(); press(null); var did = !!ask("then", x.c.then, [a, b]);
+      // What also happens without pressing says nothing: then it is tried again.
+      if (did && alone) x.alone = true; else { x.tries++; x.ok = did; }
       await run(200);
     }
     list.forEach(function (x) {
-      if (!x.tries) note("unknown", "Whether this works, because every round was over too soon: " + x.name + ".");
-      else if (!x.ok) note("fix", (phone ? "With a finger, this does not work: " : "This control does not do what the game says: ") + x.name + ".");
-      else if (x.alone) note("unknown", "Whether this works, because it also happens when nothing is pressed: " + x.name + ".");
+      if (x.ok) return;
+      if (x.alone && x.tries < 2) note("unknown", "Whether this works, because it also happens when nothing is pressed: " + x.name + ".");
+      else if (!x.tries) note("unknown", "Whether this works, because every round was over too soon: " + x.name + ".");
+      else note("fix", (phone ? "With a finger, this does not work: " : "This control does not do what the game says: ") + x.name + ".");
     });
-    var good = list.filter(function (x) { return x.ok && !x.alone; }).map(function (x) { return x.name; });
+    var good = list.filter(function (x) { return x.ok; }).map(function (x) { return x.name; });
     if (good.length) note("fine", "These controls work: " + good.join(", ") + ".");
     return true;
   }
