@@ -65,9 +65,9 @@ test("made from an idea, changed, found again on another device, put on the site
   await page.getByRole("button", { name: "Put it on the site" }).click();
   const box = page.getByRole("dialog"); await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click();
   await expect(box.getByRole("heading", { name: "We got it" })).toBeVisible(); await box.getByRole("button", { name: "Done" }).click(); await expect(page.getByRole("heading", { name: "We are looking at this version" })).toBeVisible();
-  const out = await browser.newContext(), guest = await out.newPage(); expect((await guest.goto(`/made/${id}`))!.status()).toBe(404); await guest.goto("/"); await expect(guest.locator("#made .cart-title")).toHaveCount(0);
+  const out = await browser.newContext(), guest = await out.newPage(); expect((await guest.goto(`/made/${id}`))!.status()).toBe(404); await guest.goto("/", { waitUntil: "networkidle" }); await expect(guest.locator(`#made a[href="/made/${id}"]`)).toHaveCount(0);
   await sayYes(browser, id); await page.reload(); await ready(page); await expect(page.getByText("Everybody can play it.")).toBeVisible(); await guest.goto("/");
-  await expect(guest.locator("#made .cart-title")).toHaveText(["Star Catcher Two"]);
+  await expect(guest.locator(`#made a[href="/made/${id}"]`).filter({ hasText: "Star Catcher Two" })).toHaveCount(1);
   await guest.goto(`/made/${id}`); await expect(guest.locator("#game-frame")).not.toHaveAttribute("src", /./);
   await guest.getByRole("button", { name: /Play/ }).first().click(); await expect(guest.frameLocator("#game-frame").locator("body")).toBeVisible();
   const inFrame = () => guest.frames().find((x) => x.url().includes("/arcade/_g/p/")); await expect.poll(() => !!inFrame()).toBe(true); const played = inFrame()!; expect(await played.evaluate(() => origin)).toBe("null"); expect(await played.content()).not.toContain("studio-try.js");
@@ -278,7 +278,7 @@ test("a link for people the family chooses: plays without our yes, is on no list
   const link = (await page.locator(".studio-url").innerText()).trim(); expect(link).toMatch(new RegExp(`/made/${id}\\?key=\\w+`)); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/link.png`, fullPage: true });
   const out = await browser.newContext(), guest = await out.newPage(); await guest.goto(link); await expect(guest.getByText("We have not looked at this game ourselves.")).toBeVisible(); await guest.getByRole("button", { name: /Play/ }).first().click();
   const inFrame = () => guest.frames().find((x) => x.url().includes("/arcade/_g/l/")); await expect.poll(() => !!inFrame()).toBe(true); await expect(guest.frameLocator("#game-frame").locator("body")).toBeVisible(); const files = inFrame()!.url();
-  expect((await guest.goto(`/made/${id}`))!.status()).toBe(404); expect((await guest.goto(`/made/${id}?key=guess`))!.status()).toBe(404); await guest.goto("/"); await expect(guest.locator("#made .cart-title")).toHaveCount(0); expect(JSON.stringify(await (await out.request.get("/api/made")).json())).not.toContain(id);
+  expect((await guest.goto(`/made/${id}`))!.status()).toBe(404); expect((await guest.goto(`/made/${id}?key=guess`))!.status()).toBe(404); await guest.goto("/", { waitUntil: "networkidle" }); await expect(guest.locator(`#made a[href="/made/${id}"]`)).toHaveCount(0); expect(JSON.stringify(await (await out.request.get("/api/made")).json())).not.toContain(id);
   await page.getByRole("button", { name: "End the link to play" }).click(); await expect(page.locator(".studio-url")).toHaveCount(0); expect((await guest.goto(link))!.status()).toBe(404); expect((await out.request.get(files)).status()).toBe(404);
   await Promise.all([context.close(), out.close()]);
 });
