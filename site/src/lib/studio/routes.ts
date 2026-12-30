@@ -2,7 +2,7 @@
 // anybody else as if it were not there. What comes from the page or from Game Maker is only ever text to check, never believed.
 import { createHash } from "node:crypto";
 import * as A from "../family/accounts";
-import { agreed, consentView } from "../family/consent";
+import { agreed } from "../family/consent";
 import type { FamilyDeps, FamilyResult } from "../family/accounts";
 import { register, type Req, type Route } from "../family/router";
 import { signToken } from "../family/token";
@@ -302,7 +302,7 @@ register({
   "GET studio": members(async (m, r, d) => {
     const may = await mayChat(m, d), games = await gamesOf(m.family, d.kv);
     return ok({
-      access: m.access, chat: may, games: await Promise.all(games.map((g) => brief(g, d))), ours: await others(m, games, d), limits: await limits(d.kv), names: nicknames(6), grownUp: !!m.parent, child: m.child, familyYes: m.parent ? consentView(m.parent).agreed : null,
+      access: m.access, chat: may, games: await Promise.all(games.map((g) => brief(g, d))), ours: await others(m, games, d), limits: await limits(d.kv), names: nicknames(6), grownUp: !!m.parent, child: m.child, familyYes: m.parent ? agreed(m.parent) : null,
       notice: { version: NOTICE_VERSION, text: NOTICE, agreed: m.family.agreed?.textVersion === NOTICE_VERSION },
     });
   }),

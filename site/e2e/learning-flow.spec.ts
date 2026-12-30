@@ -170,11 +170,13 @@ test("the parents' notice: what is new comes first, and it fits a phone", async 
     news: { c: { agreed: false, news: ["We can now save how far your child is in each game."] }, title: "Something is new. Is it OK with you?" },
     whole: { c: { agreed: false, news: [] }, title: "Before we save anything about your child" },
     waiting: { c: { agreed: false, news: [], waiting: true }, title: "Check your email" },
+    extra: { c: { agreed: true, news: ["Something new may be counted."] }, title: "Something is new. Is it OK with you?" },   // an older yes still counts for all else
   };
   for (const [name, s] of Object.entries(states)) for (const width of [390, 1280]) {
     consent = s.c; await page.setViewportSize({ width, height: 844 }); await page.goto("/family");
     await expect(page.getByRole("heading", { name: s.title })).toBeVisible();
     if (name === "news") await expect(page.getByText("We can now save how far your child is in each game.", { exact: true })).toBeVisible();
+    if (name === "extra") await expect(page.getByRole("button", { name: "Add my child" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} at ${width}`).toBeLessThanOrEqual(0);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}.png`, fullPage: name !== "news" });
   }

@@ -351,7 +351,7 @@ test("a family reads how its game is played: what the page around the game sends
 
   await page.goto(`/studio?g=${id}`); await ready(page); await expect(page.getByRole("heading", { name: "How your game is played" })).toBeVisible(); await expect(page.getByText("Not enough people have played it yet to show numbers.", { exact: false })).toBeVisible();
   for (let i = 0; i < 5; i++) {
-    const c = await browser.newContext({ userAgent: PERSON }), at = `/api/family/play/`; await c.request.get(`${at}status?game=made-${id}`);
+    const c = await browser.newContext({ userAgent: PERSON }), at = `/api/family/play/`; await becomeKid(c, await makeFamily(c)); expect(await (await c.request.get(`${at}status?game=made-${id}`)).json()).toMatchObject({ game: { counted: true } });   // children whose parent agreed
     await post(c.request, `${at}tick`, { seconds: 15, round: false, game: `made-${id}`, first: true, ...(i < 3 && { after: 1 }) }); for (let n = 0; n < 2; n++) await post(c.request, `${at}tick`, { seconds: 30, round: true, game: `made-${id}`, how: { won: false, at: 2 } }); await c.close();
   }
   await page.reload(); await expect(page.getByText("When players lose, it is most often here: Question 2.")).toBeVisible(); await expect(page.getByText("People played it about 5 times.")).toBeVisible(); await expect(page.getByText("Almost nobody wins. Make it a little easier.")).toBeVisible();

@@ -5,7 +5,7 @@ const times = (n: number) => `${n} time${n === 1 ? "" : "s"}`;
 export const WHO = "These are totals, rounded, from the last 8 weeks. They never say who played. Your own family and people with your link are not counted.";
 /** What there is to read. `stages`: the names of the game's parts. */
 export function playWords(p: Plays | null, stages: string[] = []): { facts: string[]; tips: string[] } {
-  if (!p) return { facts: ["Not enough people have played it yet to show numbers. You see them when at least 5 different people outside your family have played it in one week."], tips: [] };
+  if (!p) return { facts: ["Not enough people have played it yet to show numbers. You see them when at least 5 different players from other families, signed in, have played it in one week."], tips: [] };
   const [one, three, ten] = p.after, facts = [`People played it about ${times(p.times)}.`, `They play for about ${p.minutes} minute${p.minutes === 1 ? "" : "s"} each time.`, `Out of 10 people who start, ${one} are still playing after 1 minute, ${three} after 3 minutes and ${ten} after 10 minutes.`], tips: string[] = [];
   if (one <= 5) tips.push("Many stop in the first minute. Is it clear what to do? Is the start too hard?");
   else if (three <= one - 4) tips.push("Many stop between 1 and 3 minutes. Give them something new to find or reach in that time.");

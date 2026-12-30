@@ -1,12 +1,14 @@
 // How often a family's game is played, for the family that made it (docs/studio.md "How a game is played"). Totals per game and week, and never who:
-// a player is a number in a HyperLogLog, which keeps no list, made with a key that is destroyed when the week is over (report/count.ts). The maker's
+// a player is a number in a HyperLogLog, which keeps no list, made with a key that is destroyed when the week is over (report/count.ts). A child is
+// counted only when their parent agreed to that; somebody who is not signed in has nobody to ask, so they are in the totals and never told apart. The maker's
 // own family is not counted. A week is shown only when enough different people played in it, and every number is rounded, so that none of them
 // can point at one child.
 import { createHmac } from "node:crypto";
 import { GAMES, gameState } from "../game-state";
 import type { FamilyDeps } from "../family/accounts";
-import { GUEST_MAX_AGE, HOUSEHOLD_MAX_AGE, profileKey } from "../family/accounts";
-import type { ProfileRecord } from "../family/types";
+import { HOUSEHOLD_MAX_AGE, householdKey, parentIdKey, profileKey } from "../family/accounts";
+import { agreedTo, PLAYS_SINCE } from "../family/consent";
+import type { Household, ParentRecord, ProfileRecord } from "../family/types";
 import type { Req, Route } from "../family/router";
 import { verifyToken } from "../family/token";
 import { verifySession } from "../profile/session";
@@ -16,7 +18,7 @@ import { reportStore, type Op, type ReportStore } from "../report/store";
 import { hasAccess } from "./access";
 import { getGame, liveVersion, madeName } from "./games";
 
-/** So many different people outside the family in one week, or that week is not shown. The same for "where they lose". */
+/** So many different people outside the family, signed in and with their parent's yes, in one week, or that week is not shown. The same for "where they lose". */
 export const ENOUGH = 5;
 export const WEEKS = 8, STAGES = 20;
 const TTL = 60 * 86400, WEEK = 7 * 86400_000, MARKS = [1, 3, 10] as const;
@@ -35,35 +37,38 @@ async function familysGame(name: unknown, d: FamilyDeps): Promise<{ name: string
   const bundle = GAMES.find((x) => x.slug === name)?.bundle, hid = bundle && (await gameState(d.kv, d.now)).ours?.[bundle];
   return hid ? { name: bundle, hid } : null;
 }
-/** Which player this is, as text that is scrambled at once, and whether they belong to `hid`, by their account or by the device they play on. */
-async function player(r: Req, hid: string, d: FamilyDeps): Promise<string | null> {
+const saidYes = async (hid: string, d: FamilyDeps) => { const hh = await d.kv.get<Household>(householdKey(hid)), p = hh && (await d.kv.get<ParentRecord>(parentIdKey(hh.parentIds[0]!))); return !!p && agreedTo(p, PLAYS_SINCE); };
+/** Null: not counted, and the page is not told to send anything. `who`: a child whose parent agreed, as text that is scrambled at once; null for somebody not
+ *  signed in. Not counted: the family that made the game, a child (or a family's device) whose parent has not agreed, and an account without a parent. */
+async function player(r: Req, hid: string, d: FamilyDeps): Promise<{ who: string | null } | null> {
+  if (isRobot(r.headers?.["user-agent"] ?? null)) return null;
   const now = Math.floor(d.now / 1000), device = verifyToken("household", r.tokens.household, d.secret, now, HOUSEHOLD_MAX_AGE), user = verifySession(r.childToken, d.secret, now)?.username;
   if (device === hid) return null;
-  if (user) return (await d.kv.get<ProfileRecord>(profileKey(user)))?.householdId === hid ? null : `u:${user}`;
-  const guest = verifyToken("guest", r.tokens.guest, d.secret, now, GUEST_MAX_AGE); return guest && `g:${guest}`;
+  const family = user ? (await d.kv.get<ProfileRecord>(profileKey(user)))?.householdId : device;
+  if (family === hid || (user && !family) || (family && !(await saidYes(family, d)))) return null;
+  return { who: user ? `u:${user}` : null };
 }
 /** Around the play clock's two calls (family/play.ts): counts a tick the server took, and tells the page `counted`. Without that word the page sends
  *  nothing for these totals, so for every other game nothing is sent and nothing is kept. Never in the way of the game: whatever goes wrong here, nothing is counted. */
 export const withPlays = (route: Route): Route => async (r, d) => {
   const res = await route(r, d); if (res.status !== 200) return res;
   try {
-    const get = r.method === "GET", g = await counted(get ? r.query.game : r.body.game, d); if (!g) return res;
-    if (!get) await countPlays(r, g, d);
+    const get = r.method === "GET", g = await counted(get ? r.query.game : r.body.game, d), p = g && (await player(r, g.hid, d)); if (!g || !p) return res;
+    if (!get) await countPlays(r, g.name, p.who, d);
     const json = res.json as { game?: object }; return { ...res, json: { ...json, game: { ...json.game, counted: true } } };
   } catch { return res; }
 };
-async function countPlays(r: Req, g: { name: string; hid: string }, d: FamilyDeps): Promise<void> {
-  const who = isRobot(r.headers?.["user-agent"] ?? null) ? null : await player(r, g.hid, d); if (!who) return;
-  const s = store(), week = weekOf(d.now), k = keys(week, g.name), ops: Op[] = [], add = (f: string, n = 1) => ops.push(["hincrby", k.totals, f, n]);
-  const mac = async () => createHmac("sha256", await secretOf(week, s)).update(who).digest("hex").slice(0, 32);
+async function countPlays(r: Req, name: string, who: string | null, d: FamilyDeps): Promise<void> {
+  const s = store(), week = weekOf(d.now), k = keys(week, name), ops: Op[] = [], add = (f: string, n = 1) => ops.push(["hincrby", k.totals, f, n]);
+  const person = async (key: string) => { if (who) ops.push(["pfadd", key, createHmac("sha256", await secretOf(week, s)).update(who).digest("hex").slice(0, 32)], ["expire", key, TTL]); };
   add("sec", Math.max(0, Math.min(60, Math.round(Number(r.body.seconds) || 0))));
-  if (r.body.first === true) { add("times"); ops.push(["pfadd", k.people, await mac()], ["expire", k.totals, TTL], ["expire", k.people, TTL]); }
+  if (r.body.first === true) { add("times"); await person(k.people); }
   if (MARKS.includes(r.body.after as 1)) add(`m${r.body.after}`);
   if (r.body.round === true) {
     const how = (r.body.how ?? {}) as { won?: unknown; at?: unknown }, at = stage(how.at);
-    if (typeof how.won === "boolean") { add(how.won ? "won" : "lost"); if (!how.won && at) ops.push(["pfadd", k.lost(at), await mac()], ["expire", k.lost(at), TTL]); }
+    if (typeof how.won === "boolean") { add(how.won ? "won" : "lost"); if (!how.won && at) await person(k.lost(at)); }
   }
-  await s.write(ops);
+  ops.push(["expire", k.totals, TTL]); await s.write(ops);
 }
 
 export interface Plays { /** About how many times, in the weeks that can be shown. */ times: number; minutes: number; /** Of ten who start, how many still play after 1, 3 and 10 minutes. */ after: [number, number, number]; /** Of ten rounds; null when the game does not say who won. */ won: number | null; /** Where most of those who lose, lose. */ lost: number | null }

@@ -9,6 +9,7 @@ import { deletePlayer, exportPlayer } from "../profile/records";
 import { entKey, isRenewing, purchases } from "./purchases";
 import { signToken, verifyToken } from "./token";
 import { deleteStudio, exportStudio } from "../studio/games";
+import { inUse } from "../studio/access";
 
 /** The version a parent agrees to. Any change of NOTICE needs a new one (a letter is enough: "2026-12-26b"): their record says which words they read. */
 export const CONSENT_VERSION = "2026-12-30e";
@@ -17,17 +18,21 @@ export const CONSENT_VERSION = "2026-12-30e";
  *  information about a child, somebody new who gets it, a new use): empty this list and add a line to CHANGES. The game studio (2026-12-29) is
  *  such a thing, but only for the few families who have it: it asks them itself, before the first word, and again when its own notice changes (studio/notice.ts), as for the pictures and sounds they can add (b). */
 const SAME_PRACTICE = ["2026-12-30d", "2026-12-30c", "2026-12-30b", "2026-12-30", "2026-12-29b", "2026-12-29", "2026-12-28", "2026-12-27", "2026-12-26b", "2026-12-26", "2026-12-25"];
-/** What was new, by the version that brought it. Somebody who agreed before that sees these lines first, not the whole notice as if it were new. */
-const CHANGES: { version: string; text: string }[] = [];
+/** What was new, by the version that brought it. Somebody who agreed before that sees these lines first, not the whole notice as if it were new. A yes to
+ *  an older version that still counts goes on counting for all it said: only the new thing waits (`agreedTo`), and nothing else changes for the family. */
+export const PLAYS_SINCE = "2026-12-30e";
+const CHANGES: { version: string; text: string }[] = [
+  { version: PLAYS_SINCE, text: "A family that made a game here can see how it is played by everybody together: how often, for how long, and where players win or lose. If you agree, your child's plays are added to those totals. To count how many different people played, we scramble your child's account with a key we destroy after the week. Nobody can see who played." },
+];
 const FIRST_VERSION = "2026-12-25";
 /** Short on purpose, and complete: 312.4(c)(1) wants all of this in the notice itself, not behind a link. The words before the colon are shown in bold. */
 export const NOTICE = [
-  "We save: a nickname we pick, a picture they choose, birth year, play time, scores, finished puzzles, what they are good at or still learning, and how far they are in each game. That can include something they typed in a game, like a hero's name.",
+  "We save: a nickname we pick, a picture they choose, birth year, play time, scores, finished puzzles, what they are good at or still learning, and how far they are in each game. This can include something typed in a game, like a hero's name.",
   "We use it to: save their games, keep your time limits and pick questions that fit. No ads. We never sell it.",
-  "Who sees it: you, your child and us. The companies that run our computers handle it only for us. In an online game, others see the nickname, and friends see when your child plays.",
-  "Public: nothing else. Leaderboards are a separate choice, and they are off until you turn them on.",
-  "If you say no: we make no profile. Your child can still play as a guest, and all we keep about them is today's play time.",
-  "You can change your mind: see, download, correct or delete everything on your family page at any time.",
+  "Who sees it: you, your child and us. The companies that run our computers handle it only for us. Online, others see the nickname, and friends see when your child plays. Families who made a game see totals of its plays, never who.",
+  "Public: nothing else. Leaderboards are a separate choice, off until you agree.",
+  "If you say no: we make no profile. Your child can play as a guest, and we only keep today's play time.",
+  "Change your mind any time: see, download, correct or delete everything on your family page.",
 ];
 /** How long an account waits for a yes by email before it is deleted, the parent's address included. */
 export const WAIT_SEC = 7 * 86400;
@@ -38,9 +43,12 @@ export const byEmail = () => mailer() !== null;
 /** May this parent add a child now? They agreed to the text as it is today, in the way we ask for it today. */
 const current = (version: string) => version === CONSENT_VERSION || SAME_PRACTICE.includes(version);
 export const agreed = (p: ParentRecord) => current(p.consent.textVersion) && (byEmail() ? p.consent.method === "email-plus" : p.consent.method !== "waiting");
+/** Did they agree to a text that named this? For something new that waits for their yes. */
+export const agreedTo = (p: ParentRecord, since: string) => agreed(p) && p.consent.textVersion >= since;
 /** Empty for somebody who never agreed, or so long ago that this list does not tell the whole story: they read it all. */
 const news = (p: ParentRecord) => (p.consent.method === "waiting" || p.consent.textVersion < FIRST_VERSION ? [] : CHANGES.filter((c) => c.version > p.consent.textVersion).map((c) => c.text));
-export const consentView = (p: ParentRecord) => ({ agreed: agreed(p), news: news(p), waiting: p.consent.method === "waiting" || !!p.consent.asked, ts: p.consent.ts, version: p.consent.textVersion, method: p.consent.method, latest: CONSENT_VERSION });
+/** `asking`: false while the new thing cannot happen to anybody yet, so nobody is asked about it (`studio/access.ts` inUse). */
+export const consentView = (p: ParentRecord, asking: boolean) => ({ agreed: agreed(p), news: asking || !agreed(p) ? news(p) : [], waiting: p.consent.method === "waiting" || !!p.consent.asked, ts: p.consent.ts, version: p.consent.textVersion, method: p.consent.method, latest: CONSENT_VERSION });
 
 async function save(p: ParentRecord, d: FamilyDeps, ttlSec?: number) {
   await d.kv.set(A.parentIdKey(p.id), p, { ttlSec });
@@ -76,10 +84,11 @@ export async function agree(t: Tokens, input: { version?: unknown }, d: FamilyDe
   const p = await A.parentFrom(t, d);
   if (!p) return err(401, "parent-required");
   if (input.version !== CONSENT_VERSION) return err(409, "notice-changed");
-  if (agreed(p)) return { status: 200, json: { consent: consentView(p) } };
+  const asking = await inUse(d.kv);
+  if (agreed(p) && !news(p).length) return { status: 200, json: { consent: consentView(p, asking) } };
   if (byEmail() && !(await d.kv.set(`near:mail:${p.id}`, 1, { nx: true, ttlSec: 60 }))) return err(429, "email-just-sent");
   if (!(await askConsent(p, d, p.consent.method === "waiting"))) return err(502, "email-failed");
-  return { status: 200, json: { consent: consentView((await d.kv.get<ParentRecord>(A.parentIdKey(p.id)))!) } };
+  return { status: 200, json: { consent: consentView((await d.kv.get<ParentRecord>(A.parentIdKey(p.id)))!, asking) } };
 }
 
 /** The button behind the emailed link. A POST with the token, so a mail scanner that opens links agrees to nothing. */
@@ -87,7 +96,7 @@ export async function confirm(input: { token?: unknown }, d: FamilyDeps): Promis
   const id = verifyToken("consent", String(input.token ?? ""), d.secret, Math.floor(d.now / 1000), WAIT_SEC);
   const p = id ? await d.kv.get<ParentRecord>(A.parentIdKey(id)) : null;
   if (!p) return err(410, "link-ended");
-  if (p.consent.method === "email-plus" && current(p.consent.textVersion)) return { status: 200, json: { ok: true } };
+  if (p.consent.method === "email-plus" && current(p.consent.textVersion) && !news(p).length) return { status: 200, json: { ok: true } };
   const send = mailer();
   // The second email is part of the yes: if it cannot be sent, the yes is not recorded and the link still works.
   if (!send || !(await send({

@@ -15,7 +15,7 @@ export async function admin(b: Record<string, unknown>, d: FamilyDeps): Promise<
     case undefined: break;
     // An owner says which games everybody can play, so no key of ours names one once there is one: that takes the database itself.
     case "owners": if (!inMemory() && ((await d.kv.get<string[]>("studio:owners")) ?? []).length) return no(403, "there is an owner already"); if (!(await setOwners(d.kv, b.emails))) return no(400, "emails: a list of at most 5"); break;
-    case "give": case "take": if (!(await changeAccess(b.action, b.email, d))) return no(404, "no-such-account"); break;
+    case "give": case "take": if (!(await changeAccess(b.action, b.email, d, b.test === true))) return no(404, "no-such-account"); break;
     case "own": {
       const hid = await familyOf(b.email, d), games = Array.isArray(b.games) ? b.games.map(String) : [];
       if (!hid) return no(404, "no-such-account");

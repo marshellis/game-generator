@@ -67,7 +67,9 @@ Under a game that is on the site, its family reads how often it was played, for 
 - **Never few enough to point at a child.** A week counts only when at least 5 different people played (`ENOUGH`), each week by itself; "where they lose" needs 5 different people who lost there. Numbers are rounded.
   With fewer, the page says only that there are not enough yet, not how many.
 - **Different people without who:** the week's key and HyperLogLog of [logging.md](logging.md). The key is destroyed after the week.
-- **Not counted:** the maker's own family (by account, and by device for guests), games played through a family's link, drafts, and robots.
+- **A child is counted only after their parent's yes** to this (`PLAYS_SINCE` in `family/consent.ts`), and until then their page is not told to send anything. An older yes goes on counting for all else. Parents see
+  the question only while a real family has the studio (`inUse`; `give` with `test: true` is our own test family). Somebody not signed in has no parent to ask: only plain totals, never told apart, and they do not count towards the 5.
+- **Not counted:** the maker's own family (by account, and by device for guests), an account without a parent, games played through a family's link, drafts, and robots.
 - **Which games:** games from the studio, and the site's own games that belong to a family, while that family has the studio. The server says so in the play clock's answer (`game.counted`); without that word the page
   sends nothing of this and the server keeps nothing (tested for every game on the site). Nobody else sees the numbers, and Game Maker is not told them.
 - Tests: `test/sim/studio-plays.sim.test.ts` (the attacker is a maker who wants to know what one child did).

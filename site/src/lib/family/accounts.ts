@@ -25,6 +25,7 @@ import { signToken, verifyToken } from "./token";
 import { limit } from "./money";
 import { purchases } from "./purchases";
 import { agreed, askConsent, byEmail, CONSENT_VERSION, consentView } from "./consent";
+import { inUse } from "../studio/access";
 
 export const PARENT_COOKIE = "mg_parent";
 export const HOUSEHOLD_COOKIE = "mg_household";
@@ -198,7 +199,7 @@ export async function getHousehold(t: Tokens, d: FamilyDeps): Promise<FamilyResu
   return {
     status: 200,
     json: {
-      household: publicHousehold(hh), email: parent.email, consent: consentView(parent), limits: { maxProfiles: await childrenLimit(hh.id, d) },
+      household: publicHousehold(hh), email: parent.email, consent: consentView(parent, await inUse(d.kv)), limits: { maxProfiles: await childrenLimit(hh.id, d) },
       profiles: profiles.map((p) => ({ username: p.username, birthYear: p.birthYear, locked: !!p.pinHash, settings: p.settings })),
     },
   };

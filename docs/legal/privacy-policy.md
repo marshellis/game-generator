@@ -74,7 +74,7 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | How many new accounts were made from one internet connection today (the same scrambled code) | To stop somebody making thousands | 1 day |
 | Notes the computers leave themselves so nothing is counted twice | To keep the site working | Up to 7 days, most a few seconds |
 | Gift codes we have made, scrambled, and what each one gives. Nothing about a person | So a family can use one | Until the code ends, at most 1 year |
-| For a game made by a family with the game studio: how often it was played each week and for how long, how many rounds were won and lost, and in which part of the game players lost. Only totals for everybody together. To count different players we scramble their number with a key we destroy after the week, and keep no list | So the family that made the game can make it better. They see rounded totals, and only for a week in which at least 5 people outside their family played | 60 days, or until the game is deleted |
+| For a game made by a family with the game studio: how often it was played each week and for how long, how many rounds were won and lost, and in which part of the game players lost. Only totals for everybody together. A child's plays are added only after their parent said yes to this. To count different children we scramble their account with a key we destroy after the week, and keep no list. Somebody who is not signed in is only in the totals | So the family that made the game can make it better. They see rounded totals, and only for a week in which at least 5 different signed-in players outside their family played | 60 days, or until the game is deleted |
 | Weekly totals of how much each part of the site is used, and errors. No names | To see what works and what is broken | Up to 60 days |
 
 <!-- /stored -->
@@ -85,13 +85,13 @@ We never ask a child for a real name, an email address, a phone number, a home a
 
 ## Playing without a profile
 
-A guest is a random number in a cookie. It is there to count today's play time, and it is gone after 3 days. We also use it, scrambled, to count how many different people use the site or play a family's game in a week. That count keeps no list. We cannot tell who a guest is.
+A guest is a random number in a cookie. It is there to count today's play time, and it is gone after 3 days. We also use it, scrambled, to count how many different people use each part of the site in a week. That count keeps no list. We cannot tell who a guest is.
 
 Until December 27, 2026, someone could also make a small account alone, to save scores. No new ones are made: a new player gets an account from a parent. The ones that exist still work. They have no birth year and nothing about learning. Their scores are on no leaderboard, unless a parent brings the account into a family and says yes to that. The player can download or delete it on the [profile page](/profile). (Accounts made before December 25, 2026 have a name that somebody typed. It can be changed to a picked one on the same page.) If you are the parent, you can bring that account into your family, or ask us to delete it.
 
 ## Cookies
 
-Four cookies, all ours. We use them to sign you in, to count play time, and to count how many different people came in a week (scrambled, with a key we destroy after the week), and for nothing else. No cookie follows you to another site, no other company can read them, and we do not use them to build a picture of anybody or to choose what to show them. Only one part of our code can set a cookie, and a test checks that.
+Four cookies, all ours. We use them to sign you in, to count play time, to see that an account is still used, and to count how many different people use each part of the site in a week, and on how many days. For that count we scramble the number or account with a key we destroy after the week, and keep no list. We use them for nothing else. No cookie follows you to another site, no other company can read them, and we do not use them to build a picture of anybody or to choose what to show them. Only one part of our code can set a cookie, and a test checks that.
 
 <!-- cookies -->
 
@@ -100,7 +100,7 @@ Four cookies, all ours. We use them to sign you in, to count play time, and to c
 | `mg_session` | Keeps a player signed in | 90 days |
 | `mg_parent` | Keeps the family page open for a parent | 30 minutes |
 | `mg_household` | Remembers that this device belongs to a family, for "Who's playing?" | 1 year |
-| `mg_guest` | A random number for somebody who is not signed in, to count today's play time and, scrambled, how many different people came in a week | 3 days |
+| `mg_guest` | A random number for somebody who is not signed in, to count today's play time and, scrambled, how many different people use each part of the site in a week | 3 days |
 
 <!-- /cookies -->
 
@@ -136,7 +136,7 @@ Everybody in the family who opens the studio sees the same games and messages. A
 
 **Games from the studio.** Only the parent can ask to put a game on the site, and take it off again. Before anybody else can find it, one of us plays it, and an AI of ours (Claude, at Canopy) reads its files and tells us what it found. When we say yes, anybody can play it. It shows a made-up maker name that we pick, like "brave-fox-12", and never who made it. The parent can also make a link to a game and give it to people they choose: whoever has the link can play that game, without our having looked at it, until the parent ends the link.
 
-A family that made a game sees how it is played by everybody together: about how often, for how long, how many win, and where players lose. It sees rounded totals, only for a week in which at least 5 people outside the family played, and never who.
+A family that made a game sees how it is played by everybody together: about how often, for how long, how many win, and where players lose. It sees rounded totals, only for a week in which at least 5 different signed-in players from other families played, and never who. A child's plays are in the totals only after their parent said yes to this. Somebody who is not signed in is counted in the totals, but we do not count how many different ones there were.
 
 Those are the only ways to show something to others here. We pick nicknames so that they do not say who somebody is.
 

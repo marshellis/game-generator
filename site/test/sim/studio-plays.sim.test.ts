@@ -29,27 +29,32 @@ async function play(b: Browser, { min = 1, lost = 0, game = `made-${id}` } = {})
   await tick(b, { seconds: 0, round: true, how: lost ? { won: false, at: lost } : { won: true } }, game);
 }
 const seen = async (b = mum.b, game = id) => (await b.get(at(game, "plays"))).json;
-const guests = async (n: number, o = {}) => { for (let i = 0; i < n; i++) await play(await guest(), o); };
+/** A child of another family whose parent agreed to the text as it is now. */
+let made = 0; beforeEach(() => { made = 0; }); const child = async () => (await (await Parent.signup(w, `p${++made}@x.com`)).addChild(`shy-otter-${10 + made}`, 2016, { allowance: { freePlayMin: 600, maxPlayMin: 600 } })).b;
+const kids = async (n: number, o = {}) => { for (let i = 0; i < n; i++) await play(await child(), o); };
+/** The parent's yes is to the text of `version`. */
+const yesTo = async (email: string, version: string) => { const id = await w.kv.get<string>(`parent:${email}`), p = await w.kv.get<any>(`parentid:${id}`); await w.kv.set(`parentid:${id}`, { ...p, consent: { ...p.consent, textVersion: version } }); };
+const OLD = "2026-12-30d", news = async (p: Parent) => (await p.b.get("/api/family/household")).json.consent;
 
 it("nothing is said until enough different people played, however often the few did", async () => {
-  expect(await seen()).toEqual({ on: true, plays: null, stages: [] }); const one = await guest(); for (let i = 0; i < 12; i++) await play(one, { lost: 2 });
-  await guests(ENOUGH - 2, { lost: 2 }); const few = await seen(); expect(few).toEqual({ on: true, plays: null, stages: [] }); expect(playWords(few.plays).facts.join()).toContain("Not enough people");
-  await guests(1, { lost: 2 }); expect((await seen()).plays).toMatchObject({ times: 15, minutes: 1, after: [10, 0, 0], won: 0, lost: 2 });
+  expect(await seen()).toEqual({ on: true, plays: null, stages: [] }); const one = await child(); for (let i = 0; i < 12; i++) await play(one, { lost: 2 });
+  await kids(ENOUGH - 2, { lost: 2 }); const few = await seen(); expect(few).toEqual({ on: true, plays: null, stages: [] }); expect(playWords(few.plays).facts.join()).toContain("Not enough people");
+  await kids(1, { lost: 2 }); expect((await seen()).plays).toMatchObject({ times: 15, minutes: 1, after: [10, 0, 0], won: 0, lost: 2 });
 });
 it("each week has to have enough by itself: a few each week never add up to something", async () => {
-  for (let i = 0; i < 4; i++) { await guests(ENOUGH - 1); w.advance(7 * 86400e3); } expect((await seen()).plays).toBeNull();
-  await guests(ENOUGH); w.advance(7 * 86400e3); await guests(1, { min: 3 }); expect((await seen()).plays).toMatchObject({ times: 5, after: [10, 0, 0] });   // the one of this week is not in it
+  for (let i = 0; i < 4; i++) { await kids(ENOUGH - 1); w.advance(7 * 86400e3); await mum.login(); } expect((await seen()).plays).toBeNull();
+  await kids(ENOUGH); w.advance(7 * 86400e3); await kids(1, { min: 3 }); expect((await seen()).plays).toMatchObject({ times: 5, after: [10, 0, 0] });   // the one of this week is not in it
   w.advance(9 * 7 * 86400e3); expect((await seen()).plays).toBeNull();
 });
 it("where players lose is only said when enough different people lost there", async () => {
-  const one = await guest(); for (let i = 0; i < 20; i++) await play(one, { lost: 7 }); await guests(ENOUGH, { lost: 3 }); expect((await seen()).plays).toMatchObject({ lost: 3 });
+  const one = await child(); for (let i = 0; i < 20; i++) await play(one, { lost: 7 }); await kids(ENOUGH, { lost: 3 }); expect((await seen()).plays).toMatchObject({ lost: 3 });
 });
 it("the maker's own family is not counted: not signed in, not as a guest on their own device, and not on the link they gave out", async () => {
   const kid = await mum.addChild("wise-yeti-56", 2017); await play(kid.b); await play(mum.b); const link = (await mum.b.post(at(id, "share"), { on: true, release, maker: "brave-fox-12" })).json.link.path.split("key=")[1];
-  for (let i = 0; i < ENOUGH; i++) await play(await guest(), { game: `link-${id}` }); expect(link).toBeTruthy(); await guests(ENOUGH - 1); expect((await seen()).plays).toBeNull(); expect(JSON.stringify(store.dump())).not.toContain("link-");
+  for (let i = 0; i < ENOUGH; i++) await play(await child(), { game: `link-${id}` }); expect(link).toBeTruthy(); await kids(ENOUGH - 1); expect((await seen()).plays).toBeNull(); expect(JSON.stringify(store.dump())).not.toContain("link-");
 });
 it("only the family that made it can ask, and a robot, a draft and a game taken down count nothing", async () => {
-  await guests(ENOUGH); const other = await studioParent(w, "other@x.com"); expect((await other.b.get(at(id, "plays"))).status).toBe(404); expect((await w.browser().get(at(id, "plays"))).status).toBe(404);
+  await kids(ENOUGH); const other = await studioParent(w, "other@x.com"); expect((await other.b.get(at(id, "plays"))).status).toBe(404); expect((await w.browser().get(at(id, "plays"))).status).toBe(404);
   const was = JSON.stringify(store.dump()), two = await make(mum.b); expect(await seen(mum.b, two.id)).toMatchObject({ on: false, plays: null }); await play(await guest(), { game: `made-${two.id}` }); await play(await guest(), { game: "made-000000000000" }); await play(await guest(), { game: "flappy" });
   const bot = await guest(); bot.agent = "Mozilla/5.0 MarshellisRobot/1"; await play(bot); await mum.b.post(at(id, "down"), {}); await play(await guest()); expect(JSON.stringify(store.dump())).toBe(was); expect(await seen()).toMatchObject({ on: false, plays: null });
 });
@@ -60,7 +65,7 @@ it("what a page sends is numbers from a short list, and nothing about the player
   expect(Object.keys(totals).sort()).toEqual(["lost", "m1", "sec", "times"]); expect(Number(totals.sec)).toBeLessThanOrEqual(60 + 15 * 7); expect(Object.keys(dump).filter((k) => /:l\d+$/.test(k))).toEqual([expect.stringMatching(/:l2$/)]);
 });
 it("deleting the game deletes its numbers", async () => {
-  await guests(ENOUGH, { lost: 1 }); expect(JSON.stringify(Object.keys(store.dump()))).toContain(id); await mum.login(); expect((await mum.b.request("DELETE", at(id), { password: PASSWORD })).ok).toBe(true); expect(JSON.stringify(Object.keys(store.dump()))).not.toContain(id);
+  await kids(ENOUGH, { lost: 1 }); expect(JSON.stringify(Object.keys(store.dump()))).toContain(id); await mum.login(); expect((await mum.b.request("DELETE", at(id), { password: PASSWORD })).ok).toBe(true); expect(JSON.stringify(Object.keys(store.dump()))).not.toContain(id);
 });
 it("the clock answers the same when counting goes wrong", async () => {
   setPlaysStore({ ...store, write: async () => { throw new Error("the store is away"); } }); expect((await tick(await guest(), { first: true })).ok).toBe(true);
@@ -100,4 +105,29 @@ it("no game on the site is counted while no family with the studio owns one, eve
   expect(GAMES.length).toBeGreaterThan(20);
   for (const game of [...GAMES.map((g) => g.slug), "no-such-game"]) { const b = await guest(), r = await tick(b, { first: true, after: 1, round: true, how: { won: false, at: 2 } }, game); expect(r.ok, game).toBe(true); expect(JSON.stringify(r.json), game).not.toContain("counted"); }
   expect(store.dump()).toEqual({}); expect(keptKeys()).toEqual([]);
+});
+
+it("a child is counted only after their parent agreed to this, and nothing else changes for them meanwhile", async () => {
+  const dad = await Parent.signup(w, "dad@x.com"), kid = await dad.addChild("wise-yeti-56", 2017, { leaderboard: true, allowance: { freePlayMin: 600, maxPlayMin: 600 } }); await yesTo("dad@x.com", OLD);
+  for (const b of [kid.b, dad.b]) { const { sent, said } = await realPlay(b, `made-${id}`); expect(sent.length).toBeGreaterThan(20); for (const x of sent) expect(Object.keys(x).sort()).toEqual(["game", "round", "seconds"]); expect(JSON.stringify(said)).not.toContain("counted"); }
+  await play(kid.b, { lost: 2 }); expect(store.dump()).toEqual({});   // also when the page sends it by itself
+  expect((await kid.status()).ok).toBe(true); expect((await kid.b.post("/api/family/save", { game: `made-${id}`, value: "1", base: 0 })).status).toBe(200);
+  expect((await kid.b.post("/api/scores", { game: "flappy", score: 7 })).ok).toBe(true); expect(await dad.addChild("brave-fox-12", 2015)).toBeTruthy();
+  expect(await news(dad)).toMatchObject({ agreed: true, news: [expect.stringContaining("added to those totals")] });
+  const { version } = (await dad.b.get("/api/family/notice")).json; expect((await dad.b.post("/api/family/parent/agree", { version })).json.consent).toMatchObject({ agreed: true, news: [] }); expect(await news(dad)).toMatchObject({ agreed: true, news: [] });
+  const { sent } = await realPlay(kid.b, `made-${id}`); expect(sent.filter((x) => x.first)).toHaveLength(1); expect(Object.keys(store.dump()).some((k) => k.endsWith(":p"))).toBe(true);
+}, 60_000);
+it("no parent is asked while only our test family has the studio; the first real family brings the question, for everybody", async () => {
+  const dad = await Parent.signup(w, "dad@x.com"); await yesTo("dad@x.com", OLD); await changeAccess("give", mum.email, w.deps(), true); expect(await news(dad)).toMatchObject({ agreed: true, news: [] });
+  const real = await Parent.signup(w, "real@x.com"); expect(await news(dad)).toMatchObject({ news: [] }); await changeAccess("give", real.email, w.deps()); expect((await news(dad)).news).toHaveLength(1); expect((await news(real)).news).toEqual([]);
+  await changeAccess("take", real.email, w.deps()); expect((await news(dad)).news).toEqual([]);
+  // Families from before `real` was kept (only the test family had it then) are no real ones.
+  const all = (await w.kv.get<any>("studio:access"))!; for (const a of Object.values<any>(all)) delete a.real; await w.kv.set("studio:access", all); expect((await news(dad)).news).toEqual([]);
+});
+it("somebody who is not signed in is in the totals and never told apart, and does not help to reach enough people", async () => {
+  for (let i = 0; i < ENOUGH * 2; i++) await play(await guest(), { lost: 2 }); expect((await seen()).plays).toBeNull(); const dump = store.dump(); expect(Object.keys(dump)).toEqual([expect.stringMatching(new RegExp(`^rep:plays:[^:]+:made-${id}$`))]); expect(Object.values(dump)[0]).toMatchObject({ times: "10", lost: "10" });
+  await kids(ENOUGH); expect((await seen()).plays).toMatchObject({ times: 15, lost: null });
+});
+it("a device of a family that has not agreed is not counted, also when nobody is signed in", async () => {
+  const dad = await Parent.signup(w, "dad@x.com"); await yesTo("dad@x.com", OLD); await play(dad.b); expect(store.dump()).toEqual({}); await yesTo("dad@x.com", "2026-12-30e"); await play(dad.b); expect(Object.keys(store.dump())).toHaveLength(1);
 });
