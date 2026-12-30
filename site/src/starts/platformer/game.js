@@ -17,7 +17,7 @@ const LEVELS = [[
   "                                                 ===                  ",
   "         o             ===        ===        ==       ==              ",
   "        o o                                                 o         ",
-  " P         ^     m   #        m       ^^   #     m   m     ^    m   F ",
+  " P            ^     #   m            m    ^^            #    ^   m  F ",
   "########  ##################   ###############  ######################",
   "########  ##################   ###############  ######################",
 ], [
@@ -27,7 +27,7 @@ const LEVELS = [[
   "                  =====                          ===                        ",
   "      o       ==         ==     o  o         ==       ==       o o          ",
   "     o o                                                      o   o         ",
-  " P    ^   #   m  m       ^^          m  ^  #  m  m      ^^    m     ^^    F ",
+  " P    ^   ^        m  ^                m   ^           m  ^          ^    F ",
   "##############  ############  ###  ##############  ############  ###########",
   "##############  ############  ###  ##############  ############  ###########",
 ]];
@@ -104,7 +104,16 @@ const G = Game({
 });
 
 // ---- for the robot that tries the game in the studio
-const danger = () => { for (let d = 16; d < 74; d += 8) { const x = me.x + d; if (!solid(x, me.y + 6) || solid(x, me.y - 6) || at(x, me.y - 6) === "^") return true; } return walkers.some((w) => w.x > me.x - 5 && w.x - me.x < 95 && Math.abs(w.y - me.y) < 50); };
+/** How long it goes well to run right, with a jump now or without. */
+function future(jump) {
+  let x = me.x, y = me.y, vy = jump ? -JUMP : me.vy, t = 0; const w = walkers.map((k) => ({ x: k.x, y: k.y, v: k.v }));
+  for (; t < 0.95; t += 0.02) {
+    if (!solid(x + 18, y - 4) && !solid(x + 18, y - 32)) x += RUN * 0.02; else if (!jump && t < 0.1) return 0; vy += FALL * 0.02; const ny = y + vy * 0.02, land = vy > 0 && (solid(x - 10, ny) || solid(x + 10, ny));
+    if (land) { y = Math.floor(ny / T) * T; vy = 0; } else if (vy < 0 && solid(x, ny - 34)) vy = 0; else y = ny;
+    if (at(x, y - 6) === "^" || y > map.length * T + 30) return t; for (const k of w) { k.x += k.v * 0.02; if (Math.abs(k.x - x) < 30 && Math.abs(k.y - y) < 32 && !(vy > 0 && y < k.y - 6)) return t; } if (land && jump && t > 0.1) return 1;
+  }
+  return 1;
+}
 G.robot({
   see: () => ({ x: me.x, up: -me.y, score }), seconds: 100,
   controls: [
@@ -112,6 +121,9 @@ G.robot({
     { does: "runs left", keys: ["ArrowLeft"], touch: { on: "#b-left" }, ms: 150, then: (a, b) => b.x < a.x - 5 },
     { does: "jumps", keys: [" "], touch: { on: "#b-jump" }, ms: 200, then: (a, b) => b.up > a.up + 20 },
   ],
-  win: () => { const jump = me.air > 0.1 ? me.vy < 0 : danger(); return { keys: ["ArrowRight", ...(jump ? [" "] : [])], touch: [{ on: "#b-right" }, ...(jump ? [{ on: "#b-jump" }] : [])] }; },
-  lose: () => ({ keys: ["ArrowRight"], touch: { on: "#b-right" } }),
+  win: () => {
+    const press = (go, jump) => ({ keys: [...(go ? [go > 0 ? "ArrowRight" : "ArrowLeft"] : []), ...(jump ? [" "] : [])], touch: [...(go ? [{ on: go > 0 ? "#b-right" : "#b-left" }] : []), ...(jump ? [{ on: "#b-jump" }] : [])] });
+    if (me.air > 0.05) return press(1, me.vy < 0); const run = future(false), up = future(true); return up === 1 && run < 0.35 ? press(1, true) : run > 0.25 ? press(1) : press(me.x > safe - 90 ? -1 : 0);   // jump late, and step back when nothing is good
+  },
+  lose: () => (solid(me.x + 20, me.y - 6) ? { keys: ["ArrowRight", " "], touch: [{ on: "#b-right" }, { on: "#b-jump" }] } : { keys: ["ArrowRight"], touch: { on: "#b-right" } }),
 });

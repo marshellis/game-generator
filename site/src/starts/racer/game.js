@@ -18,7 +18,7 @@ function start() {
 const place = () => 1 + finished + cars.filter((k) => !k.done && k.z > me.z).length;
 function step(dt) {
   const go = G.held("right") - G.held("left"), off = Math.abs(me.x) > 1, fast = me.v / TOP;
-  me.v += (G.held("down") ? -60 : off && me.v > 22 ? -45 : (TOP - me.v) * 0.55) * dt; me.v = Math.max(0, me.v);
+  me.v += (G.held("brake") ? -60 : off && me.v > 22 ? -45 : (TOP - me.v) * 0.55) * dt; me.v = Math.max(0, me.v);
   me.x = Math.max(-1.9, Math.min(1.9, me.x + (go * 1.9 * Math.min(1, fast * 2) - piece(me.z).bend * 0.33 * fast * fast) * dt)); me.lean += (go - me.lean) * dt * 8;
   me.z += me.v * dt; if (off && me.v > 10 && Math.random() < dt * 12) G.shake(3);
   for (const k of cars) {
@@ -52,7 +52,7 @@ function sky(c) {
   for (const r of rows) {
     r.clip = clip; seen.push(r);
     if (r.y < clip) {
-      const light = Math.floor(r.i / 3) % 2, quad = (w1, w2, color) => { c.fillStyle = color; c.beginPath(); c.moveTo(near.x - w1 * near.s, near.y); c.lineTo(near.x + w1 * near.s, near.y); c.lineTo(r.x + w2 * r.s, r.y - 1); c.lineTo(r.x - w2 * r.s, r.y - 1); c.fill(); };
+      const light = Math.floor(r.i / 3) % 2, quad = (w1, w2, color) => { c.fillStyle = color; c.beginPath(); c.moveTo(near.x - w1 * near.s, near.y + 1); c.lineTo(near.x + w1 * near.s, near.y + 1); c.lineTo(r.x + w2 * r.s, r.y - 1); c.lineTo(r.x - w2 * r.s, r.y - 1); c.fill(); };
       c.fillStyle = light ? "#4a9e58" : "#3f8f4f"; c.fillRect(0, r.y - 1, G.W, near.y - r.y + 2);
       quad(ROADW * 1.12, ROADW * 1.12, light ? "#fff" : "#e23b3b"); quad(ROADW, ROADW, r.p === piece(length) || Math.abs(r.i * 2.6 - length) < 4 ? "#fff" : light ? "#4b4f63" : "#454a5e"); if (light) quad(0.05, 0.05, "#fff");
       clip = r.y;
@@ -68,7 +68,7 @@ function sky(c) {
 }
 const G = Game({
   slug: "racer", title: "Sunset Sprint", how: "Steer through the bends and finish in the first three. Off the road you are slow.", wide: 420, high: 420,
-  keys: { left: ["ArrowLeft", "a"], right: ["ArrowRight", "d"], down: ["ArrowDown", "s"] }, buttons: [["left", "◀"], ["right", "▶"], ["down", "Brake"]],
+  keys: { left: ["ArrowLeft", "a"], right: ["ArrowRight", "d"], brake: ["ArrowDown", "s", " "] }, buttons: [["left", "◀"], ["right", "▶"], ["brake", "Brake"]],
   start, step, sky,
 });
 
@@ -79,7 +79,7 @@ G.robot({
   controls: [
     { does: "steers left", keys: ["ArrowLeft"], touch: { on: "#b-left" }, ms: 500, then: (a, b) => b.x < a.x - 0.15 },
     { does: "steers right", keys: ["ArrowRight"], touch: { on: "#b-right" }, ms: 500, then: (a, b) => b.x > a.x + 0.15 },
-    { does: "brakes", keys: ["ArrowDown"], touch: { on: "#b-down" }, ms: 500, then: (a, b) => b.speed < a.speed - 5 },
+    { does: "brakes", keys: ["ArrowDown"], touch: { on: "#b-brake" }, ms: 500, then: (a, b) => b.speed < a.speed - 5 },
   ],
   win: () => { const ahead = cars.filter((k) => !k.done && k.z > me.z - 3 && k.z - me.z < 26); let to = 0, most = -9; for (let x = -0.8; x <= 0.8; x += 0.2) { const room = Math.min(0.8, ...ahead.map((k) => Math.abs(k.x - x))) - Math.abs(x - me.x) * 0.15 - Math.abs(x) * 0.1; if (room > most) { most = room; to = x; } } return steer(to); },
   lose: () => steer(1.7),

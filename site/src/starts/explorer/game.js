@@ -37,8 +37,8 @@ function follow(k) {
 const nearest = () => crystals.map((k) => [Math.hypot(k.x - me.x, k.z - me.z), k]).sort((a, b) => a[0] - b[0])[0];
 function step(dt) {
   const s = G.stick; me.a -= s.x * TURN * dt; me.v += (-s.y * WALK * (s.y > 0 ? 0.5 : 1) - me.v) * Math.min(1, dt * 9);
-  const x = me.x - Math.sin(me.a) * me.v * dt, z = me.z - Math.cos(me.a) * me.v * dt, free = (a, b) => !trees.some(([p, q]) => Math.hypot(p - a, q - b) < 1.1);
-  if (free(x, z)) { me.x = x; me.z = z; } else if (free(x, me.z)) me.x = x; else if (free(me.x, z)) me.z = z;
+  const x = me.x - Math.sin(me.a) * me.v * dt, z = me.z - Math.cos(me.a) * me.v * dt; me.x = x; me.z = z;
+  for (const [a, b] of trees) { const d = Math.hypot(me.x - a, me.z - b); if (d < 1.1) { me.x = a + ((me.x - a) / (d || 1)) * 1.1; me.z = b + ((me.z - b) / (d || 1)) * 1.1; } }   // you slide around a tree
   const ground = high(me.x, me.z); if (G.held("jump") && me.y <= ground + 0.05) { me.vy = JUMP; G.sound("jump"); } me.vy -= FALL * dt; me.y += me.vy * dt; if (me.y < ground) { me.y = ground; me.vy = 0; }
   if (ground < -0.4) { wet += dt; if (wet > 0.5) { wet = 0; G.sound("hit"); G.shake(6); G.pop(G.W / 2, G.H / 2, "Splash! Back to the beach", "#fff"); const k = (LAND * 0.86) / Math.hypot(me.x, me.z); me.x *= k; me.z *= k; me.y = Math.max(0.5, high(me.x, me.z)); } } else wet = 0;
   crystals = crystals.filter((k) => { if (Math.hypot(k.x - me.x, k.z - me.z) > 2.3) return true; scene.remove(k.g); G.sound("good"); G.tone(1200, 1800, 0.25, "sine", 0.1); G.pop(G.W / 2, G.H * 0.42, "Crystal!", "#fff"); G.burst(G.W / 2, G.H * 0.5, "#ff8fc0", 26); return false; });
@@ -48,7 +48,7 @@ function step(dt) {
 }
 const day = new THREE.Color(0x9fd8ff), dusk = new THREE.Color(0xff9a6b), night = new THREE.Color(0x2a2a5c), now = new THREE.Color();
 function sky() {   // called for every picture: the world is drawn here, by three.js, under the flat canvas of base.js
-  const k = 1 - left / TIME; now.copy(day); if (k < 0.7) now.lerp(dusk, Math.max(0, (k - 0.35) / 0.35)); else now.copy(dusk).lerp(night, (k - 0.7) / 0.3); scene.background = now; scene.fog.color.copy(now); sun.position.set(40, 60 - k * 52, 30 - k * 60); sun.intensity = 1.05 - k * 0.6; air.intensity = 0.8 - k * 0.35;
+  const k = 1 - left / TIME; now.copy(day); if (k < 0.7) now.lerp(dusk, Math.max(0, (k - 0.35) / 0.35)); else now.copy(dusk).lerp(night, (k - 0.7) / 0.3); scene.background = now; scene.fog.color.copy(now); sun.position.set(40, 60 - k * 52, 30 - k * 60); sun.intensity = 0.75 - k * 0.4; air.intensity = 0.62 - k * 0.22;
   body.position.set(me.x, me.y, me.z); body.rotation.y = me.a; const w = me.y > high(me.x, me.z) + 0.1 ? 0.7 : Math.sin(G.time * 13) * Math.min(1, Math.abs(me.v) / 6) * 0.7; legs[0].rotation.x = w; legs[1].rotation.x = -w;
   for (const c of crystals) { c.g.userData.gem.rotation.y = G.time * 2; c.g.userData.gem.position.y = 1.7 + Math.sin(G.time * 3) * 0.2; } follow(G.state === "play" ? 0.12 : 1); view.render(scene, eye);
 }
@@ -61,7 +61,7 @@ const G = Game({ slug: "explorer", title: "Crystal Island", how: "Walk to the pi
 const go = (x, y) => ({ keys: [...(x < -0.3 ? ["ArrowLeft"] : x > 0.3 ? ["ArrowRight"] : []), ...(y < -0.3 ? ["ArrowUp"] : y > 0.3 ? ["ArrowDown"] : [])], touch: G.thumb(x, y) });
 const off = (a) => Math.atan2(Math.sin(a), Math.cos(a)), walked = (a, b) => (a.x - b.x) * Math.sin(a.a) + (a.z - b.z) * Math.cos(a.a);
 G.robot({
-  see: () => ({ x: me.x, z: me.z, a: me.a, up: me.y - high(me.x, me.z), score: CRYSTALS - crystals.length }), seconds: 88,
+  see: () => ({ x: me.x, z: me.z, a: me.a, up: me.y - high(me.x, me.z), score: CRYSTALS - crystals.length }), seconds: 95,
   controls: [
     { does: "walks forward", ...go(0, -1), ms: 500, then: (a, b) => walked(a, b) > 1.5 }, { does: "walks back", ...go(0, 1), ms: 500, then: (a, b) => walked(a, b) < -0.8 },
     { does: "turns left", ...go(-1, 0), then: (a, b) => b.a > a.a + 0.3 }, { does: "turns right", ...go(1, 0), then: (a, b) => b.a < a.a - 0.3 }, { does: "jumps", keys: [" "], touch: { on: "#b-jump" }, ms: 150, then: (a, b) => b.up > a.up + 0.4 },

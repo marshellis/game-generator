@@ -63,14 +63,16 @@
       // Only the last of these is ever on the screen, so only that one is painted: that is what makes a minute of play take seconds.
       blind = !mustPaint; var stop = false;
       while (!stop && t < end - FRAME && ++n < 60 && clock() - began < room) { tick(); await null; stop = !!(each && each()); }
-      blind = false; tick(); await null; if (stop || (each && each())) return true;
+      // And nobody sees it here, so even that one is painted only now and then, and at the end, when the robot is about to look.
+      if (mustPaint || t >= end - 3 * FRAME || clock() - painted > 200) { blind = false; painted = clock(); }
+      tick(); blind = false; await null; if (stop || (each && each())) return true;
     }
     return false;
   }
-  var blind = false, mustPaint = false;
+  var blind = false, mustPaint = false, painted = 0;
   function skips(proto, names, onScreen) { if (proto) names.forEach(function (k) { var was = proto[k]; if (typeof was === "function") proto[k] = function () { if (blind && onScreen(this)) return undefined; return was.apply(this, arguments); }; }); }
   function onPage(c) { return !!(c.canvas && c.canvas.isConnected); }
-  skips(w.CanvasRenderingContext2D && w.CanvasRenderingContext2D.prototype, ["fill", "stroke", "fillRect", "strokeRect", "clearRect", "drawImage", "fillText", "strokeText", "putImageData"], onPage);
+  skips(w.CanvasRenderingContext2D && w.CanvasRenderingContext2D.prototype, ["fill", "stroke", "fillRect", "strokeRect", "clearRect", "drawImage", "fillText", "strokeText", "putImageData", "beginPath", "closePath", "moveTo", "lineTo", "arc", "arcTo", "ellipse", "rect", "roundRect", "quadraticCurveTo", "bezierCurveTo", "clip"], onPage);
   [w.WebGLRenderingContext, w.WebGL2RenderingContext].forEach(function (G) { skips(G && G.prototype, ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"], onPage); });
   // Until the game is there: as fast as a real clock.
   var ready = false, had = born;
@@ -150,7 +152,7 @@
   var proto = w.CanvasRenderingContext2D && w.CanvasRenderingContext2D.prototype;
   if (proto) {
     // A game that looks at its own picture (to see what it hit, say) needs all of it painted.
-    var look = proto.getImageData; proto.getImageData = function () { if (!busy && onPage(this)) { mustPaint = true; blind = false; } return look.apply(this, arguments); };
+    ["getImageData", "isPointInPath", "isPointInStroke"].forEach(function (k) { var look = proto[k]; if (look) proto[k] = function () { if (!busy && onPage(this)) { mustPaint = true; blind = false; } return look.apply(this, arguments); }; });
     var fill = proto.fillText, stroke = proto.strokeText, stroked = new Set();
     proto.strokeText = function (s) { if (!busy) stroked.add(String(s)); return stroke.apply(this, arguments); };
     proto.fillText = function (s, x, y) {

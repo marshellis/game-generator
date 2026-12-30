@@ -1,7 +1,7 @@
 // A sports game: one-on-one soccer from the side. First to three goals. Change the numbers to make another sport of it.
-const WIDE = 640, FLOOR = 330, GOAL = 118, GOALS = 3;   // the field, how high a goal is, how many goals win
+const WIDE = 640, FLOOR = 330, GOAL = 128, GOALS = 5;   // the field, how high a goal is, how many goals win
 const RUN = 235, JUMP = 520, FALL = 1300;
-const OTHER = { run: 165, jump: 430, sleepy: 0.28 };   // how good the other player is; sleepy: how long until they look at the ball again
+const OTHER = { run: 205, jump: 480, sleepy: 0.16 };   // how good the other player is; sleepy: how long until they look at the ball again
 let me, bot, ball, mine, theirs, wait, said;
 
 const player = (x, face, color) => ({ x, y: FLOOR, vx: 0, vy: 0, r: 26, face, color, kick: 0 });
@@ -12,7 +12,7 @@ function run(p, go, jump, kick, speed, up, dt) {
   p.vy += FALL * dt; p.x = Math.max(p.r, Math.min(WIDE - p.r, p.x + p.vx * dt)); p.y = Math.min(FLOOR, p.y + p.vy * dt); if (p.y === FLOOR) p.vy = 0;
   p.kick = Math.max(0, p.kick - dt); if (kick && p.kick <= 0) p.kick = 0.35;
   const dx = ball.x - p.x, dy = ball.y - (p.y - p.r), d = Math.hypot(dx, dy) || 1, near = p.r + ball.r;
-  if (p.kick > 0.15 && d < near + 16 && dx * p.face > -8) { ball.vx = p.face * 430 + p.vx * 0.3; ball.vy = -330; p.kick = 0.15; G.sound("hit"); G.burst(ball.x, ball.y, "#fff", 6); return; }
+  if (p.kick > 0.15 && d < near + 16 && dx * p.face > -8) { ball.vx = p.face * 470 + p.vx * 0.3; ball.vy = p.y < FLOOR ? 40 : -250; p.kick = 0.15; G.sound("hit"); G.burst(ball.x, ball.y, "#fff", 6); return; }
   if (d < near) { const nx = dx / d, ny = dy / d, v = (ball.vx - p.vx) * nx + (ball.vy - p.vy) * ny; ball.x = p.x + nx * near; ball.y = p.y - p.r + ny * near; if (v < 0) { ball.vx -= 1.75 * v * nx; ball.vy -= 1.75 * v * ny; ball.vy -= 60; G.sound("tick"); } }
 }
 function goal(who) { if (who === me) mine++; else theirs++; G.sound(who === me ? "good" : "hit"); G.shake(10); G.burst(ball.x, ball.y, "#ffd23f", 40); G.pop(WIDE / 2, 150, who === me ? "Goal!" : "They scored", "#fff"); kickOff(); wait = 1.2; }
@@ -29,7 +29,7 @@ function step(dt) {
   else if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * 0.8 + 40; } else if (ball.x > WIDE - ball.r) { ball.x = WIDE - ball.r; ball.vx = -Math.abs(ball.vx) * 0.8 - 40; }
   if (ball.y > FLOOR - GOAL - 12 && ball.y < FLOOR - GOAL + 6 && (ball.x < 40 || ball.x > WIDE - 40)) ball.vy = -Math.abs(ball.vy) - 30;   // it bounces off the top of a goal
 }
-const look = () => { G.cam.x = (WIDE - G.W) / 2; G.cam.y = FLOOR - G.H * 0.68; };
+const look = () => { G.cam.x = G.W >= WIDE ? (WIDE - G.W) / 2 : Math.max(-10, Math.min(WIDE + 10 - G.W, me.x * 0.4 + ball.x * 0.6 - G.W / 2)); G.cam.y = FLOOR - G.H * 0.68; };
 function sky(c) { const g = c.createLinearGradient(0, 0, 0, G.H); g.addColorStop(0, "#1c2a6b"); g.addColorStop(1, "#5a78d8"); c.fillStyle = g; c.fillRect(0, 0, G.W, G.H); }
 function draw(c) {
   look(); for (let r = 0; r < 4; r++) for (let x = -20 * 17; x < WIDE + 340; x += 34) { c.fillStyle = ["#ffd23f", "#ff8fab", "#7dffcf", "#a9c4ff"][(x / 17 + r * 3) & 3]; c.globalAlpha = 0.45; c.beginPath(); c.arc(x + (r % 2) * 17, FLOOR - 190 + r * 30 + Math.sin(G.time * 5 + x + r) * (wait > 0 ? 7 : 2), 11, 0, 7); c.fill(); } c.globalAlpha = 1;
@@ -43,7 +43,7 @@ function draw(c) {
   c.save(); c.translate(ball.x, ball.y); c.rotate(ball.spin); c.fillStyle = "#fff"; c.beginPath(); c.arc(0, 0, ball.r, 0, 7); c.fill(); c.fillStyle = "#14183a"; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(Math.cos(i * 1.257) * 9, Math.sin(i * 1.257) * 9, 3, 0, 7); c.fill(); } c.restore();
 }
 const G = Game({
-  slug: "sports", title: "Big Head Soccer", how: "Run to the ball and kick it into the goal on the right. First to three.", wide: 660, high: 420,
+  slug: "sports", title: "Big Head Soccer", how: "Run to the ball and kick it into the goal on the right. First to five.", wide: 480, high: 420,
   keys: { left: ["ArrowLeft", "a"], right: ["ArrowRight", "d"], jump: ["ArrowUp", "w"], kick: [" ", "x"] }, buttons: [["left", "◀"], ["right", "▶"], ["jump", "Jump"], ["kick", "Kick"]],
   start, step, sky, draw,
 });

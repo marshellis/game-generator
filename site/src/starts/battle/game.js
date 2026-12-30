@@ -1,5 +1,5 @@
 // A battle game: robots come in waves, and you throw by yourself at the nearest one. Keep moving. Change WAVES to make it harder or longer.
-const WAVES = [{ small: 4 }, { small: 5, quick: 2 }, { small: 4, quick: 3, big: 2 }];
+const WAVES = [{ small: 4 }, { small: 5, quick: 2 }, { small: 4, quick: 3, big: 1 }, { small: 5, quick: 4, big: 3 }];
 const KIND = {
   small: { r: 16, speed: 70, life: 2, color: "#ff6b6b", points: 1, wait: 2.4 },
   quick: { r: 13, speed: 125, life: 1, color: "#ffb02e", points: 2, wait: 3.2 },
@@ -10,6 +10,8 @@ const WALLS = [[230, 230, 90, 40], [540, 230, 90, 40], [230, 590, 90, 40], [540,
 let me, bots, balls, hearts, wave, score, rest, gifts;
 
 const hitsWall = (x, y, r) => WALLS.some(([a, b, w, h]) => Math.hypot(x - Math.max(a, Math.min(a + w, x)), y - Math.max(b, Math.min(b + h, y))) < r);
+/** Nothing stands between these two. */
+const clear = (a, b) => { for (let i = 1; i < 10; i++) if (hitsWall(a.x + ((b.x - a.x) * i) / 10, a.y + ((b.y - a.y) * i) / 10, 7)) return false; return true; };
 function move(o, dx, dy) { const x = Math.max(o.r, Math.min(SIZE - o.r, o.x + dx)), y = Math.max(o.r, Math.min(SIZE - o.r, o.y + dy)); if (!hitsWall(x, o.y, o.r)) o.x = x; if (!hitsWall(o.x, y, o.r)) o.y = y; }
 function newWave() {
   wave++; G.sound("tick"); bots = [];
@@ -24,12 +26,12 @@ const look = (k) => { for (const [a, size, m] of [["x", G.W, me.x], ["y", G.H, m
 function throwAt(from, x, y, mine, speed) { const a = Math.atan2(y - from.y, x - from.x); balls.push({ x: from.x + Math.cos(a) * from.r, y: from.y + Math.sin(a) * from.r, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, mine, age: 0 }); return a; }
 function step(dt) {
   const s = G.stick; move(me, s.x * 205 * dt, s.y * 205 * dt); me.safe = Math.max(0, me.safe - dt); me.walk = Math.hypot(s.x, s.y);
-  const near = bots.filter((b) => b.come <= 0).map((b) => [Math.hypot(b.x - me.x, b.y - me.y), b]).sort((a, b) => a[0] - b[0])[0];
+  const near = bots.filter((b) => b.come <= 0 && clear(me, b)).map((b) => [Math.hypot(b.x - me.x, b.y - me.y), b]).sort((a, b) => a[0] - b[0])[0];
   if ((me.next -= dt) < 0 && near && near[0] < REACH) { me.next = 0.34; me.aim = throwAt(me, near[1].x, near[1].y, true, 430); G.sound("shoot"); } else if (!near && me.walk) me.aim = Math.atan2(s.y, s.x);
   for (const b of bots) {
     b.hurt = Math.max(0, b.hurt - dt); if ((b.come -= dt) > 0) continue;
-    const d = Math.hypot(me.x - b.x, me.y - b.y) || 1, a = Math.atan2(me.y - b.y, me.x - b.x) + Math.sin(G.time * 1.3 + b.turn) * 0.8; if (d > b.r + 90 || b.r === 13) move(b, Math.cos(a) * b.speed * dt, Math.sin(a) * b.speed * dt);
-    if ((b.next -= dt) < 0 && d < 330) { b.next = b.wait * (0.8 + Math.random() * 0.5); throwAt(b, me.x, me.y, false, 190); }
+    const d = Math.hypot(me.x - b.x, me.y - b.y) || 1, sees = clear(b, me), a = Math.atan2(me.y - b.y, me.x - b.x) + (sees ? Math.sin(G.time * 1.3 + b.turn) * 0.8 : b.turn > 3 ? 1.4 : -1.4); if (d > b.r + 90 || b.r === 13 || !sees) move(b, Math.cos(a) * b.speed * dt, Math.sin(a) * b.speed * dt);
+    if ((b.next -= dt) < 0 && d < 330 && sees) { b.next = b.wait * (0.8 + Math.random() * 0.5); throwAt(b, me.x, me.y, false, 190); }
     if (d < b.r + me.r) hurt();
   }
   for (const o of balls) {
@@ -61,7 +63,7 @@ function draw(c) {
   c.fillStyle = "#fff"; c.beginPath(); c.arc(me.x + Math.cos(me.aim) * 21, me.y + Math.sin(me.aim) * 21, 6, 0, 7); c.fill();
 }
 const MOVES = { left: ["ArrowLeft", "a"], right: ["ArrowRight", "d"], up: ["ArrowUp", "w"], down: ["ArrowDown", "s"] };
-const G = Game({ slug: "battle", title: "Robot Yard", how: "Move all the time. You throw by yourself at the nearest robot. Get through three waves.", wide: 420, high: 460, keys: MOVES, stick: true, start, step, sky, draw });
+const G = Game({ slug: "battle", title: "Robot Yard", how: "Move all the time. You throw by yourself at the nearest robot. Get through four waves.", wide: 420, high: 460, keys: MOVES, stick: true, start, step, sky, draw });
 
 // ---- for the robot that tries the game in the studio
 const to = (x, y) => { const n = Math.hypot(x, y) || 1; x /= n; y /= n; return { keys: [...(x < -0.38 ? ["ArrowLeft"] : x > 0.38 ? ["ArrowRight"] : []), ...(y < -0.38 ? ["ArrowUp"] : y > 0.38 ? ["ArrowDown"] : [])], touch: G.thumb(x, y) }; };
@@ -72,11 +74,11 @@ G.robot({
   win() {   // try eight ways to go, and take the one where the least is near soon
     let best = null, least = 1e9; for (let i = 0; i < 8; i++) {
       const a = (i * Math.PI) / 4, x = me.x + Math.cos(a) * 60, y = me.y + Math.sin(a) * 60; let bad = hitsWall(x, y, 20) || x < 30 || y < 30 || x > SIZE - 30 || y > SIZE - 30 ? 9 : 0; bad += Math.hypot(x - SIZE / 2, y - SIZE / 2) / 400;
-      for (const b of bots) { const d = Math.hypot(b.x - x, b.y - y); bad += d < 130 ? (130 - d) / 25 : 0; } const n = Math.min(...bots.map((b) => Math.hypot(b.x - x, b.y - y))); if (n > 230 && n < 1e6) bad += (n - 230) / 80;
+      for (const b of bots) { const d = Math.hypot(b.x - x, b.y - y); bad += d < 130 ? (130 - d) / 25 : 0; } const n = Math.min(...bots.map((b) => Math.hypot(b.x - x, b.y - y))); if (n > 230 && n < 1e6) bad += (n - 230) / 80; if (bots.length && !bots.some((b) => clear({ x, y }, b) && Math.hypot(b.x - x, b.y - y) < REACH)) bad += 1;
       for (const o of balls) if (!o.mine) for (const t of [0.12, 0.25, 0.4]) if (Math.hypot(o.x + o.vx * t - me.x - (x - me.x) * t * 3.3, o.y + o.vy * t - me.y - (y - me.y) * t * 3.3) < 34) bad += 4;
       if (bad < least) { least = bad; best = a; }
     }
     return to(Math.cos(best), Math.sin(best));
   },
-  lose: () => { const b = bots[0]; return b ? to(b.x - me.x, b.y - me.y) : {}; },
+  lose: () => { const b = [...bots].sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y))[0]; if (!b) return {}; const d = Math.hypot(b.x - me.x, b.y - me.y); return d > 312 ? to(b.x - me.x, b.y - me.y) : d < 285 ? to(me.x - b.x, me.y - b.y) : {}; },   // near enough to be hit, too far to throw
 });

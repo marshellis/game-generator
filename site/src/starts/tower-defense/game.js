@@ -72,4 +72,5 @@ G.robot({
     { does: "puts a helper on the grass", get touch() { return tapSpot().touch; }, tap: true, then: (a, b) => b.helpers > a.helpers },
   ],
   win: () => { if (turn++ % 2) return {}; const w = want(); return coins < HELPERS[w].cost ? {} : picked !== w ? { touch: { on: "#b-" + w } } : tapSpot(); },
+  lose: () => ({}),
 });

@@ -8,7 +8,7 @@ const KINDS = [   // each has its own shape, so that nobody needs to tell the co
   { color: "#d07cff", draw: (c) => { c.moveTo(0, -20); c.lineTo(16, 0); c.lineTo(0, 20); c.lineTo(-16, 0); } },
 ];
 const N = 7, T = 52;   // squares on a side, and how big one is
-let grid, got, left, cursor, chosen, busy, combo, score, drag;
+let grid, got, left, cursor, chosen, busy, combo, score, drag, still;
 
 const any = () => Math.floor(Math.random() * KINDS.length), inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 /** Every piece that is in a row of three or more. */
@@ -21,23 +21,23 @@ const swap = (g, a, b) => { [g[a.y][a.x], g[b.y][b.x]] = [g[b.y][b.x], g[a.y][a.
 /** Every swap that makes a row, with what it would clear. */
 function moves() { const out = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (const [dx, dy] of [[1, 0], [0, 1]]) { const a = { x, y }, b = { x: x + dx, y: y + dy }; if (!inside(b.x, b.y)) continue; swap(grid, a, b); const hit = rows(grid); swap(grid, a, b); if (hit.size) out.push({ a, b, hit: [...hit] }); } return out; }
 function fresh() { do { grid = Array.from({ length: N }, (_, y) => Array.from({ length: N }, (_, x) => ({ kind: any(), x, y: y - 8 - Math.random() * 2, size: 1 }))); } while (rows(grid).size || moves().length < 3); }
-function start() { fresh(); got = ORDERS.map(() => 0); left = TIME; cursor = { x: 3, y: 3 }; chosen = null; busy = 0; combo = 0; score = 0; }
+function start() { fresh(); got = ORDERS.map(() => 0); left = TIME; cursor = { x: 3, y: 3 }; chosen = null; busy = 0; combo = 0; score = 0; still = false; }
 function choose(x, y) {
   if (busy > 0 || !inside(x, y)) return; const b = { x, y };
   if (!chosen || Math.abs(chosen.x - x) + Math.abs(chosen.y - y) !== 1) { chosen = chosen && chosen.x === x && chosen.y === y ? null : b; G.sound("tick"); return; }
   const a = chosen; chosen = null; swap(grid, a, b);
   if (!rows(grid).size) { swap(grid, a, b); G.sound("hit"); const p = grid[a.y][a.x], q = grid[b.y][b.x]; p.x += (b.x - a.x) * 0.4; p.y += (b.y - a.y) * 0.4; q.x -= (b.x - a.x) * 0.4; q.y -= (b.y - a.y) * 0.4; return; }   // it goes back: that makes no row
-  busy = 0.18; combo = 0; G.sound("shoot");
+  busy = 0.18; combo = 0; still = false; G.sound("shoot");
 }
 function step(dt) {
   let moving = false; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const p = grid[y][x]; if (!p) continue; for (const [k, to] of [["x", x], ["y", y]]) { const d = to - p[k], go = 11 * dt; if (Math.abs(d) > go) { p[k] += Math.sign(d) * go; moving = true; } else p[k] = to; } }
-  if (!moving && (busy -= dt) <= 0) {
+  if (moving) still = false; else if (!still && (busy -= dt) <= 0) {
     const hit = rows(grid);
     if (hit.size) {
       combo++; busy = 0.12; score += hit.size * combo; G.tone(400 + combo * 120, 700 + combo * 120, 0.15); if (combo > 1) G.pop(N * T / 2, N * T / 2, `${combo} times!`);
       for (const p of hit) { ORDERS.forEach((o, i) => { if (o.kind === p.kind) got[i]++; }); G.burst(p.x * T + T / 2, p.y * T + T / 2, KINDS[p.kind].color, 6); grid[p.y][p.x] = null; }
       for (let x = 0; x < N; x++) { let to = N - 1; for (let y = N - 1; y >= 0; y--) if (grid[y][x]) { const p = grid[y][x]; grid[y][x] = null; grid[to--][x] = p; } for (let up = 1; to >= 0; to--, up++) grid[to][x] = { kind: any(), x, y: -up }; }   // the ones above fall down
-    } else { busy = 0; if (!moves().length) { fresh(); G.pop(N * T / 2, N * T / 2, "New pieces!"); } }
+    } else { busy = 0; still = true; if (!moves().length) { fresh(); G.pop(N * T / 2, N * T / 2, "New pieces!"); } }
   }
   left -= dt; if (left < 10 && Math.floor(left) !== Math.floor(left + dt)) G.sound("tick"); G.hud(`Time ${Math.max(0, Math.ceil(left))}   Points ${score}`);
   if (ORDERS.every((o, i) => got[i] >= o.need)) return G.win(`Both orders are full, with ${Math.ceil(left)} seconds left.`, score + Math.ceil(left) * 2);
@@ -66,8 +66,9 @@ G.robot({
   see: () => ({ x: cursor.x, y: cursor.y, score, chosen: chosen ? 1 : 0, left: Math.ceil(left) }), seconds: 80,
   controls: [
     { does: "chooses a piece", keys: [" "], get touch() { return on({ x: 2, y: 2 }); }, tap: true, then: (a, b) => a.chosen !== b.chosen },
-    { does: "swaps two pieces", get touch() { if (busy > 0) return null; const m = moves()[0], p = chosen || m.a, n = chosen ? moves().find((k) => k.a.x === p.x && k.a.y === p.y)?.b || p : m.b, a = on(p), b = on(n); return { ...a, dx: b.x - a.x, dy: b.y - a.y }; }, then: (a, b) => b.score > a.score },
+    { does: "swaps two pieces", get touch() { if (!still) return null; const m = moves()[0], p = chosen || m.a, n = chosen ? moves().find((k) => k.a.x === p.x && k.a.y === p.y)?.b || p : m.b, a = on(p), b = on(n); return { ...a, dx: b.x - a.x, dy: b.y - a.y }; }, then: (a, b) => b.score > a.score },
   ],
-  win: () => { if (turn++ % 2 || busy > 0) return {}; if (chosen) { const m = moves().find((k) => k.a.x === chosen.x && k.a.y === chosen.y && !(k.tried)); const all = moves().filter((k) => (k.a.x === chosen.x && k.a.y === chosen.y) || (k.b.x === chosen.x && k.b.y === chosen.y)).sort((x, y) => sum(y) - sum(x))[0]; return { touch: on(all ? (all.a.x === chosen.x && all.a.y === chosen.y ? all.b : all.a) : chosen) }; } const m = moves().sort((x, y) => sum(y) - sum(x))[0]; return m ? { touch: on(m.a) } : {}; },
+  win: () => { if (turn++ % 2 || !still) return {}; if (chosen) { const all = moves().filter((k) => (k.a.x === chosen.x && k.a.y === chosen.y) || (k.b.x === chosen.x && k.b.y === chosen.y)).sort((x, y) => sum(y) - sum(x))[0]; return { touch: on(all ? (all.a.x === chosen.x && all.a.y === chosen.y ? all.b : all.a) : chosen) }; } const m = moves().sort((x, y) => sum(y) - sum(x))[0]; return m ? { touch: on(m.a) } : {}; },
+  lose: () => ({}),
 });
 function sum(m) { return m.hit.reduce((n, p) => n + wants(p), 0); }
