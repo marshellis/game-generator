@@ -58,6 +58,12 @@ try {
   await again.getByRole("button", { name: "Take it off the site" }).click(); await again.getByText("Only your family can see this game.").waitFor(); check((await guest.goto(`${BASE}/made/${id}`)).status() === 404 && (await out.request.get(file)).status() === 404, "taken off: the page and its files are gone at once"); await shot(again, "3-studio");
 } catch (e) { check(false, "stopped", e.message); for (const c of browser.contexts()) for (const p of c.pages()) await shot(p, `stopped-${Math.random().toString(36).slice(2, 6)}`); } finally {
   await login(main); for (const x of (await api(main, "GET", "studio")).json?.games ?? []) check((await api(main, "DELETE", `studio/games/${x.id}`, { password: s.password })).status === 200, `cleaned up: ${x.title}`);
+  // The limit, and the numbers it goes by: a pass makes the family known, and canopy answers for what was used.
+  const pass = async () => (await api(main, "POST", "studio/pass")), cap = (dollars) => admin({ action: "cap", email: s.email, dollars });
+  if ((await pass()).status === 200) {
+    const r = await fetch(`${BASE}/api/admin/canopy-report`, { method: "POST", headers: { authorization: `Bearer ${s.reportToken}`, "user-agent": UA } }), read = (await r.json()).usage; check(read === "done", "canopy says what was used", String(read));
+    await cap(0); const shut = await pass(); check(shut.status === 429 && shut.json.error === "enough-month", "at the monthly limit the chat is closed"); await cap(null); check((await pass()).status === 200, "and open again after");
+  } else check(false, "canopy gives a pass for the chat");
   const gone = await api(main, "POST", "studio/forget", { password: s.password }); check(gone.status === 200 && gone.json.done === true, "canopy deleted the family's messages", JSON.stringify(gone.json));
   check((await admin({ action: "take", email: s.email })) === 200, "access taken away"); check((await api(main, "GET", "studio")).status === 404, "and the studio is not there for them any more"); await browser.close();
 }
