@@ -3,13 +3,14 @@
 import { h } from "./dom";
 export const LOAD_MS = 7000, PLAY_MS = 3500;
 
-/** What a game in the studio may ask the page around it: its own save, on this device. Nobody is signed in, nothing is counted. */
+/** What a game in the studio may ask the page around it: its own save, on this device. Nobody is signed in, its leaderboard is empty, nothing is counted. */
 export function answerGame(frame: HTMLIFrameElement, saves: string | null): (ev: MessageEvent) => void {
   return (ev) => {
     const m = ev.data;
     if (!frame.contentWindow || ev.source !== frame.contentWindow || !m || m.mg !== 1 || m.id === undefined) return;
     const reply = (extra: object) => frame.contentWindow?.postMessage({ mg: 1, id: m.id, ...extra }, "*"), key = `mg-studio:${saves}`;
     let data: unknown = null;
+    if (m.type === "api" && /^\/api\/leaderboard\?/.test(m.path)) return reply({ ok: true, status: 200, json: { top: [] } });
     if (m.type === "api") return reply({ ok: true, status: 401, json: { error: "unauthenticated" } });
     if (m.type === "gate") data = true;
     if (m.type === "ask") data = { asked: false };

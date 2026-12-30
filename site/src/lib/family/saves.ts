@@ -3,7 +3,7 @@
 // agreed to the text as it is today (consent.ts): for a guest, or an account without a family, it stays on the device.
 // We never look inside: a game gets back the words it gave us, and nobody else does.
 import { GAMES } from "../game-state";
-import { madeId } from "../studio/games";
+import { getGame, liveVersion, madeId } from "../studio/games";
 import { dataKey, parentIdKey, profileKey, householdKey, type FamilyDeps, type FamilyResult } from "./accounts";
 import { agreed } from "./consent";
 import { locked } from "./lock";
@@ -26,20 +26,24 @@ async function childWithYes(r: Req, d: FamilyDeps): Promise<string | null> {
   const parent = hh && (await d.kv.get<ParentRecord>(parentIdKey(hh.parentIds[0]!)));
   return parent && agreed(parent) ? s!.username : null;
 }
-const known = (game: unknown): game is string => GAMES.some((g) => g.bundle === game);
+/** One of ours, or a game from the studio that is on the site now. */
+async function known(game: unknown, d: FamilyDeps): Promise<string | null> {
+  const made = madeId(game);
+  return GAMES.some((g) => g.bundle === game) || (made && liveVersion(await getGame(d.kv, made))) ? String(game) : null;
+}
 
 register({
   /** `on: false`: this player's saves stay on the device. */
   "GET save": async (r, d) => {
-    if (madeId(r.query.game)) return { status: 200, json: { on: false } };   // a game from the studio: always on the device
-    if (!known(r.query.game)) return err(400, "no-such-game");
+    const game = await known(r.query.game, d);
+    if (!game) return err(400, "no-such-game");
     const u = await childWithYes(r, d);
-    return { status: 200, json: u ? { on: true, save: await d.kv.get<GameSave>(saveKey(u, r.query.game)) } : { on: false } };
+    return { status: 200, json: u ? { on: true, save: await d.kv.get<GameSave>(saveKey(u, game)) } : { on: false } };
   },
   /** `base`: the save this one follows (0 for none). 409 when another device has saved since: nothing is lost, and the page asks the player. */
   "POST save": async (r, d) => {
-    const { game, value, base } = r.body;
-    if (!known(game)) return err(400, "no-such-game");
+    const { value, base } = r.body, game = await known(r.body.game, d);
+    if (!game) return err(400, "no-such-game");
     if (typeof value !== "string" || Buffer.byteLength(value) > SAVE_MAX) return err(413, "too-big");
     try { JSON.parse(value); } catch { return err(400, "not-json"); }
     const u = await childWithYes(r, d);

@@ -2,9 +2,12 @@
 // the player's own profile page. A new kind of record about a player belongs here, or a download and a delete would miss it.
 import type { KV } from "../family/kv";
 import type { Store } from "./types";
-import { COOP_SCORE_GAMES, SCORE_GAMES, beats, canonicalPair } from "./scores";
+import { madeBoardOpen } from "../studio/games";
+import { COOP_SCORE_GAMES, MADE_BOARD, SCORE_GAMES, beats, canonicalPair } from "./scores";
 
 export interface Held { kv: KV; store: Store }
+/** Every board there is, those of games made in the studio too. */
+const boards = async (store: Store): Promise<string[]> => [...SCORE_GAMES, ...((await store.madeBoards?.()) ?? [])];
 const bestsKey = (u: string) => `data:${u}:bests`;
 export type Bests = Record<string, number>;
 
@@ -27,7 +30,7 @@ export async function dropPrivateBest(game: string, u: string, kv: KV): Promise<
 
 /** The switch went off: scores leave every board now and wait in the player's own record. Shared team scores are removed. */
 export async function takeOffBoards(u: string, d: Held): Promise<void> {
-  for (const g of SCORE_GAMES) {
+  for (const g of await boards(d.store)) {
     if ((await d.store.userRank(g, u)) === null) continue;
     await keepPrivateBest(g, u, await d.store.userBest(g, u), d.kv);
     await d.store.removeScore(g, u);
@@ -37,15 +40,16 @@ export async function takeOffBoards(u: string, d: Held): Promise<void> {
 /** Everybody on a board without a parent's yes leaves it: accounts from before 2026-12-27 that have no family were on them. Safe to run again. */
 export async function onlyYesOnBoards(d: Held): Promise<number> {
   const gone = new Set<string>();
-  for (const g of [...SCORE_GAMES, ...COOP_SCORE_GAMES]) for (const row of await d.store.topScores(g, 100_000)) for (const u of row.username.split("&")) {
+  for (const g of [...(await boards(d.store)), ...COOP_SCORE_GAMES]) for (const row of await d.store.topScores(g, 100_000)) for (const u of row.username.split("&")) {
     if (!gone.has(u) && !(await scoresArePublic(u, d.kv))) { await takeOffBoards(u, d); gone.add(u); }
   }
   return gone.size;
 }
 /** The switch went on: their own bests go up. */
 export async function putOnBoards(u: string, d: Held): Promise<void> {
-  for (const [g, score] of Object.entries(await privateBests(u, d.kv))) if (SCORE_GAMES.has(g)) await d.store.bumpScore(g, u, score);
-  await d.kv.del(bestsKey(u));
+  const wait: Bests = {};   // a game from the studio that is off the site for now
+  for (const [g, score] of Object.entries(await privateBests(u, d.kv))) if (SCORE_GAMES.has(g) || (await madeBoardOpen(g, d.kv))) await d.store.bumpScore(g, u, score); else if (MADE_BOARD.test(g)) wait[g] = score;
+  if (Object.keys(wait).length) await d.kv.set(bestsKey(u), wait); else await d.kv.del(bestsKey(u));
 }
 async function pairs(u: string, store: Store) {
   const out: { game: string; member: string; score: number }[] = [];
@@ -62,14 +66,14 @@ export async function exportPlayer(u: string, d: Held): Promise<Record<string, u
   const out: Record<string, unknown> = {};
   for (const k of keys) out[k.slice(`data:${u}:`.length)] = await d.kv.get(k);
   const scores: Bests = {};
-  for (const g of SCORE_GAMES) if ((await d.store.userRank(g, u)) !== null) scores[g] = await d.store.userBest(g, u);
+  for (const g of await boards(d.store)) if ((await d.store.userRank(g, u)) !== null) scores[g] = await d.store.userBest(g, u);
   if (user) out.account = { ...user, username: u, pinHash: user.pinHash ? "(set)" : undefined };
   return { ...out, completions, leaderboards: scores, teamScores: team };
 }
 
 /** Real deletion, not hiding: records, puzzles, every board, shared team scores, counters. The account goes last, so a failure can be run again. */
 export async function deletePlayer(u: string, d: Held, games: Iterable<string> = SCORE_GAMES): Promise<void> {
-  for (const g of games) await d.store.removeScore(g, u);
+  for (const g of new Set([...games, ...(await boards(d.store))])) await d.store.removeScore(g, u);
   await removePairs(u, d.store);
   for (const k of await d.kv.keys(`data:${u}:`)) await d.kv.del(k);
   for (const k of [`slock:${u}`, `seen:player:${u}`, `profile:${u}`]) await d.kv.del(k);
@@ -85,7 +89,7 @@ export async function renamePlayer(from: string, to: string, d: Held): Promise<b
   const user = await d.store.getUser(from);
   if (!user || !(await d.store.createUser(to, user))) return false;
   for (const [field, v] of Object.entries(await d.store.getCompletions(from))) await d.store.putCompletion(to, field, v as never);
-  for (const g of SCORE_GAMES) if ((await d.store.userRank(g, from)) !== null) await d.store.bumpScore(g, to, await d.store.userBest(g, from));
+  for (const g of await boards(d.store)) if ((await d.store.userRank(g, from)) !== null) await d.store.bumpScore(g, to, await d.store.userBest(g, from));
   for (const p of await pairs(from, d.store)) await d.store.bumpScore(p.game, canonicalPair(...(p.member.split("&").map((m) => (m === from ? to : m)) as [string, string])), p.score);
   for (const k of await d.kv.keys(`data:${from}:`)) {
     const part = k.slice(`data:${from}:`.length);

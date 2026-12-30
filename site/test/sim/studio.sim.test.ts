@@ -13,6 +13,7 @@ import { publicJwk } from "../../src/lib/report/canopy";
 import { setMailer } from "../../src/lib/mail";
 import { at, change, fakeCanopy, make, MAKER, picture, PICTURE, publish, send, SESSION, SLUG, starGame, studioParent, studioRoutes } from "./studio";
 import { Parent, PASSWORD } from "./actors";
+import { flush, openTab } from "./dom";
 import { createWorld, type World } from "./world";
 
 let w: World, canopy: ReturnType<typeof fakeCanopy>;
@@ -331,7 +332,49 @@ describe("putting it on the site", () => {
     expect((await status()).game).toEqual({ stopped: true }); await publish(mum.b, id, release);
     expect(await status()).toMatchObject({ older: true, game: { release } }); expect(await tick()).toMatchObject({ older: true });
     await mum.settings("kid", { gamesUpTo: 10 }); expect((await status()).older).toBeUndefined(); await admin({ action: "stop", game: id }, w.deps()); expect((await tick()).game).toEqual({ stopped: true });
-    expect((await kid.b.get(`/api/family/save?game=made-${id}`)).json).toEqual({ on: false });
+    expect((await kid.b.get(`/api/family/save?game=made-${id}`)).json).toEqual({ error: "no-such-game" });   // (stopped: nothing new is kept)
+  });
+});
+
+describe("a game on the site is an arcade game: saves and leaderboards", () => {
+  const BOARDS = '"cover": "cover.svg", "boards": [{ "id": "star-catcher" }, { "id": "star-catcher-race", "order": "lower", "title": "Fastest" }]';
+  const withBoards = (b = BOARDS) => starGame().map((f) => (f.path === "game.json" ? { ...f, text: f.text.replace('"cover": "cover.svg"', b) } : f));
+  /** On the site, with a child of another family who may be on leaderboards. */
+  async function live() {
+    const maker = await studioParent(w), { id, release } = await make(maker.b, withBoards()); expect((await publish(maker.b, id, release)).ok).toBe(true);
+    const mum = await Parent.signup(w, "player@x.com"), kid = await mum.addChild("ava", 2014, { leaderboard: true }); return { maker, id, mum, kid, main: `made-${id}-hi-main`, race: `made-${id}-lo-race` };
+  }
+  const top = async (b: any, board: string) => { const r = await b.get(`/api/leaderboard?game=${board}&limit=10`); return r.ok ? r.json.top.map((x: any) => [x.username, x.score]) : r.status; };
+  it("a save follows the player, once the game is on the site", async () => {
+    const { id, kid, mum } = await live(), game = `made-${id}`; expect((await kid.b.get(`/api/family/save?game=${game}`)).json).toEqual({ on: true, save: null });
+    expect((await kid.b.post("/api/family/save", { game, value: '{"level":3}', base: 0 })).ok).toBe(true); const phone = await mum.handDevice("ava"); expect((await phone.b.get(`/api/family/save?game=${game}`)).json.save.value).toBe('{"level":3}');
+    expect((await kid.b.post("/api/family/save", { game: "made-0123456789ab", value: "1", base: 0 })).json.error).toBe("no-such-game");
+  });
+  it("the game calls its boards by its own names, through the page around it, and reaches no other game's", async () => {
+    const { id, kid, main, race } = await live(), v = (await shelf(w.kv)).find((g) => g.id === id)!; expect(v.boards).toEqual([{ id: "star-catcher", is: main }, { id: "star-catcher-race", is: race, title: "Fastest" }]);
+    const host = openTab(w, kid.b, { url: `https://games.marshellis.com/made/${id}` }), game = openTab(w, w.browser("https://play.marshellis.com"), { url: "https://play.marshellis.com/arcade/_g/p/x/index.html", parent: host, crossOrigin: true, isolated: true });
+    try {
+      host.sdk({ game: `made-${id}`, board: main, boards: v.boards!.map((b) => b.is), names: Object.fromEntries(v.boards!.map((b) => [b.id, b.is])), rooms: [], host: true, frame: game.frame, isolated: true }); await flush(30); const mg = game.sdk({ game: "star-catcher" }); await mg.ready;
+      await mg.submitScore(42); await mg.submitScore(7); await mg.submitScore(900, "star-catcher-race"); await mg.submitScore(800, "star-catcher-race"); expect(await top(kid.b, main)).toEqual([["ava", 42]]); expect(await top(kid.b, race)).toEqual([["ava", 800]]); expect(await mg.top()).toEqual([{ rank: 1, username: "ava", score: 42 }]);
+      const heard: any[] = []; game.w.addEventListener("message", (e: any) => heard.push(e.data)); for (const g of ["flappy", "constructor", "__proto__", "made-0123456789ab-hi-main"]) game.w.parent.postMessage({ mg: 1, id: `x-${g}`, type: "api", method: "POST", path: "/api/scores", body: { game: g, score: 9 } }, "*");
+      await flush(30); expect(heard.filter((m) => String(m.id).startsWith("x-")).map((m) => m.status)).toEqual([403, 403, 403, 403]);
+    } finally { host.close(); game.close(); }
+  });
+  it("only while it is on the site, and gone with the game", async () => {
+    const { id, maker, kid, main } = await live(); await kid.b.post("/api/scores", { game: main, score: 5 }); expect((await kid.b.get("/api/me/trophies")).json.games).toEqual([expect.objectContaining({ game: main, title: "Star Catcher", url: `/made/${id}`, first: true })]);
+    expect((await kid.b.post("/api/scores", { game: `made-${id}-hi-other`, score: 5 })).status).toBe(400); await maker.b.post(at(id, "down")); expect(await top(kid.b, main)).toBe(400); expect((await kid.b.post("/api/scores", { game: main, score: 6 })).status).toBe(400); expect((await kid.b.get("/api/me/trophies")).json.games).toEqual([]);
+    await maker.b.post(at(id, "put-back"), { n: 1 }); expect(await top(kid.b, main)).toEqual([["ava", 5]]); await maker.b.delete(at(id), { password: PASSWORD }); expect(await w.store.madeBoards!()).toEqual([]);
+  });
+  it("a parent's word on leaderboards counts here too: off, on again, and everything deleted", async () => {
+    const { mum, kid, main } = await live(); await kid.b.post("/api/scores", { game: main, score: 5 }); await mum.settings("ava", { leaderboard: false }); expect(await top(kid.b, main)).toEqual([]); await kid.b.post("/api/scores", { game: main, score: 8 }); expect(await top(kid.b, main)).toEqual([]);
+    await mum.settings("ava", { leaderboard: true }); expect(await top(kid.b, main)).toEqual([["ava", 8]]); expect((await mum.b.delete("/api/family/profiles/ava", { password: PASSWORD })).ok).toBe(true); expect(await top(kid.b, main)).toEqual([]);
+  });
+  it("a score kept while the game is off the site for a moment is not lost", async () => {
+    const { id, maker, mum, kid, main } = await live(); await mum.settings("ava", { leaderboard: false }); await kid.b.post("/api/scores", { game: main, score: 9 }); await maker.b.post(at(id, "down"));
+    await mum.settings("ava", { leaderboard: true }); await maker.b.post(at(id, "put-back"), { n: 1 }); expect(await top(kid.b, main)).toEqual([]); await mum.settings("ava", { leaderboard: false }); await mum.settings("ava", { leaderboard: true }); expect(await top(kid.b, main)).toEqual([["ava", 9]]);
+  });
+  it.each([["for pairs", '"cover": "cover.svg", "boards": [{ "id": "star-catcher", "pairs": true }]', /none for pairs/], ["too many", `"cover": "cover.svg", "boards": [${[1, 2, 3, 4, 5].map((n) => `{ "id": "star-catcher-${n}" }`).join()}]`, /at most 4/], ["another game's", '"cover": "cover.svg", "boards": [{ "id": "flappy" }]', /must be "star-catcher"/]])("refuses boards %s", async (_n, b, words) => {
+    const mum = await studioParent(w), { id } = (await mum.b.post("/api/family/studio/games")).json; expect((await mum.b.post(at(id, "try"), { slug: SLUG, files: withBoards(b) })).json.errors.join()).toMatch(words);
   });
 });
 

@@ -35,6 +35,7 @@ const trophyMeta = boardPages(loadArcadeGames()); // by board: a game can have s
     type Row = {
       game: string; score: number; rank: number; total: number;
       first: boolean; leader: { username: string; score: number } | null;
+      title?: string; emoji?: string; url?: string;   // a game from the studio brings its own
     };
     type Card = { title: string; emoji: string; url: string };
 
@@ -67,7 +68,7 @@ const trophyMeta = boardPages(loadArcadeGames()); // by board: a game can have s
     const NOTE = "margin:0;padding:14px 6px;font-size:13px;line-height:1.5;color:#475569;text-align:center;";
 
     function rowHtml(r: Row): string {
-      const c = card(r.game);
+      const c = r.url ? (r as Card) : card(r.game);
       const box = r.first
         ? ROW + "background:linear-gradient(135deg,#fffbeb,#fde68a);border:1px solid #fcd34d;"
         : ROW + "background:#fff;border:1px solid #e2e8f0;";

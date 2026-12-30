@@ -27,8 +27,7 @@ All on the server (`site/src/lib/studio/`), asked on every request; `test/sim/st
 - **Every version is checked twice** with the site's own bundle check, on the server: when it comes in, and again from the stored files when it is published or
   put back. One entry, no servers, no camera, at most the sizes in `studio.json`.
 - **A version never changes.** Its name is the SHA-256 of its files; publishing again makes a new one, and an old one can be put back.
-- **It runs locked in**, before and after publishing: `play.` host, sandbox without an origin, `connect-src 'self'` and nothing to connect to, no saves but its own
-  on the device (`serve.ts`; `/arcade/_g/`). A draft's address is signed and ends after 2 hours. A published file is served only while that version is live, so
+- **It runs locked in**, before and after publishing: `play.` host, sandbox without an origin, `connect-src 'self'` and nothing to connect to, no storage of its own (`serve.ts`; `/arcade/_g/`). A draft's address is signed and ends after 2 hours. A published file is served only while that version is live, so
   taking a game down works at the next request.
 - **No real names.** The maker's name is one of ours (`profile/nickname`), picked when publishing.
 - **Before the first message** the parent reads and accepts `notice.ts`. Change the words, change `NOTICE_VERSION`: the studio waits until they said yes again.
@@ -48,6 +47,13 @@ drawn anew on the device first, so what a camera writes into it stays behind; th
 what its name says. Game Maker gets the name, kind and size, never the file. A version remembers which ones it has, so an old version keeps its old picture. Each
 file is kept once, in the same database as everything else: 3 MB a file, 8 MB a game, 15 MB a family.
 
+## Saves, leaderboards, questions
+A game on the site saves, asks questions and gets brain breaks through the page around it, like every arcade game. Its save is `made-<id>`. A leaderboard is
+declared in its game.json as usual, under the game's own name; on the site that board is called `made-<id>-hi-<name>` (`-lo-` when the lowest wins), and the page
+translates (`names` in `GameHost.astro`), so no game can reach another's. A board takes scores only while the game is on the site, and goes when the game is
+deleted. Who may be on it is the same rule as everywhere: only with the parent's yes. In the studio itself, before publishing, saves stay on the device, boards are
+empty and questions answer `{ asked: false }`.
+
 ## What the site tells canopy
 The chat is canopy's own panel. Our server vouches for the family with a signed note that holds one random id (`family-<32 hex>`), the same every time for one
 family account and made for this only. No name, email, age, or which child it is. Canopy keeps the conversation; a game remembers which one is its own.
@@ -60,4 +66,4 @@ id. When canopy does not answer, the request waits in `studio:forget` and the da
 most), so a family can go over by what it types in that time.
 
 ## Not done
-- Made games are not in the site's search, have no leaderboard, and their saves stay on the device.
+- Made games are not in the site's search, and cannot be played online.

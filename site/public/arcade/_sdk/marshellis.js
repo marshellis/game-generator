@@ -649,6 +649,8 @@
     ];
     // The host page says which boards and rooms the game's game.json declares (opts.boards, opts.rooms). Not declared, not relayed.
     function declared(list, x) { return Array.isArray(list) && typeof x === "string" && list.indexOf(x) >= 0; }
+    // A game made in the studio calls its boards by its own names; here they have others (opts.names, lib/studio/games.ts).
+    function boardIs(x) { return opts.names && typeof x === "string" && Object.prototype.hasOwnProperty.call(opts.names, x) ? opts.names[x] : x; }
     function relayAllowed(method, path, body) {
       if (path.indexOf("/api/leaderboard?") === 0) { var q = /[?&]game=([^&]*)/.exec(path); if (!q || !declared(opts.boards, q[1])) return false; }
       if (path === "/api/scores" && (method === "POST" || method === "DELETE")) { if (!body || !declared(opts.boards, body.game)) return false; }
@@ -668,6 +670,10 @@
         function reply(extra) { ev.source.postMessage(Object.assign({ mg: 1, id: m.id }, extra), to); }
         if (m.type === "api") {
           var method = String(m.method || "GET").toUpperCase(), path = String(m.path || "");
+          if (opts.names) {
+            path = path.replace(/^(\/api\/leaderboard\?game=)([a-z0-9-]+)/, function (all, start, x) { return start + boardIs(x); });
+            if (path === "/api/scores" && m.body) m.body = Object.assign({}, m.body, { game: boardIs(m.body.game) });
+          }
           if (!relayAllowed(method, path, m.body)) return reply({ ok: false, status: 403, json: { error: "not-relayed" } });
           if (method === "POST" && path === "/api/scores") hostScore(m.body.score, m.body.game);   // a game that calls the API itself
           return api(path, method === "GET" ? undefined : { method: method, body: JSON.stringify(m.body || {}) }).then(function (r) {
@@ -683,7 +689,7 @@
         if (m.type === "save") return save(m.value).then(function (ok) { reply({ ok: true, data: ok }); });
         if (m.type === "load") return loadSave().then(function (v) { reply({ ok: true, data: v }); });
         if (m.type === "gate") return gate().then(function (ok) { reply({ ok: true, data: ok }); });
-        if (m.type === "score") return hostScore(m.score, m.board);
+        if (m.type === "score") return hostScore(m.score, boardIs(m.board));
         if (m.type === "ask") return askQuestion({ subject: m.subject }).then(function (a) { reply({ ok: true, data: a }); });
         if (m.type === "roundEnded") return tickNow(true).then(function (d) { reply({ ok: true, data: d }); });
       });
