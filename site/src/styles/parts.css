@@ -1,0 +1,63 @@
+/* The shared parts: every page builds from these. When to use which: docs/look.md. They take their colours from the ground they stand on (global.css). */
+
+h1 { font-size: clamp(28px, 4.2vw, 40px); line-height: 1.1; text-wrap: balance; }
+h2 { font-size: 24px; line-height: 1.2; }
+.lead { max-width: 44rem; margin-top: 8px; color: var(--quiet); font-size: 18px; line-height: 1.5; }
+.link { color: var(--link); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Buttons. One .btn-go on a screen: the thing most people came to do. */
+.btn-go, .btn-line, .btn-text, .btn-danger, .btn-delete {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 18px;
+  border: 2px solid transparent; border-radius: 10px 10px 4px 4px; font-weight: 700; font-size: 16px; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;
+}
+.btn-go { padding-inline: 22px; font-size: 17px; background: var(--yellow); color: var(--night); border-color: var(--under); box-shadow: 0 4px 0 var(--under); }
+.night .btn-go:not(.on-paper *) { border-color: transparent; }
+.btn-go:hover { background: #ffe070; }
+.btn-line { background: transparent; color: var(--text); border-color: var(--line); }
+.btn-line:hover { background: var(--hover); }
+.btn-line[aria-pressed="true"] { background: var(--yellow); color: var(--night); border-color: var(--under); }
+.btn-text { padding-inline: 4px; background: none; color: var(--link); text-decoration: underline; text-underline-offset: 5px; }
+.btn-danger { background: transparent; color: var(--error); border-color: currentColor; }
+.btn-danger:hover { background: var(--hover); }
+.btn-delete { background: var(--bad); color: #fff; border-color: var(--bad); }
+.btn-delete:hover { background: #8a1914; }
+:is(.btn-go, .btn-line, .btn-text, .btn-danger, .btn-delete):disabled { opacity: .55; cursor: default; }
+@media (prefers-reduced-motion: no-preference) { .btn-go { transition: transform .12s ease-out, box-shadow .12s ease-out; } .btn-go:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 var(--under); } }
+
+/* Boxes. .card holds things; .card-link is one thing to open. */
+.card { padding: 20px; background: var(--panel); color: var(--text); border: 2px solid var(--rule); border-radius: 14px 14px 6px 6px; }
+.card-link { display: flex; flex-direction: column; height: 100%; padding: 18px 20px; background: var(--panel); color: var(--text); text-decoration: none; border: 2px solid var(--line); border-radius: 14px 14px 6px 6px; box-shadow: 0 4px 0 var(--line); }
+.card-link:hover { background: var(--hover); }
+.card-link b { font: 800 20px/1.2 "Grandstander", var(--font-sans); }
+.card-link:hover b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.card-link small { margin-top: 4px; font-size: 16px; line-height: 1.4; color: var(--quiet); }
+@media (prefers-reduced-motion: no-preference) { .card-link:active { transform: translateY(4px); box-shadow: 0 0 0 var(--line); } }
+.tag { display: inline-block; padding: 1px 10px; border-radius: 4px; background: var(--hover); color: var(--text); font-size: 15px; font-weight: 600; }
+.tag.good { background: var(--good-bg); color: var(--good); }
+
+/* Messages. .note: read this. .said: what just happened, next to the button that did it. */
+.note { padding: 12px 16px; background: var(--note-bg); color: var(--night); border-left: 6px solid var(--yellow); border-radius: 4px 10px 10px 4px; line-height: 1.5; }
+.note.good { background: var(--good-bg); border-color: var(--good); }
+.note.bad { background: var(--bad-bg); border-color: var(--bad); }
+.night .note:not(.good, .bad) { background: var(--night-deep); color: #fff; }
+.said { font-weight: 700; line-height: 1.4; } .said.bad { color: var(--error); }
+
+/* Forms. The label stands over its field. */
+.field-label { display: block; font-size: 16px; font-weight: 700; line-height: 1.4; }
+.field { display: block; min-height: 48px; padding: 8px 12px; background: #fff; color: var(--night); border: 2px solid var(--line); border-radius: 8px; font-size: 17px; font-weight: 400; }
+.field-label > .field { width: 100%; margin-top: 4px; }
+.field::placeholder { color: var(--ink-soft); opacity: 1; }
+.hint { font-size: 16px; line-height: 1.45; color: var(--quiet); }
+.tick { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 16px; } .tick input { flex: none; width: 22px; height: 22px; accent-color: #33479e; }
+
+/* A box over the page: the win box, "are you sure". Put it in .dialog-back. */
+.dialog-back { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; overflow: auto; background: rgb(8 12 35 / .75); }
+.dialog { width: 100%; max-width: 24rem; padding: 28px 24px; background: #fff; color: var(--night); border: 2px solid var(--night); border-radius: 14px 14px 6px 6px; box-shadow: 0 6px 0 var(--ledge); }
+.dialog:focus { outline: none; }
+@media (prefers-reduced-motion: no-preference) { .dialog-back { animation: dialog-in .15s ease-out; } @keyframes dialog-in { from { opacity: 0; } } }
+
+/* The sheets for paper (layouts/PrintPage.astro). */
+.print-page { background: #fff; color: #000; padding: 20px; } .print-page main { max-width: 60rem; }
+.print-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: -20px -20px 20px; padding: 14px 20px 16px; background: var(--paper); border-bottom: 2px solid var(--rule); }
+.print-page h1 { font-size: 26px; }
+@media print { .print-page { padding: 0; } .print-page .hint { display: none; } }

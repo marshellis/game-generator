@@ -2,20 +2,19 @@
 // Shared "you won!" celebration: confetti + a splash overlay that points the
 // player back to the grade list (pick another puzzle) or the all-games home.
 // The back links are read from the GameHeader breadcrumb already on the page, so
-// this works for every game with no per-route wiring. Styling is inline so the
-// runtime-injected overlay never depends on whether Tailwind kept these classes.
+// this works for every game with no per-route wiring. Its look: .dialog in styles/parts.css.
 
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 export function confetti(): void {
   if (reduceMotion()) return;
-  const colors = ["#4f46e5", "#22c55e", "#f59e0b", "#ec4899", "#06b6d4", "#a855f7"];
+  const colors = ["--yellow", "--coral", "--mint", "--sky", "--edge"];
   for (let i = 0; i < 90; i++) {
     const d = document.createElement("div");
     const size = 7 + Math.random() * 9;
     d.style.cssText =
       `position:fixed;top:-24px;left:${Math.random() * 100}vw;width:${size}px;height:${size}px;` +
-      `background:${colors[i % colors.length]};z-index:10001;border-radius:2px;pointer-events:none;`;
+      `background:var(${colors[i % colors.length]});z-index:10001;border-radius:2px;pointer-events:none;`;
     document.body.appendChild(d);
     const dur = 1400 + Math.random() * 1500;
     d.animate(
@@ -47,27 +46,19 @@ export function celebrate(title = "You solved it!"): void {
 
   const overlay = document.createElement("div");
   overlay.setAttribute("role", "dialog");
-  overlay.style.cssText =
-    "position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;" +
-    "padding:24px;background:rgba(15,23,42,.6);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;";
-  if (!reduceMotion()) overlay.style.animation = "wsfade .2s ease-out";
-
-  const btn = "display:block;width:100%;box-sizing:border-box;padding:12px 16px;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;";
+  overlay.setAttribute("aria-modal", "true"); overlay.setAttribute("aria-label", title);
+  overlay.className = "dialog-back on-paper";
   overlay.innerHTML = `
-    <div style="width:100%;max-width:360px;background:#fff;border-radius:16px;padding:32px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25);">
-      <div style="font-size:60px;line-height:1;${reduceMotion() ? "" : "animation:wspop .45s cubic-bezier(.2,.9,.3,1.4)"}">🎉</div>
-      <h2 style="margin:14px 0 4px;font-size:24px;font-weight:800;color:#0f172a;">${title}</h2>
-      <p style="margin:0;font-size:15px;color:#64748b;">Great job! Ready for another?</p>
-      <div style="margin-top:24px;display:flex;flex-direction:column;gap:8px;">
-        <a href="${backHref}" style="${btn}background:#4f46e5;color:#fff;">Play another ${gameName} &rarr;</a>
-        <a href="/" style="${btn}background:#fff;color:#334155;border:1px solid #cbd5e1;">All games</a>
+    <div class="dialog text-center" tabindex="-1">
+      <div class="text-6xl leading-none" aria-hidden="true">🎉</div>
+      <h2 class="mt-3">${title}</h2>
+      <p class="mt-1">Great job! Ready for another?</p>
+      <div class="mt-6 grid gap-3">
+        <a href="${backHref}" class="btn-go">Play another ${gameName}</a>
+        <a href="/" class="btn-line">All games</a>
+        <button type="button" class="win-stay btn-text">Stay on this puzzle</button>
       </div>
-      <button type="button" class="win-stay" style="margin-top:16px;background:none;border:none;min-height:44px;padding:0 12px;font-size:16px;color:#475569;cursor:pointer;">Stay on this puzzle</button>
-    </div>
-    <style>
-      @keyframes wsfade { from { opacity: 0 } to { opacity: 1 } }
-      @keyframes wspop { from { transform: scale(.4); opacity: 0 } to { transform: scale(1); opacity: 1 } }
-    </style>`;
+    </div>`;
 
   const dismiss = () => { overlay.remove(); shown = false; };
   overlay.addEventListener("click", (e) => { if (e.target === overlay) dismiss(); });
@@ -76,4 +67,5 @@ export function celebrate(title = "You solved it!"): void {
     if (e.key === "Escape") { dismiss(); document.removeEventListener("keydown", esc); }
   });
   document.body.appendChild(overlay);
+  overlay.querySelector<HTMLElement>(".dialog")!.focus();
 }

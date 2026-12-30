@@ -8,8 +8,8 @@ const games = loadArcadeGames().filter((g) => !g.slug.startsWith("_") && !g.tags
 ---
 <Base title="My Profile — Marshellis Games" description="Your nickname, badges and best scores on Marshellis Games.">
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "My Profile" }]} />
-  <h1 class="text-3xl font-extrabold tracking-tight">My Profile</h1>
-  <p class="mt-2 text-slate-600">Everything you've solved so far.</p>
+  <h1>My Profile</h1>
+  <p class="lead">Everything you've solved so far.</p>
   <div id="learner-root" class="mt-8" data-games={JSON.stringify(games)}></div>
   <div id="profile-root" class="mt-8 text-slate-700">Loading…</div>
   <div id="account-root" class="mt-10"></div>

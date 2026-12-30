@@ -1,12 +1,17 @@
 ---
-// On every game page (through GameHeader). The link holds the game and, if ticked, a score: no name, account or message.
+// On every game page (a puzzle: through GameHeader). The link holds the game and, if ticked, a score: no name, account or message.
 ---
-<div data-challenge class="mt-3 flex flex-wrap items-center gap-3 text-sm print:hidden">
-  <p data-arrived hidden role="status" class="rounded-lg border border-amber-300 bg-amber-50 min-h-11 px-4 py-2 font-semibold text-amber-900"></p>
-  <button type="button" data-share class="rounded-lg border border-slate-300 bg-white min-h-11 px-4 py-2 font-semibold text-slate-700 transition hover:bg-slate-50">🏆 Challenge a friend</button>
-  <label data-with hidden class="text-slate-600"><input type="checkbox" checked /> with my score to beat: <b data-score></b></label>
-  <span data-said role="status" class="break-all text-slate-600"></span>
+<div data-challenge class="challenge print:hidden">
+  <p data-arrived hidden role="status" class="note"></p>
+  <button type="button" data-share class="btn-line">🏆 Challenge a friend</button>
+  <label data-with hidden class="tick"><input type="checkbox" checked /> <span>with my score to beat: <b data-score></b></span></label>
+  <span data-said role="status" class="said break-all"></span>
 </div>
+<style>
+  .challenge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .challenge .note { flex-basis: 100%; }
+  .said:empty { display: none; }
+</style>
 <script>
   import "../lib/challenge-client";
 </script>

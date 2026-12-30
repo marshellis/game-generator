@@ -6,10 +6,10 @@ if (!storeOpen()) return Astro.redirect("/store");
 const { slug } = Astro.params;
 ---
 <Base title="Game Store — Marshellis Games" noindex>
-  <nav class="mb-4 text-sm text-slate-500"><a href="/store" class="text-slate-500 no-underline hover:underline">Store</a></nav>
-  <h1 id="t" class="text-2xl font-extrabold tracking-tight">Loading…</h1>
+  <nav class="mb-2" aria-label="Where you are"><a href="/store" class="btn-text">Game Store</a></nav>
+  <h1 id="t">Loading…</h1>
   <div id="mg-picker" class="mt-3"></div><div id="mg-chip" class="mt-3"></div>
-  <div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-black">
+  <div class="mt-4 overflow-hidden rounded-[14px_14px_6px_6px] border-2 border-brand-400 bg-black">
     <!-- No allow-same-origin: the outside game cannot touch our cookies, storage or accounts. -->
     <iframe id="g" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen" class="block h-[70vh] w-full" title="game" referrerpolicy="no-referrer"></iframe>
   </div>

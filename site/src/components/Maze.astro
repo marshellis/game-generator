@@ -28,13 +28,13 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
 <div class="maze" data-interactive={interactive ? "1" : "0"}>
   <svg class="maze-svg" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="maze"
        style="width:100%;max-width:560px;height:auto;touch-action:none;user-select:none">
-    <rect x="0" y="0" width={w} height={h} fill="#fff" stroke="#1e293b" stroke-width="2" />
-    {blocks.map((b) => <rect x={b.x} y={b.y} width={CS} height={CS} fill="#cbd5e1" />)}
-    {vlines.map((l) => <line x1={l.x} y1={l.y1} x2={l.x} y2={l.y2} stroke="#1e293b" stroke-width="2" stroke-linecap="round" />)}
-    {hlines.map((l) => <line x1={l.x1} y1={l.y} x2={l.x2} y2={l.y} stroke="#1e293b" stroke-width="2" stroke-linecap="round" />)}
-    <polyline id="solution" points={solPts} fill="none" stroke="#16a34a" stroke-width={CS * 0.28}
+    <rect x="0" y="0" width={w} height={h} class="maze-wall" fill="#fff" stroke-width="2" />
+    {blocks.map((b) => <rect x={b.x} y={b.y} width={CS} height={CS} class="maze-block" />)}
+    {vlines.map((l) => <line x1={l.x} y1={l.y1} x2={l.x} y2={l.y2} class="maze-wall" stroke-width="2" stroke-linecap="round" />)}
+    {hlines.map((l) => <line x1={l.x1} y1={l.y} x2={l.x2} y2={l.y} class="maze-wall" stroke-width="2" stroke-linecap="round" />)}
+    <polyline id="solution" points={solPts} fill="none" class="maze-solution" stroke-width={CS * 0.28}
               stroke-linecap="round" stroke-linejoin="round" style={showSolution ? "" : "display:none"} />
-    <polyline id="trail" points="" fill="none" stroke="#4f46e5" stroke-width={CS * 0.34}
+    <polyline id="trail" points="" fill="none" class="maze-trail" stroke-width={CS * 0.34}
               stroke-linecap="round" stroke-linejoin="round" />
     {decoyStarts.map((c) => (
       <text x={mid(c.c)} y={mid(c.r)} font-size={CS * 0.7} text-anchor="middle" dominant-baseline="central">{theme.startIcon}</text>
@@ -43,3 +43,8 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     <text x={mid(end.c)} y={mid(end.r)} font-size={CS * 0.7} text-anchor="middle" dominant-baseline="central">{theme.endIcon}</text>
   </svg>
 </div>
+
+<style>
+  .maze-wall { stroke: var(--night); } .maze-block { fill: var(--color-slate-200); }
+  .maze-solution { stroke: var(--good); } .maze-trail { stroke: var(--color-brand-500); }
+</style>

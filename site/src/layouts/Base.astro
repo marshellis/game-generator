@@ -57,7 +57,7 @@ const address = new URL(here, Astro.site).href, art = noindex ? "" : new URL(awa
         <span id="profile-chip"></span>
       </div>
     </header>
-    <main id="main" tabindex="-1" class:list={[night ? "main-night" : "mx-auto max-w-5xl px-5 py-8"]}>
+    <main id="main" tabindex="-1" class:list={[night ? "main-night" : "mx-auto max-w-5xl px-5 py-4 sm:py-8"]}>
       <slot />
     </main>
     <footer class="site-foot print:hidden">
