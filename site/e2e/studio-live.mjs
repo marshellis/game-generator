@@ -63,7 +63,7 @@ try {
   if ((await pass()).status === 200) {
     const r = await fetch(`${BASE}/api/admin/canopy-report`, { method: "POST", headers: { authorization: `Bearer ${s.reportToken}`, "user-agent": UA } }), read = (await r.json()).usage; check(read === "done", "canopy says what was used", String(read));
     await cap(0); const shut = await pass(); check(shut.status === 429 && shut.json.error === "enough-month", "at the monthly limit the chat is closed"); await cap(null); check((await pass()).status === 200, "and open again after");
-  } else check(false, "canopy gives a pass for the chat");
+  } else { const no = await pass(); check(false, "canopy gives a pass for the chat", `${no.status} ${JSON.stringify(no.json).slice(0, 200)}`); }
   const gone = await api(main, "POST", "studio/forget", { password: s.password }); check(gone.status === 200 && gone.json.done === true, "canopy deleted the family's messages", JSON.stringify(gone.json));
   check((await admin({ action: "take", email: s.email })) === 200, "access taken away"); check((await api(main, "GET", "studio")).status === 404, "and the studio is not there for them any more"); await browser.close();
 }
