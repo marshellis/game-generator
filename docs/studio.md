@@ -44,14 +44,14 @@ A family always plays its own games. For everybody else, one of us says yes firs
 2. **An agent of ours** (Bailey) reads the files (`look`) and writes down what it found (`found`), through `/api/admin/studio`. It is not told whose game it is. Its words are advice: no action of that key says yes.
 3. **An owner** opens `/studio/review`, linked from their family page with the number that wait: plays it, reads what the check and the agent found, and says yes or no. A no needs a reason, and the
    family reads it. A yes may raise the age rating, never lower it. It takes the owner's own login and their password each time (`review.ts` `decide`).
-4. **The yes is for exactly those files**: `yes` is kept by release, the SHA-256 of all of them. A changed game waits again; an old version that has a yes can be put back at once. Files we said no to cannot be asked again.
+4. **The yes is for exactly those files**: `yes` is kept by release, the SHA-256 of all of them. A changed game waits again; an old version that has a yes can be put back at once. Files we said no to cannot be asked again as they are. An age we raised stays for the versions after it, and for the link, until an owner picks another.
 
 This holds for a change to one of the site's own games made here too; its age stays in git. (A change made through a pull request is not a family's publish and goes as before.)
 Who the owners are cannot be changed with a key once there is one, or an agent could name its own reviewer: that takes the database. An owner may say yes to a game of their own family; there is only one owner today, so
 nobody else could.
 
 **A link for people the family chooses** (`share`): the grown-up makes one, and whoever has it plays that version without our yes. It is on no list, has no leaderboard, says that we have not looked at the game,
-and ends when they end it, or when we stop the game. The site's own games have none.
+and ends when they end it (always allowed), when we stop the game, or while they do not have the studio. `/studio/access` lists the games that have one. The site's own games have none.
 
 ## How a change travels
 Game Maker calls `changeGame` on the page -> `POST .../try` applies the edits to the stored files, checks them and keeps them as the version being tried ->

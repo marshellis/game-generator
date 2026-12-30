@@ -45,6 +45,7 @@ const LOOK: Rule[] = [
   ["typing", /<\s*(?:textarea|input(?![^>]*type\s*=\s*["']?(?:range|checkbox|radio|button|color)))\b|contenteditable|createElement\s*\(\s*["'`](?:input|textarea)|\bprompt\s*\(/gi, "a place to type: no names and no chat"],
   ["money", /\b(?:buy now|purchase|paypal|stripe|credit card|in-app|usd|real money)\b|[$€£]\s?\d/gi, "sounds like buying something with money"],
   ["chance", /\b(?:loot ?box|gacha|mystery (?:box|egg|pack)|lucky (?:spin|wheel)|jackpot|slot machine)\b/gi, "a random reward: free, with its odds shown, and named in \"rewards\""],
+  ["knows-where", /\b(?:location|document)\s*\.\s*(?:href|pathname|URL|documentURI|baseURI|referrer)\b/g, "reads its own address: it could behave otherwise while somebody checks it"],
   ["disguised", /(?:\\x[0-9a-f]{2}){6}|(?:\\u00[0-9a-f]{2}){6}|\bfromCharCode\b|\batob\s*\(|\[\s*(["'`])[^"'`]*\1\s*\+\s*["'`]/gi, "text put together so that it cannot be read"],
   ["address-in-text", /\b(?:https?|wss?):\/\/(?!www\.w3\.org\/)[^\s"'`)<]+/gi, "an address: only a comment?"],
 ];

@@ -65,7 +65,7 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | The random numbers of families whose messages to Game Maker Canopy has still to delete | So the deletion is asked for again until it is done | Until it is done, most a few seconds |
 | How much work Game Maker did for a family each day, as Canopy counts it: how many answers, how long they were, and what that comes to at the AI company's list price. Not what was said | To stop at a monthly limit, and to know what the studio costs us | Until the account is deleted, at most 400 days |
 | Which random number at Canopy belongs to which family, and up to where we have read those counts | To put the counts with the right family | Until the account is deleted |
-| Which games from the studio wait until we have looked at them | So that we look at them | Until we said yes or no, or the family stops asking |
+| Which games from the studio wait until we have looked at them, and which ones a family gave out a link to | So that we look at them, and can end a link | Until we said yes or no, or the family stops asking or ends the link |
 | The games from the studio that are on the site now, each with its made-up maker name | To show them to everybody | Until the family or we take the game off the site |
 | How many messages a family sent to Game Maker today, and how many versions it made | To stop at a daily number | 3 days |
 | How many wrong PINs, passwords or codes were tried, and how many joining codes were asked for, per account and per internet connection. The connection is a scrambled code that changes every day, not its address | To stop somebody guessing | 15 minutes |

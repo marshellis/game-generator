@@ -1,6 +1,7 @@
 // Nothing a family made is open to everybody before one of us said yes to exactly those files (docs/publishing.md), and every way round that.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { answerFor, forgetGameState, gameState } from "../../src/lib/game-state";
+import { changeAccess } from "../../src/lib/studio/access";
 import { admin } from "../../src/lib/studio/admin";
 import { setLine } from "../../src/lib/studio/canopy";
 import { throughTheDoor } from "../../src/lib/studio/door";
@@ -42,6 +43,11 @@ describe("a yes, and nothing without one", () => {
     expect((await publish(mum.b, id, release)).json).toEqual({ error: "said-no" }); expect((await mum.b.post(at(id, "put-back"), { n: 1 })).json).toEqual({ error: "said-no" });
     const next = await change(mum.b, id, "spiky rocks", "pointy rocks"); expect((await see(id)).no).toBeNull(); expect((await publish(mum.b, id, next)).json.waiting).toMatchObject({ this: true }); expect(await open(id)).toBeNull();
   });
+  it("every no is kept, also after another one, and putting an old version back does not take back what they asked for", async () => {
+    const { id, release: one } = await make(mum.b); await publish(mum.b, id, one); await say(w, id, "no", { why: "Too fast for a small child." }); const two = await change(mum.b, id, "spiky rocks", "pointy rocks"); await publish(mum.b, id, two); await say(w, id);
+    await mum.b.post(at(id, "back"), { release: one }); expect((await see(id)).no.why).toBe("Too fast for a small child."); expect((await publish(mum.b, id, one)).json).toEqual({ error: "said-no" });
+    const three = await change(mum.b, id, "spiky rocks", "soft rocks"); await publish(mum.b, id, three); expect((await mum.b.post(at(id, "put-back"), { n: 2 })).json).toMatchObject({ live: true, waiting: { this: true } }); expect(await open(id)).toBe(two); await say(w, id); expect(await open(id)).toBe(three);
+  });
   it("a new version waits again while everybody goes on playing the old one; a no leaves that one there; they can stop asking", async () => {
     const { id, release: one } = await make(mum.b); await putOn(w, mum.b, id, one); const two = await change(mum.b, id, "spiky rocks", "pointy rocks"); expect(await open(id)).toBe(one);
     expect((await publish(mum.b, id, two)).json).toMatchObject({ live: true, waiting: { this: true } }); expect(told).toEqual(["firstTime", "newVersion"]); expect(await open(id)).toBe(one);
@@ -55,6 +61,10 @@ describe("a yes, and nothing without one", () => {
     expect((await say(w, id, "yes", { minAge: 13 })).ok).toBe(true); expect((await shelf(w.kv))[0]!.minAge).toBe(13);
     const kid = await mum.addChild("kid", 2018); expect((await kid.b.get(`/api/family/play/status?game=made-${id}`)).json.older).toBe(true);
     await mum.b.post(at(id, "down")); await mum.b.post(at(id, "put-back"), { n: 1 }); expect((await shelf(w.kv))[0]!.minAge).toBe(13);   // still, after going round
+    // The next version too: through the link before anybody here saw it, and as what the owner's page proposes. Only an owner picks another age.
+    const two = await change(mum.b, id, "spiky rocks", "pointy rocks"); await mum.b.post(at(id, "share"), { on: true, release: two, maker: MAKER }); expect((await kid.b.get(`/api/family/play/status?game=link-${id}`)).json.older).toBe(true);
+    await publish(mum.b, id, two); expect((await waits())[0]).toMatchObject({ minAge: 5, age: 13 }); await say(w, id); expect((await shelf(w.kv))[0]!.minAge).toBe(13);
+    const three = await change(mum.b, id, "pointy rocks", "soft rocks"); await publish(mum.b, id, three); await say(w, id, "yes", { minAge: 7 }); expect((await shelf(w.kv))[0]!.minAge).toBe(7);
   });
 });
 
@@ -88,6 +98,11 @@ describe("every way round it", () => {
     const r = (await throughTheDoor("POST", t, {}, { publish: true, live: 1, change: { edits: [{ path: "index.html", old: "</body>", new: "<i>x</i></body>" }] } } as never, w.deps())).json as any; expect(r.ok).toBe(true); expect(await open(id)).toBe(release);
     await mum.b.post(at(id, "keep"), { release: r.release }); expect(await open(id)).toBe(release); expect((await publish(mum.b, id, r.release)).json.waiting).toMatchObject({ this: true }); expect(await open(id)).toBe(release);
   });
+  it("a stop takes the yes and the link along: a key that allows the game again opens nothing", async () => {
+    const { id, release } = await make(mum.b); await putOn(w, mum.b, id, release); await mum.b.post(at(id, "share"), { on: true, release, maker: MAKER }); const { link } = await see(id), word = link.path.split("key=")[1]; expect(await file(`l/${id}.${word}/${release}`)).toBe(200);
+    await admin({ action: "stop", game: id }, w.deps()); await admin({ action: "start", game: id }, w.deps()); expect(await open(id)).toBeNull(); expect(await file(`l/${id}.${word}/${release}`)).toBe(404);
+    expect((await publish(mum.b, id, release)).json.waiting).toMatchObject({ this: true }); expect((await say(w, id)).ok).toBe(true); expect(await open(id)).toBe(release);
+  });
   it("a record that says it is on the site without our yes is not", async () => {
     const { id, release } = await make(mum.b); await publish(mum.b, id, release); const g = await game(id);
     for (const more of [{ live: 1 }, { live: 1, yes: {} }, { live: 1, yes: { ["f".repeat(64)]: { at: 1 } } }] as Partial<Game>[]) { await w.kv.set(`studio:game:${id}`, { ...g, ...more }); await mum.b.post(at(id, "chat"), { session: "11111111-2222-4333-8444-555555555555" }); expect(await open(id)).toBeNull(); }
@@ -117,6 +132,12 @@ describe("the family's own link", () => {
     expect(parts((await share(id, two, { same: true })).json.link.path).word).toBe(word); expect(await file(`l/${id}.${word}/${two}`)).toBe(200);
     const fresh = parts((await share(id, two)).json.link.path).word; expect(fresh).not.toBe(word); expect(await file(`l/${id}.${word}/${two}`)).toBe(404);
     expect((await mum.b.post(at(id, "share"), { on: false })).json.link).toBeNull(); expect(await file(`l/${id}.${fresh}/${two}`)).toBe(404);
+  });
+  it("without the studio no link works, the grown-up can still end it, and an owner sees which games have one", async () => {
+    const { id, release } = await make(mum.b), { word } = parts((await share(id, release)).json.link.path), at1 = `l/${id}.${word}/${release}`, list = async () => (await (await owner(w)).b.get("/api/family/studio/owner")).json.linked;
+    expect(await list()).toEqual([{ id, title: "Star Catcher", emoji: expect.any(String), maker: MAKER }]); await changeAccess("take", mum.email, w.deps()); expect(await file(at1)).toBe(404); expect(await playedAs(`link-${id}`, w.kv)).toBeNull();
+    await changeAccess("give", mum.email, w.deps()); expect(await file(at1)).toBe(200); await changeAccess("take", mum.email, w.deps()); await mum.addChild("kid", 2016); await mum.b.post("/api/family/switch", { username: "kid" });   // the child is signed in on the same device
+    expect((await mum.b.post(at(id, "share"), { on: false })).json.link).toBeNull(); expect(await list()).toEqual([]); await changeAccess("give", mum.email, w.deps()); expect(await file(at1)).toBe(404); expect(w.kv.dump()["studio:linked"]).toBeUndefined();
   });
   it("only the family's grown-up makes one; a child of theirs keeps its save through it, and there is no leaderboard", async () => {
     const { id, release } = await make(mum.b), kid = await mum.addChild("kid", 2016); expect((await kid.b.post(at(id, "share"), { on: true, release, maker: MAKER })).status).toBe(401); expect((await share(id, release, { maker: "Realname" })).json).toEqual({ error: "pick-a-name" });

@@ -3,7 +3,7 @@ import type { FamilyDeps } from "../family/accounts";
 import { aheadOf, OURS, own } from "./ours";
 import { changeAccess, familyOf, limits, listAccess, setLimits, setMonthCap, setOwners } from "./access";
 import { stillToForget } from "./forget";
-import { shelf, stopGame } from "./games";
+import { linked, shelf, stopGame } from "./games";
 import { lastRead } from "./usage";
 import { dropWish, wishes } from "./wishes";
 import { inMemory } from "../e2e";
@@ -30,5 +30,5 @@ export async function admin(b: Record<string, unknown>, d: FamilyDeps): Promise<
     case "limits": if (!(await setLimits(d.kv, b.limits))) return no(400, "limits: whole numbers, by their names"); break;
     default: return no(400, "owners, give, take, cap, own, look, found, stop, start, wish-done or limits");
   }
-  return { status: 200, json: { owners: ((await d.kv.get<string[]>("studio:owners")) ?? []).length, families: await listAccess(d), live: await shelf(d.kv), /** Games that wait for an owner's yes. */ waiting: await waitingList(d), /** The site's own games with a version from the studio. */ ahead: await aheadOf(d.kv), wishes: await wishes(d.kv), /** Families whose messages canopy has still to delete: 0, but for a moment. */ forgetting: await stillToForget(d.kv), /** When canopy last said what was used (usage.ts); null: nobody has chatted yet. */ usageRead: (await lastRead(d.kv))?.at ?? null, limits: await limits(d.kv) } };
+  return { status: 200, json: { owners: ((await d.kv.get<string[]>("studio:owners")) ?? []).length, families: await listAccess(d), live: await shelf(d.kv), /** Games that wait for an owner's yes. */ waiting: await waitingList(d), /** Games that somebody can play with a link. */ linked: await linked(d.kv), /** The site's own games with a version from the studio. */ ahead: await aheadOf(d.kv), wishes: await wishes(d.kv), /** Families whose messages canopy has still to delete: 0, but for a moment. */ forgetting: await stillToForget(d.kv), /** When canopy last said what was used (usage.ts); null: nobody has chatted yet. */ usageRead: (await lastRead(d.kv))?.at ?? null, limits: await limits(d.kv) } };
 }

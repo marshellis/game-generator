@@ -7,7 +7,7 @@ const WORDS: Record<string, string> = {
   "password-required": "That password is not right.", locked: "Too many wrong tries. Wait 15 minutes.", "another-version": "The family changed what they ask for. Look at the new version.", "no-such-game": "This game does not wait any more.", "say-why": "Write why, so the family knows what to change.",
   "only-older": "You can make the age higher, not lower.", "check-failed": "This version does not pass the site's check any more.", moved: "This game changed on the site since the family started. They have to bring in the newest version first.", "not-found": "You were logged out. Log in on the family page and come back.", "parent-required": "You were logged out. Log in on the family page and come back.",
 };
-interface Waits { id: string; release: string; n: number; at: number; title: string; short: string; description: string; controls: string; emoji: string; minAge: number; maker: string; together: { max: number; words: string[] } | null; own: string | null; from: string; before: { at: number; minAge: number } | null; errors: string[]; look: string[]; found: { at: number; said: string[] } | null; src: string; assets: Added[]; moved: boolean }
+interface Waits { id: string; release: string; n: number; at: number; title: string; short: string; description: string; controls: string; emoji: string; minAge: number; age: number; maker: string; together: { max: number; words: string[] } | null; own: string | null; from: string; before: { at: number; minAge: number } | null; errors: string[]; look: string[]; found: { at: number; said: string[] } | null; src: string; assets: Added[]; moved: boolean }
 const when = (t: number) => new Date(t).toLocaleString(undefined, { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 const list = (title: string, lines: string[], none: string) => h("div", {}, h("h3", { class: "mt-4 font-bold" }, title), lines.length ? h("ul", { class: "studio-notice" }, ...lines.map((x) => h("li", {}, x))) : h("p", {}, none));
 
@@ -21,7 +21,7 @@ function card(w: Waits): HTMLElement {
     frame.src = origin + now.src; stage.replaceChildren(frame); frame.focus({ preventScroll: true });
   };
   stage.append(h("button", { type: "button", class: "studio-play", onclick: play }, h("span", { class: "studio-emoji", "aria-hidden": "true" }, w.emoji), h("b", {}, "Play")));
-  const age = h("select", { class: "studio-input" }, ...[3, 5, 7, 10, 13].filter((a) => a >= w.minAge).map((a) => h("option", { value: a }, a === w.minAge ? `${a} and up, as its maker says` : `${a} and up`)));
+  const age = h("select", { class: "studio-input" }, ...[3, 5, 7, 10, 13].filter((a) => a >= w.minAge).map((a) => h("option", { value: a, selected: a === w.age }, a === w.minAge ? `${a} and up, as its maker says` : a === w.age ? `${a} and up, as we said last time` : `${a} and up`)));
   const why = h("textarea", { class: "studio-input", rows: 3, maxlength: 500 }), pw = h("input", { type: "password", autocomplete: "current-password", class: "studio-input" });
   const send = async (say: "yes" | "no", b: HTMLButtonElement) => {
     b.disabled = true; const r = await api("POST", "/owner/decide", { game: w.id, release: w.release, say, ...(say === "yes" ? { minAge: Number(age.value) } : { why: why.value }), password: pw.value }); b.disabled = false;

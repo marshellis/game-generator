@@ -28,9 +28,9 @@ export async function moved(g: Game, v: { release: string; base?: string }, d: F
 /** The family's grown-up wants version `n` on the site. With our yes to its files it is there now; else it waits, and what is there stays. */
 export function putUp(g: Game, n: number): Game {
   const p = g.published.find((x) => x.n === n)!;
-  if (!g.yes?.[p.release]) return { ...g, asked: n, ...(g.no?.release === p.release && { no: undefined }) };
+  if (!g.yes?.[p.release]) return { ...g, asked: n };
   const home = g.bundle && p.base ? g.homes?.[p.base] : undefined;
-  return { ...g, live: n, asked: undefined, no: undefined, ...(home && { homes: { ...g.homes, [p.release]: home }, drafts: g.drafts.map((v) => (v.release === p.release ? { ...v, base: p.release } : v)), ...(g.work === p.release && { workBase: p.release }) }) };
+  return { ...g, live: n, ...(g.asked === n && { asked: undefined }), ...(home && { homes: { ...g.homes, [p.release]: home }, drafts: g.drafts.map((v) => (v.release === p.release ? { ...v, base: p.release } : v)), ...(g.work === p.release && { workBase: p.release }) }) };
 }
 /** A version as it was put forward: it never changes from here on. */
 export function freeze(g: Game, v: Omit<Published, "n" | "at">, most: number, now: number): { game: Game; n: number } {
@@ -48,6 +48,8 @@ export async function tellUs(g: Game, d: FamilyDeps, userAgent?: string): Promis
   if (!isOurCheck(userAgent)) try { await tell(liveVersion(g) ? "newVersion" : "firstTime", d.now); } catch { /* it is on the list all the same */ }
 }
 
+/** From which age on it is, unless whoever says yes picks another: what we said last, if that is higher than its maker says. */
+const ageNow = (g: Game, v: Published) => Math.max(v.minAge, g.age ?? 0);
 /** `release`: the one that was looked at, in full. Never called with a key or by an agent: routes.ts has the owner's own login and password. */
 export async function decide(b: Record<string, unknown>, d: FamilyDeps): Promise<FamilyResult> {
   const g = await getGame(d.kv, String(b.game)), v = g && askedVersion(g), why = String(b.why ?? "").replace(/\s+/g, " ").trim(), yes = b.say === "yes";
@@ -55,14 +57,14 @@ export async function decide(b: Record<string, unknown>, d: FamilyDeps): Promise
   if (b.release !== v.release) return err(409, "another-version");
   if (!yes && b.say !== "no") return err(400, "invalid");
   if (!yes && (why.length < 5 || why.length > 500)) return err(400, "say-why");
-  const minAge = b.minAge === undefined ? v.minAge : Number(b.minAge);
+  const minAge = b.minAge === undefined ? ageNow(g, v) : Number(b.minAge);
   if (yes && (!(AGES as readonly number[]).includes(minAge) || minAge < v.minAge)) return err(400, "only-older");
-  if (yes && g.bundle && minAge !== v.minAge) return err(400, "age-in-git");
+  if (yes && g.bundle && b.minAge !== undefined && minAge !== v.minAge) return err(400, "age-in-git");
   if (yes) { const c = await fit(g, v.release, d); if (!c || c.errors.length) return err(409, "check-failed", { errors: c?.errors ?? [] }); }
   if (yes && (await moved(g, v, d))) return err(409, "moved");
   const out = await changeGame(g.id, d, async (now) => {
     if (askedVersion(now)?.release !== v.release) return { result: null };
-    const next = yes ? putUp({ ...now, yes: { ...now.yes, [v.release]: { at: d.now, ...(minAge > v.minAge && { minAge }) } } }, v.n) : { ...now, asked: undefined, no: { release: v.release, at: d.now, why } };
+    const next = yes ? putUp({ ...now, age: minAge > v.minAge ? minAge : undefined, yes: { ...now.yes, [v.release]: { at: d.now, minAge } } }, v.n) : { ...now, asked: undefined, no: { ...now.no, [v.release]: { at: d.now, why } } };
     return { game: next, result: true };
   });
   return out ? { status: 200, json: { ok: true } } : err(409, "another-version");
@@ -72,7 +74,7 @@ export async function decide(b: Record<string, unknown>, d: FamilyDeps): Promise
 export async function waitingView(d: FamilyDeps, src: (g: Game, v: Published) => string, assets: (g: Game, v: Published) => object[]) {
   return Promise.all((await waiting(d.kv)).map(async (g) => {
     const v = askedVersion(g)!, c = await fit(g, v.release, d), hh = await d.kv.get<Household>(householdKey(g.hid)), p = hh && (await d.kv.get<ParentRecord>(parentIdKey(hh.parentIds[0]!))), live = liveVersion(g);
-    return { id: g.id, release: v.release, n: v.n, at: v.at, title: v.title, short: v.short, description: v.description, controls: v.controls, emoji: v.emoji, minAge: v.minAge, maker: v.maker, together: v.together ?? null, own: g.bundle ? `/arcade/${g.bundle}/play` : null, from: p?.email ?? "(deleted)", before: live && { at: live.at, minAge: live.minAge }, errors: c?.errors ?? ["the files are gone"], look: c?.look ?? [], found: g.found?.release === v.release ? { at: g.found.at, said: g.found.said } : null, src: src(g, v), assets: assets(g, v), moved: await moved(g, v, d) };
+    return { id: g.id, release: v.release, n: v.n, at: v.at, title: v.title, short: v.short, description: v.description, controls: v.controls, emoji: v.emoji, minAge: v.minAge, age: ageNow(g, v), maker: v.maker, together: v.together ?? null, own: g.bundle ? `/arcade/${g.bundle}/play` : null, from: p?.email ?? "(deleted)", before: live && { at: live.at, minAge: live.minAge }, errors: c?.errors ?? ["the files are gone"], look: c?.look ?? [], found: g.found?.release === v.release ? { at: g.found.at, said: g.found.said } : null, src: src(g, v), assets: assets(g, v), moved: await moved(g, v, d) };
   }));
 }
 

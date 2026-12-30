@@ -53,7 +53,7 @@ export async function serve(path: string, d: { kv: KV; secret: string; now: numb
     if (liveVersion(g = await getGame(d.kv, id))?.release !== release) return gone();
   } else if (kind === "l") {
     const [who = "", word] = a.split("."); id = who; release = rest[0] ?? ""; file = rest.slice(1).join("/"); g = await getGame(d.kv, id);
-    if (!word || g?.link?.word !== word || linkVersion(g)?.release !== release) return gone();
+    if (!word || g?.link?.word !== word || (await linkVersion(g, d.kv))?.release !== release) return gone();
   } else return gone();
   const headers = { "access-control-allow-origin": "*", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", [POLICY_HEADER]: d.framedBy ? MADE_POLICY.replace(SITE, d.framedBy) : MADE_POLICY };
   const asset = (release === NOW ? g!.assets : g!.held?.[release])?.find((x) => x.path === file), bytes = asset && (await getAsset(d.kv, id, asset));

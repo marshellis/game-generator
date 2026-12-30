@@ -13,7 +13,7 @@ import { getGame, linkVersion, liveVersion } from "../../lib/studio/games";
 import { FOLDER, linkPath, publishedPath } from "../../lib/studio/serve";
 
 export const prerender = false;
-const id = String(Astro.params.id), g = await getGame(upstashKV(), id), word = Astro.url.searchParams.get("key") ?? "", link = !!word && g?.link?.word === word, v = link ? linkVersion(g) : word ? null : liveVersion(g);
+const id = String(Astro.params.id), g = await getGame(upstashKV(), id), word = Astro.url.searchParams.get("key") ?? "", link = !!word && g?.link?.word === word, v = link ? await linkVersion(g, upstashKV()) : word ? null : liveVersion(g);
 if (v && g?.bundle) return Astro.redirect(`/arcade/${g.bundle}/play`);
 if (!v) return new Response(null, { status: 404 });
 Astro.response.headers.set("cache-control", "no-store");
@@ -49,7 +49,7 @@ const box = { isolated: true, capabilities: { camera: false, connect: [], rooms:
     <h2 id="parents-title">What parents need to know</h2>
     <dl>
       <div><dt>Who made it</dt><dd>A family on this site, with the help of an AI. {link ? "A grown-up in that family gave out this link. We have not looked at this game ourselves." : "A grown-up in that family looked at it, and then one of us did."}</dd></div>
-      <div><dt>Ages</dt><dd>{age} and up{g!.yes?.[v.release]?.minAge ? ", say we" : ", says its maker"}. On your family page you choose which ages your child can play.</dd></div>
+      <div><dt>Ages</dt><dd>{age} and up{v.minAge > g!.published.find((p) => p.n === v.n)!.minAge ? ", say we" : ", says its maker"}. On your family page you choose which ages your child can play.</dd></div>
       <div><dt>What it can do</dt><dd>It runs locked in: it cannot reach the internet or anything else on this device. It sees the player's nickname and picture, saves how far they are{link ? "" : ", and may have a leaderboard"}.</dd></div>
       {v.together && <div><dt>Playing online</dt><dd>Only with somebody who has the code of the room. The others see the player's nickname. There is no chat: the game can send its moves, as numbers and words from its own fixed list, and nothing a player types.</dd></div>}
       <div><dt>Something wrong?</dt><dd>Write to <a class="underline" href="mailto:games@marshellis.com">games@marshellis.com</a> and we take it off{link ? "" : " the site"}.</dd></div>
