@@ -46,7 +46,7 @@ and on the screen, are buttons big enough for a finger.
 - **Who reads it:** Game Maker (`robotSays`, before it says a game is done), the grown-up (under the game, and before publishing), the owner at `/studio/review` and our agent (`look`). It is kept with the version (`played`).
 - **It decides nothing.** It comes from the family's browser, which can send anything; the owner's page has "Let the robot play it here", which plays the same files in the owner's own browser.
 - **What it costs:** the playing itself uses no AI. Game Maker reading the findings and mending does, and counts toward the family's month like any other work, so after three rounds it is told to stop and ask the maker.
-- **Does it get it right?** `npm run robot` plays three good games and 22 copies that were each broken in one way (`e2e/robot-check.mjs`). Run it after any change to the robot, and add a broken copy for whatever it missed.
+- **Does it get it right?** `npm run robot` plays four good games and 31 copies that were each broken in one way (`e2e/robot-check.mjs`). Run it after any change to the robot, and add a broken copy for whatever it missed.
   It cannot say whether a game is fun or right for a child. On a slow computer a heavy 3D game can run out of time, and it says so.
 
 ## Before it is on the site
