@@ -11,6 +11,6 @@ const mode = Astro.params.mode as keyof typeof TITLES;
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Typing", href: "/typing" }, { label: TITLES[mode] }]} />
   <h1 class="sr-only">{TITLES[mode]}</h1>
   <div id="typing" class="ty" data-mode={mode}><p class="text-slate-600">Loading…</p></div>
-  {["falling", "race", "battle"].includes(mode) && <ChallengeFriend />}
+  {["falling", "race", "battle"].includes(mode) && <div class="mx-auto mt-4 max-w-[34rem]"><ChallengeFriend /></div>}
 </Base>
 <script>import "../../../games/typing/main";</script>
