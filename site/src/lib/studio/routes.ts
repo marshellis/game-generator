@@ -11,9 +11,10 @@ import { changeAccess, err, grownUp, isOwner, limits, listAccess, member, NOT_HE
 import { lastRead } from "./usage";
 import { assetType, kindOf, putAsset, readAsset, weight, type Asset } from "./assets";
 import { line, SESSION } from "./canopy";
-import { chatOpened, countBuild, mayBuild, mayChat, passFor, type Why } from "./chat";
+import { chatOpened, countBuild, mayBuild, mayChat, passFor, sessionsOf, type Why } from "./chat";
 import { applyChange, check, typeOf, type Change, forReading, getFiles, nameOf, putFiles, readList, SLUG, whole, type TextFile } from "./files";
 import { changeGame, deleteGame, askedVersion, factsOf, forgetMessages, gamesOf, getGame, linked, linkedTo, liveVersion, newGame, openGame, setAgreed, shelf, stopGame, waiting, type Draft, type Game } from "./games";
+import { forgetting } from "./forget";
 import { doorToken, doorWord } from "./door";
 import { decide, fit, freeze, moved, putUp, tellUs, waitingView } from "./review";
 import { kitFor } from "./kit";
@@ -290,7 +291,7 @@ register({
   /** Always allowed to the family's grown-up, also when the studio was taken away. */
   "POST studio/forget": members(async (m, r, d) => {
     if (!m.parent) return err(401, "parent-required");
-    return (await A.confirmPassword(r.tokens, r.body.password, d)) ?? ok({ done: await forgetMessages(m.family, d) });
+    return (await A.confirmPassword(r.tokens, r.body.password, d)) ?? ok({ done: await forgetMessages(m.family, m.hid, await sessionsOf(m, d), d) });
   }),
   "POST studio/pass": members(async (m, _r, d) => {
     const l = line();
@@ -324,6 +325,7 @@ register({
   "POST studio/games/*/chat": making(async (g, m, r, d) => {
     const s = String(r.body.session ?? "");
     if (!SESSION.test(s)) return err(400, "invalid");
+    if (await forgetting(d.kv, m.family.sub)) return no("deleting");   // a page that was open somewhere else
     await chatOpened(m, s, d);
     if (g.session !== s) await changeGame(g.id, d, async (now) => ({ game: { ...now, session: s }, result: true }));
     return ok({ ok: true });

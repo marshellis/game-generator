@@ -108,8 +108,11 @@ empty and questions answer `{ asked: false }`.
 The chat is canopy's own panel. Our server vouches for the family with a signed note that holds one random id (`family-<32 hex>`), the same every time for one
 family account and made for this only. No name, email, age, or which child it is. Canopy keeps the conversation; a game remembers which one is its own.
 
-**Deleting the messages** (`forget.ts`): the grown-up's button "Delete all messages", or deleting the family, asks canopy to erase everything under that random
-id. When canopy does not answer, the request waits in `studio:forget` and the daily clean-up asks again; `GET /api/admin/studio` says how many wait (`forgetting`).
+**Deleting the messages** (`forget.ts`): the grown-up's button "Delete all messages" takes the chat from their pages at once and asks canopy to erase everything under
+that random id as soon as the work of their last message has been read, and 30 minutes after that message at the latest: with the messages canopy forgets whose work it was, and what we had
+not read yet would count for nobody. The deadline does not depend on reading anything. Until canopy has done it there is no chat for the family (`deleting`), and the page says so.
+Deleting the family account asks at once. The list of what waits is `studio:forget`; the five-minute call looks at it (`/api/admin/canopy-report`), and the daily clean-up too;
+`GET /api/admin/studio` says how many wait (`forgetting`).
 
 ## What it costs, and the monthly limit
 Canopy counts the tokens of every answer and prices them at Anthropic's list price (its docs/architecture/analytics.md "Usage and metering"). `usage.ts` reads those

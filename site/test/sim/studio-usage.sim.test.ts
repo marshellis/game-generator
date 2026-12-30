@@ -5,9 +5,10 @@ import { setOwners } from "../../src/lib/studio/access";
 import { admin } from "../../src/lib/studio/admin";
 import { canopyLine, line, setLine } from "../../src/lib/studio/canopy";
 import { exportStudio } from "../../src/lib/studio/games";
+import { forgetWaiting } from "../../src/lib/studio/forget";
 import { month, readUsage, spentIn } from "../../src/lib/studio/usage";
 import { setMailer } from "../../src/lib/mail";
-import { fakeCanopy, make, studioParent, used } from "./studio";
+import { fakeCanopy, make, SESSION, studioParent, used } from "./studio";
 import { Parent, PASSWORD } from "./actors";
 import { createWorld, type World } from "./world";
 
@@ -91,5 +92,50 @@ describe("the family's rights", () => {
     const copy = (await exportStudio(hid, w.deps())) as any; expect(copy.gameMakersWork).toEqual({ "2026-10-05": { answers: 2, tokens: 330 } });
     expect((await mum.b.delete("/api/family/household", { password: PASSWORD })).ok).toBe(true); canopy.used.push(used(1, sub, 2, later(7))); await read();
     expect((await spentIn(w.kv, hid, month(w.now))).usd).toBe(0); expect(Object.keys(w.kv.dump()).filter((k) => /^studio:(used|spent|payers)/.test(k))).toEqual([]);
+  });
+});
+
+describe("deleting the messages counts the work first", () => {
+  const MIN = 60_000, forget = (p: Parent) => p.b.post("/api/family/studio/forget", { password: PASSWORD }), left = async () => (await rows()).forgetting;
+  const at = (ms: number) => ({ started_at: new Date(ms).toISOString(), updated_at: new Date(ms + MIN).toISOString() });
+  /** What the five-minute call does. */
+  const tick = async (minutes = 5) => { w.advance(minutes * MIN); await forgetWaiting(w.deps()); await read(); await forgetWaiting(w.deps()); };
+  /** A family that typed `ago` minutes ago. */
+  async function typed(ago: number) { const t = await talker(), { id } = await make(t.mum.b); await t.mum.b.post(`/api/family/studio/games/${id}/chat`, { session: SESSION }); canopy.typed.push(w.now - ago * MIN); return { ...t, id }; }
+
+  it("the chat is gone at once and canopy is asked when the work of the last message is read, not before: then the limit has it", async () => {
+    const { mum, sub, id } = await typed(1), began = w.now - MIN; canopy.used.push(used(1, sub, 5, at(began - 20 * MIN))); await read();
+    expect((await forget(mum)).json).toEqual({ done: false }); expect(canopy.forgot).toEqual([]); expect(await left()).toBe(1);
+    expect(await chat(mum)).toEqual({ ok: false, why: "deleting" }); expect((await pass(mum)).status).toBe(403); expect((await mum.b.post("/api/family/studio/games")).json.error).toBe("deleting"); expect((await mum.b.get(`/api/family/studio/games/${id}`)).json).toMatchObject({ session: null, playable: true });
+    await tick(); expect(canopy.forgot).toEqual([]);   // only older work is read so far
+    canopy.used.push(used(2, sub, 60, at(began + 7000))); await tick(); expect(canopy.forgot).toEqual([sub]); expect(await left()).toBe(0);
+    expect((await rows()).families[0].month.usd).toBe(65e6); expect(await chat(mum)).toEqual({ ok: false, why: "enough-month" });
+  });
+  it("30 minutes after the last message it goes, whatever is not read", async () => {
+    const { mum, sub } = await typed(10); await forget(mum); const real = line()!; setLine({ ...real, usage: async () => { throw new Error("no usage today"); }, typed: async () => null });
+    for (let i = 0; i < 3; i++) { w.advance(5 * MIN); await forgetWaiting(w.deps()); await read().catch(() => {}); } expect(canopy.forgot).toEqual([]);
+    w.advance(5 * MIN); await forgetWaiting(w.deps()); expect(canopy.forgot).toEqual([sub]); expect((await chat(mum)).ok).toBe(true);
+  });
+  it("nothing typed for half an hour, or its work read already: at once", async () => {
+    const a = await typed(31); expect((await forget(a.mum)).json).toEqual({ done: true }); expect(canopy.forgot).toEqual([a.sub]); expect((await chat(a.mum)).ok).toBe(true);
+    canopy.typed.length = 0; canopy.typed.push(w.now - 4 * MIN); canopy.used.push(used(1, a.sub, 1, at(w.now - 4 * MIN + 5000))); await read(); await pass(a.mum); const { id } = (await a.mum.b.get("/api/family/studio")).json.games[0]; await a.mum.b.post(`/api/family/studio/games/${id}/chat`, { session: SESSION });
+    expect((await forget(a.mum)).json).toEqual({ done: true });
+  });
+  it("pressing it again and again changes nothing, and does not move the end", async () => {
+    const { mum, sub } = await typed(0); await forget(mum); for (let i = 0; i < 5; i++) { w.advance(5 * MIN); expect((await forget(mum)).json).toEqual({ done: false }); expect((await pass(mum)).ok).toBe(false); }
+    expect(canopy.forgot).toEqual([]); w.advance(5 * MIN); await forgetWaiting(w.deps()); expect(canopy.forgot).toEqual([sub]);
+  });
+  it("another page that was still open: what it types is waited for as well, never past the first end, and its conversation does not come back", async () => {
+    const { mum, sub, id } = await typed(2), first = w.now - 2 * MIN; await forget(mum); w.advance(MIN); canopy.typed.push(w.now); expect((await mum.b.post(`/api/family/studio/games/${id}/chat`, { session: SESSION })).status).toBe(403);
+    canopy.used.push(used(1, sub, 1, at(first + 5000))); await tick(); expect(canopy.forgot).toEqual([]);
+    canopy.used.push(used(2, sub, 3, at(first + 3 * MIN + 5000))); await tick(); expect(canopy.forgot).toEqual([sub]); expect((await rows()).families[0].month.usd).toBe(4e6);
+  });
+  it("canopy does not say when they last typed: it can have been just now; and when it does not delete, there is no chat until it has", async () => {
+    const { mum, sub } = await typed(20); canopy.down = true; expect((await forget(mum)).json).toEqual({ done: false }); await tick(29); expect(canopy.forgot).toEqual([]); await tick(5); expect(canopy.forgot).toEqual([]); expect((await chat(mum)).why).toBe("deleting");
+    canopy.down = false; await tick(); expect(canopy.forgot).toEqual([sub]); expect((await chat(mum)).ok).toBe(true);
+  });
+  it("deleting the account waits for nothing, also while the messages wait", async () => {
+    const { mum, sub } = await typed(0); await forget(mum); expect(canopy.forgot).toEqual([]); expect((await mum.b.delete("/api/family/household", { password: PASSWORD })).ok).toBe(true); expect(canopy.forgot).toEqual([sub]); expect(await left()).toBe(0);
+    const b = await talker("b@x.com"); canopy.typed.push(w.now); expect((await b.mum.b.delete("/api/family/household", { password: PASSWORD })).ok).toBe(true); expect(canopy.forgot).toEqual([sub, b.sub]);
   });
 });

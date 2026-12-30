@@ -62,7 +62,7 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | The files of a game made in the studio: anything they asked Game Maker to write in it | To play it and change it | Until the family deletes the game or the account, or as above |
 | Pictures, sounds, fonts and 3D models a family adds to its game in the studio. We ask for no photos of people and no voices | To show and play them in the game | Until no version of the game uses it, or the family deletes the game or the account, or as above |
 | What somebody wished the game studio could do: one sentence about the game in Game Maker's words, without saying whose wish it was | To know what to build next | Until we have dealt with it, at most 180 days after the last wish |
-| The random numbers of families whose messages to Game Maker Canopy has still to delete | So the deletion is asked for again until it is done | Until it is done, most a few seconds |
+| The random numbers of families whose messages to Game Maker Canopy has still to delete, which conversations those are, and when the last message was sent | To count how much work Game Maker did before the messages go, and to ask for the deletion until it is done | Until it is done, most within an hour |
 | How much work Game Maker did for a family each day, as Canopy counts it: how many answers, how long they were, and what that comes to at the AI company's list price. Not what was said | To stop at a monthly limit, and to know what the studio costs us | Until the account is deleted, at most 400 days |
 | Which random number at Canopy belongs to which family, and up to where we have read those counts | To put the counts with the right family | Until the account is deleted |
 | Which games from the studio wait until we have looked at them, and which ones a family gave out a link to | So that we look at them, and can end a link | Until we said yes or no, or the family stops asking or ends the link |
@@ -123,7 +123,7 @@ The family can also add its own pictures, sounds, fonts and 3D models to a game.
 
 Canopy also tells us how much work Game Maker did for each family: how many answers, how long they were, and what that costs. We use it for a monthly limit. It is numbers only, not what was said, and nobody is charged.
 
-Everybody in the family who opens the studio sees the same games and messages. A parent can delete a game there, and downloads the games with everything else on the [family page](/family). A parent can also delete all the messages there; Canopy then deletes them too, and the same happens when the family account is deleted.
+Everybody in the family who opens the studio sees the same games and messages. A parent can delete a game there, and downloads the games with everything else on the [family page](/family). A parent can also delete all the messages there; Canopy then deletes them too, within an hour: we first count how much work Game Maker did, and until it is done nobody in the family can send new messages. When the family account is deleted, we ask Canopy to delete them at once.
 
 ## What other people can see
 
