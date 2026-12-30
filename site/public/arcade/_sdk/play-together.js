@@ -9,8 +9,8 @@
   "use strict";
   var doc = root.document, LOCAL = /^(localhost|127\.0\.0\.1)$/.test(root.location.hostname);
   var URL_ = (LOCAL && root.MG_ROOMS) || "wss://rocket-arena-server.fly.dev/room";
-  var CSS = ".mgt{position:fixed;inset:0;background:rgba(2,6,23,.92);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;font-family:system-ui,sans-serif;color:#e2e8f0;font-size:17px}" +
-    ".mgt>div{background:#1e293b;border-radius:16px;padding:20px;width:min(94vw,420px);text-align:center;box-sizing:border-box}.mgt h2{margin:0 0 8px;font-size:22px;color:#fff}.mgt p{margin:8px 0}" +
+  var CSS = ".mgt{position:fixed;inset:0;background:rgba(2,6,23,.92);z-index:99999;display:flex;padding:16px;overflow:auto;font-family:system-ui,sans-serif;color:#e2e8f0;font-size:17px}" +
+    ".mgt>div{margin:auto;background:#1e293b;border-radius:16px;padding:20px;width:min(94vw,420px);text-align:center;box-sizing:border-box}.mgt h2{margin:0 0 8px;font-size:22px;color:#fff}.mgt p{margin:8px 0}" +
     ".mgt button{display:block;box-sizing:border-box;width:100%;min-height:48px;margin-top:12px;font:700 18px system-ui,sans-serif;border:2px solid #94a3b8;border-radius:12px;background:transparent;color:#fff;cursor:pointer}.mgt .go{background:#f9d71c;border-color:#f9d71c;color:#1c2530}.mgt button:disabled{opacity:.55;cursor:default}" +
     ".mgt button:focus-visible,.mgt input:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}.mgt .code{font:800 44px/1.2 ui-monospace,monospace;letter-spacing:.14em;color:#f9d71c;margin:8px 0;user-select:all}" +
     ".mgt input{box-sizing:border-box;width:100%;padding:10px;font:800 32px ui-monospace,monospace;letter-spacing:.14em;text-align:center;text-transform:uppercase;border:2px solid #94a3b8;border-radius:12px;background:#0f172a;color:#fff}.mgt label{display:block;margin-top:8px}.mgt ul{list-style:none;margin:8px 0;padding:0}.mgt li{padding:4px 0;font-weight:700}";
@@ -21,12 +21,13 @@
   };
   function el(tag, props) { var e = doc.createElement(tag); for (var k in props) if (k.slice(0, 5) === "aria-" || k === "role") e.setAttribute(k, props[k]); else e[k] = props[k]; for (var i = 2; i < arguments.length; i++) if (arguments[i]) e.append(arguments[i]); return e; }
 
+  function plain(v) { var p = Object.getPrototypeOf(v); return p === null || Object.getPrototypeOf(p) === null; }   // no Date, Map or the like
   /** What may travel between players: null, or why not. */
   function wrong(v, words, deep) {
     if (v === null || v === true || v === false) return null;
     if (typeof v === "number") return isFinite(v) ? null : "a number that is not one";
     if (typeof v === "string") return words.indexOf(v) >= 0 ? null : '"' + v.slice(0, 24) + '" is not in "words" of "together" in game.json';
-    if (typeof v !== "object" || deep > 5 || !(Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype)) return "only numbers, true, false, null, words from the list, and lists or objects of them";
+    if (typeof v !== "object" || deep > 5 || !(Array.isArray(v) || plain(v))) return "only numbers, true, false, null, words from the list, and lists or objects of them";
     var keys = Array.isArray(v) ? null : Object.keys(v), n = keys ? keys.length : v.length, i, bad;
     for (i = 0; i < n; i++) {
       if (keys && keys[i].length > 2 && words.indexOf(keys[i]) < 0) return 'the key "' + keys[i].slice(0, 24) + '" is longer than 2 letters and not in "words" of "together" in game.json';

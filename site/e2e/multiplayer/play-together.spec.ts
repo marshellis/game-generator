@@ -13,7 +13,7 @@ test("two children race in a game made in the studio: the names come from their 
   const maker = await browser.newContext(), f = await makeFamily(maker), post = async (url: string, data: object = {}) => { const r = await maker.request.post(url, { data }); expect(r.ok(), `${url}: ${await r.text()}`).toBe(true); return r.json(); };
   expect((await maker.request.post("/api/admin/studio", { headers: { authorization: "Bearer e2e-report-token-e2e-report-token" }, data: { action: "give", email: f.email } })).ok()).toBe(true);
   const s = await (await maker.request.get("/api/family/studio")).json(); await post("/api/family/studio/agree", { version: s.notice.version });
-  const { id } = await post("/api/family/studio/games"), at = `/api/family/studio/games/${id}`, t = await post(`${at}/try`, { slug: "tap-race", files: FILES }); expect(t.errors).toEqual([]);
+  const { id } = await post("/api/family/studio/games"), at = `/api/family/studio/games/${id}`, t = await post(`${at}/try`, { slug: "tap-race", files: FILES }); expect(t).toMatchObject({ ok: true });
   await post(`${at}/keep`, { release: t.release }); await post(`${at}/publish`, { release: t.release, maker: s.names[0], password: PASSWORD });
 
   const [a, b] = [await joinAsKid(browser), await joinAsKid(browser)];
@@ -51,7 +51,7 @@ test("a maker tries a game for friends in the studio, in two windows; the one wh
   for (const p of [one, two]) { await p.goto(`/studio?g=${id}`); await p.getByRole("button", { name: /Play/ }).first().click(); await inGame(p, "#studio-frame").getByRole("button", { name: "Play with friends" }).click(); }
   await one.getByRole("button", { name: "Make a room" }).click(); const code = (await one.locator(".mgt .code").innerText()).trim();
   await two.getByRole("button", { name: "I have a code" }).click(); await two.getByLabel("The code of the room").fill(code); await two.getByRole("button", { name: "Join" }).click();
-  await one.getByRole("button", { name: "Start" }).click(); await expect(inGame(two, "#studio-frame").getByText(/^Player \d+: 0$/)).toHaveCount(2);
+  await one.getByRole("button", { name: "Start", exact: true }).click(); await expect(inGame(two, "#studio-frame").getByText(/^Player \d+: 0$/)).toHaveCount(2);
   await two.close(); await expect(inGame(one, "#studio-frame").getByText("Your friend left.")).toBeVisible();
   await context.close();
 });

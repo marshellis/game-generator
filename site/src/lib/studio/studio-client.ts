@@ -9,7 +9,7 @@ const root = document.getElementById("studio")!, { origin = "", allow = "", cano
 interface Brief { id: string; title: string; emoji: string; updatedAt: number; playable: boolean; live: boolean; stopped: boolean; changed: boolean; /** One of the site's own games. */ own?: { url: string; author: string; mine: boolean; moved: boolean } }
 interface Our { bundle: string; title: string; emoji: string; author: string; url: string; why?: string }
 interface Version { release: string; at: number; title: string }
-interface Full extends Brief { slug: string | null; session: string | null; maker: string | null; assets: Added[]; door: boolean; brought: (Version & { src: string; failed: string[] | null }) | null; draft: (Version & { src: string; short: string; minAge: number; controls: string }) | null; drafts: Version[]; published: (Version & { n: number; maker: string; live: boolean })[] }
+interface Full extends Brief { slug: string | null; session: string | null; maker: string | null; assets: Added[]; door: boolean; brought: (Version & { src: string; failed: string[] | null }) | null; draft: (Version & { src: string; short: string; minAge: number; controls: string; together?: { max: number; words: string[] } }) | null; drafts: Version[]; published: (Version & { n: number; maker: string; live: boolean })[] }
 interface Studio { access: boolean; chat: { ok: boolean; why?: string; left?: number }; games: Brief[]; ours: Our[]; limits: { games: number }; names: string[]; grownUp: boolean; child: boolean; familyYes: boolean | null; notice: { version: string; text: string[]; agreed: boolean } }
 interface Widget { registerAction(name: string, fn: (a: any) => unknown, o: object): void; setPageState(s: object): void; openSession(id: string): void; destroy(): void }
 
