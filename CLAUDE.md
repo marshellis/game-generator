@@ -63,7 +63,8 @@ all calibrated to the grade framework and shipping web play + a printable + an a
 The generated games above are grade-calibrated puzzle content. **Arcade games** are self-contained interactive HTML/JS games in `/arcade`
 (NOT grade-calibrated, NOT daily). Adding one = drop a folder into `site/public/arcade/<slug>/` (`index.html`, `game.json`, assets) and open a PR; discovery
 (`site/src/lib/arcade.ts`) generates the cards and the per-game wrapper page. The contract for authors (and their AI) is
-`site/public/arcade/README.md`; `_template/` is a working example.
+`site/public/arcade/README.md`; `_template/` is a working example. **Before changing a game that is here
+already:** `cd site && npm run studio`: a family may have a newer version of it on the site from the game studio, and that comes into git first (`docs/studio.md`).
 
 What every arcade change must respect (all enforced by tests):
 - **Everything about a game is in its own folder's `game.json`** (`site/src/lib/arcade-manifest.ts`): cards, pages, boards, camera, servers, rooms, test
