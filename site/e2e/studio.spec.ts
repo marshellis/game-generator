@@ -170,11 +170,7 @@ test("a photo of their own: made smaller and without what the camera wrote, used
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/publish.png` });
   await box.getByLabel(/I played it/).check(); await box.getByRole("button", { name: "Ask to put it on the site" }).click(); await box.getByRole("button", { name: "Done" }).click();
   await sayYes(browser, id); await page.goto(`/made/${id}`); await page.getByRole("button", { name: /Play/ }).first().click(); await expect(page.frameLocator("#game-frame").locator("body")).toHaveAttribute("data-wide", "1600");
-<<<<<<< HEAD
-  // Every message gone, on the grown-up's word. (Nobody answers for canopy here, so it is asked again later, and the page says that.)
-=======
   // Every message gone, on the grown-up's word. (Nobody answers for canopy here, so it is asked again later; there is no chat until then, and the page says that.)
->>>>>>> studio-forget-after-usage
   await page.goto("/studio"); await page.getByRole("button", { name: "Delete all messages to Game Maker" }).click(); await box.getByLabel("Your family account password").fill(PASSWORD); await box.getByRole("button", { name: "Delete all messages" }).click();
   await expect(page.getByText("Your messages are being deleted. You can talk to Game Maker again when that is done, within an hour.")).toBeVisible(); await expect(page.getByRole("button", { name: "Make a new game" })).toHaveCount(0); await expect(page.getByRole("link", { name: /Star Catcher/ })).toBeVisible();
   await context.close();

@@ -14,10 +14,7 @@ import { line, SESSION } from "./canopy";
 import { chatOpened, countBuild, mayBuild, mayChat, passFor, sessionsOf, type Why } from "./chat";
 import { applyChange, check, typeOf, type Change, forReading, getFiles, nameOf, putFiles, readList, SLUG, whole, type TextFile } from "./files";
 import { changeGame, deleteGame, askedVersion, factsOf, forgetMessages, gamesOf, getGame, linked, linkedTo, liveVersion, newGame, openGame, setAgreed, shelf, stopGame, waiting, type Draft, type Game } from "./games";
-<<<<<<< HEAD
-=======
 import { forgetting } from "./forget";
->>>>>>> studio-forget-after-usage
 import { doorToken, doorWord } from "./door";
 import { decide, fit, freeze, moved, putUp, tellUs, waitingView } from "./review";
 import { kitFor } from "./kit";

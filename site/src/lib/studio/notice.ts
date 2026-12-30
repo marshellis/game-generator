@@ -1,11 +1,7 @@
 // What a family's grown-up reads and agrees to before the first word is typed in the studio. A yes of its own, beside the family's own
 // (family/consent.ts), because here somebody new gets what a child types.
 /** Change it whenever NOTICE changes: the studio then waits until the grown-up has read the new words. */
-<<<<<<< HEAD
-export const NOTICE_VERSION = "2026-12-30c";
-=======
 export const NOTICE_VERSION = "2026-12-30d";
->>>>>>> studio-forget-after-usage
 export const NOTICE = [
   "Who you talk to: Game Maker, a computer program (AI), not a person. It can be wrong.",
   "What we save: every message typed to Game Maker and its answers, the games you make with it, and pictures and sounds you add to them. Also how much work Game Maker did for your family, as numbers. Everybody in your family who uses the studio sees the same games and messages.",

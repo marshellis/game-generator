@@ -11,20 +11,12 @@ import { signToken, verifyToken } from "./token";
 import { deleteStudio, exportStudio } from "../studio/games";
 
 /** The version a parent agrees to. Any change of NOTICE needs a new one (a letter is enough: "2026-12-26b"): their record says which words they read. */
-<<<<<<< HEAD
-export const CONSENT_VERSION = "2026-12-30c";
-=======
 export const CONSENT_VERSION = "2026-12-30d";
->>>>>>> studio-forget-after-usage
 /** Older versions a yes to which still counts: the same in other words, or something ordinary that a parent who read them expects a games site to do
  *  (they all said "saving their games", so how far a child is in a game is no news). Only when a parent would be SURPRISED (a new kind of
  *  information about a child, somebody new who gets it, a new use): empty this list and add a line to CHANGES. The game studio (2026-12-29) is
  *  such a thing, but only for the few families who have it: it asks them itself, before the first word, and again when its own notice changes (studio/notice.ts), as for the pictures and sounds they can add (b). */
-<<<<<<< HEAD
-const SAME_PRACTICE = ["2026-12-30b", "2026-12-30", "2026-12-29b", "2026-12-29", "2026-12-28", "2026-12-27", "2026-12-26b", "2026-12-26", "2026-12-25"];
-=======
 const SAME_PRACTICE = ["2026-12-30c", "2026-12-30b", "2026-12-30", "2026-12-29b", "2026-12-29", "2026-12-28", "2026-12-27", "2026-12-26b", "2026-12-26", "2026-12-25"];
->>>>>>> studio-forget-after-usage
 /** What was new, by the version that brought it. Somebody who agreed before that sees these lines first, not the whole notice as if it were new. */
 const CHANGES: { version: string; text: string }[] = [];
 const FIRST_VERSION = "2026-12-25";
