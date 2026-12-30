@@ -26,7 +26,7 @@ export const NOTICE = [
   "We use it to: save their games, keep your time limits and pick questions that fit. No ads. We never sell it.",
   "Who sees it: you, your child and us. The companies that run our computers handle it only for us. In an online game, others see the nickname, and friends see when your child plays.",
   "Public: nothing else. Leaderboards are a separate choice, and they are off until you turn them on.",
-  "If you say no: we make no profile. Your child can still play as a guest, and we only count today's play time.",
+  "If you say no: we make no profile. Your child can still play as a guest, and all we keep about them is today's play time.",
   "You can change your mind: see, download, correct or delete everything on your family page at any time.",
 ];
 /** How long an account waits for a yes by email before it is deleted, the parent's address included. */

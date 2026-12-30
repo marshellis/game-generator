@@ -54,7 +54,7 @@ export const COOKIES: { name: string; what: string; long: string }[] = [
   { name: "mg_session", what: "Keeps a player signed in", long: "90 days" },
   { name: "mg_parent", what: "Keeps the family page open for a parent", long: "30 minutes" },
   { name: "mg_household", what: "Remembers that this device belongs to a family, for \"Who's playing?\"", long: "1 year" },
-  { name: "mg_guest", what: "A random number for somebody who is not signed in, to count today's play time", long: "3 days" },
+  { name: "mg_guest", what: "A random number for somebody who is not signed in, to count today's play time and, scrambled, how many different people came in a week", long: "3 days" },
 ];
 
 /** Outside computers the site or a game talks to. `sees`: what reaches them. */
