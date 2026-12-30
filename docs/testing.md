@@ -119,7 +119,7 @@ migration, rate limits, server-enforced time limits, identity over p2p, and earn
 `cd site && npm i --no-save playwright && npx playwright install chromium && node e2e/live-smoke.mjs [url]` (`BROWSER=webkit|firefox`, `EXPECT_ISOLATED=0` for a
 same-origin build). Read-only.
 
-`node e2e/studio-live.mjs [stand-in|chat]` is the [game studio](studio.md) on the live site with a test family: who is refused, make, change, come back on another
+`node e2e/studio-live.mjs [stand-in|chat|together]` (`together`: only playing with friends, two browsers and the real rooms server) is the [game studio](studio.md) on the live site with a test family: who is refused, make, change, come back on another
 device, publish, play signed out, new version, take down; then it deletes its games and takes the access away. `chat` asks the real Game Maker. Secrets on stdin.
 
 ## What none of this can prove

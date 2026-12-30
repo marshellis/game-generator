@@ -1,7 +1,8 @@
 // The game studio on the live site, from an idea to a published game and back (docs/testing.md "Live smoke"). It needs a TEST family whose
 // account is confirmed, and leaves nothing of the studio behind: its games are deleted and the access taken away, also when a check fails.
-//   node e2e/studio-live.mjs [stand-in|chat] < secrets.json     {"email","password","reportToken","child"}: on stdin, never on the command line
+//   node e2e/studio-live.mjs [stand-in|chat|together] < secrets.json     {"email","password","reportToken","child"}: on stdin, never on the command line
 // "stand-in": canopy's panel is replaced and this script does what Game Maker would. "chat": the real one is asked, in words; takes minutes.
+// "together": only a game for friends (mg.playTogether), with the real rooms server: two windows in the studio, then two browsers on the site.
 import fs from "node:fs";
 import { chromium } from "playwright";
 
@@ -10,7 +11,7 @@ const s = JSON.parse(fs.readFileSync(0, "utf8")), FIX = new URL("../test/fixture
 let failed = 0; const check = (ok, what, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${what}${extra ? "  - " + String(extra).slice(0, 300) : ""}`); if (!ok) failed++; };
 const admin = async (body) => (await fetch(`${BASE}/api/admin/studio`, { method: "POST", headers: { authorization: `Bearer ${s.reportToken}`, "content-type": "application/json", "user-agent": UA }, body: JSON.stringify(body) })).status;
 const WIDGET = `window.canopy={init(o){const w={o,actions:{},opened:[],registerAction(n,f){this.actions[n]=f},setPageState(x){this.state=x},openSession(i){this.opened.push(i)},destroy(){}};window.__w=w;return w}}`;
-const browser = await chromium.launch(), context = async (state) => { const c = await browser.newContext({ userAgent: UA, viewport: { width: 1280, height: 900 }, ...(state && { storageState: state }) }); if (mode === "stand-in") await c.route("https://canopy.dimagi.com/embed/widget.js", (r) => r.fulfill({ contentType: "text/javascript", body: WIDGET })); return c; };
+const browser = await chromium.launch(), context = async (state) => { const c = await browser.newContext({ userAgent: UA, viewport: { width: 1280, height: 900 }, ...(state && { storageState: state }) }); if (mode !== "chat") await c.route("https://canopy.dimagi.com/embed/widget.js", (r) => r.fulfill({ contentType: "text/javascript", body: WIDGET })); return c; };
 const shot = (p, name) => (SHOTS ? p.screenshot({ path: `${SHOTS}/${name}.png` }) : null);
 const main = await context(), out = await context(), api = async (c, m, p, data) => { const r = await c.request.fetch(`${BASE}/api/family/${p}`, { method: m, headers: { origin: BASE }, ...(data && { data }) }); return { status: r.status(), json: await r.json().catch(() => null) }; };
 const login = (c) => api(c, "POST", "parent/login", { email: s.email, password: s.password });
@@ -21,12 +22,36 @@ async function say(p, words, was) {
   const box = p.frameLocator('iframe[src*="canopy.dimagi.com"]').getByRole("textbox").first(); await box.waitFor({ timeout: 30_000 }); await box.fill(words); await box.press("Enter"); const t0 = Date.now();
   for (;;) { await p.waitForTimeout(3000); const g = (await api(main, "GET", `studio/games/${id}`)).json; if (g?.draft && g.draft.release !== was) { console.log(`      (${Math.round((Date.now() - t0) / 1000)} s)`); return g; } if (Date.now() - t0 > 480_000) throw new Error("no new version after 8 minutes"); }
 }
-try {
+/** Two pages play Tap Race in one room, to the end. */
+async function race(a, b, frame, where) {
+  const inGame = (p) => p.frameLocator(frame);
+  for (const p of [a, b]) { await p.getByRole("button", { name: /Play/ }).first().click(); await inGame(p).getByRole("button", { name: "Play with friends" }).click(); }
+  await a.getByRole("button", { name: "Make a room" }).click(); const code = (await a.locator(".mgt .code").innerText()).trim(); check(/^[A-Z2-9]{5}$/.test(code), `${where}: a room with a code`);
+  await b.getByRole("button", { name: "I have a code" }).click(); const box = b.getByLabel("The code of the room"), join = b.getByRole("button", { name: "Join" });
+  await box.fill(code === "ZZZZZ" ? "YYYYY" : "ZZZZZ"); await join.click(); await b.getByRole("alert").filter({ hasText: "There is no room with that code." }).waitFor(); check(true, "  a wrong code is refused");
+  await box.fill(code); await join.click(); await b.getByRole("heading", { name: "You are in" }).waitFor(); await shot(a, `${where}-lobby`); await a.getByRole("button", { name: "Start", exact: true }).click();
+  await inGame(b).getByText(/: 0$/).nth(1).waitFor(); await inGame(a).getByRole("button", { name: "Tap!" }).click(); await inGame(b).getByText(/: 1$/).waitFor(); check(true, "  a tap in one is seen in the other");
+  for (let i = 0; i < 10; i++) await inGame(b).getByRole("button", { name: "Tap!" }).click();
+  for (const p of [a, b]) await inGame(p).getByText(/ wins!$/).waitFor(); check(true, "  both see the same end"); await shot(b, `${where}-end`);
+}
+async function together() {
+  const st = (await api(main, "GET", "studio")).json, dir = new URL("../test/fixtures/studio-together/", import.meta.url); await api(main, "POST", "studio/agree", { version: st.notice.version });
+  id = (await api(main, "POST", "studio/games", {})).json.id; const at = `studio/games/${id}`, t = (await api(main, "POST", `${at}/try`, { slug: "tap-race", files: files.map(({ path }) => ({ path, text: fs.readFileSync(new URL(path, dir), "utf8") })) })).json;
+  check(t.ok, "a game for friends arrives", t.errors?.join()); await api(main, "POST", `${at}/keep`, { release: t.release });
+  const [one, two] = [await main.newPage(), await main.newPage()]; for (const p of [one, two]) await p.goto(`${BASE}/studio?g=${id}`);
+  await one.waitForFunction(() => window.__w?.actions.readGame); const kit = (await act(one, "readGame")).kit; check(/playTogether/.test(JSON.stringify(kit)), "Game Maker is told about playing with friends");
+  await race(one, two, "#studio-frame", "studio"); await two.close(); await one.close();
+  const put = await api(main, "POST", `${at}/publish`, { release: t.release, maker: st.names[0], password: s.password }); check(put.status === 200, "published", put.json?.error);
+  const other = await context(), a = await out.newPage(), b = await other.newPage(); for (const p of [a, b]) await p.goto(`${BASE}/made/${id}`); await race(a, b, "#game-frame", "site");
+  await other.close();
+}
+journey: try {
   // nobody without it
   for (const c of [out, main]) { if (c === main) { const l = await login(c); check(l.status === 200, "the test family logs in", l.json?.error); }
     const p = await c.newPage(); check((await p.goto(`${BASE}/studio`)).status() === 404, `${c === main ? "a family without access" : "signed out"}: /studio is not there`);
     const none = await api(c, "GET", "no-such-thing"); for (const [m, a] of [["GET", "studio"], ["POST", "studio/games"], ["POST", "studio/pass"], ["GET", "studio/owner"]]) { const r = await api(c, m, a, m === "POST" ? {} : undefined); check(r.status === none.status && JSON.stringify(r.json) === JSON.stringify(none.json), `  ${m} ${a}: like an unknown address`, r.status); } await p.close(); }
   check((await admin({ action: "give", email: s.email })) === 200, "access given");
+  if (mode === "together") { await together(); break journey; }
   const page = await main.newPage(); await page.goto(`${BASE}/studio`); const yes = page.getByRole("button", { name: "I am their parent or guardian, and I agree" }), make = page.getByRole("button", { name: "Make a new game" }); await yes.or(make).first().waitFor(); if (await yes.isVisible()) await yes.click(); await page.getByRole("button", { name: "Make a new game" }).click(); await page.waitForURL(/\?g=/); id = new URL(page.url()).searchParams.get("g");
   let g;
   if (mode === "chat") {
@@ -60,11 +85,11 @@ try {
   await login(main); for (const x of (await api(main, "GET", "studio")).json?.games ?? []) check((await api(main, "DELETE", `studio/games/${x.id}`, { password: s.password })).status === 200, `cleaned up: ${x.title}`);
   // The limit, and the numbers it goes by: a pass makes the family known, and canopy answers for what was used.
   const pass = async () => (await api(main, "POST", "studio/pass")), cap = (dollars) => admin({ action: "cap", email: s.email, dollars });
-  if ((await pass()).status === 200) {
+  if (mode === "together") { /* the other modes ask canopy */ } else if ((await pass()).status === 200) {
     const r = await fetch(`${BASE}/api/admin/canopy-report`, { method: "POST", headers: { authorization: `Bearer ${s.reportToken}`, "user-agent": UA } }), read = (await r.json()).usage; check(read === "done", "canopy says what was used", String(read));
     await cap(0); const shut = await pass(); check(shut.status === 429 && shut.json.error === "enough-month", "at the monthly limit the chat is closed"); await cap(null); check((await pass()).status === 200, "and open again after");
   } else { const no = await pass(); check(false, "canopy gives a pass for the chat", `${no.status} ${JSON.stringify(no.json).slice(0, 200)}`); }
-  const gone = await api(main, "POST", "studio/forget", { password: s.password }); check(gone.status === 200 && gone.json.done === true, "canopy deleted the family's messages", JSON.stringify(gone.json));
+  const gone = mode === "together" ? null : await api(main, "POST", "studio/forget", { password: s.password }); if (gone) check(gone.status === 200 && gone.json.done === true, "canopy deleted the family's messages", JSON.stringify(gone.json));
   check((await admin({ action: "take", email: s.email })) === 200, "access taken away"); check((await api(main, "GET", "studio")).status === 404, "and the studio is not there for them any more"); await browser.close();
 }
 console.log(failed ? `${failed} FAILED` : "all passed"); process.exit(failed ? 1 : 0);
