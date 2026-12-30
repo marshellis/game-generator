@@ -48,5 +48,5 @@
 .studio-review { max-width: 46rem; margin-top: 28px; padding: 18px; display: grid; gap: 10px; background: #fff; border: 2px solid var(--edge); border-radius: 12px; line-height: 1.5; } .studio-review > *, .studio-decide > * { min-width: 0; }
 .studio-decide { display: grid; gap: 14px; justify-items: start; margin-top: 12px; padding-top: 16px; border-top: 2px solid var(--edge); } .studio-decide label { width: 100%; font-weight: 700; }
 .studio-moved h3 { font-weight: 700; }
-.studio-played { margin: 14px 0; } .studio-played > p { margin: 0 0 6px; } .studio-played h4 { margin: 10px 0 2px; font-weight: 700; }
+.studio-played { margin: 14px 0; } .studio-played > p { margin: 0 0 6px; } .studio-played h4 { margin: 10px 0 2px; font-weight: 700; } .studio-played details > p { margin: 10px 0; }
 .studio-robot { transform-origin: 0 0; max-width: none; max-height: none; }
