@@ -21,7 +21,7 @@ export const our = (bundle: unknown) => OURS.find((o) => o.bundle === bundle);
 const OWNED = "studio:ours", AHEAD = "studio:ahead";
 type Owned = Record<string, string>;
 const owned = async (kv: KV) => (await kv.get<Owned>(OWNED)) ?? {};
-const changeOwned = (d: FamilyDeps, f: (o: Owned) => void) => locked("lock:studio:ours", d, async () => { const o = await owned(d.kv); f(o); await d.kv.set(OWNED, o); });
+const changeOwned = (d: FamilyDeps, f: (o: Owned) => void) => locked("lock:studio:ours", d, async () => { const o = await owned(d.kv); f(o); if (Object.keys(o).length) await d.kv.set(OWNED, o); else await d.kv.del(OWNED); });
 export const oursOf = async (hid: string, kv: KV): Promise<Our[]> => { const o = await owned(kv); return OURS.filter((x) => o[x.bundle] === hid); };
 export const own = (hid: string, bundles: string[], d: FamilyDeps) => changeOwned(d, (o) => { for (const b of bundles) o[b] = hid; });
 export const disown = (hid: string, d: FamilyDeps) => changeOwned(d, (o) => { for (const b of Object.keys(o)) if (o[b] === hid) delete o[b]; });
@@ -32,7 +32,7 @@ export const headOf = async (bundle: string, kv: KV) => head(bundle, our(bundle)
 export const setAhead = (bundle: string, id: string, v: { release: string } | null, d: FamilyDeps) => locked("lock:studio:ahead", d, async () => {
   const all = await aheadOf(d.kv);
   if (v) all[bundle] = { id, release: v.release }; else if (all[bundle]?.id === id) delete all[bundle]; else return;
-  await d.kv.set(AHEAD, all);
+  if (Object.keys(all).length) await d.kv.set(AHEAD, all); else await d.kv.del(AHEAD);
 });
 
 // ---- its files, from the host that serves them

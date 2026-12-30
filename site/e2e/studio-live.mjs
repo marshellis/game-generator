@@ -27,14 +27,14 @@ try {
     const p = await c.newPage(); check((await p.goto(`${BASE}/studio`)).status() === 404, `${c === main ? "a family without access" : "signed out"}: /studio is not there`);
     const none = await api(c, "GET", "no-such-thing"); for (const [m, a] of [["GET", "studio"], ["POST", "studio/games"], ["POST", "studio/pass"], ["GET", "studio/owner"]]) { const r = await api(c, m, a, m === "POST" ? {} : undefined); check(r.status === none.status && JSON.stringify(r.json) === JSON.stringify(none.json), `  ${m} ${a}: like an unknown address`, r.status); } await p.close(); }
   check((await admin({ action: "give", email: s.email })) === 200, "access given");
-  const page = await main.newPage(); await page.goto(`${BASE}/studio`); await page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click(); await page.getByRole("button", { name: "Make a new game" }).click(); await page.waitForURL(/\?g=/); id = new URL(page.url()).searchParams.get("g");
+  const page = await main.newPage(); await page.goto(`${BASE}/studio`); const yes = page.getByRole("button", { name: "I am their parent or guardian, and I agree" }), make = page.getByRole("button", { name: "Make a new game" }); await yes.or(make).first().waitFor(); if (await yes.isVisible()) await yes.click(); await page.getByRole("button", { name: "Make a new game" }).click(); await page.waitForURL(/\?g=/); id = new URL(page.url()).searchParams.get("g");
   let g;
   if (mode === "chat") {
     g = await say(page, "Make a small game: a frog jumps to catch flies before the time is up. Please just build it, no questions.", undefined); check(true, "made from an idea", g.title); await shot(page, "1-made");
     g = await say(page, "Make the frog purple.", g.draft.release); check(true, "changed once", g.title);
   } else {
     await page.waitForFunction(() => window.__w?.actions.changeGame); const a = await act(page, "tryGame", { slug: "star-catcher", files }); check(a.ok, "a game arrives and runs", a.errors?.join());
-    const b = await act(page, "changeGame", { slug: "star-catcher", edits: [{ path: "game.json", old: '"title": "Star Catcher"', new: '"title": "Star Catcher Two"' }] }); check(b.ok, "changed once", b.errors?.join());
+    const kit = (await act(page, "readGame")).kit; check(/Leaderboards/.test(kit?.can.join()) && kit.libraries.length > 3, "Game Maker is told what a game here can use"); const b = await act(page, "changeGame", { slug: "star-catcher", edits: [{ path: "game.json", old: '"title": "Star Catcher"', new: '"title": "Star Catcher Two"' }] }); check(b.ok, "changed once", b.errors?.join());
     const bad = await act(page, "changeGame", { slug: "star-catcher", edits: [{ path: "index.html", old: "</body>", new: "<script>nothingHere.go()</script></body>" }] }); check(!bad.ok && /nothingHere/.test(bad.errors.join()), "a broken change comes back with its error", bad.errors?.join()); await act(page, "readGame");
     // a picture of their own: into the site, onto the games host, and into the next version
     const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", up = await api(main, "POST", `studio/games/${id}/assets`, { path: "dot.png", data: png, size: "1x1" }); check(up.status === 200 && up.json.assets?.some((x) => x.path === "dot.png"), "a picture is added", up.json?.error);

@@ -35,7 +35,8 @@ export const hasAccess = async (kv: KV, hid: string): Promise<boolean> => Object
 export interface StudioFamily {
   sub: string;
   games: string[];
-  /** Those of `games` that were on the site before (ours.ts): they do not count to how many a family may make. */ opened?: string[];
+  /** Those of `games` that were on the site before (ours.ts): they do not count to how many a family may make. */
+  opened?: string[];
   agreed?: { ts: number; textVersion: string };
 }
 export const familyKey = (hid: string) => `studio:family:${hid}`;

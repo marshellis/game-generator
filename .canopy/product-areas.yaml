@@ -7,7 +7,7 @@ areas:
   - key: arcade
     name: Arcade games
     description: Pick a game and play it.
-    routes: [/, /arcade, /arcade/*, /made-by/*, /made/*, /api/made, /api/family/save]
+    routes: [/, /arcade, /arcade/*, /made-by/*, /made/*, /api/made, /api/studio-ahead, /api/family/save]
     code: [site/src/lib/family/saves.ts, site/public/arcade/**, site/src/lib/arcade.ts, site/src/pages/arcade/**]
   - key: puzzles
     name: Daily puzzles
