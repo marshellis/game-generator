@@ -1,8 +1,8 @@
 import { api, h } from "./dom";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T, said = $("said"), password = $<HTMLInputElement>("password"), email = $<HTMLInputElement>("email");
-const WORDS: Record<string, string> = { "bad-limit": "A limit is a whole number of dollars, from 0 to 10000.", "no-such-account": "No family account uses that address. They make one at games.marshellis.com/family first.", "password-required": "That password is not right.", locked: "Too many wrong tries. Wait 15 minutes.", "not-found": "You were logged out. Log in on the family page and come back.", "parent-required": "You were logged out. Log in on the family page and come back." };
+const WORDS: Record<string, string> = { "not-confirmed": "That account has not said yes to the family notice yet. They do that by email first.", "not-open-yet": "Real families cannot be invited yet.", "bad-limit": "A limit is a whole number of dollars, from 0 to 10000.", "no-such-account": "No family account uses that address. They make one at games.marshellis.com/family first.", "password-required": "That password is not right.", locked: "Too many wrong tries. Wait 15 minutes.", "not-found": "You were logged out. Log in on the family page and come back.", "parent-required": "You were logged out. Log in on the family page and come back." };
 interface Sum { usd: number; messages: number; tokens: number; unpriced: number }
-interface View { usageRead: number | null; families: { email: string; since: number; games: number; month: Sum; dollars: number; own: boolean }[]; live: { id: string; title: string; emoji: string; maker: string }[]; linked: { id: string; title: string; emoji: string; maker: string }[] }
+interface View { beta: { email: string; invited: number; since: number | null; left: number | null }[]; betaOpen: boolean; usageRead: number | null; families: { email: string; since: number; games: number; month: Sum; dollars: number; own: boolean }[]; live: { id: string; title: string; emoji: string; maker: string }[]; linked: { id: string; title: string; emoji: string; maker: string }[] }
 const usd = (micro: number) => (micro / 1e6).toLocaleString(undefined, { style: "currency", currency: "USD" });
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
 const stop = async (g: View["live"][number], ask: string) => { if (confirm(ask)) done(await api("POST", "/owner", { action: "stop", game: g.id }), `${g.title}: nobody outside the family can play it now.`); };
@@ -13,6 +13,9 @@ function show(v: View): void {
       h("span", {}, `Game Maker this month: ${usd(f.month.usd)} of $${f.dollars}${f.own ? " (their own limit)" : ""}, ${f.month.messages} ${f.month.messages === 1 ? "answer" : "answers"}.${f.month.unpriced ? ` ${f.month.unpriced} of them have no price yet and are not in it.` : ""}`)),
     h("button", { type: "button", class: "studio-quiet", "aria-label": `Change the monthly limit of ${f.email}`, onclick: () => cap(f) }, "Change limit"),
     h("button", { type: "button", class: "studio-quiet", "aria-label": `Take access away from ${f.email}`, onclick: () => take(f.email) }, "Take away"))) : [h("li", {}, "Nobody yet.")]));
+  $("beta-form").hidden = !v.betaOpen; if (!v.betaOpen) $("beta-what").textContent = "Not open yet: no family can be invited until the owner has approved the agreement.";
+  $("beta").replaceChildren(...(v.beta.length ? v.beta.map((b) => h("li", {}, h("div", {}, h("b", {}, b.email), h("span", {}, b.since ? `Signed on ${day(b.since)}.` : b.left ? `Stopped on ${day(b.left)}. They can come back.` : `Invited on ${day(b.invited)}. Not signed yet.`)),
+    h("button", { type: "button", class: "studio-quiet", "aria-label": `${b.since ? "End beta testing for" : "Take back the invitation of"} ${b.email}`, onclick: () => endBeta(b) }, b.since ? "End" : "Take back"))) : [h("li", {}, "Nobody yet.")]));
   $("live").replaceChildren(...(v.live.length ? v.live.map((g) => h("li", {}, h("div", {}, h("a", { href: `/made/${g.id}`, class: "underline font-bold" }, `${g.emoji} ${g.title}`), h("span", {}, `by ${g.maker}`)),
     h("button", { type: "button", class: "studio-quiet", "aria-label": `Take ${g.title} off the site`, onclick: () => stop(g, `Take "${g.title}" off the site now? The family cannot put it back until we allow it.`) }, "Take off the site"))) : [h("li", {}, "None yet.")]));
 }
@@ -29,6 +32,15 @@ async function take(who: string): Promise<void> {
   if (!needPassword("Take away")) return;
   if (confirm(`Take the studio away from ${who}?`)) done(await api("POST", "/owner", { action: "take", email: who, password: password.value }), `${who} no longer has it.`);
 }
+const betaDone = (r: Awaited<ReturnType<typeof api>>, words: string) => { done(r, ""); $("beta-said").textContent = r.ok ? words : said.textContent; said.textContent = ""; };
+const betaPassword = (then: string) => { if (needPassword(then)) return true; $("beta-said").textContent = said.textContent; return false; };
+async function endBeta(b: View["beta"][number]): Promise<void> {
+  if (betaPassword(b.since ? "End" : "Take back") && confirm(b.since ? `End beta testing for ${b.email}? They get the ordinary questions again and lose nothing.` : `Take back the invitation of ${b.email}?`)) betaDone(await api("POST", "/owner", { action: "uninvite", email: b.email, password: password.value }), `${b.email} is not a beta tester any more.`);
+}
+$<HTMLFormElement>("beta-form").addEventListener("submit", async (e) => {
+  e.preventDefault(); if (!betaPassword("Invite")) return; const to = $<HTMLInputElement>("beta-email"), who = to.value.trim(), r = await api("POST", "/owner", { action: "invite", email: who, password: password.value });
+  betaDone(r, `${who} is invited. They see it on their family page.`); if (r.ok) to.value = "";
+});
 $<HTMLFormElement>("give").addEventListener("submit", async (e) => {
   e.preventDefault(); const who = email.value.trim(), r = await api("POST", "/owner", { action: "give", email: who, password: password.value });
   done(r, `${who} has the studio now. They find it on their family page.`); if (r.ok) email.value = "";
