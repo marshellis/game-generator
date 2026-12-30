@@ -5,7 +5,7 @@
 //          keys: { left: ["ArrowLeft", "a"] },  names for keys; ask with G.held("left")
 //          buttons: [["left", "◀"], ["jump", "Jump"]],   the same names as buttons for a finger; those called left, right, up, down sit on the left
 //          stick: true,                         a stick for the thumb; G.stick is { x, y } from -1 to 1, from the stick or from left/right/up/down
-//          start(), step(dt), sky(c), draw(c), over(c), tap(x, y) })
+//          start(), step(dt), sky(c), draw(c), over(c), tap(x, y),
 //          at() })                              which part the player is in, 1 to 20 (the names are "stages" in game.json): you see where players lose
 //   sky and over draw on the screen; draw is in the world, moved by G.cam. step runs 120 times a second. tap: a finger or mouse in the world.
 //   G.win("text", score)  G.lose("text", score)  G.hud("text")  G.sound("good")  G.pop(x, y, "+1")  G.burst(x, y, color)  G.shake(6)
