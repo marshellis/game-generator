@@ -283,7 +283,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
           if (a === "offer") {
             var ro2 = await api("device/offer", "POST", { username: p.username }), where = box.querySelector("[data-offer]");
             if (!ro2.ok) return (where.textContent = msg(ro2.json));
-            where.innerHTML = '<div class="mt-3 rounded-lg bg-slate-50 p-4 ring-1 ring-slate-200"><p class="text-slate-700">On <b>their</b> device, point the camera at this square:</p><div class="my-3 w-44 rounded-lg bg-white p-2">' + ro2.json.qr + '</div><p class="text-slate-700">Or open <b>games.marshellis.com/join</b> there and type</p><p data-code class="text-3xl font-extrabold tracking-widest">' + esc(spaced(ro2.json.code)) + '</p><p class="mt-1 text-slate-600">It works once, for ' + ro2.json.minutes + " minutes. Your limits come along to every device they use.</p></div>";
+            where.innerHTML = '<div class="card mt-3"><p class="text-slate-700">On <b>their</b> device, point the camera at this square:</p><div class="my-3 w-44 rounded-lg bg-white p-2">' + ro2.json.qr + '</div><p class="text-slate-700">Or open <b>games.marshellis.com/join</b> there and type</p><p data-code class="text-3xl font-extrabold tracking-widest">' + esc(spaced(ro2.json.code)) + '</p><p class="mt-1 text-slate-600">It works once, for ' + ro2.json.minutes + " minutes. Your limits come along to every device they use.</p></div>";
           }
           if (a === "save") { var r3 = await api(base, "PATCH", { settings: collect(box) }); box.querySelector("[data-ok]").textContent = r3.ok ? "Saved" : "Could not save"; }
           if (a === "export") { var d = await api(base + "/export"); download(p.username + "-data.json", d.json); }
@@ -300,7 +300,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
             var pr = await api(base + "/progress");
             if (pr.status === 402) return alert("Progress reports are not part of what your family has. See “What your family has” below.");
             var bySubj = {}; pr.json.skills.forEach(function (s2) { (bySubj[s2.subject] = bySubj[s2.subject] || []).push(s2); });
-            var html = '<div class="mt-3 rounded-lg bg-slate-50 p-4 ring-1 ring-slate-200">';
+            var html = '<div class="card mt-3">';
             html += pr.json.skills.length ? Object.keys(bySubj).map(function (k) { return '<div class="mb-2"><div class="font-semibold capitalize">' + esc(k) + "</div>" + bySubj[k].map(function (s2) { return '<div class="flex items-center gap-2"><span class="w-40">' + esc(s2.label) + '</span><span class="bar w-40' + (s2.mastered ? " good" : "") + '"><span style="width:' + Math.round(s2.p * 100) + '%"></span></span><span class="text-slate-600">' + Math.round(s2.p * 100) + "%" + (s2.mastered ? " ✓ mastered" : "") + "</span></div>"; }).join("") + "</div>"; }).join("") : "<p class='text-slate-600'>Nothing yet — progress shows up after a few questions or puzzles.</p>";
             if (pr.json.days.length) html += '<div class="mt-2 font-semibold">Last days</div>' + pr.json.days.map(function (x) { return '<div class="text-slate-600">' + esc(x.day) + ": " + x.correct + "/" + x.questions + " correct · " + x.playMin + " min played · " + x.earnedMin + " min earned</div>"; }).join("");
             var old = box.querySelector("[data-report]"); if (old) old.remove();

@@ -54,6 +54,11 @@ follows it than to what came before.
 | `.said` | What just happened, next to the button that did it, in an element with `role="status"`. `.said.bad` when it failed. |
 | `.field-label` around `.field`, `.hint` | A form. The label stands over its field; a placeholder is not a label. |
 | `.tick` | A tick box or a radio button with its words. |
+| `.tabs` | Two or three views of one thing. The chosen one has `aria-pressed="true"`. |
+| `.pick` | Pick as many as you like (ages, subjects). |
+| `.choice` | One of a list to choose, a line each: who is playing, a game. |
+| `.bar` > `span` | How far along. `.bar.good`: done. |
+| `.menu`, `.toast` | What opens under a button; what shows for a moment at the top. |
 | `.dialog-back` > `.dialog` | A box over the page. Give it `role="dialog"`, a name, the focus, and Escape. |
 | `Crumbs`, `GameHeader`, `GradeCards`, `PrintPage` | Where you are; the top of a puzzle; "choose a grade"; a sheet for the printer. |
 
