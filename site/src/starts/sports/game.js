@@ -1,4 +1,4 @@
-// A sports game: one-on-one soccer from the side. First to three goals. Change the numbers to make another sport of it.
+// A sports game: one-on-one soccer from the side. First to five goals. Change the numbers to make another sport of it.
 const WIDE = 640, FLOOR = 330, GOAL = 128, GOALS = 5;   // the field, how high a goal is, how many goals win
 const RUN = 235, JUMP = 520, FALL = 1300;
 const OTHER = { run: 205, jump: 480, sleepy: 0.16 };   // how good the other player is; sleepy: how long until they look at the ball again
@@ -19,7 +19,7 @@ function goal(who) { if (who === me) mine++; else theirs++; G.sound(who === me ?
 function step(dt) {
   look(); G.hud(`You ${mine} : ${theirs} Red   First to ${GOALS}`);
   if (mine >= GOALS) return G.win(`${mine} : ${theirs}. What a match!`, 10 + mine - theirs); if (theirs >= GOALS) return G.lose(`${mine} : ${theirs}. Kick when the ball is right in front of you.`, mine);
-  if ((wait -= dt) > 0) return;
+  if ((wait -= dt) > 0) { run(me, G.held("right") - G.held("left"), G.held("jump"), false, RUN, JUMP, dt); me.x = Math.min(me.x, WIDE / 2 - 50); return; }   // the ball waits: you can already move, on your own side
   run(me, G.held("right") - G.held("left"), G.held("jump"), G.held("kick"), RUN, JUMP, dt);
   if ((bot.next -= dt) < 0) { bot.next = OTHER.sleepy * (0.7 + Math.random() * 0.8); const to = ball.x + ball.vx * 0.25 + 22; bot.go = Math.abs(to - bot.x) < 12 ? 0 : Math.sign(to - bot.x); bot.up = ball.y < bot.y - 80 && Math.abs(ball.x - bot.x) < 70; bot.wants = bot.x > ball.x && bot.x - ball.x < 60 && ball.y > bot.y - 75; }
   run(bot, bot.go, bot.up, bot.wants, OTHER.run, OTHER.jump, dt);

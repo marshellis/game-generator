@@ -67,7 +67,7 @@ const server = http.createServer((q, s) => {
   s.writeHead(404); s.end();
 }).listen(0);
 await new Promise((r) => server.once("listening", r));
-const home = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const home = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--disable-accelerated-2d-canvas", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 let right = 0, wrong = 0; const list = jobs.filter((j) => !only || j.name.includes(only)), began = Date.now();
 // Two at a time: more, and they slow each other down until the robot runs out of time.
 await Promise.all([0, 1].map(async () => {
