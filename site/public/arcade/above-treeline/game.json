@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "engine": "web",
-  "source": { "repo": "marshellis/above-treeline", "commit": "8af70e877f1dce30066dfe2870265bccb54916f3", "files": "58f2414b704b4d1c" },
+  "source": { "repo": "marshellis/above-treeline", "commit": "c78ad5c9d73f782dc5068ab657e32bbf3695ed7b", "files": "1db25e847a92d437" },
   "isolated": true,
   "capabilities": {
     "connect": ["wss://above-treeline-server.fly.dev"],
@@ -37,7 +37,7 @@
       },
       "phone": "unsure",
       "minAge": 7,
-      "controls": "A and D turn, W tucks, S stops (arrows work too). Hold Space and let go to jump. In the air: A and D spin, W front flip, S back flip, left and right arrows roll; spin with S is a cork, with W a bio. Tricks on the menu lists them all. Shift, Q, E and 1 to 7 are grabs, B is a butter on the snow. K opens races and challenges, hold R to go back to the top. V swaps skis and snowboard, F takes them off, E rides a lift, M is the map, X changes the weather, T talks to people: type anything or pick a bubble. F on the menu opens your friends, P takes out your phone. A game controller works too.",
+      "controls": "A and D turn, W tucks, S stops (arrows work too). Hold Space and let go to jump. In the air: A and D spin, W front flip, S back flip, left and right arrows roll; spin with S is a cork, with W a bio. Tricks on the menu lists them all. Shift, Q, E and 1 to 7 are grabs, B is a butter on the snow. K opens races and challenges, hold R to go back to the top. V swaps skis and snowboard, F takes them off, E rides a lift, M is the map, X changes the weather, T talks to people: type anything or pick a bubble. F on the menu opens your friends, P takes out your phone. On a phone: hold the left or right side of the screen to turn, press both and let go to jump, and swipe in the air for tricks. A game controller works too.",
       "cover": "cover.webp",
       "boards": [
         { "id": "above-treeline" },
