@@ -20,6 +20,7 @@ Start here. Each doc owns one topic; this page says which.
 | Add or check brain-break questions | [learning-content.md](learning-content.md) |
 | How a child or a parent gets started, and a device joins a family | [onboarding.md](onboarding.md) |
 | Run, read or extend the tests and simulations | [testing.md](testing.md), [../site/e2e/multiplayer/README.md](../site/e2e/multiplayer/README.md) |
+| Where the site runs, what depends on that, and how to move it (AWS) | [hosting.md](hosting.md) |
 | Back up / restore the database | [backup-restore.md](backup-restore.md) |
 | Understand the isolated game origin (`play.`) | [arcade-origin.md](arcade-origin.md) |
 | Logs, request ids, usage counts, what is reported to canopy, and what may never be logged | [logging.md](logging.md) |

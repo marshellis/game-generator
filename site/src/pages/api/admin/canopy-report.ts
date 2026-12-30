@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { upstashKV } from "../../../lib/family/kv";
+import { version } from "../../../lib/host";
 import { askMail } from "../../../lib/mail";
 import { onlyYesOnBoards } from "../../../lib/profile/records";
 import { upstashStore } from "../../../lib/profile/store";
@@ -32,7 +33,7 @@ export const POST: APIRoute = async ({ request, url }) => {
   await boardsOnce().catch(() => undefined);
   const key = signingKey();
   if (!key) return answer(503, { error: "reporting-not-configured" });
-  const send = canopySend(key), release = (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 12);
+  const send = canopySend(key), release = version().slice(0, 12);
   if (url.searchParams.has("test")) return answer(200, { test: (await sendTestError(send, Date.now(), release)).code });
   const mail = await askMail(upstashKV(), key).catch(() => undefined);   // may we write to parents? (lib/mail.ts)
   const usage = await readUsage(line(), studio()).catch(() => "failed");   // what the studio's families used

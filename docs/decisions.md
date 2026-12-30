@@ -8,6 +8,13 @@ games are made or shipped.
 - **One agreement that names what is tried**, instead of a yes to anything: the law wants a new yes for a new use of a child's information ([legal/ftc-check.md](legal/ftc-check.md)). So naming the plan is what keeps the questions rare.
 - **By invitation, signed by the grown-up, by email plus.** Everybody else keeps what we promised them. How it works: [beta-testers.md](beta-testers.md).
 
+## 2026-12-30: Stay on Vercel, able to move (Jonathan)
+- Jonathan: "can leave it for now but design the architecture such that it's not hard to move later".
+- **One file knows the host** (`site/src/lib/host.ts`; a test holds it), and the same site also builds as a plain container. It is compared with the live site every
+  week, because a way out that nobody tries stops working. How to move: [hosting.md](hosting.md).
+- **The address rules stay in `vercel.json`**, written once. Our own server follows the same file, so the walls around the games cannot differ between hosts.
+- **Not done:** a second database behind our interfaces, or setting anything up at AWS. Upstash works from anywhere, and that would be work for a move nobody has decided on.
+
 ## 2026-12-29: One way of making games, for everybody (Jonathan)
 - Jonathan: "the games should be able to be built just like my kids can do". A game made in the studio is an arcade game and follows the same contract
   (`site/public/arcade/README.md`). Canopy is a second door to the same games, for people who prefer it and for work that adds a library or an engine.
