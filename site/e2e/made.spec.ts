@@ -15,7 +15,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 test("a new family: the children, the notice, a password and one button", async ({ page }) => {
   const sent = await server(page, waits); await page.goto("/family#start=abc.def");
   await expect(page.getByRole("heading", { name: "Your family account is ready" })).toBeVisible(); await expect(page.getByText("We save:")).toBeVisible();
-  await expect(page.getByLabel("Your email")).toHaveValue("gran@example.com"); await expect(page.getByLabel("Born in 2014")).toBeChecked();
+  await expect(page.locator("#st-em")).toHaveValue("gran@example.com"); await expect(page.getByLabel("Born in 2014")).toBeChecked();
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); expect(wide).toBeLessThanOrEqual(0);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/made-new.png`, fullPage: true });
   expect(sent).toEqual([{ token: "abc.def" }]);   // looking agrees to nothing
@@ -28,7 +28,7 @@ test("a new family: the children, the notice, a password and one button", async 
 test("a family that is there: no password, and it says who was added", async ({ page }) => {
   const sent = await server(page, { ...waits, isNew: false, agreed: true, children: [2018] }); await page.goto("/family#start=abc.def");
   await expect(page.getByRole("heading", { name: "Add to your family" })).toBeVisible(); await expect(page.locator("#st-pw")).toHaveCount(0); await expect(page.getByText("Nothing changes.")).toBeVisible();
-  await page.getByRole("button", { name: /I agree/ }).click(); await expect(page.getByRole("status")).toContainText("Added: brave-fox-12."); expect(sent[1].password).toBeUndefined();
+  await page.getByRole("button", { name: /I agree/ }).click(); await expect(page.getByRole("status").first()).toContainText("Added: brave-fox-12."); expect(sent[1].password).toBeUndefined();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/made-add.png`, fullPage: true });
 });
 
