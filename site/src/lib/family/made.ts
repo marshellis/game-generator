@@ -76,7 +76,7 @@ export async function start(input: { token?: unknown; version?: unknown; passwor
   if (isNew && !A.goodPassword(password)) return err(400, "weak-password");
   const wanted = Array.isArray(input.children) ? plan.children.filter((_, i) => (input.children as unknown[]).includes(i)) : plan.children;
   if (!(await A.roomFor(p, wanted.length, d))) return err(402, "profile-limit");
-  const once = `lock:start:${p.id}`;   // two presses make one family, not two
+  const once = `lock:start:${p.id}:${plan.at}`;   // two presses on one email make one family, not two
   if (!(await d.kv.set(once, 1, { nx: true, ttlSec: 60 }))) return err(410, "start-ended");
   const ready: ParentRecord = isNew ? { ...p, pwHash: A.hashPassword(password) } : p, now = agreed(p) ? p : await sayYes(ready, d);
   if (!now) { await d.kv.del(once); return err(502, "email-failed"); }

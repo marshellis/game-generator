@@ -46,6 +46,10 @@ describe("a family account we prepared", () => {
     await ask([2014]); const both = await Promise.all([yes(), yes()]); expect(both.map((r) => r.status).sort()).toEqual([200, 410]);
     expect(keys().filter((k) => k.startsWith("profile:"))).toHaveLength(1);
   });
+  it("a second email can be answered right after the first", async () => {
+    await ask([2014]); await yes(); w.advance(5000); await ask([2018]); expect((await yes()).status).toBe(200);
+    expect(keys().filter((k) => k.startsWith("profile:"))).toHaveLength(2);
+  });
   it("the grown-up can leave a child out", async () => {
     await ask(); const r = await yes({ children: [1, 9, "0"] }); expect(r.json.children).toHaveLength(1);
     expect(((await w.kv.get(`profile:${r.json.children[0]}`)) as { birthYear: number }).birthYear).toBe(2017);
