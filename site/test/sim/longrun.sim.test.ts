@@ -73,7 +73,7 @@ describe(`API fuzz (seed ${SEED})`, () => {
     const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
     const junk = () => pick<any>([undefined, null, "", "x", "../../etc/passwd", "<script>", -1, 0, 1.5, 1e21, NaN, "9".repeat(500), [], {}, { a: 1 }, true, "__proto__", "fuzzy", "pinned", "legacy", made.release, [{ path: "index.html", text: "<p>" }], [{ path: "index.html", old: "a", new: "b" }], "star-catcher", "brave-fox-12"]);
     const routes: [string, string][] = [
-      ["POST", "/api/family/parent/signup"], ["POST", "/api/family/parent/login"], ["POST", "/api/family/parent/lock"],
+      ["POST", "/api/family/parent/signup"], ["POST", "/api/family/parent/login"], ["POST", "/api/family/parent/lock"], ["POST", "/api/family/parent/start"],
       ["GET", "/api/family/household"], ["GET", "/api/family/beta"], ["POST", "/api/family/beta/ask"], ["POST", "/api/family/beta/confirm"], ["POST", "/api/family/beta/leave"], ["GET", "/api/family/picker"], ["POST", "/api/family/switch"], ["POST", "/api/family/profiles"],
       ["POST", "/api/family/profiles/claim"], ["PATCH", "/api/family/profiles/fuzzy"], ["GET", "/api/family/profiles/fuzzy/export"],
       ["GET", "/api/family/profiles/fuzzy/progress"], ["DELETE", "/api/family/profiles/fuzzy"],

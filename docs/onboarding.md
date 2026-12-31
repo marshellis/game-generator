@@ -2,7 +2,7 @@
 
 Play first; set up when there is a reason to. A child or a parent may find us first, and the child may have a phone of their own or use a parent's.
 Code: `site/src/lib/family/device.ts` (server), `site/src/lib/join-client.ts` (`/join`), `site/src/pages/family.astro`, `site/src/lib/who-client.ts`.
-Tests: `site/test/sim/devices.sim.test.ts`, `site/e2e/joining.spec.ts`.
+Tests: `site/test/sim/devices.sim.test.ts`, `site/test/sim/made.sim.test.ts`, `site/e2e/joining.spec.ts`, `site/e2e/made.spec.ts`.
 
 | Who was first | Whose phone | What happens |
 |---|---|---|
@@ -10,6 +10,7 @@ Tests: `site/test/sim/devices.sim.test.ts`, `site/e2e/joining.spec.ts`.
 | Child | The parent's | The same screen → "My grown-up is here, with this device" → `/family` |
 | Parent | Child's own | `/family` → add a child → "Set up their own phone or tablet" → the child scans the square, or types the code at `/join` |
 | Parent | The parent's | `/family` → "Play on this device": that child is signed in and parent mode is locked. The parent gets back with the password |
+| The owner asks us | Any | We prepare the account ([runbook.md](runbook.md) "Make a family account"): one email to the grown-up, who chooses a password and agrees; the children are made then |
 
 Afterwards, on any device of the family, **Sign in** asks "Who's playing?". Anywhere else it asks for a username and PIN (older accounts), with a
 button to `/join`. **A child cannot make an account without a grown-up** (since 2026-12-27): "New here?" leads to `/join#ask`.

@@ -9,6 +9,7 @@ import { loadBundles } from "../src/lib/arcade-manifest";
 import { CONSENT_VERSION, NOTICE } from "../src/lib/family/consent";
 import { NOTICE_VERSION } from "../src/lib/family/learner";
 import { admin } from "../src/lib/studio/admin";
+import { make as prepare } from "../src/lib/family/made";
 import { setLine } from "../src/lib/studio/canopy";
 import { NOTICE_VERSION as STUDIO_VERSION } from "../src/lib/studio/notice";
 import { setTellReview } from "../src/lib/studio/review";
@@ -51,6 +52,8 @@ describe("what is stored", () => {
     const own2 = w.browser(), asked = (await own2.post("/api/family/device/ask")).json; look(); await mum.b.post("/api/family/device/give", { code: asked.code, username: "wise-yeti-56" }); look(); await own2.post("/api/family/device/take", { token: asked.token });
     await mum.b.post("/api/family/device/offer", { username: "wise-yeti-56" }); await own2.post("/api/family/parent/forgot", { email: mum.email }); look();
     await noteSeen("player:wise-yeti-56", w, w.now); await mum.b.post("/api/family/parent/login", { email: mum.email, password: PASSWORD + "x" }); look();
+    // A family account that we were asked to prepare, up to the yes.
+    await prepare({ email: "asked@example.com", children: [2016] }, w.deps()); look(); expect((await w.browser().post("/api/family/parent/start", { token: /#start=(\S+)/.exec(mail.at(-1)!)![1], version: CONSENT_VERSION, password: PASSWORD })).ok).toBe(true); look();
     // The game studio, from the first yes to a game on the site.
     fakeCanopy(); await admin({ action: "owners", emails: [mum.email] }, w.deps()); await admin({ action: "give", email: mum.email }, w.deps()); await admin({ action: "limits", limits: { games: 9 } }, w.deps()); await mum.login();
     await mum.b.post("/api/family/studio/agree", { version: STUDIO_VERSION }); const { id, release } = await make(kid.b); await kid.b.post(at(id, "chat"), { session: SESSION });
@@ -136,6 +139,6 @@ describe("the policy text", () => {
     // new use)? Then raise CONSENT_VERSION, empty SAME_PRACTICE, add a line to CHANGES in family/changes.ts (every parent is asked again, and sees that line first) and change the
     // policy's date. Better words, or an ordinary part of a games site? Raise CONSENT_VERSION and add the old one to SAME_PRACTICE. Then put the new code here.
     const about = createHash("sha256").update(JSON.stringify([STORED.map((s) => [s.keys.source, s.fields, s.what]), HOSTS.map((h) => [h.who, h.sees]), NOTICE])).digest("hex").slice(0, 12);
-    expect([CONSENT_VERSION, about]).toEqual(["2026-12-30f", "90d33d436188"]);
+    expect([CONSENT_VERSION, about]).toEqual(["2026-12-31", "b579138f6a8b"]);
   });
 });

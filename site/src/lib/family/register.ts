@@ -3,6 +3,7 @@ import "./consent-routes";
 import "./beta-routes";
 import "./device";
 import "./reset";
+import "./made";
 import "./play";
 import "./learner-routes";
 export {};

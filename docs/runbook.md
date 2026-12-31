@@ -13,7 +13,7 @@ Operating games.marshellis.com. Architecture first: [architecture.md](architectu
 | `GUEST_PLAY_MIN` | optional | Guest daily allowance in minutes (default 15; `off` = unlimited). |
 | `BACKUP_TOKEN`, `BACKUP_PUBLIC_KEY` | for backups | Bearer token for `/api/admin/backup`; RSA public key the dump is encrypted to. The private key is NOT on the server. |
 | `CANOPY_SIGNING_KEY` | for reporting | Ed25519 private key (PKCS#8 DER, base64) the site signs its canopy reports with. Unset = nothing is sent. [logging.md](logging.md) |
-| `REPORT_TOKEN` | for reporting | Bearer token (32+ chars) for `/api/admin/canopy-report`, `/api/admin/counts`, `/api/admin/retention` `/api/admin/games` (stops a game), `/api/admin/purchases` (reads purchases back from the shops) and `/api/admin/gifts` (makes a gift code). After changing it, call `?schedule=1` again. |
+| `REPORT_TOKEN` | for reporting | Bearer token (32+ chars) for `/api/admin/canopy-report`, `/api/admin/counts`, `/api/admin/retention` `/api/admin/games` (stops a game), `/api/admin/purchases` (reads purchases back from the shops) `/api/admin/gifts` (makes a gift code) and `/api/admin/families` (prepares a family account). After changing it, call `?schedule=1` again. |
 | `QSTASH_URL`, `QSTASH_TOKEN` | for reporting | The five-minute report and the daily clean-up (set by the Upstash QStash integration). |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL` | billing | See [setup-checklist.md](setup-checklist.md). Unset = the website sells nothing. What is sold is [money.md](money.md); prices are in Stripe. |
 | `REVENUECAT_WEBHOOK_SECRET` | app-store billing | Authorization header secret for the RevenueCat webhook. |
@@ -63,6 +63,18 @@ line (with curl, pass the header on stdin: `-H @-`). If Vercel does not give the
 7. Only if the game has two releases: `live` with the older hash, check that the frame's address carries it, then `live` with `newest`, and check again.
    **Not tried live yet:** on 2026-12-25 every isolated game had one release. Do it when one next gets a second.
 8. `GET` the list again: it must equal step 2. Open the game once more and see it draw.
+
+## Make a family account
+For somebody who asked us for one. `/api/admin/families` takes the same bearer token as above; code: `site/src/lib/family/made.ts`.
+```
+A=https://games.marshellis.com/api/admin/families
+{"action":"make","email":"...","children":[2014,2017],"name":"...","timezone":"America/Denver"}   # children: birth years. name and timezone may be left out
+{"action":"unmake","email":"..."}   # take it back before they said yes
+```
+- `GET` lists the ones that wait for a yes. `make` sends that address one email. The grown-up opens it, chooses a password and presses one button; then
+  the account and the children are there, each with a nickname we picked. We never know the password, and nobody can say yes for them.
+- For an address that has an account it adds children to it, after the same yes. Again for the same address: a new email, and the older link ends.
+- Until the yes we hold the address and the birth years, for 7 days at most. Never put an address in a commit, issue or log.
 
 ## The game studio
 What it is: [studio.md](studio.md). `/api/admin/studio` takes the same bearer token as above. `GET` lists the families with access, the games on the site, the ones that wait for our yes, and the limits.
