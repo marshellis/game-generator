@@ -167,7 +167,7 @@ function openAuthModal(): void {
       <label for="mg-username" class="field-label mt-4">Username</label>
       <input id="mg-username" data-username autocomplete="username" maxlength="20" class="field mt-1 w-full" />
       <label for="mg-pin" class="field-label mt-3">PIN <span class="font-normal">(4 to 8 numbers)</span></label>
-      <input id="mg-pin" data-pin inputmode="numeric" autocomplete="off" maxlength="8" class="field mt-1 w-full" />
+      <input id="mg-pin" data-pin inputmode="numeric" autocomplete="off" data-1p-ignore maxlength="8" class="field mt-1 w-full" />
       <p data-error role="alert" class="said bad mt-2"></p>
       <button data-submit class="btn-go mt-3 w-full">Sign in</button>
       <a href="/join#ask" class="btn-text mt-3 w-full">New here? Ask my grown-up</a>
@@ -417,7 +417,7 @@ async function renderOwnAccount(me: NonNullable<Me>): Promise<void> {
     form.innerHTML = (rename
       ? `<p>Your new nickname. Your scores and puzzles come with you.</p><div class="mt-2 flex items-center gap-3"><b data-nick aria-live="polite" class="flex-1 text-lg">${nickname()}</b><button type="button" data-reroll class="btn-line">Another one</button></div>`
       : `<p>This deletes <b>${esc(me.username)}</b>, your scores and your puzzles for good. Nobody can bring them back.</p>`) +
-      `<label class="field-label mt-3">Your PIN<input data-pin inputmode="numeric" autocomplete="off" maxlength="8" required class="field"></label>
+      `<label class="field-label mt-3">Your PIN<input data-pin inputmode="numeric" autocomplete="off" data-1p-ignore maxlength="8" required class="field"></label>
       <p role="alert" class="said bad my-2"></p><button class="${rename ? "btn-go" : "btn-delete"}">${rename ? "Use this nickname" : "Delete for good"}</button>`;
     form.querySelector("[data-reroll]")?.addEventListener("click", () => { form.querySelector("[data-nick]")!.textContent = nickname(); });
     const pin = form.querySelector<HTMLInputElement>("[data-pin]")!;

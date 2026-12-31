@@ -33,7 +33,7 @@ const say = (r: { json: any }) => WORDS[r.json?.error] ?? "That did not work. Ch
 const when = (t: number) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const button = (text: string, onclick: () => unknown, cls = "btn-line") => h("button", { type: "button", class: cls, onclick: async (e: Event) => { const b = e.currentTarget as HTMLButtonElement; b.disabled = true; try { await onclick(); } finally { b.disabled = false; } } }, text);
 const toFamily = () => h("a", { class: "btn-line", href: "/family" }, "Open the family page");
-const passwordField = () => { const input = h("input", { type: "password", autocomplete: "current-password", required: true, class: "field" }); return { input, row: h("label", { class: "field-label" }, "Your family account password", input) }; };
+const passwordField = () => { const input = h("input", { type: "password", name: "current-password", autocomplete: "current-password", required: true, maxlength: 200, class: "field" }); return { input, row: h("label", { class: "field-label" }, "Your family account password", input) }; };
 
 async function start(): Promise<void> {
   const r = await api("GET", "");
@@ -52,7 +52,7 @@ function askFirst(s: Studio): void {
   const head = h("h1", {}, "Game studio");
   if (!s.grownUp) { root.replaceChildren(head, h("div", { class: "card studio-card" }, h("h2", {}, "Ask your grown-up first"), h("p", {}, "Here you make your own game by telling Game Maker what you want. Before you start, a grown-up in your family reads what happens with what you type, and says yes."), h("p", {}, "Grown-up: log in on the family page, then open the game studio there."), toFamily())); return; }
   const said = h("p", { role: "alert", class: "said bad" }), pw = passwordField();
-  const form = h("form", { class: "card studio-card", onsubmit: async (e: Event) => {
+  const form = h("form", { method: "post", class: "card studio-card", onsubmit: async (e: Event) => {
     e.preventDefault(); const a = await api("POST", "/agree", { version: s.notice.version, ...(s.child && { password: pw.input.value }) });
     if (a.ok) await start(); else said.textContent = say(a);
   } }, h("h2", {}, "For the grown-up: please read this first"),
@@ -74,7 +74,7 @@ function list(s: Studio): void {
   const said = h("p", { role: "status", class: "said" });
   const clear = () => {
     const pw = passwordField(), no = h("p", { role: "alert", class: "said bad" });
-    const d = dialog("Delete all messages?", h("form", { onsubmit: async (e: Event) => { e.preventDefault(); const r = await api("POST", "/forget", { password: pw.input.value }); if (!r.ok) { no.textContent = say(r); return; } d.close(); await start(); document.getElementById("forgotten")!.textContent = r.json.done ? "All messages are deleted." : WORDS.deleting!; } },
+    const d = dialog("Delete all messages?", h("form", { method: "post", onsubmit: async (e: Event) => { e.preventDefault(); const r = await api("POST", "/forget", { password: pw.input.value }); if (!r.ok) { no.textContent = say(r); return; } d.close(); await start(); document.getElementById("forgotten")!.textContent = r.json.done ? "All messages are deleted." : WORDS.deleting!; } },
       h("p", {}, "Everything your family typed to Game Maker, and its answers, is gone for good, within an hour. Until then you cannot talk to Game Maker. Your games stay."), pw.row, no, h("div", { class: "studio-row" }, h("button", { class: "btn-delete" }, "Delete all messages"), button("Cancel", () => d.close()))));
   };
   root.replaceChildren(h("h1", {}, "Game studio"), h("p", { class: "lead" }, "Tell Game Maker about a game. It builds it, you play it, and you say what to change."),
@@ -236,7 +236,7 @@ function panel(s: Studio, g: Full, changed: (g: Full) => void, play: (() => void
   const withPassword = (title: string, words: string, go: string, run: (password?: string) => Promise<{ ok: boolean; json: any }>, always = false) => {
     if (!s.child && !always) return run();
     const pw = passwordField(), no = h("p", { role: "alert", class: "said bad" });
-    const d = dialog(title, h("form", { onsubmit: async (e: Event) => { e.preventDefault(); const r = await run(pw.input.value); if (r.ok) d.close(); else no.textContent = say(r); } }, h("p", {}, words), pw.row, no, h("div", { class: "studio-row" }, h("button", { class: always ? "btn-delete" : "btn-go" }, go), button("Cancel", () => d.close()))));
+    const d = dialog(title, h("form", { method: "post", onsubmit: async (e: Event) => { e.preventDefault(); const r = await run(pw.input.value); if (r.ok) d.close(); else no.textContent = say(r); } }, h("p", {}, words), pw.row, no, h("div", { class: "studio-row" }, h("button", { class: always ? "btn-delete" : "btn-go" }, go), button("Cancel", () => d.close()))));
     return undefined;
   };
   if (g.brought && s.access) {
@@ -294,7 +294,7 @@ function fromCanopy(g: Full, at: string, changed: (g: Full) => void): Node {
 function sharing(s: Studio, g: Full, act: (path: string, body: object) => Promise<{ ok: boolean; json: any }>): Node[] {
   const url = g.link && location.origin + g.link.path, done = h("p", { role: "status", class: "said" });
   const send = (same: boolean) => { const pw = passwordField(), no = h("p", { role: "alert", class: "said bad" });
-    const d = dialog(same ? "Let the link play this version" : "Make a link to play", h("form", { onsubmit: async (e: Event) => { e.preventDefault(); const r = await act("/share", { on: true, same, release: g.draft!.release, maker: g.maker ?? s.names[0], ...(s.child && { password: pw.input.value }) }); if (r.ok) d.close(); else no.textContent = [say(r), ...(r.json?.errors ?? [])].join(" "); } },
+    const d = dialog(same ? "Let the link play this version" : "Make a link to play", h("form", { method: "post", onsubmit: async (e: Event) => { e.preventDefault(); const r = await act("/share", { on: true, same, release: g.draft!.release, maker: g.maker ?? s.names[0], ...(s.child && { password: pw.input.value }) }); if (r.ok) d.close(); else no.textContent = [say(r), ...(r.json?.errors ?? [])].join(" "); } },
       h("p", {}, "Whoever has the link can play the game, and can pass the link on. Send it only to people you know. We have not looked at the game."), h("label", { class: "tick" }, h("input", { type: "checkbox", required: true }), "I played it. There is no real name, school, address, photo of a person or voice in it."), s.child && pw.row, no, h("div", { class: "studio-row" }, h("button", { class: "btn-go" }, same ? "Use this version" : "Make the link"), button("Cancel", () => d.close())))); };
   if (!url && !s.grownUp) return [];
   return [h("h2", {}, "For people you choose"), ...(url ? [h("p", {}, "Whoever has this link can play it:"), h("p", {}, h("a", { class: "link studio-url", href: url }, url)),
@@ -306,7 +306,7 @@ async function publish(s: Studio, g: Full, changed: (g: Full) => void): Promise<
   const offer = (list: string[]) => { names.querySelectorAll("label").forEach((x) => x.remove()); names.append(...list.map((n, i) => h("label", { class: "tick" }, h("input", { type: "radio", name: "maker", value: n, required: true, checked: i === 0 }), n))); };
   offer([...new Set([...(g.maker ? [g.maker] : []), ...s.names])].slice(0, 6));
   const read = h("input", { type: "checkbox", required: true });
-  const d = dialog(g.live ? "Put the new version on the site" : "Put it on the site", c.ok ? h("form", { onsubmit: async (e: Event) => {
+  const d = dialog(g.live ? "Put the new version on the site" : "Put it on the site", c.ok ? h("form", { method: "post", onsubmit: async (e: Event) => {
     e.preventDefault(); const maker = new FormData(e.currentTarget as HTMLFormElement).get("maker"), r = await api("POST", `/games/${g.id}/publish`, { release: c.json.release, maker, ...(s.child && { password: pw.input.value }) });
     if (!r.ok) { no.textContent = [say(r), ...(r.json?.errors ?? [])].join(" "); return; }
     changed(r.json);

@@ -27,7 +27,7 @@ function card(w: Waits): HTMLElement {
   const send2 = async () => { here.replaceChildren(findings(null, true, null)); const r = await api("GET", "/owner/waiting"), now = r.ok && (r.json.waiting as Waits[]).find((x) => x.id === w.id && x.release === w.release); here.replaceChildren(now ? h("div", {}, h("h3", {}, "The robot, here just now"), findings(await robotPlays(origin + now.src, allow, w.phone), false, null)) : h("p", {}, WORDS["another-version"]!)); };
   robot.append(h("button", { type: "button", class: "btn-line", onclick: send2 }, "Let the robot play it here"), here);
   const age = h("select", { class: "field" }, ...[3, 5, 7, 10, 13].filter((a) => a >= w.minAge).map((a) => h("option", { value: a, selected: a === w.age }, a === w.minAge ? `${a} and up, as its maker says` : a === w.age ? `${a} and up, as we said last time` : `${a} and up`)));
-  const why = h("textarea", { class: "field", rows: 3, maxlength: 500 }), pw = h("input", { type: "password", autocomplete: "current-password", class: "field" });
+  const why = h("textarea", { class: "field", rows: 3, maxlength: 500 }), pw = h("input", { type: "password", name: "current-password", autocomplete: "current-password", maxlength: 200, class: "field" });
   const send = async (say: "yes" | "no", b: HTMLButtonElement) => {
     b.disabled = true; const r = await api("POST", "/owner/decide", { game: w.id, release: w.release, say, ...(say === "yes" ? { minAge: Number(age.value) } : { why: why.value }), password: pw.value }); b.disabled = false;
     if (!r.ok) { no.textContent = [WORDS[r.json?.error] ?? "That did not work. Try again.", ...(r.json?.errors ?? [])].join(" "); return; }
@@ -40,7 +40,7 @@ function card(w: Waits): HTMLElement {
     w.errors.length > 0 && list("This does not pass the check", w.errors, ""), robot, list("The site's check asks you to look at", w.look, "Nothing special."),
     w.found ? list(`Our agent looked at it ${when(w.found.at)}`, w.found.said, "") : h("div", {}, h("h3", {}, "Our agent"), h("p", {}, "It has not looked at this version yet.")),
     w.assets.length > 0 && h("div", {}, h("h3", {}, "Pictures and sounds the family added"), h("ul", { class: "studio-list" }, ...w.assets.map((a) => h("li", {}, h("span", { class: "studio-asset" }, show(a, origin), a.path))))),
-    h("div", { class: "studio-decide" }, h("h3", {}, "Your answer"), w.moved && h("p", {}, WORDS.moved!), h("label", { class: "field-label" }, "Your own password", pw), !w.own && h("label", { class: "field-label" }, "For players of", age), go("yes", "Yes, put it on the site", "btn-go"), h("label", { class: "field-label" }, "Or say what has to change. The family reads this.", why), go("no", "No, not like this", "btn-line"), no));
+    h("form", { method: "post", class: "studio-decide", onsubmit: (e: Event) => e.preventDefault() }, h("h3", {}, "Your answer"), w.moved && h("p", {}, WORDS.moved!), h("label", { class: "field-label" }, "Your own password", pw), !w.own && h("label", { class: "field-label" }, "For players of", age), go("yes", "Yes, put it on the site", "btn-go"), h("label", { class: "field-label" }, "Or say what has to change. The family reads this.", why), go("no", "No, not like this", "btn-line"), no));
 }
 async function load(): Promise<void> {
   const r = await api("GET", "/owner/waiting");

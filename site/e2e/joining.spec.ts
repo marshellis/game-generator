@@ -20,7 +20,7 @@ test("child first, own phone: time is up, the parent scans the code on another p
 
   await mum.page.goto(`/family#join=${code}`);
   await expect(mum.page.getByRole("status").first()).toContainText(`${code.slice(0, 3)} ${code.slice(3)}`); await shot(mum.page, "p1-signup");
-  await mum.page.locator("#em").fill(`${uniq("j")}@example.com`); await mum.page.locator("#pw").fill(PASSWORD); await mum.page.locator("#co").check(); await mum.page.locator("#su").click();
+  await mum.page.locator("#su-em").fill(`${uniq("j")}@example.com`); await mum.page.locator("#su-pw").fill(PASSWORD); await mum.page.locator("#co").check(); await mum.page.locator("#su").click();
   await expect(mum.page.locator("#waiting")).toContainText("First add your child"); await shot(mum.page, "p2-add");
   const name = await mum.page.locator("#nn").innerText(); await mum.page.locator("#by").fill("2017"); await mum.page.locator("#add").click();
   await expect(mum.page.locator("#waiting")).toContainText("Who uses that device?"); await shot(mum.page, "p3-pick");
@@ -47,7 +47,7 @@ test("parent first: play on this phone, hand it back, and set up the child's own
   await card.getByRole("button", { name: "Play on this device" }).click(); await expect(page).toHaveURL(/\/$/); await expect(chip(page)).toContainText(fam.child);
   expect((await mum.ctx.request.get("/api/family/household")).status()).toBe(401); // the child has the phone: parent mode is locked
   await chip(page).getByRole("button").click(); await shot(page, "h1-menu", false); await expect(page.getByRole("button", { name: "Someone else is playing" })).toBeHidden(); // an only child
-  await page.getByRole("link", { name: "For parents" }).filter({ visible: true }).last().click(); await expect(page.locator("#pw")).toBeVisible(); await expect(page.getByRole("button", { name: "Log in" }).first()).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "For parents" }).filter({ visible: true }).last().click(); await expect(page.locator("#li-pw")).toBeVisible(); await expect(page.getByRole("button", { name: "Log in" }).first()).toHaveAttribute("aria-pressed", "true");
   await mum.ctx.close(); await kid.ctx.close();
 });
 
@@ -77,7 +77,7 @@ test("a parent types the code from the child's screen; a wrong one says what to 
 });
 
 test("a reset link that has ended says so", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 }); await page.goto("/family#reset=nonsense"); await page.locator("#pw").fill("a brand new password"); await page.getByRole("button", { name: "Save it and log in" }).click();
+  await page.setViewportSize({ width: 390, height: 844 }); await page.goto("/family#reset=nonsense"); await page.locator("#rs-pw").fill("a brand new password"); await page.getByRole("button", { name: "Save it and log in" }).click();
   await expect(page.getByRole("alert").first()).toContainText("ended or was used already"); await shot(page, "r1-reset");
-  await page.getByRole("button", { name: "Go to log in" }).click(); await expect(page.getByLabel("Your email")).toBeVisible();
+  await page.getByRole("button", { name: "Go to log in" }).click(); await expect(page.locator("#li-em")).toBeVisible();
 });

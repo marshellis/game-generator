@@ -23,7 +23,7 @@ export function ask(q: Question): Promise<boolean> {
   return new Promise((answer) => {
     const from = document.activeElement as HTMLElement | null, words = h("p", { id: "ask-words", class: "mt-3", "aria-live": q.other ? "polite" : undefined }, q.words), no = h("p", { role: "alert", class: "said bad mt-2" });
     const f = q.field, secret = f?.kind === "password";
-    const input = f && h("input", { type: secret ? "password" : "text", class: "field mt-1", autocomplete: secret ? "current-password" : "off", required: !f.empty, autocapitalize: "off", spellcheck: "false", ...(f.kind === "pin" && { inputmode: "numeric", maxlength: 8 }), "aria-describedby": f.hint ? "ask-hint" : undefined });
+    const input = f && h("input", { type: secret ? "password" : "text", class: "field mt-1", autocomplete: secret ? "current-password" : "off", name: secret ? "current-password" : undefined, required: !f.empty, autocapitalize: "off", spellcheck: "false", ...(secret && { maxlength: 200 }), ...(f.kind === "pin" && { inputmode: "numeric", maxlength: 8, "data-1p-ignore": true }), "aria-describedby": f.hint ? "ask-hint" : undefined });
     if (input && f.value !== undefined) input.value = f.value;
     const go = h("button", { class: q.gone ? "btn-delete" : "btn-go" }, q.go), back = h("button", { type: "button", class: "btn-line", onclick: () => box.close() }, q.back ?? "Cancel");
     const other = q.other && h("button", { type: "button", class: "btn-line", onclick: () => { words.textContent = q.other!.next(); } }, q.other.label);
@@ -39,7 +39,7 @@ export function ask(q: Question): Promise<boolean> {
     };
     const over = () => { if (input) input.value = ""; box.remove(); if (from?.isConnected) from.focus(); answer(yes); };
     const box = h("dialog", { class: "dialog on-paper", "aria-labelledby": "ask-title", "aria-describedby": q.words ? "ask-words" : undefined }, h("h2", { id: "ask-title" }, q.title), q.words !== undefined && words,
-      h("form", { onsubmit: send }, secret && f.user && h("input", { type: "text", autocomplete: "username", value: f.user, readonly: true, hidden: true }),
+      h("form", { method: "post", onsubmit: send }, secret && f.user && h("input", { type: "text", name: "email", autocomplete: "username", value: f.user, readonly: true, hidden: true }),
         f && h("label", { class: "field-label mt-4" }, f.label, input), f?.hint && h("p", { id: "ask-hint", class: "hint mt-1" }, f.hint), no, h("div", { class: "mt-4 flex flex-wrap gap-3" }, go, other, back)));
     // While it is being done there is no way back any more: Escape waits, and a box that closes anyway still gives the true answer.
     box.addEventListener("cancel", (e) => { if (busy) e.preventDefault(); });
