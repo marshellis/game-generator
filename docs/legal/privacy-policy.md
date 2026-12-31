@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last changed: December 30, 2026
+Last changed: December 31, 2026
 
 ## The short version
 
@@ -52,6 +52,7 @@ This is the whole list. Our code is tested against it: if somebody adds somethin
 | For a guest: a random number and minutes played today | To apply the daily play time | 3 days |
 | The month an account was last used | To delete accounts nobody uses | Until the account is deleted |
 | A parent's email address, password (scrambled, so we cannot read it), and which text they agreed to and when, also as a beta tester | To log in, and to prove a parent said yes | Until the account is deleted, or not used for 12 months |
+| For a family account we were asked to prepare: the birth years of the children, and when we wrote to the grown-up | To make their profiles when the grown-up says yes | Until they answer, 7 days at most |
 | Which families we invited to be beta testers | To show the grown-up here who they are | Until we take the invitation back, or the account is deleted |
 | A family's name on this site, its time zone, and which children are in it | To keep one family together and start each day at the right hour | Until the account is deleted, or not used for 12 months |
 | A family's plan, if they ever buy one (nothing is for sale today) | To give them what they paid for | Until the account is deleted, or not used for 12 months |
@@ -161,7 +162,7 @@ These companies run computers for us. They may use what reaches them only to do 
 
 ## If you are the parent
 
-- **Your yes comes first.** Before you make a profile for a child, we show you what we keep and why. You can say no: your child can still play as a guest. When we want to keep a new kind of information, use it in a new way, or show it to somebody new, we tell you what is new and ask again. Until you agree, we do not do it.
+- **Your yes comes first.** Before you make a profile for a child, we show you what we keep and why. If somebody asked us to prepare a family account for you, we write to you once and keep your email address and the birth years of the children, for 7 days at most. Nothing else happens until you say yes. You can say no: your child can still play as a guest. When we want to keep a new kind of information, use it in a new way, or show it to somebody new, we tell you what is new and ask again. Until you agree, we do not do it.
 - **The leaderboard is a separate yes.** You can agree to a profile and keep the leaderboard off.
 - **See it and take a copy.** The [family page](/family) shows how each child is doing and has a button that downloads everything we have, in one file.
 - **Correct it.** Change a nickname, a birth year or a setting on the same page.

@@ -101,26 +101,37 @@ export async function signupParent(
   if (!goodPassword(password)) return err(400, "weak-password");
   if (input.consent !== true) return err(400, "consent-required");
   if (input.version !== undefined && input.version !== CONSENT_VERSION) return err(409, "notice-changed");
-  const householdId = rid(), id = rid();
-  const parent: ParentRecord = {
-    id, email, householdId, createdAt: d.now, pwHash: hashSecret(password),
-    consent: { ts: d.now, textVersion: CONSENT_VERSION, method: "waiting" }, // askConsent settles it below
-  };
-  const made = await newFromPlace(d.place, d.kv, async () => { const ok = await d.kv.set(parentKey(email), id, { nx: true }); return { made: ok, result: ok }; });
-  if (made === "too-many") return err(429, "too-many-new");
-  if (!made) return err(409, "email-taken");
-  const tz = typeof input.timezone === "string" && validTz(input.timezone) ? input.timezone : "America/Denver";
-  const hh: Household = {
-    id: householdId, name: String(input.householdName ?? "").trim().slice(0, 40) || "Our family",
-    timezone: tz, parentIds: [id], profiles: [], createdAt: d.now,
-  };
-  await d.kv.set(parentIdKey(id), parent);
-  await d.kv.set(householdKey(householdId), hh);
+  const parent = await newFromPlace(d.place, d.kv, async () => { const p = await newParent(email, hashSecret(password), { name: input.householdName, timezone: input.timezone }, d); return { made: !!p, result: p }; });
+  if (parent === "too-many") return err(429, "too-many-new");
+  if (!parent) return err(409, "email-taken");
+  const hh = (await d.kv.get<Household>(householdKey(parent.householdId)))!;
   if (!(await askConsent(parent, d, true))) {
-    for (const k of [parentIdKey(id), householdKey(householdId), parentKey(email)]) await d.kv.del(k);
+    for (const k of [parentIdKey(parent.id), householdKey(hh.id), parentKey(email)]) await d.kv.del(k);
     return err(502, "email-failed");
   }
   return { status: 201, json: { household: publicHousehold(hh), emailed: byEmail() }, cookies: deviceCookies(parent, d) };
+}
+
+/** A parent and an empty household, waiting for the parent's yes. Null: that address has an account. An empty `pwHash` fits no password. */
+export async function newParent(email: string, pwHash: string, home: { name?: unknown; timezone?: unknown }, d: FamilyDeps, ttlSec?: number): Promise<ParentRecord | null> {
+  const id = rid(), householdId = rid();
+  if (!(await d.kv.set(parentKey(email), id, { nx: true, ttlSec }))) return null;
+  const parent: ParentRecord = { id, email, householdId, createdAt: d.now, pwHash, consent: { ts: d.now, textVersion: CONSENT_VERSION, method: "waiting" } };
+  const hh: Household = { id: householdId, name: String(home.name ?? "").trim().slice(0, 40) || "Our family",
+    timezone: typeof home.timezone === "string" && validTz(home.timezone) ? home.timezone : "America/Denver", parentIds: [id], profiles: [], createdAt: d.now };
+  await d.kv.set(parentIdKey(id), parent, { ttlSec });
+  await d.kv.set(householdKey(householdId), hh, { ttlSec });
+  return parent;
+}
+/** A new week for an account that waits. */
+export async function keepWaiting(p: ParentRecord, d: FamilyDeps, ttlSec: number): Promise<void> {
+  const hh = await d.kv.get<Household>(householdKey(p.householdId)), now = { ...p, consent: { ...p.consent, ts: d.now } };
+  await d.kv.set(parentIdKey(p.id), now, { ttlSec }); await d.kv.set(parentKey(p.email), p.id, { ttlSec });
+  if (hh) await d.kv.set(householdKey(hh.id), hh, { ttlSec });
+}
+/** May the family have this many more children? */
+export async function roomFor(p: ParentRecord, more: number, d: FamilyDeps): Promise<boolean> {
+  return ((await d.kv.get<Household>(householdKey(p.householdId)))?.profiles.length ?? 0) + more <= (await childrenLimit(p.householdId, d));
 }
 
 function validTz(tz: string): boolean {
@@ -213,6 +224,10 @@ export async function addProfile(
 ): Promise<FamilyResult> {
   const parent = await parentFrom(t, d);
   if (!parent) return err(401, "parent-required");
+  return addChild(parent, input, d);
+}
+/** The same for a parent we already know it is: logged in, or saying yes behind our email (made.ts). */
+export async function addChild(parent: ParentRecord, input: { nickname?: string; birthYear?: number; avatar?: string; avatarColor?: string; pin?: string }, d: FamilyDeps): Promise<FamilyResult> {
   if (!agreed(parent)) return err(403, "consent-needed");
   const username = normalizeUsername(input.nickname ?? "");
   const year = Number(input.birthYear);

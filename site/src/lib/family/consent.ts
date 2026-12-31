@@ -14,12 +14,12 @@ import { CHANGES, carries, covers, type Change } from "./changes";
 import { forgetBeta } from "./beta";
 
 /** The version a parent agrees to. Any change of NOTICE needs a new one (a letter is enough: "2026-12-26b"): their record says which words they read. */
-export const CONSENT_VERSION = "2026-12-30f";
+export const CONSENT_VERSION = "2026-12-31";
 /** Older versions a yes to which still counts: the same in other words, or something ordinary that a parent who read them expects a games site to do
  *  (they all said "saving their games", so how far a child is in a game is no news). Only when a parent would be SURPRISED (a new kind of
  *  information about a child, somebody new who gets it, a new use): empty this list and add a line to CHANGES (changes.ts). The game studio (2026-12-29) is
  *  such a thing, but only for the few families who have it: it asks them itself, before the first word, and again when its own notice changes (studio/notice.ts), as for the pictures and sounds they can add (b). */
-export const SAME_PRACTICE = ["2026-12-30e", "2026-12-30d", "2026-12-30c", "2026-12-30b", "2026-12-30", "2026-12-29b", "2026-12-29", "2026-12-28", "2026-12-27", "2026-12-26b", "2026-12-26", "2026-12-25"];
+export const SAME_PRACTICE = ["2026-12-30f", "2026-12-30e", "2026-12-30d", "2026-12-30c", "2026-12-30b", "2026-12-30", "2026-12-29b", "2026-12-29", "2026-12-28", "2026-12-27", "2026-12-26b", "2026-12-26", "2026-12-25"];
 /** What was new is in the log (changes.ts). Somebody who agreed before that sees these lines first, not the whole notice as if it were new. A yes to
  *  an older version that still counts goes on counting for all it said: only the new thing waits (`agreedTo`), and nothing else changes for the family. */
 const FIRST_VERSION = "2026-12-25";
@@ -100,14 +100,17 @@ export async function confirm(input: { token?: unknown }, d: FamilyDeps): Promis
   const p = id ? await d.kv.get<ParentRecord>(A.parentIdKey(id)) : null;
   if (!p) return err(410, "link-ended");
   if (p.consent.method === "email-plus" && agreed(p) && !news(p).length) return { status: 200, json: { ok: true } };
-  const send = mailer();
-  // The second email is part of the yes: if it cannot be sent, the yes is not recorded and the link still works.
+  return (await sayYes(p, d)) ? { status: 200, json: { ok: true } } : err(502, "email-failed");
+}
+/** Record a yes that came through a link in our email. The second email is part of it: if it cannot be sent, the yes is not recorded and the link still works. */
+export async function sayYes(p: ParentRecord, d: FamilyDeps): Promise<ParentRecord | null> {
+  const send = mailer(), now: ParentRecord = { ...p, consent: keep(p.consent, { ts: d.now, textVersion: CONSENT_VERSION, method: "email-plus" }) };
   if (!send || !(await send({
     to: p.email, subject: "You said yes: your family on Marshellis Games",
     text: `Hello,\n\nThank you. On ${new Date(d.now).toISOString().slice(0, 10)} you agreed that we keep what is listed here about your child, for the reasons given:\n\n${NOTICE.map((n) => `- ${n}`).join("\n")}\n\nYou can take this back at any time. Log in at ${SITE}/family and press "Take back my yes and delete everything", or write to privacy@marshellis.com.\n\nIf you did not agree to this, write to us at that address and we will delete the account.\n`,
-  }))) return err(502, "email-failed");
-  await save({ ...p, consent: keep(p.consent, { ts: d.now, textVersion: CONSENT_VERSION, method: "email-plus" }) }, d);
-  return { status: 200, json: { ok: true } };
+  }))) return null;
+  await save(now, d);
+  return now;
 }
 
 async function whole(t: Tokens, d: FamilyDeps) {
@@ -123,7 +126,7 @@ export async function exportFamily(t: Tokens, d: FamilyDeps): Promise<FamilyResu
     const prof = await d.kv.get<ProfileRecord>(A.profileKey(u));
     children[u] = { profile: prof && { ...prof, pinHash: prof.pinHash ? "(set)" : undefined }, ...(await exportPlayer(u, d)) };
   }
-  return { status: 200, json: { parent, household: w.hh, bought: await purchases(d.kv, w.hh.id, d.now), games: await submissions(w.hh.id, d), studio: await exportStudio(w.hh.id, d), children } };
+  return { status: 200, json: { parent, household: w.hh, prepared: (await d.kv.get(`made:${w.p.id}`)) ?? undefined, bought: await purchases(d.kv, w.hh.id, d.now), games: await submissions(w.hh.id, d), studio: await exportStudio(w.hh.id, d), children } };
 }
 async function submissions(householdId: string, d: FamilyDeps) {
   const all = await Promise.all((await d.kv.keys("store:sub:")).map((k) => d.kv.get<{ id: string; publisherHousehold: string }>(k)));
@@ -138,7 +141,7 @@ export async function deleteFamily(p: ParentRecord, hh: Household, d: FamilyDeps
   const games = await submissions(hh.id, d);
   for (const s of games) await d.kv.del(`store:sub:${s.id}`);
   if (games.length) await d.kv.set("store:index", ((await d.kv.get<string[]>("store:index")) ?? []).filter((id) => !games.some((s) => s.id === id)));
-  for (const k of [entKey(hh.id), `plock:${p.email}`, `claimlock:${p.id}`, `near:mail:${p.id}`, `near:reset:${p.id}`, `seen:parent:${p.id}`, A.householdKey(hh.id), A.parentKey(p.email), A.parentIdKey(p.id)]) await d.kv.del(k);
+  for (const k of [entKey(hh.id), `plock:${p.email}`, `claimlock:${p.id}`, `near:mail:${p.id}`, `near:reset:${p.id}`, `made:${p.id}`, `seen:parent:${p.id}`, A.householdKey(hh.id), A.parentKey(p.email), A.parentIdKey(p.id)]) await d.kv.del(k);
 }
 /** "Take back my yes": the password again, then it is all gone. */
 export async function withdraw(t: Tokens, input: { password?: unknown }, d: FamilyDeps): Promise<FamilyResult> {
