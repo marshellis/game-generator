@@ -189,7 +189,7 @@
           ? '<div class="mg-q">Playing as ' + esc(me.username) + '</div><button class="mg-go" data-close>Keep playing</button><button class="mg-go mg-quiet" data-out>Log out</button>'
           : '<div class="mg-q" style="margin-top:0">Sign in</div><div class="mg-sub">You do not need an account to play. An account saves your scores.</div><a class="mg-go" href="/join" target="_top">Did a grown-up add you? Join your family</a><form class="mg-form">' +
             '<label>Username<input class="mg-u" type="text" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></label>' +
-            '<label>PIN (4 to 8 numbers)<input class="mg-p" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>' +
+            '<label>PIN (4 to 8 numbers)<input class="mg-p" type="password" inputmode="numeric" maxlength="8" autocomplete="off" data-1p-ignore></label>' +
             '<div class="mg-msg err" role="alert"></div><button class="mg-go mg-login" type="submit">Sign in</button></form>' +
             '<a class="mg-go mg-quiet" href="/join#ask" target="_top">New here? Ask my grown-up</a><button class="mg-go mg-quiet" data-close>Keep playing</button>');
         var card = ov.firstChild, form = card.querySelector("form");

@@ -26,12 +26,12 @@ async function draw(el: HTMLElement): Promise<void> {
       : b.grew ? `<h2>There is a child on your account now</h2>${p("You were a beta tester only for yourself. To go on, please agree again as their parent.")}`
       : `<h2>You are invited to be a beta tester</h2>${p("Try new things here before other families do. It is free, and it is your choice.")}`) +
       `<details class="mt-2"><summary class="min-h-11 cursor-pointer link py-2">Read it, then decide</summary>${children ? "" : `<fieldset class="mt-2"><legend class="font-bold">Who is it for?</legend><label class="tick"><input type="radio" name="beta-for" value="" checked>My family. I have a child who plays here, or will.</label><label class="tick"><input type="radio" name="beta-for" value="alone">Only me</label></fieldset>`}<div data-text>${list(w)}</div><p class="mt-3"><a class="btn-text" href="/privacy" target="_blank">Full privacy policy</a></p>
-      <label data-pw hidden class="field-label mt-2 max-w-xs">Your parent password<input type="password" autocomplete="current-password" class="field"></label>
-      <button data-ask class="btn-go mt-2">${b.waiting ? "Send the email again" : "Send me the email to agree"}</button></details>
+      <form data-sign method="post"><label data-pw hidden class="field-label mt-2 max-w-xs">Your parent password<input type="password" name="current-password" autocomplete="current-password" maxlength="200" class="field"></label>
+      <button data-ask class="btn-go mt-2">${b.waiting ? "Send the email again" : "Send me the email to agree"}</button></form></details>
       <button data-no class="btn-line mt-3">${b.left ? "Do not show this again" : "No, thank you"}</button><p role="alert" data-said class="said bad mt-1"></p>`;
     const alone = () => !!el.querySelector<HTMLInputElement>('input[value="alone"]')?.checked;
     el.querySelectorAll<HTMLInputElement>("[name=beta-for]").forEach((x) => (x.onchange = () => { el.querySelector("[data-text]")!.innerHTML = list(alone() ? w.alone : w); }));
-    el.querySelector<HTMLButtonElement>("[data-ask]")!.onclick = () => press("beta/ask", { version: w.version, alone: alone(), password: el.querySelector<HTMLInputElement>("[type=password]")!.value || undefined });
+    el.querySelector<HTMLFormElement>("[data-sign]")!.onsubmit = (e) => { e.preventDefault(); void press("beta/ask", { version: w.version, alone: alone(), password: el.querySelector<HTMLInputElement>("[type=password]")!.value || undefined }); };
   }
   async function press(path: string, body: object): Promise<void> {
     const all = [...el.querySelectorAll("button")], said = el.querySelector<HTMLElement>("[data-said]")!; all.forEach((x) => (x.disabled = true)); said.textContent = "";

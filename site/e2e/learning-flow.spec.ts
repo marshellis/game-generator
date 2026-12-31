@@ -8,11 +8,11 @@ import { answerBreak, arcadeEntry, becomeKid, gameFrame, makeFamily, PASSWORD, s
 test("parent onboarding in the UI: sign up, add a child, set rules, lock parent mode", async ({ page }) => {
   const email = `${uniq("ui")}@example.com`;
   await page.goto("/family");
-  await expect(page.locator("#auth")).toContainText("Before we save anything about your child");
-  await page.locator("#em").fill(email);
-  await page.locator("#pw").fill(PASSWORD);
+  await expect(page.locator("#signup")).toContainText("Before we save anything about your child");
+  await page.locator("#su-em").fill(email);
+  await page.locator("#su-pw").fill(PASSWORD);
   await page.locator("#hn").fill("The E2E Family");
-  await page.locator("#su").click(); await expect(page.locator("#er")).toHaveText("Tick the box to agree.");
+  await page.locator("#su").click(); await expect(page.locator("#su-er")).toHaveText("Tick the box to agree.");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/signup.png`, fullPage: true });
   await page.locator("#co").check();
   await page.locator("#su").click();
@@ -38,12 +38,12 @@ test("parent onboarding in the UI: sign up, add a child, set rules, lock parent 
 
   // the family page is parent-only: lock it, and the household view is gone
   await page.locator("#lock").click();
-  await expect(page.locator("#em")).toBeVisible();
+  await expect(page.locator("#li-em")).toBeVisible();
   const hh = await page.request.get("/api/family/household");
   expect(hh.status()).toBe(401);
 
   // logging in again and taking back the yes: the account is gone
-  await page.locator("#em").fill(email); await page.locator("#pw").fill(PASSWORD); await page.locator("#li").click();
+  await page.locator("#li-em").fill(email); await page.locator("#li-pw").fill(PASSWORD); await page.locator("#li").click();
   await page.getByRole("button", { name: "Take back my yes and delete everything" }).click();
   await page.getByRole("dialog").getByLabel("Your parent password").fill(PASSWORD); await page.getByRole("dialog").getByRole("button", { name: "Delete everything" }).click();
   await expect(page).toHaveURL(/\/$/);

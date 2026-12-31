@@ -29,7 +29,7 @@ export function whoIsPlaying(list: Player[], other: () => void): void {
     box.querySelector("[data-no]")!.addEventListener("click", () => box.close());
   };
   const pin = (p: Player) => {
-    box.innerHTML = `<h2 id="mg-who" class="mb-3">Hi, ${p.username}!</h2><form><label class="field-label">Your PIN<input inputmode="numeric" type="password" autocomplete="off" maxlength="8" class="field text-center !text-2xl"></label>
+    box.innerHTML = `<h2 id="mg-who" class="mb-3">Hi, ${p.username}!</h2><form method="post"><label class="field-label">Your PIN<input inputmode="numeric" type="password" autocomplete="off" data-1p-ignore maxlength="8" class="field text-center !text-2xl"></label>
       <p role="alert" class="said bad mt-2"></p><button class="btn-go mt-3 w-full">Play</button></form><button type="button" data-back class="btn-text w-full">Go back</button>`;
     const input = box.querySelector("input")!; input.focus();
     box.querySelector("form")!.addEventListener("submit", async (e) => { e.preventDefault(); const why = await go(p, input.value.trim()); if (why) { box.querySelector("[role=alert]")!.textContent = why; input.select(); } });
