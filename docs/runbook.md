@@ -74,7 +74,7 @@ A=https://games.marshellis.com/api/admin/families
 - `GET` lists the ones that wait for a yes. `make` sends that address one email. The grown-up opens it, chooses a password and presses one button; then
   the account and the children are there, each with a nickname we picked. We never know the password, and nobody can say yes for them.
 - For an address that has an account it adds children to it, after the same yes. Again for the same address: a new email, and the older link ends.
-- Until the yes we hold the address and the birth years, for 7 days at most. Never put an address on a command line, or in a commit, issue or log.
+- Until the yes we hold the address and the birth years, for 7 days at most. Never put an address in a commit, issue or log.
 
 ## The game studio
 What it is: [studio.md](studio.md). `/api/admin/studio` takes the same bearer token as above. `GET` lists the families with access, the games on the site, the ones that wait for our yes, and the limits.
