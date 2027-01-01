@@ -21,7 +21,7 @@ async function sendReset(email: string, d: FamilyDeps): Promise<void> {
   const id = await d.kv.get<string>(A.parentKey(email)), p = id ? await d.kv.get<ParentRecord>(A.parentIdKey(id)) : null, send = mailer();
   if (!p || !send || (await d.kv.incr(`near:reset:${p.id}`, 86400)) > RESETS_A_DAY) return;
   const link = `${SITE}/family#reset=${signToken("reset", `${p.id}.${mark(p)}`, d.secret, nowSec(d))}`;
-  await send({ to: p.email, subject: "A new password for Marshellis Games",
+  await send({ to: p.email, subject: "A new password for Marshellis Games", button: "Choose a new password",
     text: `Hello,\n\nSomebody asked for a new password for the family account with this address on ${SITE}.\n\nTo choose one, open this link. It works once, for one hour:\n${link}\n\nIf this was not you, do nothing. Your password stays as it is.\n` });
 }
 /** The answer is the same whether we know the address or not, and does not wait for the email: neither says who has an account here. */

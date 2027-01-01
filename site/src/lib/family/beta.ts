@@ -120,7 +120,7 @@ export async function ask(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   if (!(await d.kv.set(`near:mail:${p.id}`, 1, { nx: true, ttlSec: 60 }))) return err(429, "email-just-sent");
   const link = `${SITE}/family#beta=${signToken("beta", `${p.id}:${BETA_VERSION}:${d.now}${alone ? ":alone" : ""}`, d.secret, Math.floor(d.now / 1000))}`;
   if (!(await send({
-    to: p.email, subject: "Please confirm: beta tester on Marshellis Games",
+    to: p.email, subject: "Please confirm: beta tester on Marshellis Games", button: "Read it and answer",
     text: `Hello,\n\nYou asked to be a beta tester on ${SITE}. This is what you would agree to:\n\n${text(alone)}\n\nOur full privacy policy: ${SITE}/privacy\n\nTo agree, open this link and press the button there. It works for 7 days:\n${link}\n\nIf this was not you, or you do not agree, do nothing. Nothing changes then.\n`,
   }))) return err(502, "email-failed");
   const now = await change(p.id, d, (b) => b && { ...b, asked: d.now });
