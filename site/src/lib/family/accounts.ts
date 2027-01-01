@@ -24,7 +24,7 @@ import { sanitizeAvatar, sanitizeColor } from "../profile/avatars";
 import { signToken, verifyToken } from "./token";
 import { limit } from "./money";
 import { purchases } from "./purchases";
-import { agreed, askConsent, byEmail, CONSENT_VERSION, consentView } from "./consent";
+import { agreed, askConsent, byEmail, CONSENT_VERSION, consentView, WAIT_SEC } from "./consent";
 import { inUse } from "../studio/access";
 import { childJoined } from "./beta";
 
@@ -92,20 +92,19 @@ export const hashPassword = hashSecret;
 
 // ---- parent signup / login ---------------------------------------------------------------------
 export async function signupParent(
-  input: { email?: string; password?: string; householdName?: string; timezone?: string; consent?: boolean; version?: string },
+  input: { email?: string; password?: string; householdName?: string; timezone?: string },
   d: FamilyDeps,
 ): Promise<FamilyResult> {
   const email = String(input.email ?? "").trim().toLowerCase();
   const password = String(input.password ?? "");
   if (!EMAIL_RE.test(email) || email.length > 120) return err(400, "invalid-email");
   if (!goodPassword(password)) return err(400, "weak-password");
-  if (input.consent !== true) return err(400, "consent-required");
-  if (input.version !== undefined && input.version !== CONSENT_VERSION) return err(409, "notice-changed");
-  const parent = await newFromPlace(d.place, d.kv, async () => { const p = await newParent(email, hashSecret(password), { name: input.householdName, timezone: input.timezone }, d); return { made: !!p, result: p }; });
+  const parent = await newFromPlace(d.place, d.kv, async () => { const p = await newParent(email, hashSecret(password), { name: input.householdName, timezone: input.timezone }, d, WAIT_SEC); return { made: !!p, result: p }; });
   if (parent === "too-many") return err(429, "too-many-new");
   if (!parent) return err(409, "email-taken");
   const hh = (await d.kv.get<Household>(householdKey(parent.householdId)))!;
-  if (!(await askConsent(parent, d, true))) {
+  // No yes is recorded here: the notice is not on the sign-up page. It is in this email, or without email on the family page (`agree`).
+  if (byEmail() && !(await askConsent(parent, d, true))) {
     for (const k of [parentIdKey(parent.id), householdKey(hh.id), parentKey(email)]) await d.kv.del(k);
     return err(502, "email-failed");
   }
@@ -215,6 +214,18 @@ export async function getHousehold(t: Tokens, d: FamilyDeps): Promise<FamilyResu
       profiles: profiles.map((p) => ({ username: p.username, birthYear: p.birthYear, locked: !!p.pinHash, settings: p.settings })),
     },
   };
+}
+
+/** A name for the family on its own page. Not before the yes: until then the records have an end date, and writing one anew would lose it. */
+export async function renameHousehold(t: Tokens, input: { name?: unknown }, d: FamilyDeps): Promise<FamilyResult> {
+  const parent = await parentFrom(t, d);
+  if (!parent) return err(401, "parent-required");
+  if (!agreed(parent)) return err(403, "consent-needed");
+  const name = typeof input.name === "string" ? input.name.trim().slice(0, 40) : "";
+  if (!name) return err(400, "invalid");
+  const hh = { ...(await d.kv.get<Household>(householdKey(parent.householdId)))!, name };
+  await d.kv.set(householdKey(hh.id), hh);
+  return { status: 200, json: { household: publicHousehold(hh) } };
 }
 
 export async function addProfile(

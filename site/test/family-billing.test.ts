@@ -1,3 +1,4 @@
+import { signedUp } from "./parent";
 import { describe, it, expect, beforeEach } from "vitest";
 import { createHmac } from "node:crypto";
 import { memoryKV } from "../src/lib/family/kv";
@@ -24,7 +25,7 @@ beforeEach(async () => {
   users.clear(); stripeCalls = [];
   sell("subscription");
   d = { kv: memoryKV(), store, secret: "sec", now: Date.UTC(2026, 9, 30), anyName: true };
-  const s = await A.signupParent({ email: "m@x.com", password: "correct horse battery", consent: true }, d);
+  const s = await signedUp({ email: "m@x.com", password: "correct horse battery" }, d);
   parent = { parent: s.cookies![0].value, household: s.cookies![1].value };
   hid = ((s.json as any).household.id);
   setFetch((async (url: string, init: any) => {
@@ -130,7 +131,7 @@ describe("RevenueCat (Apple + Google)", () => {
   const ent = () => first(d.kv, hid);
   const plan = async (at = d.now) => effectivePlan(await has(d.kv, hid, at), at);
   const T = Date.UTC(2026, 9, 30);
-  const secondFamily = async () => ((await A.signupParent({ email: `n${++n}@x.com`, password: "correct horse battery", consent: true }, d)).json as any).household.id as string;
+  const secondFamily = async () => ((await signedUp({ email: `n${++n}@x.com`, password: "correct horse battery" }, d)).json as any).household.id as string;
   beforeEach(() => { delete process.env.REVENUECAT_TEST_HOUSEHOLDS; });
 
   it("requires the shared secret, and an unset secret lets nobody in", async () => {

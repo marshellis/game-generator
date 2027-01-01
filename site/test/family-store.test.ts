@@ -1,3 +1,4 @@
+import { signedUp } from "./parent";
 import { describe, it, expect, beforeEach } from "vitest";
 import { memoryKV } from "../src/lib/family/kv";
 import * as A from "../src/lib/family/accounts";
@@ -22,9 +23,9 @@ beforeEach(async () => {
   users.clear(); process.env.GAME_PASS_SECRET = "passsec";
   process.env.STORE_PUBLISHER_EMAILS = "pub@x.com"; process.env.STORE_ADMIN_EMAILS = "admin@x.com"; delete process.env.STORE_INVITE_ONLY; process.env.STORE_OPEN = "on";
   d = { kv: memoryKV(), store, secret: "sec", now: Date.UTC(2026, 9, 30, 18), anyName: true };
-  const s = await A.signupParent({ email: "pub@x.com", password: "correct horse battery", consent: true }, d);
+  const s = await signedUp({ email: "pub@x.com", password: "correct horse battery" }, d);
   pub = { parent: s.cookies![0].value, household: s.cookies![1].value }; hidPub = (s.json as any).household.id;
-  const a = await A.signupParent({ email: "admin@x.com", password: "correct horse battery", consent: true }, d);
+  const a = await signedUp({ email: "admin@x.com", password: "correct horse battery" }, d);
   admin = { parent: a.cookies![0].value, household: a.cookies![1].value };
   await d.kv.set(entKey(hidPub), { plan: "family", status: "active", source: "manual", updatedAt: 0 });
   await A.addProfile(pub, { nickname: "kida", birthYear: 2017 }, d);

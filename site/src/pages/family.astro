@@ -7,40 +7,39 @@ import { AVATARS, AVATAR_COLORS } from "../lib/profile/avatars";
 const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers, not a copy of them
 ---
 <Base title="Family — Marshellis Games" noindex>
-  <div class="max-w-3xl">
-  <h1>Family</h1>
-  <p class="lead">Parent controls: profiles, play time, learning mix and what your family has.</p>
+  <div id="page" class="max-w-3xl">
+  <div id="top"><h1>Family</h1>
+  <p class="lead">Parent controls: profiles, play time, learning mix and what your family has.</p></div>
   <div id="fam" class="mt-6">Loading…</div>
   <!-- Password managers (1password.dev/web/compatible-website-design): a form each, with fixed ids and names, here from the start and only hidden. -->
-  <div id="enter" class="mt-6" hidden>
+  <div id="enter" class="mx-auto max-w-md" hidden>
     <p id="joins" role="status" class="note mb-4" hidden>Your child's device is waiting with the code <b class="whitespace-nowrap"></b>. Make a family account or log in, then pick your child.</p>
-    <div class="tabs mb-3 max-w-md"><button type="button" id="new" aria-pressed="true">New here</button><button type="button" id="old" aria-pressed="false">Log in</button></div>
+    <p id="en-note" role="status" class="note good mb-4" hidden></p>
+    <div class="tabs mb-3"><button type="button" id="new" aria-pressed="true">New here</button><button type="button" id="old" aria-pressed="false">Log in</button></div>
     <form id="signup" method="post" class="card mb-4">
-      <h2>Make a family account</h2>
-      <p class="mt-1 text-slate-600">For a parent or guardian.</p>
-      <h3 class="mt-4 text-lg font-bold">Before we save anything about your child</h3>
-      <div id="su-notice"></div>
-      <div class="mt-3 space-y-3">
-        <label class="field-label max-w-md">Your email<input id="su-em" name="email" type="email" autocomplete="username" required class="field w-full mt-1" /></label>
-        <label class="field-label max-w-md">Password (at least 10 characters)<input id="su-pw" name="new-password" type="password" autocomplete="new-password" required minlength="10" maxlength="200" passwordrules="minlength: 10; maxlength: 200; allowed: ascii-printable;" class="field w-full mt-1" /></label>
-        <label class="field-label max-w-md">A name for your family here (optional)<input id="hn" name="family-name-here" maxlength="40" autocomplete="off" class="field w-full mt-1" /></label>
-        <label class="flex min-h-11 items-start gap-3 text-slate-700"><input id="co" name="agree" type="checkbox" class="mt-0.5 size-[22px] shrink-0 accent-brand-600" /><span>I am my child's parent or guardian. I agree to this. <a class="underline" href="/privacy" target="_blank">Full privacy policy</a> · <a class="underline" href="/terms" target="_blank">Terms</a></span></label>
-        <p id="su-mail" class="text-slate-600" hidden>We then send you an email with a link to say yes. You can add your child after that.</p>
-        <div id="su-er" role="alert" class="said bad mt-2"></div>
-        <div class="flex flex-wrap items-center gap-3"><button id="su" class="btn-go">Make the account</button></div>
+      <h1>Make a family account</h1>
+      <p class="mt-2">Add your kids, and their scores and saved games are there on any device. You see how they are doing and set the limits.</p>
+      <div class="mt-4 space-y-3">
+        <label class="field-label">Your email<input id="su-em" name="email" type="email" autocomplete="username" required class="field w-full mt-1" /></label>
+        <label class="field-label">Password (at least 10 characters)<input id="su-pw" name="new-password" type="password" autocomplete="new-password" required minlength="10" maxlength="200" passwordrules="minlength: 10; maxlength: 200; allowed: ascii-printable;" class="field w-full mt-1" /></label>
+        <div id="su-er" role="alert" class="said bad"></div>
+        <button id="su" class="btn-go w-full">Make the account</button>
+        <p id="su-small" class="hint">By making an account you say that you are a grown-up, agree to the <a class="underline" href="/terms" target="_blank">Terms</a> and have read the <a class="underline" href="/privacy" target="_blank">Privacy policy</a>.</p>
       </div>
     </form>
     <form id="login" method="post" class="card mb-4" hidden>
-      <h2>Log in</h2>
-      <p class="mt-1 text-slate-600">For parents and guardians.</p>
-      <div class="mt-3 space-y-3">
-        <label class="field-label max-w-md">Your email<input id="li-em" name="email" type="email" autocomplete="username" required class="field w-full mt-1" /></label>
-        <label class="field-label max-w-md">Password<input id="li-pw" name="current-password" type="password" autocomplete="current-password" required maxlength="200" class="field w-full mt-1" /></label>
-        <div id="li-er" role="alert" class="said bad mt-2"></div>
-        <div class="flex flex-wrap items-center gap-3"><button id="li" class="btn-go">Log in</button><button type="button" id="forgot" class="btn-text" hidden>Forgot your password?</button></div>
+      <h1>Log in</h1>
+      <p class="mt-2">For parents and guardians.</p>
+      <div class="mt-4 space-y-3">
+        <label class="field-label">Your email<input id="li-em" name="email" type="email" autocomplete="username" required class="field w-full mt-1" /></label>
+        <label class="field-label">Password<input id="li-pw" name="current-password" type="password" autocomplete="current-password" required maxlength="200" class="field w-full mt-1" /></label>
+        <div id="li-er" role="alert" class="said bad"></div>
+        <button id="li" class="btn-go w-full">Log in</button>
+        <button type="button" id="forgot" class="btn-text" hidden>Forgot your password?</button>
       </div>
     </form>
   </div>
+  <p id="ages-way" class="text-center" hidden><button type="button" class="btn-text">Only here to choose which games guests see?</button></p>
   <DeviceAges />
   </div>
   <script is:inline define:vars={{ DEFAULTS, FIRST, SECOND, AV: AVATARS, COLORS: AVATAR_COLORS }}>
@@ -69,7 +68,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     var inp = "field w-full";
     var btn = "btn-go";
     var btn2 = "btn-line", bad = 'role="alert" class="said bad mt-2"';
-    var ERR = { "email-taken": "That email already has an account.", "weak-password": "Password needs at least 10 characters.", "invalid-email": "Check the email address.", "bad-credentials": "Wrong email or password.", locked: "Too many tries — wait 15 minutes.", "too-many-new": "Too many new accounts from this connection today. Try again tomorrow.", "profile-limit": "Your family has as many children here as it can have for now.", "already-have": "Your family already has this. Nothing was bought.", "not-for-sale": "This is not for sale any more.", "no-price": "This cannot be bought right now. Please try again later.", "billing-not-configured": "This cannot be bought right now.", "no-such-code": "We do not know that code. Check it and try again.", "code-used-up": "That code has been used up, or has ended.", "already-used": "Your family has already used that code.", taken: "Somebody has that nickname already. Press “Another one”.", "pick-a-nickname": "Pick one of our nicknames.", "invalid-birth-year": "Check the birth year.", "consent-required": "Tick the box to agree.", "consent-needed": "Please agree to the text at the top of this page first.", "notice-changed": "The text has changed. Reload this page and read it again.", "email-failed": "We could not send the email. Check the address and try again.", "email-just-sent": "We just sent one. Wait a minute, then try again.", "link-ended": "This link has ended. Log in and press “Send the email again”.", "cancel-first": "Cancel your subscription first, so you are not charged again. Then come back to this.", "password-required": "That password didn't match.", "already-claimed": "That account is already in a family.", "not-found": "That child is not in your family any more. Reload this page.", "join-ended": "That code has ended, or was typed wrong. Ask your child to show a new one.", "start-ended": "This link has ended or was used already. If you chose a password, log in. If not, ask us for a new link.", "reset-ended": "This link has ended or was used already. Ask for a new one.", "too-many-resets": "Too many tries from this connection today. Try again tomorrow.", "no-email": "We cannot send email right now. Try again later.", "parent-required": "Your parent log-in timed out. Reload this page and log in again." };
+    var ERR = { "email-taken": "That email already has an account.", "weak-password": "Password needs at least 10 characters.", "invalid-email": "Check the email address.", "bad-credentials": "Wrong email or password.", locked: "Too many tries — wait 15 minutes.", "too-many-new": "Too many new accounts from this connection today. Try again tomorrow.", "profile-limit": "Your family has as many children here as it can have for now.", "already-have": "Your family already has this. Nothing was bought.", "not-for-sale": "This is not for sale any more.", "no-price": "This cannot be bought right now. Please try again later.", "billing-not-configured": "This cannot be bought right now.", "no-such-code": "We do not know that code. Check it and try again.", "code-used-up": "That code has been used up, or has ended.", "already-used": "Your family has already used that code.", taken: "Somebody has that nickname already. Press “Another one”.", "pick-a-nickname": "Pick one of our nicknames.", "invalid-birth-year": "Check the birth year.", "consent-needed": "We need your yes first. It is at the top of this page.", "notice-changed": "The text has changed. Reload this page and read it again.", "email-failed": "We could not send the email. Check the address and try again.", "email-just-sent": "We just sent one. Wait a minute, then try again.", "link-ended": "This link has ended. Log in and press “Send the email again”.", "cancel-first": "Cancel your subscription first, so you are not charged again. Then come back to this.", "password-required": "That password didn't match.", "already-claimed": "That account is already in a family.", "not-found": "That child is not in your family any more. Reload this page.", "join-ended": "That code has ended, or was typed wrong. Ask your child to show a new one.", "start-ended": "This link has ended or was used already. If you chose a password, log in. If not, ask us for a new link.", "reset-ended": "This link has ended or was used already. Ask for a new one.", "too-many-resets": "Too many tries from this connection today. Try again tomorrow.", "no-email": "We cannot send email right now. Try again later.", "parent-required": "Your parent log-in timed out. Reload this page and log in again." };
     // The same codes mean something else when a parent brings in a child's own account.
     var CLAIM_ERR = { "bad-credentials": "That username and PIN don't match. Check both with your child.", invalid: "Username: 3–20 letters, numbers, - or _. PIN: 4–8 digits.", locked: "Too many wrong tries. Wait 15 minutes, then try again." };
     var note = "";
@@ -84,8 +83,16 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     var said = function (id, text) { document.getElementById(id).textContent = text; };
     // Ours, not the browser's, when a new password is too short.
     var tooShort = function (pw, er) { pw.addEventListener("invalid", function (ev) { if (!pw.validity.tooShort) return; ev.preventDefault(); said(er, ERR["weak-password"]); pw.focus(); }); };
+    /** One thing to do on the screen, with a heading of its own: the page's own heading steps aside. */
+    var ages = document.getElementById("ages"), agesWay = document.getElementById("ages-way");
+    function only(one, narrow) {
+      document.getElementById("top").hidden = one; root.classList.toggle("mt-6", !one); document.getElementById("page").classList.toggle("mx-auto", one);
+      ["mx-auto", "max-w-md"].forEach(function (c) { root.classList.toggle(c, !!narrow); });
+      ages.hidden = one && location.hash !== "#ages"; agesWay.hidden = true;
+    }
+    agesWay.querySelector("button").onclick = function () { agesWay.hidden = true; ages.hidden = false; ages.scrollIntoView({ block: "start" }); document.getElementById("device-ages").focus({ preventScroll: true }); };
     /** Away from the two forms, with nothing left in them. */
-    function leave() { enter.hidden = true; root.hidden = false; forms.signup.reset(); forms.login.reset(); }
+    function leave() { enter.hidden = true; root.hidden = false; only(false); forms.signup.reset(); forms.login.reset(); }
     function tab(mode) {
       ["signup", "login"].forEach(function (m) { forms[m].hidden = m !== mode; document.getElementById(m === "signup" ? "new" : "old").setAttribute("aria-pressed", String(m === mode)); });
       said("su-er", ""); said("li-er", "");
@@ -95,10 +102,10 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       if (!notice) return (root.textContent = "We could not reach the site. Reload to try again.");
       // New here, unless this device already belongs to a family.
       tab(mode || ((await api("picker")).ok ? "login" : "signup"));
-      document.getElementById("su-notice").innerHTML = noticeList();
-      document.getElementById("su-mail").hidden = document.getElementById("forgot").hidden = !notice.byEmail;
+      document.getElementById("forgot").hidden = !notice.byEmail;
+      var en = document.getElementById("en-note"); en.hidden = !note; en.textContent = note; note = "";
       var joins = document.getElementById("joins"); joins.hidden = !joinCode; if (joinCode) joins.querySelector("b").textContent = spaced(joinCode);
-      root.textContent = ""; root.hidden = true; enter.hidden = false;
+      root.textContent = ""; root.hidden = true; enter.hidden = false; only(true); agesWay.hidden = !ages.hidden;
     }
     document.getElementById("new").onclick = function () { tab("signup"); };
     document.getElementById("old").onclick = function () { tab("login"); };
@@ -106,7 +113,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     tooShort(document.getElementById("su-pw"), "su-er");
     forms.signup.onsubmit = async function (ev) {
       ev.preventDefault();
-      var r = await api("parent/signup", "POST", { email: val("su-em"), password: val("su-pw"), householdName: val("hn"), consent: document.getElementById("co").checked, version: notice.version, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+      var r = await api("parent/signup", "POST", { email: val("su-em"), password: val("su-pw"), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
       if (!r.ok) return said("su-er", msg(r.json));
       load();
     };
@@ -148,10 +155,13 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         '<p data-gerr ' + bad + '></p><button data-nojoin class="btn-text mt-1">Not my child\'s device</button></div>';
     }
     // Above the children: the text to agree to (again), or the email we are waiting for. Nothing the family already uses stops.
+    var firstYes = function () { return hh.consent.waiting && !hh.consent.agreed && hh.consent.method === "waiting"; };
     function consentView() {
       if (hh.consent.agreed && !hh.consent.news.length) return "";
+      if (firstYes()) return '<div class="' + card + '"><h1>Check your email</h1><p class="mt-2">We sent a link to <b class="break-all">' + esc(hh.email) + "</b>. Open it and say yes, then add your kids here.</p>" +
+        '<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><button data-agree class="' + btn2 + '">Send the email again</button><button data-again class="btn-text">Wrong address? Start again</button></div><p data-aerr ' + bad + '></p><p class="hint mt-2">Nothing there? Look in your spam folder. The link works for 7 days.</p></div>';
       return '<div class="' + card + ' !border-[var(--yellow)]"><h3 class="text-lg font-bold">' + (hh.consent.waiting ? "Check your email" : hh.consent.news.length ? "Something is new. Is it OK with you?" : "Before we save anything about your child") + "</h3>" +
-        (hh.consent.waiting ? '<p class="mt-1 text-slate-700">We sent a link to ' + esc(hh.email) + ". Open it and agree there." + (hh.consent.agreed ? "" : " Then you can add your child.") + "</p>" : "") +
+        (hh.consent.waiting ? '<p class="mt-1 text-slate-700">We sent a link to ' + esc(hh.email) + ". Open it and agree there." + (hh.consent.agreed ? "" : " Then you can add your kids.") + "</p>" : "") +
         hh.consent.news.map(function (t) { return '<p class="mt-2 text-slate-800">' + esc(t) + "</p>"; }).join("") +
         (hh.consent.news.length ? '<p class="mt-2 text-slate-700">Until you agree, we do not do this. Everything you have goes on as before.</p><h4 class="mt-4 font-bold">All of it, with the new part</h4>' : "") + noticeList() +
         '<button data-agree class="' + (hh.consent.waiting ? btn2 : btn) + '">' + (hh.consent.waiting ? "Send the email again" : "I am their parent or guardian, and I agree") + '</button> <a class="inline-block px-2 py-2.5 underline" href="/privacy" target="_blank">Full privacy policy</a><p data-aerr ' + bad + '></p></div>';
@@ -161,11 +171,12 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     async function startView(token) {
       notice = notice || (await api("notice")).json;
       var r = await api("parent/start", "POST", { token: token }), v = r.json, toLogin = function () { history.replaceState(null, "", "/family"); authView("login"); };
-      if (!r.ok || !notice) { root.innerHTML = '<div class="' + card + '"><h2>This did not open</h2><p class="mt-1">' + esc(msg(v)) + '</p><button type="button" id="back" class="' + btn2 + ' mt-3">Go to log in</button></div>'; document.getElementById("back").onclick = toLogin; return; }
-      root.innerHTML = '<form method="post" class="' + card + '"><h2>' + (!v.isNew ? "Add to your family" : "Your family account is ready") + "</h2>" +
+      only(true);
+      if (!r.ok || !notice) { root.innerHTML = '<div class="' + card + '"><h1>This did not open</h1><p class="mt-1">' + esc(msg(v)) + '</p><button type="button" id="back" class="' + btn2 + ' mt-3">Go to log in</button></div>'; document.getElementById("back").onclick = toLogin; return; }
+      root.innerHTML = '<form method="post" class="' + card + '"><h1>' + (!v.isNew ? "Add to your family" : "Your family account is ready") + "</h1>" +
         (!v.isNew ? "" : '<p class="mt-1 text-slate-600">For a parent or guardian. One press and it is yours.</p>') +
         (v.children.length ? '<fieldset class="mt-3"><legend class="font-bold">' + (v.children.length > 1 ? "Your children" : "Your child") + "</legend>" + v.children.map(function (y, i) { return '<label class="tick"><input type="checkbox" name="child" value="' + i + '" checked>Born in ' + Number(y) + "</label>"; }).join("") + '<p class="hint">We pick a nickname for each. You can take another one later.</p></fieldset>' : "") +
-        (v.agreed ? "" : '<h3 class="mt-4 text-lg font-bold">Before we save anything else about your child</h3>' + noticeList() + '<p><a class="underline" href="/privacy" target="_blank">Full privacy policy</a> · <a class="underline" href="/terms" target="_blank">Terms</a></p>') +
+        (v.agreed ? "" : '<h2 class="mt-6">What we keep, and why</h2><p class="mt-2">We need your yes before we save anything else about your child.</p>' + noticeList() + '<p><a class="underline" href="/privacy" target="_blank">Full privacy policy</a> · <a class="underline" href="/terms" target="_blank">Terms</a></p>') +
         (v.isNew ? '<label class="field-label mt-3 max-w-md">Your email<input id="st-em" name="email" type="email" autocomplete="username" readonly class="' + inp + ' mt-1" value="' + esc(v.email) + '"></label><label class="field-label mt-3 max-w-md">Choose a password (at least 10 characters)<input id="st-pw" name="new-password" type="password" autocomplete="new-password" required minlength="10" maxlength="200" passwordrules="minlength: 10; maxlength: 200; allowed: ascii-printable;" class="' + inp + ' mt-1"></label>' : "") +
         '<div id="er" ' + bad + '></div><button class="' + btn + ' mt-3">I am their parent or guardian, and I agree</button><p class="mt-2 text-slate-600">If you do not agree, close this page. ' + (!v.isNew ? "Nothing changes." : "We delete your address after 7 days.") + "</p></form>";
       var f = root.querySelector("form"), go = f.querySelector("button"); if (v.isNew) tooShort(document.getElementById("st-pw"), "er");
@@ -176,16 +187,24 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         if (!a.ok) return said("er", msg(a.json));
         history.replaceState(null, "", "/family");
         if (v.isNew) { note = "Your family account is ready. We sent you an email that says what you agreed to and how to take it back."; return load(); }
-        root.innerHTML = '<div role="status" class="' + card + '"><h2>Thank you</h2><p class="mt-1">' + (a.json.children.length ? "Added: <b>" + a.json.children.map(esc).join(", ") + "</b>." : "Your yes is saved.") + ' Log in to see your family.</p><a class="' + btn + ' mt-3" href="/family">Open your family page</a></div>';
+        root.innerHTML = '<div role="status" class="' + card + '"><h1>Thank you</h1><p class="mt-1">' + (a.json.children.length ? "Added: <b>" + a.json.children.map(esc).join(", ") + "</b>." : "Your yes is saved.") + ' Log in to see your family.</p><a class="' + btn + ' mt-3" href="/family">Open your family page</a></div>';
       };
     }
     async function yesView(token) {
       notice = notice || (await api("notice")).json;
-      root.innerHTML = '<div class="' + card + '"><h2>Before we save anything about your child</h2>' + noticeList() + '<button id="yes" class="' + btn + '">I am their parent or guardian, and I agree</button> <a class="inline-block px-2 py-2.5 underline" href="/privacy" target="_blank">Full privacy policy</a><p id="er" ' + bad + '></p><p class="mt-2 text-slate-600">If you do not agree, close this page. We delete your address after 7 days.</p></div>';
+      only(true);
+      if (!notice) return (root.textContent = "We could not reach the site. Reload to try again.");
+      root.innerHTML = '<div class="' + card + '"><h1>Say yes, then add your kids</h1><p class="mt-2">To save your kids\' scores and games we keep a few things about them. We never sell any of it, and there are no ads. You can change your mind and delete it all at any time.</p>' +
+        '<h2 class="mt-6">What we keep, and why</h2>' + noticeList() + '<p><a class="underline" href="/privacy" target="_blank">Full privacy policy</a></p>' +
+        '<button id="yes" class="' + btn + ' mt-4">I am their parent or guardian, and I agree</button><p id="er" ' + bad + '></p><p class="hint mt-2">If you do not agree, close this page. We delete your address after 7 days.</p></div>';
       document.getElementById("yes").onclick = async function () {
+        var b = this; b.disabled = true;
         var r = await api("parent/consent", "POST", { token: token });
-        if (!r.ok) return (document.getElementById("er").textContent = msg(r.json));
-        history.replaceState(null, "", "/family"); note = "Thank you. We sent you an email that says what you agreed to and how to take it back."; load();
+        if (!r.ok) { b.disabled = false; return (document.getElementById("er").textContent = msg(r.json)); }
+        history.replaceState(null, "", "/family"); note = "Thank you, your yes is saved. We sent you an email with what you agreed to and how to take it back."; 
+        // The email may have opened in another browser than the one they signed up in. The link is not a key to the account: the password is.
+        if (!(await api("household")).ok) { note = "Thank you, your yes is saved. Log in to add your kids."; await authView("login"); document.getElementById("li-em").value = r.json.email || ""; return document.getElementById("li-pw").focus(); }
+        load(); window.scrollTo(0, 0);
       };
     }
     var betaBox = function () { return '<section data-beta="' + esc(JSON.stringify(hh.beta)) + '" data-children="' + hh.profiles.length + '"></section>'; }; // lib/beta-family.ts fills it in
@@ -263,7 +282,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     function claimForm(box, v, error) {
       v = v || { username: "", pin: "", birthYear: "" };
       var field = function (id, label, attrs, value) { return '<label class="field-label">' + label + '<input id="' + id + '" class="' + inp + '" value="' + esc(value) + '" ' + attrs + "></label>"; };
-      box.innerHTML = '<h3 class="text-lg font-bold">My child already has an account</h3><p class="hint mb-3">Bring in the username and PIN your child already plays with. They keep everything they have earned.</p>' +
+      box.innerHTML = '<h3 class="text-lg font-bold">My child already plays here</h3><p class="hint mb-3">Bring in the username and PIN your child already plays with. They keep everything they have earned.</p>' +
         '<form class="grid items-end gap-4 sm:grid-cols-3">' + field("cu", "Username", 'autocomplete="off" autocapitalize="none" spellcheck="false"', v.username) +
         field("cp", "PIN", 'type="password" inputmode="numeric" autocomplete="off" data-1p-ignore', v.pin) + field("cy", "Birth year", 'type="number"', v.birthYear) +
         '<button class="' + btn2 + ' sm:col-start-1 sm:justify-self-start">Next</button></form><div ' + bad + '>' + esc(error || "") + "</div>";
@@ -295,20 +314,25 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       };
     }
 
+    // The yes may be pressed on another device, or in the mail program's own browser: this page then goes on by itself.
+    var looking = 0;
+    async function look() { if (document.hidden) return; var r = await api("household"); if (!r.ok || !r.json.consent.waiting) { clearInterval(looking); if (r.ok) note = "Thank you, your yes is saved."; load(); } }
+    function lookForYes() { looking = setInterval(look, 15000); }
+    document.addEventListener("visibilitychange", function () { if (hh && firstYes() && !root.hidden && root.querySelector("[data-again]")) look(); });
     async function load() {
       var r = await api("household");
       if (!r.ok) return authView();
       leave();
-      hh = r.json; if (!hh.consent.agreed || hh.consent.news.length) notice = notice || (await api("notice")).json;
+      hh = r.json; only(firstYes(), firstYes()); clearInterval(looking); if (firstYes()) lookForYes(); if (!hh.consent.agreed || hh.consent.news.length) notice = notice || (await api("notice")).json;
       sub = (await api("billing/subscription")).json;
       root.innerHTML =
-        '<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2"><h2>' + esc(hh.household.name) + '</h2><span class="min-w-0 break-all text-slate-600">' + esc(hh.email) + '</span><button id="lock" class="ml-auto ' + btn2 + '">Lock parent mode</button></div>' +
+        (firstYes() ? "" : '<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2"><h2>' + esc(hh.household.name) + '</h2><span class="min-w-0 break-all text-slate-600">' + esc(hh.email) + "</span>" + (hh.consent.agreed ? '<button id="rename" class="btn-text">Change the name</button>' : "") + '<button id="lock" class="ml-auto ' + btn2 + '">Lock parent mode</button></div>') +
         (hh.links ? '<p class="mb-4 flex flex-wrap gap-2">' + hh.links.map((l) => '<a class="' + btn2 + '" href="' + esc(l.href) + '">' + esc(l.label) + "</a>").join("") + "</p>" : "") +
         (note ? '<p role="status" class="note good mb-4">' + esc(note) + "</p>" : "") +
         consentView() + (hh.beta && !hh.beta.on && !hh.beta.left ? betaBox() : "") + joinView() + hh.profiles.map(profileView).join("") + (hh.consent.agreed ?
-        '<div class="' + card + '"><h3 class="text-lg font-bold">Add a child</h3><p class="hint mb-3">We pick the nickname, so your child\'s real name is never on this site.</p><div class="flex flex-wrap items-center gap-x-4 gap-y-2"><b id="nn" aria-live="polite" class="text-xl">' + nickname() + '</b><button id="reroll" type="button" class="' + btn2 + '">Another one</button></div><div class="mt-3 grid items-end gap-4 sm:grid-cols-2"><label class="field-label">Birth year<input id="by" class="' + inp + '" type="number" inputmode="numeric" placeholder="2017"></label><label class="field-label">PIN, if they share the device (optional)<input id="np" class="' + inp + '" inputmode="numeric" autocomplete="off" data-1p-ignore placeholder="4 to 8 numbers"></label></div><button id="add" class="' + (hh.profiles.length ? btn2 : btn) + ' mt-4">Add my child</button><div id="aerr" ' + bad + '></div></div>' + (!joinCode ? '<form id="typed" class="' + card + '"><label class="field-label">Is your child\'s screen showing a code?<input id="tc" class="' + inp + ' max-w-40 uppercase" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><button class="' + btn2 + ' mt-2 min-h-11">Next</button></form>' : "") + '<div id="claim" class="' + card + '"></div>' : "") +
-        (sub ? subView() : "") + (hh.beta && (hh.beta.on || hh.beta.left) ? betaBox() : "") +
-        '<div class="' + card + '"><h2>Your family\'s data</h2><p class="mt-1 text-slate-600">' + (hh.consent.agreed ? "You agreed on " + new Date(hh.consent.ts).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) + ". " : "") + 'Read our <a class="underline" href="/privacy">privacy policy</a>.</p><div class="mt-3 flex flex-wrap gap-2"><button id="allout" class="' + btn2 + '">Download everything</button><button id="withdraw" class="btn-danger">Take back my yes and delete everything</button></div></div>';
+        (hh.profiles.length ? "" : '<h2>Add your kids</h2><p class="mb-4 mt-1">Somebody new, or somebody who plays here already. You can add more at any time.</p>') + '<div class="' + card + '"><h3 class="text-lg font-bold">' + (hh.profiles.length ? "Add a child" : "A new child") + '</h3><p class="hint mb-3">We pick the nickname, so your child\'s real name is never on this site.</p><div class="flex flex-wrap items-center gap-x-4 gap-y-2"><b id="nn" aria-live="polite" class="text-xl">' + nickname() + '</b><button id="reroll" type="button" class="' + btn2 + '">Another one</button></div><div class="mt-3 grid items-end gap-4 sm:grid-cols-2"><label class="field-label">Birth year<input id="by" class="' + inp + '" type="number" inputmode="numeric" placeholder="2017"></label><label class="field-label">PIN, if they share the device (optional)<input id="np" class="' + inp + '" inputmode="numeric" autocomplete="off" data-1p-ignore placeholder="4 to 8 numbers"></label></div><button id="add" class="' + (hh.profiles.length ? btn2 : btn) + ' mt-4">Add my child</button><div id="aerr" ' + bad + '></div></div>' + '<div id="claim" class="' + card + '"></div>' + (!joinCode ? '<form id="typed" class="' + card + '"><label class="field-label">Is your child\'s screen showing a code?<input id="tc" class="' + inp + ' max-w-40 uppercase" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><button class="' + btn2 + ' mt-2 min-h-11">Next</button></form>' : "") : "") +
+        (sub && !firstYes() ? subView() : "") + (hh.beta && (hh.beta.on || hh.beta.left) ? betaBox() : "") +
+        (firstYes() ? '<button id="withdraw" class="btn-text">Delete this account</button>' : '<div class="' + card + '"><h2>Your family\'s data</h2><p class="mt-1 text-slate-600">' + (hh.consent.agreed ? "You agreed on " + new Date(hh.consent.ts).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) + ". " : "") + 'Read our <a class="underline" href="/privacy">privacy policy</a>.</p><div class="mt-3 flex flex-wrap gap-2"><button id="allout" class="' + btn2 + '">Download everything</button><button id="withdraw" class="btn-danger">Take back my yes and delete everything</button></div></div>');
       note = "";
       if (fresh) { var fc = document.getElementById(joinCode ? "waiting" : "p-" + fresh); if (fc) fc.scrollIntoView({ block: "center" }); fresh = null; }
       root.querySelectorAll("[data-give]").forEach(function (b) { b.onclick = async function () {
@@ -321,7 +345,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       var tf = document.getElementById("typed"); if (tf) tf.onsubmit = function (ev) { ev.preventDefault(); joinCode = val("tc").toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 6) || null; load(); window.scrollTo(0, 0); };
       var ag = root.querySelector("[data-agree]");
       if (ag) ag.onclick = async function () { ag.disabled = true; var ra = await api("parent/agree", "POST", { version: notice.version }); if (ra.ok) { note = ra.json.consent.agreed && !ra.json.consent.news.length ? (hh.profiles.length ? "Thank you. We saved your yes." : "Thank you. You can add a child now.") : "We sent you an email."; return load(); } ag.disabled = false; root.querySelector("[data-aerr]").textContent = msg(ra.json); };
-      document.getElementById("allout").onclick = async function () { var ro = await api("household/export"); if (!ro.ok) return oops(ro.json); download("family-data.json", ro.json); };
+      var out = document.getElementById("allout"); if (out) out.onclick = async function () { var ro = await api("household/export"); if (!ro.ok) return oops(ro.json); download("family-data.json", ro.json); };
       document.getElementById("withdraw").onclick = async function () {
         var gone = await ask({ title: "Delete everything?", words: "This deletes your account" + (hh.profiles.length ? ", " + hh.profiles.map(function (p) { return p.username; }).join(", ") : "") + ", all scores and all progress, for good. Nobody can bring them back.", go: "Delete everything", gone: true, field: password(),
           run: async function (pw) { var rw = await api("household", "DELETE", { password: pw }); if (!rw.ok) return msg(rw.json); } });
@@ -329,7 +353,12 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       };
       if (hh.consent.agreed) claimForm(document.getElementById("claim"));
       document.dispatchEvent(new Event("family:drawn")); // learner-family.ts fills in each child's profile and goals
-      document.getElementById("lock").onclick = async function () { await api("parent/lock", "POST"); load(); };
+      var lock = document.getElementById("lock"); if (lock) lock.onclick = async function () { await api("parent/lock", "POST"); load(); };
+      var again = root.querySelector("[data-again]"); if (again) again.onclick = async function () { clearInterval(looking); await api("parent/lock", "POST"); authView("signup"); };
+      var rename = document.getElementById("rename"); if (rename) rename.onclick = async function () {
+        if (await ask({ title: "A name for your family", words: "Only your family sees it.", go: "Save the name", field: { label: "Name", kind: "text", value: hh.household.name },
+          run: async function (name) { var rn = await api("household", "PATCH", { name: name }); if (!rn.ok) return rn.json && rn.json.error === "invalid" ? "Type a name first." : msg(rn.json); } })) load();
+      };
       if (hh.consent.agreed) document.getElementById("reroll").onclick = function () { document.getElementById("nn").textContent = nickname(); };
       if (hh.consent.agreed) document.getElementById("add").onclick = async function () {
         var r2 = await api("profiles", "POST", { nickname: document.getElementById("nn").textContent, birthYear: Number(val("by")), pin: val("np") || undefined, avatar: AV[pick(AV.length)], avatarColor: COLORS[pick(COLORS.length)] });

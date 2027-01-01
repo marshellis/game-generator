@@ -20,7 +20,7 @@ test("child first, own phone: time is up, the parent scans the code on another p
 
   await mum.page.goto(`/family#join=${code}`);
   await expect(mum.page.getByRole("status").first()).toContainText(`${code.slice(0, 3)} ${code.slice(3)}`); await shot(mum.page, "p1-signup");
-  await mum.page.locator("#su-em").fill(`${uniq("j")}@example.com`); await mum.page.locator("#su-pw").fill(PASSWORD); await mum.page.locator("#co").check(); await mum.page.locator("#su").click();
+  await mum.page.locator("#su-em").fill(`${uniq("j")}@example.com`); await mum.page.locator("#su-pw").fill(PASSWORD); await mum.page.locator("#su").click(); await shot(mum.page, "p1b-yes"); await mum.page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click();
   await expect(mum.page.locator("#waiting")).toContainText("First add your child"); await shot(mum.page, "p2-add");
   const name = await mum.page.locator("#nn").innerText(); await mum.page.locator("#by").fill("2017"); await mum.page.locator("#add").click();
   await expect(mum.page.locator("#waiting")).toContainText("Who uses that device?"); await shot(mum.page, "p3-pick");
@@ -68,7 +68,7 @@ test("on a family's device the top button asks who is playing, and a PIN is aske
 
 test("a parent types the code from the child's screen; a wrong one says what to do", async ({ browser }) => {
   const { ctx, page } = await phone(browser), kid = await phone(browser), fam = await makeFamily(ctx); await page.goto("/family");
-  const typed = async (c: string) => { await page.locator("#tc").fill(c); await page.getByRole("button", { name: "Next" }).first().click(); await page.locator("#waiting").getByRole("button", { name: fam.child }).click(); };
+  const typed = async (c: string) => { await page.locator("#tc").fill(c); await page.locator("#typed").getByRole("button", { name: "Next" }).click(); await page.locator("#waiting").getByRole("button", { name: fam.child }).click(); };
   await typed("zzz zzz"); await expect(page.locator("#waiting").getByRole("alert")).toContainText("Ask your child to show a new one");
   await page.getByRole("button", { name: "Not my child's device" }).click(); await expect(page.locator("#waiting")).toHaveCount(0);
   await kid.page.goto("/join#ask"); await typed(await kid.page.locator("[data-code]").innerText());

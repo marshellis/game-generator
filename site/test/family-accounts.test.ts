@@ -1,3 +1,4 @@
+import { signedUp } from "./parent";
 import { describe, it, expect, beforeEach } from "vitest";
 import { memoryKV } from "../src/lib/family/kv";
 import * as A from "../src/lib/family/accounts";
@@ -29,12 +30,11 @@ const tokens = (res: A.FamilyResult): Tokens => ({
   parent: res.cookies?.find((c) => c.name === "mg_parent")?.value,
   household: res.cookies?.find((c) => c.name === "mg_household")?.value,
 });
-const signup = (over: object = {}) => A.signupParent({ email: "Mom@Example.com", password: "correct horse battery", consent: true, ...over }, d);
+const signup = (over: object = {}) => signedUp({ email: "Mom@Example.com", password: "correct horse battery", ...over }, d);
 beforeEach(() => { d = { kv: memoryKV(), store: fakeStore(), secret: "s3cret", now: Date.UTC(2026, 9, 30), anyName: true }; });
 
 describe("parent signup/login", () => {
-  it("requires consent, a real email and a long password", async () => {
-    expect((await signup({ consent: false })).status).toBe(400);
+  it("requires a real email and a long password", async () => {
     expect((await signup({ email: "nope" })).status).toBe(400);
     expect((await signup({ password: "short" })).status).toBe(400);
   });

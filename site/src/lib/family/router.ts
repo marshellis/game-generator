@@ -12,6 +12,7 @@ const routes: Record<string, Route> = {
   "POST parent/login": (r, d) => A.loginParent(r.body as never, d),
   "POST parent/lock": () => A.lockParent(),
   "GET household": (r, d) => A.getHousehold(r.tokens, d),
+  "PATCH household": (r, d) => A.renameHousehold(r.tokens, r.body, d),
   "GET picker": (r, d) => A.listPicker(r.tokens, d),
   "POST switch": (r, d) => A.switchProfile(r.tokens, r.body as never, d),
   "POST profiles": (r, d) => A.addProfile(r.tokens, r.body as never, d),

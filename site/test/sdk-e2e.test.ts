@@ -1,5 +1,6 @@
 // End to end: the real SDK in a fake browser, talking to the real family handlers (in-memory storage).
 // Proves the whole loop a kid experiences: pick profile -> gate -> learning break -> earn time -> play -> time up.
+import { signedUp } from "./parent";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import { JSDOM } from "jsdom";
@@ -49,7 +50,7 @@ function world() {
 
 async function family(over: object) {
   const x = world();
-  const s = await A.signupParent({ email: "m@x.com", password: "correct horse battery", consent: true }, x.d());
+  const s = await signedUp({ email: "m@x.com", password: "correct horse battery" }, x.d());
   for (const c of s.cookies!) x.jar[c.name] = c.value;
   const tk = { parent: x.jar.mg_parent, household: x.jar.mg_household };
   await A.addProfile(tk, { nickname: "kida", birthYear: 2017 }, x.d());

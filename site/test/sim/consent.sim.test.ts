@@ -7,19 +7,22 @@ import { CONSENT_VERSION, NOTICE } from "../../src/lib/family/consent";
 import { entKey } from "../../src/lib/family/purchases";
 
 const F = "/api/family/", who = "mum@example.com";
-const signup = { email: who, password: PASSWORD, consent: true, version: CONSENT_VERSION };
+const signup = { email: who, password: PASSWORD };
 const child = { nickname: "leo", birthYear: 2016 };
 const record = (w: World) => w.kv.get<string>(`parent:${who}`).then((id) => w.kv.get<any>(`parentid:${id}`));
 afterEach(() => setMailer(undefined));
 
 describe("without an email sender (today)", () => {
   beforeEach(() => setMailer(null));
-  it("keeps the ticked statement with its version and time; no tick or an old text is refused", async () => {
-    const w = createWorld(), b = w.browser();
-    expect((await b.post(`${F}parent/signup`, { ...signup, consent: false })).json.error).toBe("consent-required");
-    expect((await b.post(`${F}parent/signup`, { ...signup, version: "2020-01-01" })).json.error).toBe("notice-changed");
-    expect(await w.kv.keys("parent")).toEqual([]);
-    expect((await b.post(`${F}parent/signup`, signup)).status).toBe(201);
+  it("signing up is not a yes, whatever it says; the yes is the button under the notice, with its version and time", async () => {
+    const w = createWorld(), b = w.browser(), ttl = new Map<string, number | undefined>(), set = w.kv.set.bind(w.kv); w.kv.set = async (k, v, o) => { ttl.set(k, o?.ttlSec); return set(k, v, o); };
+    expect((await b.post(`${F}parent/signup`, { ...signup, consent: true, version: CONSENT_VERSION })).status).toBe(201);
+    expect((await record(w)).consent.method).toBe("waiting"); expect(ttl.size).toBe(3); expect([...ttl.values()]).toEqual([7 * 86400, 7 * 86400, 7 * 86400]);
+    expect((await b.get(`${F}household`)).json.consent).toMatchObject({ agreed: false, waiting: false, news: [] });   // so the page shows the notice, not "check your email"
+    for (const [at, body] of [["profiles", child], ["profiles/claim", { username: "leo", pin: "7391", birthYear: 2016 }]] as const) expect((await b.post(`${F}${at}`, body)).json.error).toBe("consent-needed");
+    expect((await b.request("PATCH", `${F}household`, { name: "The Foxes" })).json.error).toBe("consent-needed");
+    w.advance(5000); expect((await b.post(`${F}parent/agree`, { version: "2020-01-01" })).json.error).toBe("notice-changed");
+    expect((await b.post(`${F}parent/agree`, { version: CONSENT_VERSION })).json.consent.agreed).toBe(true); expect([...ttl.values()]).toEqual([undefined, undefined, undefined]);
     expect((await record(w)).consent).toEqual({ ts: w.now, textVersion: CONSENT_VERSION, method: "attestation" });
     expect((await b.post(`${F}profiles`, child)).status).toBe(201);
   });
@@ -40,6 +43,15 @@ describe("without an email sender (today)", () => {
     expect(await view("2026-12-26")).toMatchObject({ agreed: true, news: [] });                                       // the same in other words
     expect(await view("2026-12-25")).toMatchObject({ agreed: true, news: [] });
     expect(await view("2026-10-30-draft")).toMatchObject({ agreed: false, news: [] });                                // too long ago: all of it is new
+  });
+});
+
+describe("the family's name", () => {
+  it("is chosen after the yes, by the parent, and stays with the family", async () => {
+    setMailer(null); const w = createWorld(), mum = await Parent.signup(w, who), kid = await mum.addChild("ava", 2017), put = (b: typeof mum.b, name: unknown) => b.request("PATCH", `${F}household`, { name });
+    expect((await put(mum.b, "  The Foxes  ")).json.household.name).toBe("The Foxes"); expect((await mum.household()).json).toMatchObject({ household: { name: "The Foxes" }, profiles: [{ username: "ava" }] });
+    for (const bad of ["", "   ", undefined, 7, {}]) expect((await put(mum.b, bad)).status).toBe(400); expect((await put(mum.b, "x".repeat(90))).json.household.name).toHaveLength(40);
+    expect((await put(kid.b, "Mine")).status).toBe(401); expect((await put(w.browser(), "Mine")).status).toBe(401);
   });
 });
 
@@ -67,7 +79,8 @@ describe("with an email sender", () => {
     const phone = w.browser(), yes = token(); // the link opens wherever the parent reads email
     expect((await phone.post(`${F}parent/consent`, { token: yes.slice(0, -2) + "xx" })).status).toBe(410);
     up = false; expect((await phone.post(`${F}parent/consent`, { token: yes })).json.error).toBe("email-failed"); expect((await record(w)).consent.method).toBe("waiting"); up = true;
-    expect((await phone.post(`${F}parent/consent`, { token: yes })).status).toBe(200);
+    expect((await record(w)).consent.method).toBe("waiting"); expect((await phone.post(`${F}parent/consent`, { token: yes })).json).toEqual({ ok: true, email: who });
+    expect((await phone.get(`${F}household`)).status).toBe(401); // the link is a yes, not a key to the account
     expect(sent).toHaveLength(2); expect(sent[1].to).toBe(who); expect(sent[1].text).toMatch(/take this back at any time/i);
     expect((await record(w)).consent).toEqual({ ts: w.now, textVersion: CONSENT_VERSION, method: "email-plus" });
     expect((await phone.post(`${F}parent/consent`, { token: yes })).status).toBe(200); expect(sent).toHaveLength(2); // pressing twice sends nothing more

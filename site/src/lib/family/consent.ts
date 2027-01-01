@@ -51,7 +51,7 @@ const asks = (p: ParentRecord, c: Change) => c.in === "family" && !!c.practice &
 /** Empty for somebody who never agreed, or so long ago that this list does not tell the whole story: they read it all. */
 const news = (p: ParentRecord) => (p.consent.method === "waiting" || p.consent.textVersion < FIRST_VERSION ? [] : CHANGES.filter((c) => asks(p, c)).map((c) => c.text));
 /** `asking`: false while the new thing cannot happen to anybody yet, so nobody is asked about it (`studio/access.ts` inUse). */
-export const consentView = (p: ParentRecord, asking: boolean) => ({ agreed: agreed(p), news: asking || !agreed(p) ? news(p) : [], waiting: p.consent.method === "waiting" || !!p.consent.asked, ts: p.consent.ts, version: p.consent.textVersion, method: p.consent.method, latest: CONSENT_VERSION });
+export const consentView = (p: ParentRecord, asking: boolean) => ({ agreed: agreed(p), news: asking || !agreed(p) ? news(p) : [], waiting: byEmail() && (p.consent.method === "waiting" || !!p.consent.asked), ts: p.consent.ts, version: p.consent.textVersion, method: p.consent.method, latest: CONSENT_VERSION });
 
 async function save(p: ParentRecord, d: FamilyDeps, ttlSec?: number) {
   await d.kv.set(A.parentIdKey(p.id), p, { ttlSec });
@@ -99,8 +99,8 @@ export async function confirm(input: { token?: unknown }, d: FamilyDeps): Promis
   const id = verifyToken("consent", String(input.token ?? ""), d.secret, Math.floor(d.now / 1000), WAIT_SEC);
   const p = id ? await d.kv.get<ParentRecord>(A.parentIdKey(id)) : null;
   if (!p) return err(410, "link-ended");
-  if (p.consent.method === "email-plus" && agreed(p) && !news(p).length) return { status: 200, json: { ok: true } };
-  return (await sayYes(p, d)) ? { status: 200, json: { ok: true } } : err(502, "email-failed");
+  if (p.consent.method === "email-plus" && agreed(p) && !news(p).length) return { status: 200, json: { ok: true, email: p.email } };
+  return (await sayYes(p, d)) ? { status: 200, json: { ok: true, email: p.email } } : err(502, "email-failed");
 }
 /** Record a yes that came through a link in our email. The second email is part of it: if it cannot be sent, the yes is not recorded and the link still works. */
 export async function sayYes(p: ParentRecord, d: FamilyDeps): Promise<ParentRecord | null> {

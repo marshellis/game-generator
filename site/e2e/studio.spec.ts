@@ -5,7 +5,7 @@ import { test, expect, type APIRequestContext, type Browser, type Page } from "@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { becomeKid, makeFamily, PASSWORD, SITE, uniq } from "./helpers";
+import { becomeKid, makeFamily, PASSWORD, SITE, uniq, sayYes as familyYes } from "./helpers";
 import { owner, sayYes } from "./studio-owner";
 import { ORIGINS } from "../playwright.config";
 import { KINDS } from "../src/lib/studio/start-kinds";
@@ -382,7 +382,7 @@ test("beta testers: an owner invites, the family reads it, says no or yes, sees 
 
 test("beta testers: an account without a child is asked who it is for, and the words follow", async ({ browser }) => {
   const boss = await owner(browser), context = await browser.newContext({ viewport: { width: 390, height: 844 } }), email = `${uniq("solo")}@example.com`, at = "/api/family/";
-  const { version } = await (await context.request.get(`${at}notice`)).json(); expect((await context.request.post(`${at}parent/signup`, { data: { email, password: PASSWORD, consent: true, version, householdName: "Solo", timezone: "UTC" } })).status()).toBe(201);
+  expect((await context.request.post(`${at}parent/signup`, { data: { email, password: PASSWORD, householdName: "Solo", timezone: "UTC" } })).status()).toBe(201); await familyYes(context.request);
   expect((await boss.request.post(`${at}studio/owner`, { data: { action: "invite", email, password: PASSWORD } })).ok()).toBe(true);
   const page = await context.newPage(); await page.goto("/family"); await page.getByText("Read it, then decide").click(); const box = page.locator("[data-beta]");
   await expect(box.getByText("Please tell your child too.")).toBeVisible(); await box.getByLabel("Only me").check(); await expect(box.getByText("Please tell your child too.")).toHaveCount(0); await expect(box.getByText("If you add a child to your account")).toBeVisible();

@@ -1,3 +1,4 @@
+import { signedUp } from "./parent";
 import { describe, it, expect, beforeEach } from "vitest";
 import { memoryKV } from "../src/lib/family/kv";
 import * as A from "../src/lib/family/accounts";
@@ -25,7 +26,7 @@ const call = (method: string, path: string, body: object = {}, over: Partial<Req
 async function setup(over: object = {}) {
   users.clear();
   d = { kv: memoryKV(), store, secret: "sec", now: Date.UTC(2026, 9, 30, 18), anyName: true };
-  const s = await A.signupParent({ email: "m@x.com", password: "correct horse battery", consent: true }, d);
+  const s = await signedUp({ email: "m@x.com", password: "correct horse battery" }, d);
   parent = { parent: s.cookies![0].value, household: s.cookies![1].value };
   await A.addProfile(parent, { nickname: "kida", birthYear: 2017 }, d);
   if (Object.keys(over).length) await A.updateProfile(parent, "kida", { settings: over }, d);

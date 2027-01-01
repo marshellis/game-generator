@@ -8,14 +8,16 @@ import { answerBreak, arcadeEntry, becomeKid, gameFrame, makeFamily, PASSWORD, s
 test("parent onboarding in the UI: sign up, add a child, set rules, lock parent mode", async ({ page }) => {
   const email = `${uniq("ui")}@example.com`;
   await page.goto("/family");
-  await expect(page.locator("#signup")).toContainText("Before we save anything about your child");
+  await expect(page.locator("#signup")).toContainText("agree to the Terms"); await expect(page.getByText("We save:")).toHaveCount(0); expect(await page.locator("#signup input").count()).toBe(2);
   await page.locator("#su-em").fill(email);
   await page.locator("#su-pw").fill(PASSWORD);
-  await page.locator("#hn").fill("The E2E Family");
-  await page.locator("#su").click(); await expect(page.locator("#su-er")).toHaveText("Tick the box to agree.");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/signup.png`, fullPage: true });
-  await page.locator("#co").check();
   await page.locator("#su").click();
+  // this site sends no email, so the notice and the yes are here; nobody can add a child before it
+  await expect(page.getByRole("heading", { name: "Before we save anything about your child" })).toBeVisible(); await expect(page.getByText("We save:")).toBeVisible(); await expect(page.locator("#add, #claim form, #rename")).toHaveCount(0);
+  await page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click();
+  await expect(page.getByRole("heading", { name: "Add your kids" })).toBeVisible(); await expect(page.getByRole("heading", { name: "My child already plays here" })).toBeVisible();
+  await page.getByRole("button", { name: "Change the name" }).click(); await page.getByLabel("Name", { exact: true }).fill("The E2E Family"); await page.getByRole("button", { name: "Save the name" }).click();
   await expect(page.getByText("The E2E Family")).toBeVisible();
 
   const kid = await page.locator("#nn").innerText(); // picked for them
@@ -163,7 +165,7 @@ test("the parents' notice: what is new comes first, and it fits a phone", async 
   const states = {
     news: { c: { agreed: false, news: ["We can now save how far your child is in each game."] }, title: "Something is new. Is it OK with you?" },
     whole: { c: { agreed: false, news: [] }, title: "Before we save anything about your child" },
-    waiting: { c: { agreed: false, news: [], waiting: true }, title: "Check your email" },
+    waiting: { c: { agreed: false, news: [], waiting: true, method: "waiting" }, title: "Check your email" },
     extra: { c: { agreed: true, news: ["Something new may be counted."] }, title: "Something is new. Is it OK with you?" },   // an older yes still counts for all else
   };
   for (const [name, s] of Object.entries(states)) for (const width of [390, 1280]) {

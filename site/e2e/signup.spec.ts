@@ -1,0 +1,47 @@
+// A sign-up people know: two boxes and a button, all on the first screen; the notice and the yes come after it (docs/legal/ftc-check.md). This site sends
+// no email, so what the page shows with email is set up here; the live check (marshellis/bailey tests/live_family.py) uses real ones.
+import { test, expect, type Page } from "@playwright/test";
+import { makeFamily, PASSWORD, uniq } from "./helpers";
+
+const shot = async (p: Page, name: string, fullPage = true) => { if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage }); };
+const sizes = { phone: { width: 390, height: 844 }, laptop: { width: 1280, height: 800 } };
+const onScreen = async (p: Page, at: string) => { const box = (await p.locator(at).boundingBox())!; expect(box.y + box.height, at).toBeLessThanOrEqual(p.viewportSize()!.height); };
+const noSideways = async (p: Page) => expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+for (const [name, size] of Object.entries(sizes)) test(`both forms fit the first screen of a ${name}, also with a child's code`, async ({ page }) => {
+  await page.setViewportSize(size); await page.goto("/family"); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make a family account");
+  for (const at of ["#su", "#su-small"]) await onScreen(page, at); await noSideways(page); await shot(page, `signup-${name}`, false);
+  await expect(page.locator("#su-small").getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy"); await expect(page.locator("#su-small").getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
+  await page.locator(".tabs").getByRole("button", { name: "Log in" }).click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Log in"); await onScreen(page, "#li"); await shot(page, `login-${name}`, false);
+  await expect(page.locator("#ages")).toBeHidden(); await page.getByRole("button", { name: "Only here to choose which games guests see?" }).click(); await expect(page.locator("#device-ages")).toBeFocused();
+  await page.goto("about:blank"); await page.goto("/family#join=ABC234"); await expect(page.locator("#joins")).toContainText("ABC 234"); await onScreen(page, "#su"); await shot(page, `signup-code-${name}`, false);
+  await page.setViewportSize({ width: 320, height: 700 }); await noSideways(page);
+});
+
+test("after sign-up: check your email; send again; start again; and the page goes on when the yes was pressed elsewhere", async ({ page }) => {
+  const email = `${uniq("w")}@example.com`, real = "**/api/family/household"; let waiting = true, again = 0;
+  await page.route(real, async (r) => { const res = await r.fetch(); if (!res.ok() || !waiting) return r.fulfill({ response: res }); const j = await res.json(); return r.fulfill({ response: res, json: { ...j, consent: { ...j.consent, waiting: true, method: "waiting" } } }); });
+  await page.setViewportSize(sizes.phone); await page.goto("/family"); await page.locator("#su-em").fill(email); await page.locator("#su-pw").fill(PASSWORD); await page.locator("#su").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check your email"); await expect(page.getByText(email)).toBeVisible(); await expect(page.getByText("We save:")).toHaveCount(0); await expect(page.locator("#add, #claim form")).toHaveCount(0); await shot(page, "signup-check");
+  await page.route("**/api/family/parent/agree", (r) => { again++; return r.fulfill({ status: 429, json: { error: "email-just-sent" } }); });
+  await page.getByRole("button", { name: "Send the email again" }).click(); await expect(page.getByRole("alert").filter({ hasText: "We just sent one" })).toBeVisible(); expect(again).toBe(1); await page.unroute("**/api/family/parent/agree");
+  // The yes, somewhere else; coming back to this page is enough.
+  const { version } = await (await page.request.get("/api/family/notice")).json(); await page.request.post("/api/family/parent/agree", { data: { version } }); waiting = false;
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await expect(page.getByRole("heading", { name: "Add your kids" })).toBeVisible(); await shot(page, "signup-add");
+  await page.locator("#by").fill("2016"); await page.locator("#add").click(); await expect(page.getByText("is ready. How will they play?")).toBeVisible();
+});
+
+test("a wrong address: start again, and the form is there", async ({ page }) => {
+  await page.route("**/api/family/household", async (r) => { const res = await r.fetch(); if (!res.ok()) return r.fulfill({ response: res }); const j = await res.json(); return r.fulfill({ response: res, json: { ...j, consent: { ...j.consent, waiting: true, method: "waiting" } } }); });
+  await page.goto("/family"); await page.locator("#su-em").fill(`${uniq("w")}@example.com`); await page.locator("#su-pw").fill(PASSWORD); await page.locator("#su").click();
+  await page.getByRole("button", { name: "Wrong address? Start again" }).click(); await expect(page.locator("#su-em")).toBeVisible(); await expect(page.locator("#su-em")).toHaveValue("");
+});
+
+for (const [name, size] of Object.entries(sizes)) test(`behind the emailed link on a ${name}: the whole notice, then one button; here or in another browser`, async ({ page, context }) => {
+  await page.setViewportSize(size); let body: unknown; await page.route("**/api/family/parent/consent", (r) => { body = r.request().postDataJSON(); return r.fulfill({ json: { ok: true, email: "mum@example.com" } }); });
+  await page.goto("/family#yes=abc"); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Say yes, then add your kids"); const { text } = await (await page.request.get("/api/family/notice")).json();
+  for (const line of text) await expect(page.getByText(line)).toBeVisible(); await noSideways(page); await shot(page, `yes-${name}`); expect(body).toBeUndefined();
+  const yes = page.getByRole("button", { name: "I am their parent or guardian, and I agree" }), last = page.getByText(text.at(-1)); expect((await yes.boundingBox())!.y).toBeGreaterThan((await last.boundingBox())!.y);
+  await yes.click(); await expect(page.getByText("Log in to add your kids.")).toBeVisible(); expect(body).toEqual({ token: "abc" }); await expect(page.locator("#li-em")).toHaveValue("mum@example.com"); await expect(page.locator("#li-pw")).toBeFocused(); await shot(page, `yes-login-${name}`);
+  await makeFamily(context); await page.goto("about:blank"); await page.goto("/family#yes=abc"); await yes.click(); await expect(page.getByText("Thank you, your yes is saved.")).toBeVisible(); await expect(page.getByRole("heading", { name: "Add a child" })).toBeVisible();
+});

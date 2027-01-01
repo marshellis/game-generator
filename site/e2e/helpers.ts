@@ -47,12 +47,18 @@ export const uniq = (p: string) => `${p}${Date.now().toString(36).slice(-4)}${pr
 
 export interface Family { email: string; child: string; parent: APIRequestContext }
 
+/** The yes on the family page: this site sends no email. */
+export async function sayYes(r: APIRequestContext) {
+  const { version } = await (await r.get("/api/family/notice")).json(), a = await r.post("/api/family/parent/agree", { data: { version } });
+  expect(a.ok(), await a.text()).toBe(true);
+}
+
 /** Create a parent + one managed child through the API (the UI path is covered in learning-flow.spec). */
 export async function makeFamily(ctx: BrowserContext, opts: { settings?: object; birthYear?: number; plan?: "free" } = {}): Promise<Family> {
   const email = `${uniq("p")}@example.com`, child = uniq("kid");
   const r = ctx.request;
-  const su = await r.post("/api/family/parent/signup", { data: { email, password: PASSWORD, consent: true, householdName: "E2E" } });
-  expect(su.ok(), await su.text()).toBe(true);
+  const su = await r.post("/api/family/parent/signup", { data: { email, password: PASSWORD, householdName: "E2E" } });
+  expect(su.ok(), await su.text()).toBe(true); await sayYes(r);
   const add = await r.post("/api/family/profiles", { data: { nickname: child, birthYear: opts.birthYear ?? 2017 } });
   expect(add.ok(), await add.text()).toBe(true);
   if (opts.settings) expect((await r.patch(`/api/family/profiles/${child}`, { data: { settings: opts.settings } })).ok()).toBe(true);
