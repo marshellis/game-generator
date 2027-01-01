@@ -70,11 +70,11 @@ const keep = (old: Consent | undefined, now: Consent): Consent => {
 async function sendLink(p: ParentRecord, d: FamilyDeps): Promise<boolean> {
   const link = `${SITE}/family#yes=${signToken("consent", p.id, d.secret, Math.floor(d.now / 1000))}`;
   if (p.consent.method !== "waiting") return mailer()!({   // a family that is there already, asked again: nothing of theirs ends
-    to: p.email, subject: "Please check your family account on Marshellis Games",
+    to: p.email, subject: "Please check your family account on Marshellis Games", button: "Read it and answer",
     text: `Hello,\n\nPlease read what we save about your child, and tell us if it is OK:\n\n${link}\n\nThe link works for 7 days. Until you agree, everything you have goes on as before.\n\nPrivacy policy: ${SITE}/privacy\n`,
   });
   return mailer()!({
-    to: p.email, subject: "Verify your Marshellis Games account",
+    to: p.email, subject: "Verify your Marshellis Games account", button: "Verify my account",
     text: `Hello,\n\nOpen this link to verify your family account on Marshellis Games:\n\n${link}\n\nThe link works for 7 days. The page shows what we save about your child. We save nothing about them until you agree there.\n\nIf you did not sign up, ignore this email. We delete your address after 7 days.\n\nPrivacy policy: ${SITE}/privacy\n`,
   });
 }

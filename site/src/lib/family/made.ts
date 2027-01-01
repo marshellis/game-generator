@@ -21,8 +21,8 @@ const born = (years: number[]) => years.map((y) => `- a child born in ${y}`).joi
 
 function email(p: ParentRecord, plan: Plan, d: FamilyDeps) {
   const link = `${SITE}/family#start=${signToken("start", `${p.id}.${plan.at}`, d.secret, sec(d))}`, kids = plan.children.length > 0;
-  if (!waits(p)) return { to: p.email, subject: "Add to your family on Marshellis Games", text: `Hello,\n\nWe were asked to add this to your family account on ${SITE}:\n\n${born(plan.children)}\n\nNothing is added before you say yes. Open this link to do that. It works once, for 7 days:\n${link}\n\nIf you do not want this, do nothing.\n` };
-  return { to: p.email, subject: "Your family account on Marshellis Games",
+  if (!waits(p)) return { to: p.email, subject: "Add to your family on Marshellis Games", button: "See it and answer", text: `Hello,\n\nWe were asked to add this to your family account on ${SITE}:\n\n${born(plan.children)}\n\nNothing is added before you say yes. Open this link to do that. It works once, for 7 days:\n${link}\n\nIf you do not want this, do nothing.\n` };
+  return { to: p.email, subject: "Your family account on Marshellis Games", button: "Choose a password",
     text: `Hello,\n\nWe were asked to prepare a family account for you on Marshellis Games${kids ? `, for:\n\n${born(plan.children)}` : "."}\n\nOpen this link to choose a password and start:\n\n${link}\n\nThe link works once, for 7 days. The page shows what we save about your child. We save nothing else about them until you agree there.\n\nIf you do not want this, ignore this email. We delete what is in it, and your address, after 7 days.\n\nPrivacy policy: ${SITE}/privacy\n` };
 }
 

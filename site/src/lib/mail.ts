@@ -6,8 +6,10 @@ import { randomUUID, type KeyObject } from "node:crypto";
 import type { KV } from "./family/kv";
 import { CANOPY, refusal, requestToken, signingKey } from "./report/canopy";
 import { log } from "./report/log";
+import { mailHtml } from "./mail-html";
 
-export interface Mail { to: string; subject: string; text: string }
+/** `button`: the words on the button, for the link that stands on a line of its own in `text` (mail-html.ts). */
+export interface Mail { to: string; subject: string; text: string; button?: string }
 /** True only when canopy says it has gone. False: refused, or nobody knows; the caller must not count on it. */
 export type Mailer = (m: Mail) => Promise<boolean>;
 const URL_ = `${CANOPY}/api/product/v1/mail`, NOTE = "rep:mail", FRESH_MS = 30_000;
@@ -23,7 +25,8 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const AGAIN = new Set(["unreachable", "in_progress", "provider_refused"]);
 export function canopyMailer(key: KeyObject, doFetch: typeof fetch = fetch, wait: (ms: number) => Promise<unknown> = pause): Mailer {
   return async (m) => {
-    const body = JSON.stringify({ to: m.to, subject: m.subject, text: m.text, idempotency_key: randomUUID() });
+    const message = (html?: string) => JSON.stringify({ to: m.to, subject: m.subject, text: m.text, ...(html && { html }), idempotency_key: randomUUID() });
+    let body = message(mailHtml(m.text, m.button));
     for (let last = false; ; last = true) {
       let code = "unreachable";
       try {
@@ -31,6 +34,8 @@ export function canopyMailer(key: KeyObject, doFetch: typeof fetch = fetch, wait
         if (r.ok) return true;
         code = await refusal(r);
       } catch { /* no answer: it may have gone, and the key stops a second one */ }
+      // Our HTML was refused, so nothing went: the plain words alone, as a new message. A parent never waits for a link because of how it looks.
+      if (code === "bad_html" && !last) { log({ event: "report", level: "warning", error: "mail-bad_html" }); body = message(); continue; }
       if (last || !AGAIN.has(code)) { log({ event: "report", level: "warning", error: `mail-${code}` }); return false; }
       await wait(1000);
     }
