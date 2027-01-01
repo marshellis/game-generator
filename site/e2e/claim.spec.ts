@@ -1,4 +1,4 @@
-// "My child already has an account" on /family, in a real browser: errors a parent can act on, what will change said before it
+// "My child already plays here" on /family, in a real browser: errors a parent can act on, what will change said before it
 // happens, and the child's scores and puzzles still there afterwards, under the family's limits, with their old sign-in.
 import { test, expect } from "@playwright/test";
 import { makeFamily, status, uniq, SITE } from "./helpers";

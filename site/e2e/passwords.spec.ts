@@ -23,7 +23,7 @@ test("both forms are in the page from the start, and the tabs only hide them", a
 
 test("sign up and log in, with Enter and with the button; a short and a wrong password are said in our words", async ({ page }) => {
   const email = `${uniq("pw")}@example.com`, sent = posts(page); await page.goto("/family");
-  await page.locator("#su-em").fill(email); await page.locator("#co").check(); await page.locator("#su-pw").pressSequentially("short"); await page.locator("#su").click();
+  await page.locator("#su-em").fill(email); await page.locator("#su-pw").pressSequentially("short"); await page.locator("#su").click();
   await expect(page.locator("#su-er")).toHaveText("Password needs at least 10 characters."); await expect(page.locator("#su-pw")).toBeFocused(); expect(sent).toEqual([]);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pw-signup.png`, fullPage: true });
   await page.locator("#su-pw").fill(PASSWORD); await page.keyboard.press("Enter"); await expect(page.locator("#lock")).toBeVisible(); await expect(page.locator("#enter")).toBeHidden(); expect(sent).toEqual(["signup"]);

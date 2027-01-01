@@ -1,6 +1,6 @@
 // A player without a grown-up, in a real browser: no new account, and one that exists looks after itself; and a parent adding a child whose name nobody typed.
 import { test, expect } from "@playwright/test";
-import { PASSWORD, status, uniq } from "./helpers";
+import { PASSWORD, status, uniq, sayYes } from "./helpers";
 
 test("a new player is sent to their grown-up, not to an account of their own", async ({ page }) => {
   await page.goto("/profile"); await page.getByRole("button", { name: "Sign in" }).last().click();
@@ -40,7 +40,7 @@ test("an account from before: sign in, change the nickname, download, delete", a
 });
 
 test("a parent adds a child by nickname, never by name", async ({ page, context }) => {
-  await context.request.post("/api/family/parent/signup", { data: { email: `${uniq("p")}@example.com`, password: PASSWORD, consent: true, householdName: "E2E" } });
+  await context.request.post("/api/family/parent/signup", { data: { email: `${uniq("p")}@example.com`, password: PASSWORD, householdName: "E2E" } }); await sayYes(context.request);
   await page.goto("/family");
   const nn = page.locator("#nn"), first = await nn.innerText();
   await page.getByRole("button", { name: "Another one" }).click(); await expect(nn).not.toHaveText(first);

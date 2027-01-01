@@ -3,6 +3,7 @@
 //   const kid = await mum.addChild("ava", 2017);   // kid is a Kid on its own browser (the child's device)
 import { checkAnswer, type Item } from "../../src/lib/family/questions";
 import { PARENT_COOKIE, HOUSEHOLD_COOKIE } from "../../src/lib/family/accounts";
+import { CONSENT_VERSION } from "../../src/lib/family/consent";
 import { entKey } from "../../src/lib/family/purchases";
 import type { Browser, World } from "./world";
 
@@ -12,8 +13,9 @@ export class Parent {
   constructor(readonly world: World, readonly b: Browser, readonly email: string) {}
   static async signup(world: World, email = "parent@example.com", password = PASSWORD): Promise<Parent> {
     const b = world.browser();
-    const r = await b.post("/api/family/parent/signup", { email, password, consent: true, householdName: "Sim family" });
+    const r = await b.post("/api/family/parent/signup", { email, password, householdName: "Sim family" });
     if (!r.ok) throw new Error(`signup failed: ${JSON.stringify(r.json)}`);
+    if (!r.json.emailed) await b.post("/api/family/parent/agree", { version: CONSENT_VERSION }); // without email the yes is on the family page; with it, behind the link
     return new Parent(world, b, email);
   }
   /** The family has bought the Family plan. */

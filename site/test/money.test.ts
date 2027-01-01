@@ -1,4 +1,5 @@
 // One set of tests, run under every way of selling we may want to try, and while changing from any one to any other with things already bought.
+import { signedUp } from "./parent";
 import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -18,7 +19,7 @@ const T = Date.UTC(2026, 11, 25), DAY = 86400e3, PW = "correct horse battery", A
 let d: A.FamilyDeps, parent: A.Tokens, hid: string, sent: { path: string; body: string }[], n = 0, prices: Record<string, object>;
 type R = { status: number; json: any };
 const call = (method: string, p: string, body: object = {}, over: Partial<Req> = {}) => handle({ method, path: p.split("/"), body: body as never, tokens: parent, query: {}, ...over }, d) as Promise<R>;
-const family = async () => { const s = await A.signupParent({ email: `p${++n}@x.com`, password: PW, consent: true }, d); return { t: { parent: s.cookies![0].value, household: s.cookies![1].value }, id: (s.json as any).household.id as string }; };
+const family = async () => { const s = await signedUp({ email: `p${++n}@x.com`, password: PW }, d); return { t: { parent: s.cookies![0].value, household: s.cookies![1].value }, id: (s.json as any).household.id as string }; };
 const at = (ms: number) => { d = { ...d, now: ms }; };
 const login = async (id = hid) => { const hh: any = await d.kv.get(A.householdKey(id)), p: any = await d.kv.get(A.parentIdKey(hh.parentIds[0])); const s = await A.loginParent({ email: p.email, password: PW }, d); return { parent: s.cookies![0].value, household: s.cookies![1].value }; };
 

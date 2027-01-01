@@ -15,6 +15,12 @@ Tests: `site/test/sim/devices.sim.test.ts`, `site/test/sim/made.sim.test.ts`, `s
 Afterwards, on any device of the family, **Sign in** asks "Who's playing?". Anywhere else it asks for a username and PIN (older accounts), with a
 button to `/join`. **A child cannot make an account without a grown-up** (since 2026-12-27): "New here?" leads to `/join#ask`.
 
+## Making an account (`/family`)
+Two boxes and a button. Then "Check your email": the notice and the parent's yes are behind the link in it, not on the sign-up page ([why that is allowed](legal/ftc-check.md)). After the
+yes the page goes to "Add your kids", by itself in a browser where the parent is logged in; in any other they log in first, because the link is a yes and not a key to the account. The page
+they signed up on notices the yes too. The family's name is changed there, after the yes. Without email (tests, a preview) the notice and the button are on the family page.
+Tests: `site/e2e/signup.spec.ts`, `site/test/sim/consent.sim.test.ts`.
+
 ## The codes
 - Six letters and numbers, no vowels, nothing that looks alike. Kept in the database as `join:<code>` with a timer; gone once used.
 - **A child's code opens nothing.** Only the device that was shown it holds the signed token that collects the parent's answer. It works for an hour.
