@@ -39,7 +39,7 @@ test("a wrong address: start again, and the form is there", async ({ page }) => 
 
 for (const [name, size] of Object.entries(sizes)) test(`behind the emailed link on a ${name}: the whole notice, then one button; here or in another browser`, async ({ page, context }) => {
   await page.setViewportSize(size); let body: unknown; await page.route("**/api/family/parent/consent", (r) => { body = r.request().postDataJSON(); return r.fulfill({ json: { ok: true, email: "mum@example.com" } }); });
-  await page.goto("/family#yes=abc"); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Say yes, then add your kids"); const { text } = await (await page.request.get("/api/family/notice")).json();
+  await page.goto("/family#yes=abc"); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Verify your account"); const { text } = await (await page.request.get("/api/family/notice")).json();
   for (const line of text) await expect(page.getByText(line)).toBeVisible(); await noSideways(page); await shot(page, `yes-${name}`); expect(body).toBeUndefined();
   const yes = page.getByRole("button", { name: "I am their parent or guardian, and I agree" }), last = page.getByText(text.at(-1)); expect((await yes.boundingBox())!.y).toBeGreaterThan((await last.boundingBox())!.y);
   await yes.click(); await expect(page.getByText("Log in to add your kids.")).toBeVisible(); expect(body).toEqual({ token: "abc" }); await expect(page.locator("#li-em")).toHaveValue("mum@example.com"); await expect(page.locator("#li-pw")).toBeFocused(); await shot(page, `yes-login-${name}`);

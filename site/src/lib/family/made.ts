@@ -3,7 +3,7 @@
 import * as A from "./accounts";
 import type { FamilyDeps, FamilyResult } from "./accounts";
 import type { Household, ParentRecord } from "./types";
-import { agreed, CONSENT_VERSION, deleteFamily, NOTICE, sayYes, WAIT_SEC } from "./consent";
+import { agreed, CONSENT_VERSION, deleteFamily, resend, sayYes, WAIT_SEC } from "./consent";
 import { mailer } from "../mail";
 import { nickname } from "../profile/nicknames";
 import { signToken, verifyToken } from "./token";
@@ -23,7 +23,7 @@ function email(p: ParentRecord, plan: Plan, d: FamilyDeps) {
   const link = `${SITE}/family#start=${signToken("start", `${p.id}.${plan.at}`, d.secret, sec(d))}`, kids = plan.children.length > 0;
   if (!waits(p)) return { to: p.email, subject: "Add to your family on Marshellis Games", text: `Hello,\n\nWe were asked to add this to your family account on ${SITE}:\n\n${born(plan.children)}\n\nNothing is added before you say yes. Open this link to do that. It works once, for 7 days:\n${link}\n\nIf you do not want this, do nothing.\n` };
   return { to: p.email, subject: "Your family account on Marshellis Games",
-    text: `Hello,\n\nWe were asked to prepare a family account for you on ${SITE}. Until you say yes we keep only this address${kids ? " and this" : ""}:\n${kids ? `\n${born(plan.children)}\n` : ""}\nBefore we save anything else about your child, we need your yes:\n\n${NOTICE.map((n) => `- ${n}`).join("\n")}\n\nOur full privacy policy: ${SITE}/privacy\n\nTo say yes, open this link, choose a password and agree there. It works once, for 7 days:\n${link}\n\nIf you do not want this, do nothing. We then delete this address after 7 days and will not write again.\n` };
+    text: `Hello,\n\nWe were asked to prepare a family account for you on Marshellis Games${kids ? `, for:\n\n${born(plan.children)}` : "."}\n\nOpen this link to choose a password and start:\n\n${link}\n\nThe link works once, for 7 days. The page shows what we save about your child. We save nothing else about them until you agree there.\n\nIf you do not want this, ignore this email. We delete what is in it, and your address, after 7 days.\n\nPrivacy policy: ${SITE}/privacy\n` };
 }
 
 /** Only for our own machines. A new account, or children for one that is there: either way nothing happens before the grown-up's yes. Again for the same address: a new email, and the old link ends. */
@@ -59,8 +59,13 @@ export async function unmake(input: { email?: unknown }, d: FamilyDeps): Promise
   if (waits(p) && !p.pwHash) await drop(p, d);
   return { status: 200, json: { ok: true } };
 }
+/** The "verify your account" email again, for an address that signed up by itself. One we prepared gets its own email again from `make`. */
+async function again(input: { email?: unknown }, d: FamilyDeps): Promise<FamilyResult> {
+  const p = await parentOf(address(input.email) ?? "", d);
+  return resend(p && (await d.kv.get(planKey(p.id))) ? null : p, d);
+}
 export async function admin(b: Record<string, unknown>, d: FamilyDeps): Promise<FamilyResult> {
-  const r = b.action === "make" ? await make(b, d) : b.action === "unmake" ? await unmake(b, d) : b.action === undefined ? { status: 200, json: {} } : err(400, "make or unmake");
+  const r = b.action === "make" ? await make(b, d) : b.action === "unmake" ? await unmake(b, d) : b.action === "resend" ? await again(b, d) : b.action === undefined ? { status: 200, json: {} } : err(400, "make, unmake or resend");
   return r.status < 300 ? { status: r.status, json: { ...(r.json as object), waiting: await waiting(d) } } : r;
 }
 
