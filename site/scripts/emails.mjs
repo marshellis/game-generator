@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runnerImport } from "vite";
 import { define } from "../vite.shared.mjs";
 
-const at = (p) => fileURLToPath(new URL(p, import.meta.url)), FILE = at("../test/emails/readings.json");
+const at = (p) => fileURLToPath(new URL(p, import.meta.url)), FILE = at("../test/emails/readings.json"), BACK = at("../test/emails/back.json");
 const load = async (p) => (await runnerImport(at(p), { configFile: false, define, logLevel: "error" })).module;
 const { answerTo, judge, left, openIn, question } = await load("../test/emails/reading.ts"), { LETTERS } = await load("../src/lib/letters.ts");
 const stop = (why) => { console.error(why); process.exit(2); };
@@ -32,5 +32,6 @@ else {
   if (!answer) stop("That is no answer about this email (empty, not the JSON, for other words, or quoting words that are not in it). Nothing is recorded: ask another fresh reader.");
   const next = { ...readings, [name]: { ...answer, by, on: new Date().toISOString().slice(0, 10) } };
   fs.writeFileSync(FILE, JSON.stringify(Object.fromEntries(Object.keys(LETTERS).filter((n) => next[n]).map((n) => [n, next[n]])), null, 1) + "\n");
-  const v = judge(letter, next[name]); line(name, v); process.exit(v.ok ? 0 : 1);
+  const v = judge(letter, next[name]); line(name, v);
+  if (!v.ok) fs.writeFileSync(BACK, JSON.stringify([...JSON.parse(fs.readFileSync(BACK, "utf8")), { name, code: answer.code, why: v.why.join(" | ") }], null, 1) + "\n"); process.exit(v.ok ? 0 : 1);
 }

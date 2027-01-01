@@ -12,6 +12,8 @@ export interface Letter {
   asks: "button" | "nothing";
   /** The words on the button: the link that stands on a line of its own in `text` (mail-html.ts). */
   button?: string;
+  /** Which link `{link}` is: no other kind is taken. */
+  link?: "yes" | "start" | "reset" | "beta";
 }
 /** Long texts that somebody agreed to, word for word. Read when the letter is made: these files know each other. */
 const WHOLE: Record<string, () => string> = {
@@ -21,34 +23,34 @@ const WHOLE: Record<string, () => string> = {
 };
 /** What may be filled in, and the only forms it may have: words cannot get into a letter this way. */
 export interface Values { link?: string; date?: string; born?: number[] }
-const FILL: { [K in keyof Required<Values>]: (v: NonNullable<Values[K]>) => string | null } = {
-  link: (v) => (/^https:\/\/games\.marshellis\.com\/family#(yes|start|reset|beta)=[\w~:.%-]+$/.test(v) ? v : null),
+const FILL: { [K in keyof Required<Values>]: (v: NonNullable<Values[K]>, l: Letter) => string | null } = {
+  link: (v, l) => (/^https:\/\/games\.marshellis\.com\/family#(\w+)=[\w~:.%-]+$/.exec(v)?.[1] === l.link ? v : null),
   date: (v) => (/^\d{4}-\d\d-\d\d$/.test(v) ? v : null),
   born: (v) => (v.length && v.every((y) => Number.isInteger(y) && y > 1900 && y < 2200) ? v.map((y) => `- a child born in ${y}`).join("\n") : null),
 };
 
 export const LETTERS = {
-  verify: { asks: "button", subject: "Verify your Marshellis Games account", button: "Verify my account",
+  verify: { asks: "button", link: "yes", subject: "Verify your Marshellis Games account", button: "Verify my account",
     text: `Hello,\n\nOpen this link to verify your family account on Marshellis Games:\n\n{link}\n\nThe link works for 7 days. The page shows what we save about your child. We save nothing about them until you agree there.\n\nIf you did not sign up, ignore this email. We delete your address after 7 days.\n\nPrivacy policy: ${SITE}/privacy\n` },
   /** A family that is there already, asked again: nothing of theirs ends. */
-  askedAgain: { asks: "button", subject: "Please check your family account on Marshellis Games", button: "Read it and answer",
+  askedAgain: { asks: "button", link: "yes", subject: "Please check your family account on Marshellis Games", button: "Read it and answer",
     text: `Hello,\n\nPlease read what we save about your child, and tell us if it is OK:\n\n{link}\n\nThe link works for 7 days. Until you agree, everything you have goes on as before.\n\nPrivacy policy: ${SITE}/privacy\n` },
   /** The second email of "email plus": what they said yes to, whole, and how to take it back. */
   saidYes: { asks: "nothing", subject: "Your Marshellis Games family account is verified",
     text: `Hello,\n\nThank you, your family account is verified. There is nothing more you need to do. This email is for your records.\n\nYour family page: ${SITE}/family\n\nYou can take this back at any time: on that page, press "Take back my yes and delete everything", or write to privacy@marshellis.com. Write to us there too if it was not you who agreed.\n\nThis is what you agreed to on {date}:\n\n{notice}\n` },
-  prepared: { asks: "button", subject: "Your family account on Marshellis Games", button: "Choose a password",
+  prepared: { asks: "button", link: "start", subject: "Your family account on Marshellis Games", button: "Choose a password",
     text: `Hello,\n\nWe were asked to prepare a family account for you on Marshellis Games.\n\nOpen this link to choose a password and start:\n\n{link}\n\nThe link works once, for 7 days. The page shows what we save about your child. We save nothing else about them until you agree there.\n\nIf you do not want this, ignore this email. We delete what is in it, and your address, after 7 days.\n\nPrivacy policy: ${SITE}/privacy\n` },
-  preparedWithChildren: { asks: "button", subject: "Your family account on Marshellis Games", button: "Choose a password",
-    text: `Hello,\n\nWe were asked to prepare a family account for you on Marshellis Games, for:\n\n{born}\n\nOpen this link to choose a password and start:\n\n{link}\n\nThe link works once, for 7 days. The page shows what we save about your child. We save nothing else about them until you agree there.\n\nIf you do not want this, ignore this email. We delete what is in it, and your address, after 7 days.\n\nPrivacy policy: ${SITE}/privacy\n` },
-  moreChildren: { asks: "button", subject: "Add children to your Marshellis Games family?", button: "See it and answer",
-    text: `Hello,\n\nWe were asked to add this to your family account on Marshellis Games:\n\n{born}\n\nOpen this link to say yes:\n\n{link}\n\nThe link works once, for 7 days. Nothing is added before you say yes.\n\nIf you do not want this, do nothing.\n` },
-  newPassword: { asks: "button", subject: "A new password for Marshellis Games", button: "Choose a new password",
+  preparedWithChildren: { asks: "button", link: "start", subject: "Your family account on Marshellis Games", button: "Choose a password",
+    text: `Hello,\n\nWe were asked to prepare a family account for you on Marshellis Games. Open this link to choose a password and start:\n\n{link}\n\nThe account is for:\n\n{born}\n\nThe link works once, for 7 days. The page shows what we save about your child. We save nothing else about them until you agree there.\n\nIf you do not want this, ignore this email. We delete what is in it, and your address, after 7 days.\n\nPrivacy policy: ${SITE}/privacy\n` },
+  moreChildren: { asks: "button", link: "start", subject: "Add children to your Marshellis Games family?", button: "See it and answer",
+    text: `Hello,\n\nWe were asked to add children to your family account on Marshellis Games. Open this link to say yes:\n\n{link}\n\nWe were asked to add:\n\n{born}\n\nThe link works once, for 7 days. Nothing is added before you say yes.\n\nIf you do not want this, do nothing.\n` },
+  newPassword: { asks: "button", link: "reset", subject: "A new password for Marshellis Games", button: "Choose a new password",
     text: `Hello,\n\nSomebody asked for a new password for the family account with this address on ${SITE}.\n\nTo choose one, open this link. It works once, for one hour:\n{link}\n\nIf this was not you, do nothing. Your password stays as it is.\n` },
   passwordChanged: { asks: "nothing", subject: "Your password was changed",
     text: `Hello,\n\nThe password of your family account on ${SITE} was just changed. If you did that, there is nothing more to do.\n\nIf this was not you, write to privacy@marshellis.com right away.\n` },
-  betaAsk: { asks: "button", subject: "Please confirm: beta tester on Marshellis Games", button: "Read it and answer",
+  betaAsk: { asks: "button", link: "beta", subject: "Please confirm: beta tester on Marshellis Games", button: "Read it and answer",
     text: `Hello,\n\nYou asked to be a beta tester on Marshellis Games. To agree, open this link and press the button there:\n\n{link}\n\nThe link works for 7 days. That page shows everything you would agree to, and it is below too.\n\nIf this was not you, or you do not agree, do nothing. Nothing changes then.\n\nThis is what you would agree to:\n\n{beta}\n\nOur full privacy policy: ${SITE}/privacy\n` },
-  betaAskAlone: { asks: "button", subject: "Please confirm: beta tester on Marshellis Games", button: "Read it and answer",
+  betaAskAlone: { asks: "button", link: "beta", subject: "Please confirm: beta tester on Marshellis Games", button: "Read it and answer",
     text: `Hello,\n\nYou asked to be a beta tester on Marshellis Games. To agree, open this link and press the button there:\n\n{link}\n\nThe link works for 7 days. That page shows everything you would agree to, and it is below too.\n\nIf this was not you, or you do not agree, do nothing. Nothing changes then.\n\nThis is what you would agree to:\n\n{betaAlone}\n\nOur full privacy policy: ${SITE}/privacy\n` },
   betaYes: { asks: "nothing", subject: "You are a beta tester on Marshellis Games",
     text: `Hello,\n\nThank you. On {date} you agreed to this for your family:\n\n{beta}\n\nYou can stop at any time. Log in at ${SITE}/family and press "Stop being a beta tester". You lose nothing by it. To delete everything we keep about your family, press "Take back my yes and delete everything" there, or write to privacy@marshellis.com.\n\nIf you did not agree to this, press the same button, or write to us at that address.\n` },
@@ -66,7 +68,7 @@ export function write(letter: Letter, values: Values = {}): { subject: string; t
   const text = letter.text.replace(/\{(\w+)\}/g, (_, name: string) => {
     if (Object.hasOwn(WHOLE, name)) return WHOLE[name]!();
     given.delete(name);
-    const v = values[name as keyof Values], words = v === undefined || !Object.hasOwn(FILL, name) ? null : (FILL[name as keyof Values] as (v: unknown) => string | null)(v);
+    const v = values[name as keyof Values], words = v === undefined || !Object.hasOwn(FILL, name) ? null : (FILL[name as keyof Values] as (v: unknown, l: Letter) => string | null)(v, letter);
     if (words === null) throw new Error(`letter: bad ${name}`);
     return words;
   });

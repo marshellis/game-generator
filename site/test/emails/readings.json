@@ -36,7 +36,7 @@
   "on": "2027-01-01"
  },
  "prepared": {
-  "code": "e59a496f62714c52",
+  "code": "cc9ee07325935b62",
   "what": "Marshellis Games says someone asked it to prepare a family account for me.",
   "do": "If I want the account, open the link to choose a password and start; if not, ignore it.",
   "press": "Choose a password",
@@ -48,31 +48,31 @@
   "on": "2027-01-01"
  },
  "preparedWithChildren": {
-  "code": "cb867cfc3d68f594",
-  "what": "An invitation saying someone asked for a family account to be prepared for me on Marshellis Games, for two children born in 2014 and 2017.",
-  "do": "If I want the account, open the link to choose a password and start; if not, ignore it.",
+  "code": "f4419973769c0ccf",
+  "what": "Marshellis Games says it was asked to set up a family account for me, covering children born in 2014 and 2017.",
+  "do": "Open the link to choose a password and start the account, or ignore the email if I don't want it.",
   "press": "Choose a password",
   "where": "Open this link to choose a password and start:",
   "also": [],
   "clear": true,
-  "in_the_way": "It says 'We were asked' without saying who asked, and mentions agreeing on the next page, but the one action was still easy to see.",
+  "in_the_way": "",
   "by": "a fresh agent (Sonnet)",
   "on": "2027-01-01"
  },
  "moreChildren": {
-  "code": "9d44e632dbda0e9d",
-  "what": "Marshellis Games says it was asked to add two children, born in 2014 and 2017, to my family account and wants my okay.",
-  "do": "If I want the children added, open the link and say yes; if not, do nothing.",
+  "code": "be8a072b2741ea29",
+  "what": "Marshellis Games says it was asked to add two children (born 2014 and 2017) to my family account and wants my yes.",
+  "do": "Open the link to see the request and say yes if I want the children added, otherwise do nothing.",
   "press": "See it and answer",
   "where": "Open this link to say yes:",
   "also": [],
   "clear": true,
-  "in_the_way": "It doesn't say who asked for this, so I paused to wonder whether it was expected before deciding.",
+  "in_the_way": "It does not say who asked for the children to be added, which made me pause over whether to press it, though not over what the one action was.",
   "by": "a fresh agent (Sonnet)",
   "on": "2027-01-01"
  },
  "newPassword": {
-  "code": "aa3a8c0fca764630",
+  "code": "af3e5566ee794799",
   "what": "A password reset email for the Marshellis Games family account, sent because somebody asked for a new password.",
   "do": "If it was me who asked, open the link and choose a new password (it works once, for one hour); otherwise nothing.",
   "press": "Choose a new password",
@@ -96,7 +96,7 @@
   "on": "2027-01-01"
  },
  "betaAsk": {
-  "code": "5a5ae28865dcfd3f",
+  "code": "67ace0831359993d",
   "what": "Marshellis Games is asking me to confirm that I agree to be a beta tester, after a request to join that it says I made.",
   "do": "If I agree, open the link and press the button on that page; if I don't agree or didn't ask for this, do nothing.",
   "press": "Read it and answer",
@@ -108,7 +108,7 @@
   "on": "2027-01-01"
  },
  "betaAskAlone": {
-  "code": "7bae9004de60aeff",
+  "code": "a28c4c6733fa331a",
   "what": "Marshellis Games is asking me to confirm that I want to be a beta tester, which I apparently asked to be.",
   "do": "If I agree, open the link and press the button on that page; if I don't agree or it wasn't me, do nothing.",
   "press": "Read it and answer",

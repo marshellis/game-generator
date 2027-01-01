@@ -31,7 +31,7 @@ export async function make(input: { email?: unknown; name?: unknown; timezone?: 
   if (children.some((y) => !Number.isInteger(y) || y < year - 18 || y > year)) return err(400, "invalid-birth-year");
   if (!send) return err(503, "no-email");
   const old = await parentOf(to, d); let p = old;
-  if (old && agreed(old) && !children.length) return err(409, "has-an-account");
+  if (old && !waits(old) && !children.length) return err(409, "has-an-account");
   if (!p) p = await A.newParent(to, "", { name: input.name, timezone: input.timezone }, d, WAIT_SEC);
   if (!p) return err(409, "email-taken");
   const undo = async () => { if (!old) await drop(p!, d); };

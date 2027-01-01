@@ -11,6 +11,7 @@ gets went live with the whole legal notice above its one link, and the owner had
 - **The one thing to do comes first**, then the button, then everything else. If there is nothing to do, say so in the first lines.
 - A link on a line of its own is the button; `button` is its words (`mail-html.ts` makes the formatted email from the plain text).
 - A notice or agreement goes in whole (`{notice}`, `{beta}`), below the one thing to do. What it says is changed only with its version (`family/consent.ts`, `family/beta.ts`), never to make an email shorter.
+- A list that can grow (children) goes below the button: the check times it with 1, 2, 3 and 30.
 - It differs for some people? Make it a letter of its own, so that it is read too.
 
 ## How to have it read
@@ -20,11 +21,14 @@ In `site/`:
 3. Put its JSON answer in a file: `npm run emails -- record <name> <file>`. Commit `readings.json` with the change.
 
 The check counts the time itself: the words up to the place where the reader knew what to do, and up to the button, at four words a second. More than 15 seconds goes back.
-An email that went back cannot be read again until its words change: rewrite it, don't look for a kinder reader. An answer that is empty, broken, about other words, or that quotes
+Words that went back are kept in `back.json` beside the readings (commit it too) and are refused from then on: rewrite the email, don't look for a kinder reader. An answer that is empty, broken, about other words, or that quotes
 something the email does not say is no answer, and nothing is recorded.
 
 **Only the notice itself in the way?** Don't change it: put the email back as it was and ask the owner. One email stands so (`LEFT` in `site/test/emails/reading.ts`): the one that confirms a family's
 beta agreement, because the agreement asks a parent to tell their child something. No real family can get it yet; the day `OPEN` in `family/beta.ts` turns true, `test` is red until that is settled.
+
+**The same test also holds** what leaves for canopy, text and HTML, against what was read; the one way to send (`mail.ts` and who may use what in it); and how an email looks (`LOOK`).
+Changed `mail-html.ts`? Look at an email on a phone-sized screen, then write the new look down.
 
 **Never write an answer yourself.** The check can tell that an answer fits the email; it cannot tell who gave it.
 

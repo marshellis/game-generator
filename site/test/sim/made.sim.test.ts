@@ -69,6 +69,11 @@ describe("a family account we prepared", () => {
     up = true; expect((await yes()).ok).toBe(true);
     setMailer(null as never); expect((await ask([2014], "other@example.com")).json).toEqual({ error: "no-email" });
   });
+  it("a family that is there, with an older yes, and no children to add: refused, nothing sent", async () => {
+    const mum = await Parent.signup(w, "mum@example.com"), id = (await w.kv.get<string>(`parent:${mum.email}`))!; await w.browser().post(`${F}parent/consent`, { token: link("yes") });
+    const p = (await w.kv.get<any>(`parentid:${id}`)); await w.kv.set(`parentid:${id}`, { ...p, consent: { ts: 5, textVersion: "2026-10-30-draft", method: "attestation" } });
+    const n = sent.length; expect((await ask([], mum.email)).json).toEqual({ error: "has-an-account" }); expect(sent).toHaveLength(n); expect((await ask([2018], mum.email)).json).toMatchObject({ account: "there" });
+  });
   it("children for a family that is there: their password stays, and nothing is added before the yes", async () => {
     const mum = await Parent.signup(w, "mum@example.com"); await w.browser().post(`${F}parent/consent`, { token: link("yes") }); await mum.addChild("ava");
     expect((await ask([], mum.email)).json).toEqual({ error: "has-an-account" }); expect((await ask([2018], mum.email)).json).toMatchObject({ account: "there" });
