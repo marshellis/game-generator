@@ -27,7 +27,7 @@ describe("a family account we prepared", () => {
     const r = await yes({}, b); expect(r.status).toBe(200); expect(r.json.children).toHaveLength(2);
     const home = (await b.get(`${F}household`)).json; expect(home).toMatchObject({ household: { name: "The Greens", timezone: "Europe/Paris" }, consent: { agreed: true, method: "email-plus" } });
     expect(home.profiles.map((p: { birthYear: number }) => p.birthYear).sort()).toEqual([2014, 2017]);
-    expect(sent).toHaveLength(2); expect(sent[1].subject).toContain("You said yes"); expect(await waiting(w.deps())).toEqual([]);
+    expect(sent).toHaveLength(2); expect(sent[1].subject).toContain("is verified"); expect(await waiting(w.deps())).toEqual([]);
     expect((await new Parent(w, w.browser(), EMAIL).login()).ok).toBe(true);
     w.advance(30 * DAY); expect((await new Parent(w, w.browser(), EMAIL).login()).ok).toBe(true);   // the week was only for the waiting
   });

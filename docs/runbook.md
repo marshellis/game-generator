@@ -148,4 +148,5 @@ written to; a parent who only ticked the box says yes by email before adding ano
 - **Only the switch turns it off again.** At the day's limit, or while canopy is away, the site stays "on" and tells the parent that the email could not be sent.
 - **A message that did not go** is a log line `mail-<canopy's code>`, never to whom. `suppressed` = that address bounced or complained before; `daily_limit` = raise it in canopy.
 - We try once more by ourselves only when that cannot send it twice.
+- **What they say, and how a new or changed one gets read before it is released:** [emails.md](emails.md). `test` is red without that.
 - **The formatted version is made from the plain text** (`site/src/lib/mail-html.ts`): a link on a line of its own is the button, `button` its words. If canopy refuses the HTML (log line `mail-bad_html`), the plain words go alone.

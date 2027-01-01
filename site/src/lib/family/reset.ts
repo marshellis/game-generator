@@ -21,8 +21,7 @@ async function sendReset(email: string, d: FamilyDeps): Promise<void> {
   const id = await d.kv.get<string>(A.parentKey(email)), p = id ? await d.kv.get<ParentRecord>(A.parentIdKey(id)) : null, send = mailer();
   if (!p || !send || (await d.kv.incr(`near:reset:${p.id}`, 86400)) > RESETS_A_DAY) return;
   const link = `${SITE}/family#reset=${signToken("reset", `${p.id}.${mark(p)}`, d.secret, nowSec(d))}`;
-  await send({ to: p.email, subject: "A new password for Marshellis Games", button: "Choose a new password",
-    text: `Hello,\n\nSomebody asked for a new password for the family account with this address on ${SITE}.\n\nTo choose one, open this link. It works once, for one hour:\n${link}\n\nIf this was not you, do nothing. Your password stays as it is.\n` });
+  await send(p.email, "newPassword", { link });
 }
 /** The answer is the same whether we know the address or not, and does not wait for the email: neither says who has an account here. */
 export async function forgot(input: { email?: unknown }, d: FamilyDeps): Promise<FamilyResult> {
@@ -43,8 +42,7 @@ export async function reset(input: { token?: unknown; password?: unknown }, d: F
   // An account still waiting for its first yes keeps its end date.
   await d.kv.set(A.parentIdKey(p.id), next, { ttlSec: p.consent.method === "waiting" ? Math.max(60, WAIT_SEC - Math.floor((d.now - p.consent.ts) / 1000)) : undefined });
   await d.kv.del(`plock:${p.email}`);
-  const told = Promise.resolve(mailer()?.({ to: p.email, subject: "Your password was changed",
-    text: `Hello,\n\nThe password of your family account on ${SITE} was just changed.\n\nIf this was not you, write to privacy@marshellis.com right away.\n` }));
+  const told = Promise.resolve(mailer()?.(p.email, "passwordChanged"));
   if (d.after) d.after(told); else await told;
   return { status: 200, json: { ok: true }, cookies: A.deviceCookies(next, d) };
 }

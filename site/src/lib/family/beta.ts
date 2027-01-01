@@ -53,7 +53,6 @@ export const BETA_SIGN_ALONE = "I am a grown-up, and this account is mine. I agr
 
 const SITE = "https://games.marshellis.com", INDEX = "beta:families";
 const err = (status: number, error: string): FamilyResult => ({ status, json: { error } }), ok = (json: object): FamilyResult => ({ status: 200, json });
-const text = (alone: boolean) => (alone ? BETA_TEXT_ALONE : BETA_TEXT).map((t) => `- ${t}`).join("\n");
 const may = async (p: ParentRecord, d: FamilyDeps) => open() || (await isTestFamily(d.kv, p.householdId));
 
 /** Reads the record again under a lock, so an invitation and a yes at the same moment do not undo each other. */
@@ -119,10 +118,7 @@ export async function ask(r: Req, d: FamilyDeps): Promise<FamilyResult> {
   if (!send) return err(503, "no-email");
   if (!(await d.kv.set(`near:mail:${p.id}`, 1, { nx: true, ttlSec: 60 }))) return err(429, "email-just-sent");
   const link = `${SITE}/family#beta=${signToken("beta", `${p.id}:${BETA_VERSION}:${d.now}${alone ? ":alone" : ""}`, d.secret, Math.floor(d.now / 1000))}`;
-  if (!(await send({
-    to: p.email, subject: "Please confirm: beta tester on Marshellis Games", button: "Read it and answer",
-    text: `Hello,\n\nYou asked to be a beta tester on ${SITE}. This is what you would agree to:\n\n${text(alone)}\n\nOur full privacy policy: ${SITE}/privacy\n\nTo agree, open this link and press the button there. It works for 7 days:\n${link}\n\nIf this was not you, or you do not agree, do nothing. Nothing changes then.\n`,
-  }))) return err(502, "email-failed");
+  if (!(await send(p.email, alone ? "betaAskAlone" : "betaAsk", { link }))) return err(502, "email-failed");
   const now = await change(p.id, d, (b) => b && { ...b, asked: d.now });
   return now?.beta ? ok({ beta: betaView(now) }) : err(404, "not-found");
 }
@@ -135,10 +131,7 @@ export async function confirm(input: { token?: unknown }, d: FamilyDeps): Promis
   const send = mailer(), alone = whose === "alone";
   if (alone && (await hasChildren(p, d))) return err(410, "link-ended");
   // As with the family's own yes: without the second email there is no yes, and the link still works.
-  if (!send || !(await send({
-    to: p.email, subject: "You are a beta tester on Marshellis Games",
-    text: `Hello,\n\nThank you. On ${new Date(d.now).toISOString().slice(0, 10)} you agreed to this${alone ? "" : " for your family"}:\n\n${text(alone)}\n\nYou can stop at any time. Log in at ${SITE}/family and press "Stop being a beta tester". You lose nothing by it. To delete everything we keep about ${alone ? "you" : "your family"}, press "Take back my yes and delete everything" there, or write to privacy@marshellis.com.\n\nIf you did not agree to this, press the same button, or write to us at that address.\n`,
-  }))) return err(502, "email-failed");
+  if (!send || !(await send(p.email, alone ? "betaYesAlone" : "betaYes", { date: new Date(d.now).toISOString().slice(0, 10) }))) return err(502, "email-failed");
   const now = await change(p.id, d, (b) => { if (!b || b.asked !== Number(asked)) return b; const { asked: _asked, ...rest } = b; return { ...rest, yes: { ts: d.now, textVersion: version, ...(alone && { alone: true as const }) } }; });
   return now && inBeta(now) ? ok({ ok: true }) : err(410, "link-ended");
 }

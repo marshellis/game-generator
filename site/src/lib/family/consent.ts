@@ -69,14 +69,7 @@ const keep = (old: Consent | undefined, now: Consent): Consent => {
  *  confirms it (`sayYes`): docs/legal/ftc-check.md says why it may be there. */
 async function sendLink(p: ParentRecord, d: FamilyDeps): Promise<boolean> {
   const link = `${SITE}/family#yes=${signToken("consent", p.id, d.secret, Math.floor(d.now / 1000))}`;
-  if (p.consent.method !== "waiting") return mailer()!({   // a family that is there already, asked again: nothing of theirs ends
-    to: p.email, subject: "Please check your family account on Marshellis Games", button: "Read it and answer",
-    text: `Hello,\n\nPlease read what we save about your child, and tell us if it is OK:\n\n${link}\n\nThe link works for 7 days. Until you agree, everything you have goes on as before.\n\nPrivacy policy: ${SITE}/privacy\n`,
-  });
-  return mailer()!({
-    to: p.email, subject: "Verify your Marshellis Games account", button: "Verify my account",
-    text: `Hello,\n\nOpen this link to verify your family account on Marshellis Games:\n\n${link}\n\nThe link works for 7 days. The page shows what we save about your child. We save nothing about them until you agree there.\n\nIf you did not sign up, ignore this email. We delete your address after 7 days.\n\nPrivacy policy: ${SITE}/privacy\n`,
-  });
+  return mailer()!(p.email, p.consent.method === "waiting" ? "verify" : "askedAgain", { link });
 }
 
 /** For a new parent, or one who has to agree again. Sends the email, or takes the ticked statement when there is no email. */
@@ -119,10 +112,7 @@ export async function confirm(input: { token?: unknown }, d: FamilyDeps): Promis
 /** Record a yes that came through a link in our email. The second email is part of it: if it cannot be sent, the yes is not recorded and the link still works. */
 export async function sayYes(p: ParentRecord, d: FamilyDeps): Promise<ParentRecord | null> {
   const send = mailer(), now: ParentRecord = { ...p, consent: keep(p.consent, { ts: d.now, textVersion: CONSENT_VERSION, method: "email-plus" }) };
-  if (!send || !(await send({
-    to: p.email, subject: "You said yes: your family on Marshellis Games",
-    text: `Hello,\n\nThank you, your family account is verified. Your family page: ${SITE}/family\n\nYou can take this back at any time: on that page, press "Take back my yes and delete everything", or write to privacy@marshellis.com. Write to us there too if it was not you who agreed.\n\nFor your records, this is what you agreed to on ${new Date(d.now).toISOString().slice(0, 10)}:\n\n${NOTICE.join("\n\n")}\n`,
-  }))) return null;
+  if (!send || !(await send(p.email, "saidYes", { date: new Date(d.now).toISOString().slice(0, 10) }))) return null;
   await save(now, d);
   return now;
 }

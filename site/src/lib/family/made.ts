@@ -4,7 +4,7 @@ import * as A from "./accounts";
 import type { FamilyDeps, FamilyResult } from "./accounts";
 import type { Household, ParentRecord } from "./types";
 import { agreed, CONSENT_VERSION, deleteFamily, resend, sayYes, WAIT_SEC } from "./consent";
-import { mailer } from "../mail";
+import { mailer, type Post } from "../mail";
 import { nickname } from "../profile/nicknames";
 import { signToken, verifyToken } from "./token";
 import { register } from "./router";
@@ -17,13 +17,11 @@ const err = (status: number, error: string): FamilyResult => ({ status, json: { 
 const sec = (d: FamilyDeps) => Math.floor(d.now / 1000);
 const parentOf = async (email: string, d: FamilyDeps) => { const id = await d.kv.get<string>(A.parentKey(email)); return id ? d.kv.get<ParentRecord>(A.parentIdKey(id)) : null; };
 const address = (x: unknown) => { const e = String(x ?? "").trim().toLowerCase(); return A.EMAIL_RE.test(e) && e.length <= 120 ? e : null; };
-const born = (years: number[]) => years.map((y) => `- a child born in ${y}`).join("\n");
 
-function email(p: ParentRecord, plan: Plan, d: FamilyDeps) {
-  const link = `${SITE}/family#start=${signToken("start", `${p.id}.${plan.at}`, d.secret, sec(d))}`, kids = plan.children.length > 0;
-  if (!waits(p)) return { to: p.email, subject: "Add to your family on Marshellis Games", button: "See it and answer", text: `Hello,\n\nWe were asked to add this to your family account on ${SITE}:\n\n${born(plan.children)}\n\nNothing is added before you say yes. Open this link to do that. It works once, for 7 days:\n${link}\n\nIf you do not want this, do nothing.\n` };
-  return { to: p.email, subject: "Your family account on Marshellis Games", button: "Choose a password",
-    text: `Hello,\n\nWe were asked to prepare a family account for you on Marshellis Games${kids ? `, for:\n\n${born(plan.children)}` : "."}\n\nOpen this link to choose a password and start:\n\n${link}\n\nThe link works once, for 7 days. The page shows what we save about your child. We save nothing else about them until you agree there.\n\nIf you do not want this, ignore this email. We delete what is in it, and your address, after 7 days.\n\nPrivacy policy: ${SITE}/privacy\n` };
+function post(send: Post, p: ParentRecord, { at, children: born }: Plan, d: FamilyDeps) {
+  const link = `${SITE}/family#start=${signToken("start", `${p.id}.${at}`, d.secret, sec(d))}`;
+  if (!waits(p)) return send(p.email, "moreChildren", { link, born });
+  return born.length ? send(p.email, "preparedWithChildren", { link, born }) : send(p.email, "prepared", { link });
 }
 
 /** Only for our own machines. A new account, or children for one that is there: either way nothing happens before the grown-up's yes. Again for the same address: a new email, and the old link ends. */
@@ -39,7 +37,7 @@ export async function make(input: { email?: unknown; name?: unknown; timezone?: 
   const undo = async () => { if (!old) await drop(p!, d); };
   if (!(await A.roomFor(p, children.length, d))) { await undo(); return err(402, "profile-limit"); }
   const plan: Plan = { at: d.now, children };
-  if (!(await send(email(p, plan, d)))) { await undo(); return err(502, "email-failed"); }
+  if (!(await post(send, p, plan, d))) { await undo(); return err(502, "email-failed"); }
   await d.kv.set(planKey(p.id), plan, { ttlSec: WAIT_SEC });
   if (waits(p)) await A.keepWaiting(p, d, WAIT_SEC);   // the week starts with the newest email
   return { status: 201, json: { email: to, account: !old ? "new" : waits(old) ? "waiting" : "there", children } };
