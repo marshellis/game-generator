@@ -158,7 +158,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     var firstYes = function () { return hh.consent.waiting && !hh.consent.agreed && hh.consent.method === "waiting"; };
     function consentView() {
       if (hh.consent.agreed && !hh.consent.news.length) return "";
-      if (firstYes()) return '<div class="' + card + '"><h1>Check your email</h1><p class="mt-2">We sent a link to <b class="break-all">' + esc(hh.email) + "</b>. Open it and say yes, then add your kids here.</p>" +
+      if (firstYes()) return '<div class="' + card + '"><h1>Check your email</h1><p class="mt-2">We sent a link to <b class="break-all">' + esc(hh.email) + "</b>. Open it to verify your account, then add your kids here.</p>" +
         '<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><button data-agree class="' + btn2 + '">Send the email again</button><button data-again class="btn-text">Wrong address? Start again</button></div><p data-aerr ' + bad + '></p><p class="hint mt-2">Nothing there? Look in your spam folder. The link works for 7 days.</p></div>';
       return '<div class="' + card + ' !border-[var(--yellow)]"><h3 class="text-lg font-bold">' + (hh.consent.waiting ? "Check your email" : hh.consent.news.length ? "Something is new. Is it OK with you?" : "Before we save anything about your child") + "</h3>" +
         (hh.consent.waiting ? '<p class="mt-1 text-slate-700">We sent a link to ' + esc(hh.email) + ". Open it and agree there." + (hh.consent.agreed ? "" : " Then you can add your kids.") + "</p>" : "") +
@@ -194,7 +194,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       notice = notice || (await api("notice")).json;
       only(true);
       if (!notice) return (root.textContent = "We could not reach the site. Reload to try again.");
-      root.innerHTML = '<div class="' + card + '"><h1>Say yes, then add your kids</h1><p class="mt-2">To save your kids\' scores and games we keep a few things about them. We never sell any of it, and there are no ads. You can change your mind and delete it all at any time.</p>' +
+      root.innerHTML = '<div class="' + card + '"><h1>Verify your account</h1><p class="mt-2">To save your kids\' scores and games we keep a few things about them. We never sell any of it, and there are no ads. You can change your mind and delete it all at any time.</p>' +
         '<h2 class="mt-6">What we keep, and why</h2>' + noticeList() + '<p><a class="underline" href="/privacy" target="_blank">Full privacy policy</a></p>' +
         '<button id="yes" class="' + btn + ' mt-4">I am their parent or guardian, and I agree</button><p id="er" ' + bad + '></p><p class="hint mt-2">If you do not agree, close this page. We delete your address after 7 days.</p></div>';
       document.getElementById("yes").onclick = async function () {

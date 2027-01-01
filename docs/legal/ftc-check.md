@@ -10,7 +10,7 @@ This is our own reading, not legal advice and not a certificate. Do it again aft
 | 2. A clear policy, linked from the home page and where information is asked for | In the footer of every page, next to the parent's yes | Yes |
 | 2. Name, postal address, phone and email of who runs it | Name and email. The page says the address and phone are coming | **No: address and phone** |
 | 2. What is kept, why, how long, who handles it | Tables made from the code, with a test | Yes |
-| 3. A notice to the parent before anything is kept | Six short lines, in the email and again on the page where the parent says yes, above the button | Yes |
+| 3. A notice to the parent before anything is kept | Six short lines on the page our email opens, above the button that says yes, and again in the second email | Yes |
 | 4. A real way for the parent to say yes | By email, and a second email that confirms it ("email plus") | Yes, while we disclose nothing (below) |
 | 4. A separate yes for showing things to others | Leaderboards are off until the parent turns them on | Yes |
 | 5. See, correct, delete, take back the yes | Buttons on the family page | Yes |
@@ -21,7 +21,9 @@ This is our own reading, not legal advice and not a certificate. Do it again aft
 Read again 2027-01-01, when it moved off that page. **No, as long as it comes before the yes, and nothing about a child is kept until then.**
 - 312.4(a) and 312.5(a)(1): notice and a parent's yes come "prior to collecting, using, or disclosing personal information from children". Signing up takes a parent's email address and password, nothing about a child.
   312.5(c)(1) allows the address, when its purpose is "to provide notice and obtain parental consent"; without a yes we delete it after 7 days (the notice says so: 312.4(c)(1)(vii)).
-- 312.4(b) and (c)(1): the direct notice must reach the parent, whole. It is in the email, and on the page behind its link, before the button.
+- 312.4(b) and (c)(1): the direct notice must reach the parent, whole. It is on the page that our email opens, before the button, and nobody can say yes without that page. Since 2027-01-01 the email itself is short (the owner's choice): verify your account, the
+  link, that nothing about the child is saved before they agree, that we delete the address after 7 days, and the policy. That the notice may be one press behind the email is our reading: the rule says what the notice holds and that it reaches the parent
+  before the yes, and does not name the email as the only place. The second email repeats all of it.
 - 312.4(d): a clearly labelled link to the policy "in close proximity to the requests for information". So that link, and only that, stays beside the sign-up button.
 - 312.5(b)(2)(viii), email plus: unchanged. The yes is the button behind our email, and a second email confirms it. Signing up records `waiting`, never a yes. Where the site cannot send email, the family page
   shows the whole notice with the button under it; before 2027-01-01 the tick at sign-up was that yes.

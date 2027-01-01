@@ -65,11 +65,17 @@ const keep = (old: Consent | undefined, now: Consent): Consent => {
   return { ...now, before: [...before, was].slice(-10) };
 };
 
+/** One thing to do and one link. The whole notice is on the page behind the link, above the button that says yes, and again in the email that
+ *  confirms it (`sayYes`): docs/legal/ftc-check.md says why it may be there. */
 async function sendLink(p: ParentRecord, d: FamilyDeps): Promise<boolean> {
   const link = `${SITE}/family#yes=${signToken("consent", p.id, d.secret, Math.floor(d.now / 1000))}`;
+  if (p.consent.method !== "waiting") return mailer()!({   // a family that is there already, asked again: nothing of theirs ends
+    to: p.email, subject: "Please check your family account on Marshellis Games",
+    text: `Hello,\n\nPlease read what we save about your child, and tell us if it is OK:\n\n${link}\n\nThe link works for 7 days. Until you agree, everything you have goes on as before.\n\nPrivacy policy: ${SITE}/privacy\n`,
+  });
   return mailer()!({
-    to: p.email, subject: "Please say yes before your child joins Marshellis Games",
-    text: `Hello,\n\nSomebody used this address to make a family account on ${SITE}. Before we save anything about your child, we need your yes:\n\n${NOTICE.map((n) => `- ${n}`).join("\n")}\n\nOur full privacy policy: ${SITE}/privacy\n\nTo say yes, open this link and agree there. It works for 7 days:\n${link}\n\nIf this was not you, or you do not agree, do nothing. We then delete this address after 7 days and will not write again.\n`,
+    to: p.email, subject: "Verify your Marshellis Games account",
+    text: `Hello,\n\nOpen this link to verify your family account on Marshellis Games:\n\n${link}\n\nThe link works for 7 days. The page shows what we save about your child. We save nothing about them until you agree there.\n\nIf you did not sign up, ignore this email. We delete your address after 7 days.\n\nPrivacy policy: ${SITE}/privacy\n`,
   });
 }
 
@@ -94,6 +100,14 @@ export async function agree(t: Tokens, input: { version?: unknown }, d: FamilyDe
   return { status: 200, json: { consent: consentView((await d.kv.get<ParentRecord>(A.parentIdKey(p.id)))!, asking) } };
 }
 
+/** The email once more, for somebody who signed up and has not said yes: only our own machines ask (made.ts `admin`). The 7 days start again. */
+export async function resend(p: ParentRecord | null, d: FamilyDeps): Promise<FamilyResult> {
+  if (!byEmail()) return err(503, "no-email");
+  if (!p || p.consent.method !== "waiting" || !p.pwHash) return err(404, "nothing-waits");
+  if (!(await d.kv.set(`near:mail:${p.id}`, 1, { nx: true, ttlSec: 60 }))) return err(429, "email-just-sent");
+  return (await askConsent(p, d, true)) ? { status: 200, json: { email: p.email } } : err(502, "email-failed");
+}
+
 /** The button behind the emailed link. A POST with the token, so a mail scanner that opens links agrees to nothing. */
 export async function confirm(input: { token?: unknown }, d: FamilyDeps): Promise<FamilyResult> {
   const id = verifyToken("consent", String(input.token ?? ""), d.secret, Math.floor(d.now / 1000), WAIT_SEC);
@@ -107,7 +121,7 @@ export async function sayYes(p: ParentRecord, d: FamilyDeps): Promise<ParentReco
   const send = mailer(), now: ParentRecord = { ...p, consent: keep(p.consent, { ts: d.now, textVersion: CONSENT_VERSION, method: "email-plus" }) };
   if (!send || !(await send({
     to: p.email, subject: "You said yes: your family on Marshellis Games",
-    text: `Hello,\n\nThank you. On ${new Date(d.now).toISOString().slice(0, 10)} you agreed that we keep what is listed here about your child, for the reasons given:\n\n${NOTICE.map((n) => `- ${n}`).join("\n")}\n\nYou can take this back at any time. Log in at ${SITE}/family and press "Take back my yes and delete everything", or write to privacy@marshellis.com.\n\nIf you did not agree to this, write to us at that address and we will delete the account.\n`,
+    text: `Hello,\n\nThank you, your family account is verified. Your family page: ${SITE}/family\n\nYou can take this back at any time: on that page, press "Take back my yes and delete everything", or write to privacy@marshellis.com. Write to us there too if it was not you who agreed.\n\nFor your records, this is what you agreed to on ${new Date(d.now).toISOString().slice(0, 10)}:\n\n${NOTICE.join("\n\n")}\n`,
   }))) return null;
   await save(now, d);
   return now;

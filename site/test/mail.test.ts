@@ -75,7 +75,7 @@ describe("on or off", () => {
 
 describe("our messages", () => {
   it("no subject holds a link, a code or anything filled in: canopy lists subjects", async () => {
-    const fs = await import("node:fs"), src = ["family/consent.ts", "family/reset.ts", "privacy/retention.ts"].map((f) => fs.readFileSync(new URL(`../src/lib/${f}`, import.meta.url), "utf8")).join("\n");
+    const fs = await import("node:fs"), src = ["family/consent.ts", "family/reset.ts", "family/made.ts", "privacy/retention.ts"].map((f) => fs.readFileSync(new URL(`../src/lib/${f}`, import.meta.url), "utf8")).join("\n");
     const subjects = [...src.matchAll(/subject: ([`"'])(.*?)\1/g)]; expect(subjects).toHaveLength((src.match(/subject:/g) ?? []).length); expect(subjects.length).toBeGreaterThanOrEqual(5);
     for (const [, , s] of subjects) { expect(s).not.toMatch(/\$\{|https?:|\n/); expect(s.length).toBeLessThanOrEqual(200); }
   });

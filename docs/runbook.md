@@ -70,6 +70,7 @@ For somebody who asked us for one. `/api/admin/families` takes the same bearer t
 A=https://games.marshellis.com/api/admin/families
 {"action":"make","email":"...","children":[2014,2017],"name":"...","timezone":"America/Denver"}   # children: birth years. name and timezone may be left out
 {"action":"unmake","email":"..."}   # take it back before they said yes
+{"action":"resend","email":"..."}   # "Verify your account" once more, to somebody who signed up by themself and still waits. Changes nothing but the 7 days, which start again
 ```
 - `GET` lists the ones that wait for a yes. `make` sends that address one email. The grown-up opens it, chooses a password and presses one button; then
   the account and the children are there, each with a nickname we picked. We never know the password, and nobody can say yes for them.
