@@ -1,6 +1,7 @@
 // Email through canopy: off until the owner's switch, never twice, and a bad minute at canopy changes nothing for parents.
 import { generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LETTERS } from "../src/lib/letters";
 import { memoryKV } from "../src/lib/family/kv";
 import { askMail, canopyMailer, forgetMail, mailer, readMail, setMailer } from "../src/lib/mail";
 import { mailHtml } from "../src/lib/mail-html";
@@ -95,12 +96,7 @@ describe("the HTML", () => {
 });
 
 describe("our messages", () => {
-  it("whoever sends a link to press names its button", async () => {
-    const fs = await import("node:fs"); for (const f of ["consent", "made", "reset", "beta"]) { const src = fs.readFileSync(new URL(`../src/lib/family/${f}.ts`, import.meta.url), "utf8"); expect((src.match(/button: "/g) ?? []).length, f).toBe((src.match(/\\n\$\{link\}\\n/g) ?? []).length); }
-  });
-  it("no subject holds a link, a code or anything filled in: canopy lists subjects", async () => {
-    const fs = await import("node:fs"), src = ["family/consent.ts", "family/reset.ts", "family/made.ts", "privacy/retention.ts"].map((f) => fs.readFileSync(new URL(`../src/lib/${f}`, import.meta.url), "utf8")).join("\n");
-    const subjects = [...src.matchAll(/subject: ([`"'])(.*?)\1/g)]; expect(subjects).toHaveLength((src.match(/subject:/g) ?? []).length); expect(subjects.length).toBeGreaterThanOrEqual(5);
-    for (const [, , s] of subjects) { expect(s).not.toMatch(/\$\{|https?:|\n/); expect(s.length).toBeLessThanOrEqual(200); }
+  it("no subject holds a link, a code or anything filled in: canopy lists subjects", () => {
+    for (const { subject } of Object.values(LETTERS)) { expect(subject).not.toMatch(/[{}]|https?:|\n/); expect(subject.length).toBeLessThanOrEqual(200); }
   });
 });

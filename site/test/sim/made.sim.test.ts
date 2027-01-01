@@ -27,7 +27,7 @@ describe("a family account we prepared", () => {
     const r = await yes({}, b); expect(r.status).toBe(200); expect(r.json.children).toHaveLength(2);
     const home = (await b.get(`${F}household`)).json; expect(home).toMatchObject({ household: { name: "The Greens", timezone: "Europe/Paris" }, consent: { agreed: true, method: "email-plus" } });
     expect(home.profiles.map((p: { birthYear: number }) => p.birthYear).sort()).toEqual([2014, 2017]);
-    expect(sent).toHaveLength(2); expect(sent[1].subject).toContain("You said yes"); expect(await waiting(w.deps())).toEqual([]);
+    expect(sent).toHaveLength(2); expect(sent[1].subject).toContain("is verified"); expect(await waiting(w.deps())).toEqual([]);
     expect((await new Parent(w, w.browser(), EMAIL).login()).ok).toBe(true);
     w.advance(30 * DAY); expect((await new Parent(w, w.browser(), EMAIL).login()).ok).toBe(true);   // the week was only for the waiting
   });
@@ -68,6 +68,11 @@ describe("a family account we prepared", () => {
     up = true; await ask(); up = false; expect((await yes()).json.error).toBe("email-failed"); expect(keys().some((k) => k.startsWith("profile:"))).toBe(false);
     up = true; expect((await yes()).ok).toBe(true);
     setMailer(null as never); expect((await ask([2014], "other@example.com")).json).toEqual({ error: "no-email" });
+  });
+  it("a family that is there, with an older yes, and no children to add: refused, nothing sent", async () => {
+    const mum = await Parent.signup(w, "mum@example.com"), id = (await w.kv.get<string>(`parent:${mum.email}`))!; await w.browser().post(`${F}parent/consent`, { token: link("yes") });
+    const p = (await w.kv.get<any>(`parentid:${id}`)); await w.kv.set(`parentid:${id}`, { ...p, consent: { ts: 5, textVersion: "2026-10-30-draft", method: "attestation" } });
+    const n = sent.length; expect((await ask([], mum.email)).json).toEqual({ error: "has-an-account" }); expect(sent).toHaveLength(n); expect((await ask([2018], mum.email)).json).toMatchObject({ account: "there" });
   });
   it("children for a family that is there: their password stays, and nothing is added before the yes", async () => {
     const mum = await Parent.signup(w, "mum@example.com"); await w.browser().post(`${F}parent/consent`, { token: link("yes") }); await mum.addChild("ava");

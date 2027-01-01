@@ -12,6 +12,7 @@
     "policy": "node scripts/policy.mjs",
     "postinstall": "node scripts/games.mjs",
     "games": "node scripts/games.mjs",
+    "emails": "node scripts/emails.mjs",
     "studio": "node scripts/studio.mjs",
     "robot": "node e2e/robot-check.mjs",
     "label": "node scripts/label.mjs",

@@ -6,12 +6,16 @@ import { randomUUID, type KeyObject } from "node:crypto";
 import type { KV } from "./family/kv";
 import { CANOPY, refusal, requestToken, signingKey } from "./report/canopy";
 import { log } from "./report/log";
+import { letter, type LetterName, type Values } from "./letters";
 import { mailHtml } from "./mail-html";
 
 /** `button`: the words on the button, for the link that stands on a line of its own in `text` (mail-html.ts). */
 export interface Mail { to: string; subject: string; text: string; button?: string }
 /** True only when canopy says it has gone. False: refused, or nobody knows; the caller must not count on it. */
 export type Mailer = (m: Mail) => Promise<boolean>;
+/** What the rest of the site sends with: a letter by its name (letters.ts), so no email goes out that nobody has read. */
+export type Post = (to: string, name: LetterName, values?: Values) => Promise<boolean>;
+export const posting = (send: Mailer): Post => async (to, name, values) => send({ to, ...letter(name, values) });
 const URL_ = `${CANOPY}/api/product/v1/mail`, NOTE = "rep:mail", FRESH_MS = 30_000;
 interface Note { on: boolean; code: string }
 
@@ -62,8 +66,8 @@ export async function readMail(kv: KV, nowMs: number): Promise<void> {
   if (nowMs - readAt < FRESH_MS) return;
   on = (await kv.get<Note>(NOTE))?.on === true; readAt = nowMs;
 }
-export function mailer(): Mailer | null {
-  if (forTests !== undefined) return forTests;
+export function mailer(): Post | null {
+  if (forTests !== undefined) return forTests && posting(forTests);
   const key = on ? signingKey() : null;
-  return key && canopyMailer(key);
+  return key && posting(canopyMailer(key));
 }

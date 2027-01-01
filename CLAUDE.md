@@ -91,6 +91,8 @@ username accounts. **What is sold is data: `site/src/config/money.json` ([docs/m
 adding it there). **Only `site/src/lib/host.ts` may ask which host we are on**; the address rules in `vercel.json` must also work on a server of our own (`docs/hosting.md`). Rules of the road: the server is the source of truth for time; destructive parent actions need the password; every state-changing
 request is Origin-checked; `SESSION_SECRET` and `GAME_PASS_SECRET` stay separate; fail closed.
 
+**Every email to a parent is a letter in `site/src/lib/letters.ts`. A new or changed one needs a fresh agent's reading, or `test` is red: [docs/emails.md](docs/emails.md).** (A changed `NOTICE` or `BETA_TEXT` changes emails too.)
+
 ## Game studio (`docs/studio.md`)
 Families we gave access to make games at `/studio` with Game Maker (an agent in canopy) and ask to publish them to `/made/<id>`, which takes an owner's yes to exactly those files (`review.ts`; `liveVersion` is the one gate); code in `site/src/lib/studio/`. The page never tells
 the agent about publishing. A change to what is typed, kept or sent: `notice.ts`, `NOTICE_VERSION` and the privacy inventory first.

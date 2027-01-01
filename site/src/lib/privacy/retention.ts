@@ -10,7 +10,7 @@ import { householdKey, parentIdKey } from "../family/accounts";
 import { deleteFamily } from "../family/consent";
 import { isLive, purchases } from "../family/purchases";
 import { deletePlayer, onlyYesOnBoards } from "../profile/records";
-import type { Mailer } from "../mail";
+import type { Post } from "../mail";
 import { STORED } from "./inventory";
 
 export const IDLE_MONTHS = 12, NOTICE_DAYS = 30;
@@ -45,7 +45,7 @@ export interface Report {
   families: number; families_idle: number; families_told: number; families_deleted: number;
   /** Idle families we cannot write to, because no email sender is set up. */ families_waiting_for_email: number;
 }
-interface Deps { kv: KV; store: Store; now: number; timers?: Timers; mail: Mailer | null; deleting: boolean }
+interface Deps { kv: KV; store: Store; now: number; timers?: Timers; mail: Post | null; deleting: boolean }
 
 export async function retention(d: Deps, run: boolean): Promise<Report> {
   const keys = await d.kv.keys(""), names = (p: string) => keys.filter((k) => k.startsWith(p)).map((k) => k.slice(p.length));
@@ -82,10 +82,7 @@ export async function retention(d: Deps, run: boolean): Promise<Report> {
     if (!d.mail) { out.families_waiting_for_email++; continue; }
     if (!out.deleting || !parents.length) continue;
     if (!hh.noticeAt || hh.noticeAt < last) {
-      const told = await Promise.all(parents.map((p) => d.mail!({
-        to: p.email, subject: "Your Marshellis Games family will be deleted in 30 days",
-        text: `Hello,\n\nNobody in your family has used Marshellis Games for 12 months, so we will delete the account and everything in it in ${NOTICE_DAYS} days.\n\nTo keep it, log in at https://games.marshellis.com/family before then.\n\nTo delete it now, do nothing, or press "Take back my yes and delete everything" on that page.\n`,
-      })));
+      const told = await Promise.all(parents.map((p) => d.mail!(p.email, "unused")));
       if (told.every(Boolean)) { await d.kv.set(householdKey(id), { ...hh, noticeAt: d.now }); out.families_told++; }
     } else if (d.now - hh.noticeAt >= NOTICE_DAYS * 86400_000) {
       for (const p of parents) await deleteFamily(p, hh, d as never);

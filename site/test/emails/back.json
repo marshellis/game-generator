@@ -1,0 +1,27 @@
+[
+ {
+  "name": "unused",
+  "code": "a7870f5a55b89641",
+  "why": "no button; \"to delete it now, do nothing\" says two things"
+ },
+ {
+  "name": "betaYes",
+  "code": "889176e87e0478d2",
+  "why": "known after 72 seconds; the agreement asks the parent to tell their child something"
+ },
+ {
+  "name": "betaYes",
+  "code": "44c4a9b602ffb8f5",
+  "why": "the agreement asks the parent to tell their child something"
+ },
+ {
+  "name": "betaYes",
+  "code": "4a28ccc8df960a2e",
+  "why": "the agreement asks the parent to tell their child something"
+ },
+ {
+  "name": "saidYes",
+  "code": "6c1bc623523635a4",
+  "why": "\"Keep this email for your records\" is one more thing to do"
+ }
+]

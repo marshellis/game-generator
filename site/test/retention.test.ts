@@ -4,7 +4,7 @@ import { createWorld, type World } from "./sim/world";
 import { Parent } from "./sim/actors";
 import { forgetNoted, noteSeen, retention, seenKey, STARTED } from "../src/lib/privacy/retention";
 import { entKey } from "../src/lib/family/purchases";
-import type { Mail } from "../src/lib/mail";
+import { posting, type Mail } from "../src/lib/mail";
 
 const DAY = 86400e3, at = (iso: string) => Date.parse(iso);
 beforeEach(forgetNoted);
@@ -12,7 +12,7 @@ const sent: Mail[] = [];
 /** On the live site accounts and everything else share one database; here they are two, so the job is shown both. */
 const both = (w: World) => ({ ...w.kv, keys: async (p: string) => [...(await w.kv.keys(p)), ...[...w.store.users.keys()].map((u) => `user:${u}`).filter((k) => k.startsWith(p))] });
 const go = (w: World, o: { deleting?: boolean; mail?: boolean; run?: boolean } = {}) =>
-  retention({ kv: both(w), store: w.store, now: w.now, deleting: o.deleting ?? false, mail: o.mail ? async (m) => !!sent.push(m) : null }, o.run ?? true);
+  retention({ kv: both(w), store: w.store, now: w.now, deleting: o.deleting ?? false, mail: o.mail ? posting(async (m) => !!sent.push(m)) : null }, o.run ?? true);
 const all = (w: World) => JSON.stringify(Object.entries(w.kv.dump()).filter(([k]) => !k.startsWith("rep:"))) + JSON.stringify([...w.store.boards].map(([g, m]) => [g, [...m]]));
 const alone = async (w: World, username: string) => { await w.browser().post("/api/auth/signup", { username, pin: "7391" }); await noteSeen(`player:${username}`, w, w.now); };
 
