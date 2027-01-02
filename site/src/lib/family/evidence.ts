@@ -23,9 +23,13 @@ export function readMarks(v: unknown): Marks | null {
   return out;
 }
 
-/** The answers to count, wrong ones first. A sheet easier than the child's level proves nothing when it is right; a harder one proves nothing when it is wrong. */
-export function evidence(skill: string, sheetGrade: number, childGrade: number, m: Mark): boolean[] {
+/** A sheet on one times table is a part of multiplication: knowing the twos is not knowing the tables. */
+export const partOnly = (puzzleId: string): boolean => /^make\.times-tables\.g\d\.\w+\.\d+\./.test(puzzleId);
+
+/** The answers to count, wrong ones first. A sheet easier than the child's level proves nothing when it is right; a harder one proves nothing when it is wrong.
+ *  `part`: the sheet was on one part of the skill, so like an easier one. */
+export function evidence(skill: string, sheetGrade: number, childGrade: number, m: Mark, part = false): boolean[] {
   const s = SKILL_BY_ID.get(skill)!, sheet = stepOf(s, sheetGrade), child = stepOf(s, childGrade);
   const n = Math.min(PER_SHEET, m.of), right = Math.round((n * m.right) / m.of);
-  return Array.from({ length: n }, (_, i) => i >= n - right).filter((ok) => sheet === child || ok === sheet > child);
+  return Array.from({ length: n }, (_, i) => i >= n - right).filter((ok) => (sheet === child || ok === sheet > child) && !(part && ok));
 }

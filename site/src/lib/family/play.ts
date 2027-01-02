@@ -10,7 +10,7 @@ import { purchases } from "./purchases";
 import { gradeFor, SUBJECTS } from "./settings";
 import { SKILL_BY_ID, SKILL_FOR_GAME, SKILLS } from "./skills";
 import { askableSkills, dueReview, masteryAt, record, recordAt, selectNext, tracing, type Mastery } from "./mastery";
-import { evidence, readMarks, type Marks } from "./evidence";
+import { evidence, partOnly, readMarks, type Marks } from "./evidence";
 import { practiceUrl } from "./practice";
 import { buildItem, checkAnswer, mulberry32, type Built, type Rand } from "./questions";
 import { askGrade, moveLevel, startLevel, type Levels } from "./level";
@@ -329,7 +329,7 @@ async function countMarks(c: Ctx, puzzleId: string, sheetGrade: number, marks: M
     const next: W.Day = { ...day, marked: (day.marked ?? 0) + all.reduce((n, m) => n + m.of, 0), markedRight: (day.markedRight ?? 0) + all.reduce((n, m) => n + m.right, 0) };
     await saveDay(c, next, d);
     let m = await loadMastery(c.username, d);
-    for (const [skill, mark] of Object.entries(marks)) { const at = gradeOn(skill, grade).g; m = recordAt(m, skill, evidence(skill, sheetGrade, at, mark), at, d.now); }
+    for (const [skill, mark] of Object.entries(marks)) { const at = gradeOn(skill, grade).g; m = recordAt(m, skill, evidence(skill, sheetGrade, at, mark, partOnly(puzzleId)), at, d.now); }
     await d.kv.set(masteryKey(c.username), m);
     return { status: 200, json: { ok: true, ...(await reachedNow(c, d)) } };
   });

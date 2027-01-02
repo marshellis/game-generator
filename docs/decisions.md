@@ -3,6 +3,16 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2027-01-02: What a child knows comes from their answers, and anybody can make the exact exercise (Jonathan, with Bailey)
+- Jonathan asked for an audit of the brain games and of progress by child, a look at the latest research, and an easy way to make one exercise ("math snake"). Findings and
+  reasons: [learning.md](learning.md).
+- **A worksheet counts skill by skill, from the first check of each answer.** Before, every finished worksheet was two right answers on one skill, "Math worksheets", whatever was in it.
+- **A finished puzzle is counted as finished, never as "right".** It raised every child's percentage.
+- **Looking at the answers first means it is not solved.** Nothing is taken away, and a new one is one tap.
+- **Learned means learned at this difficulty.** Nobody lost a skill they had: older records belong to wherever the child is now.
+- **`/make` makes any of 28 exercises and puzzles on the spot**, and search finds them by the names people use. Logic grids stay out: their clues are written by hand.
+- **Not done:** no claim that puzzles make a child smarter (the research does not support it), no chat tutor, no timed drills.
+
 ## 2026-12-30: Beta testers (Jonathan)
 - Jonathan wanted "the concept of beta testers for families and users which makes any changes to tos or other functionality not require additional sign off because they signed off as a beta tester".
 - **One agreement that names what is tried**, instead of a yes to anything: the law wants a new yes for a new use of a child's information ([legal/ftc-check.md](legal/ftc-check.md)). So naming the plan is what keeps the questions rare.

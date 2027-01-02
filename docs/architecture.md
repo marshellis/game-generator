@@ -65,7 +65,8 @@ Day boundaries: a child's day is the household timezone's calendar day; a guest'
 `wrapper page` -> `gate()` before the game loads -> if the child has no time left (soft limit) a **brain break** (`learn/next` ->
 `learn/answer`) earns minutes at the parent's ratio -> the game loads -> the clock ticks while it is on screen (`play/tick`, every 15 s,
 only while the tab is visible) -> `MGRounds.end()` counts rounds ("break every N rounds") -> at the limit the host raises the gate over
-the frame. Puzzle pages feed the same wallet through `learn/report` (capped per day) and update per-skill mastery.
+the frame. Puzzle pages feed the same wallet through `learn/report` (capped per day). A worksheet also reports how the first check of each answer went,
+skill by skill, and that is what moves mastery. Why, and what counts as knowing: [learning.md](learning.md).
 A break always ends: when no question can be served (`learn/next` refuses: the plan's daily questions are used up, or no subject has any) the
 status reason is `limit`, never `learn`; the clock stops while a break or the time-up screen is showing; and one finished round asks for at most one
 break (`breakRound` in the day record), however often the page is reloaded. Pinned by `site/test/sim/breaks.sim.test.ts`.
@@ -77,6 +78,7 @@ break (`breakRound` in the day record), however often the page is reloaded. Pinn
   answers, then settles where the child is right about 4 times in 5. The parent's offset shifts it and makes the target harder or gentler.
 - *Learned*: Bayesian knowledge tracing (`family/mastery.ts`). It assumes an unlearned skill is still answered right half the time (1 in 4 by
   guessing, more by half-knowing). `test/learning.test.ts` simulates children to prove it.
+- *Steps*: learned at grade 1 numbers is not learned at grade 4 numbers. When a skill's questions get harder it is growing again, with a head start (`atStep`).
 - *Reviews*: a mastered skill returns after about 2, 7, 21 and 60 days (at most one question in three); a miss can send it back to practice.
 - *No repeats* within a child's last 50 questions (`data:<child>:quiz`, which also holds the questions waiting for an answer, so an
   answer only counts for the child it was served to).

@@ -1,12 +1,12 @@
 // What a worksheet says about a child, and what "learned" means when the questions get harder (docs/learning.md).
 import { describe, it, expect } from "vitest";
 import { fieldsOf, tally, type Field } from "../src/games/math-packet/marks";
-import { evidence, MARKED, PER_SHEET, readMarks } from "../src/lib/family/evidence";
+import { evidence, MARKED, partOnly, PER_SHEET, readMarks } from "../src/lib/family/evidence";
 import { practiceUrl } from "../src/lib/family/practice";
 import { atStep, masteryAt, recordAt, tracing, type Mastery } from "../src/lib/family/mastery";
 import { buildItem, mulberry32 } from "../src/lib/family/questions";
 import { SKILLS, SKILL_BY_ID, stepOf } from "../src/lib/family/skills";
-import { KINDS, make, readMake } from "../src/lib/make";
+import { KINDS, madeId, make, readMake } from "../src/lib/make";
 
 const DAY = 86400_000;
 const sheets = () => KINDS.filter((k) => k.game === "math-packet").flatMap((k) => k.grades.map((g) => make({ ...readMake(k.slug, new URLSearchParams(`grade=${g}`))!, n: 41 }) as any));
@@ -42,6 +42,11 @@ describe("what a report may say", () => {
     expect(evidence("math.add", 3, 3, { of: 1, right: 0 })).toEqual([false]);
     expect(evidence("math.add", 1, 3, { of: 12, right: 12 })).toEqual([]); expect(evidence("math.add", 1, 3, { of: 12, right: 0 })).toEqual([false, false, false]);
     expect(evidence("math.add", 4, 2, { of: 12, right: 0 })).toEqual([]); expect(evidence("math.add", 4, 2, { of: 12, right: 12 })).toEqual([true, true, true]);
+  });
+  it("a sheet on one times table can show a gap, never that the tables are known", () => {
+    const k = KINDS.find((x) => x.slug === "times-tables")!, id = (q: string) => madeId({ ...readMake(k.slug, new URLSearchParams(q))!, n: 9 });
+    expect([id("grade=4&only=2"), id("grade=4"), id("grade=4&size=l&only=12"), "math-g4-0001"].map(partOnly)).toEqual([true, false, true, false]);
+    expect(evidence("math.mul", 4, 4, { of: 10, right: 10 }, true)).toEqual([]); expect(evidence("math.mul", 4, 4, { of: 10, right: 4 }, true)).toEqual([false, false]);
   });
   it("one good sheet never makes a skill learned; three do", () => {
     let m: Mastery = {}; const sheet = () => { m = recordAt(m, "math.add", evidence("math.add", 3, 3, { of: 10, right: 10 }), 3, 0); return tracing.isMastered(m["math.add"]); };
@@ -83,7 +88,7 @@ describe("from needs practice to practicing", () => {
       const u = new URL(url, "https://x"), ask = { ...readMake(u.pathname.replace("/make/", ""), u.searchParams)!, n: 7 };
       expect(ask.grade, url).toBe(g);
       const shown = (make(ask) as any).activities.flatMap(fieldsOf).map((f: Field) => f.s);
-      expect(shown, `${s.id} at grade ${g}: ${url}`).toContain(s.id);
+      expect(shown, `${s.id} at grade ${g}: ${url}`).toContain(s.id === "math.div" && g === 3 ? "math.mul" : s.id); // ÷ starts at grade 4; before that 9 × ? = 45
     }
     expect(links).toBeGreaterThan(30);
   });
