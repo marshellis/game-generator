@@ -65,11 +65,12 @@ const keep = (old: Consent | undefined, now: Consent): Consent => {
   return { ...now, before: [...before, was].slice(-10) };
 };
 
-/** One thing to do and one link. The whole notice is on the page behind the link, above the button that says yes, and again in the email that
- *  confirms it (`sayYes`): docs/legal/ftc-check.md says why it may be there. */
+/** One thing to do and one link. For a new parent opening it is the yes (`verify`), and the notice is in that email, below the button. For a family asked
+ *  again it opens a page with the notice and a button (`confirm`). docs/legal/ftc-check.md. */
 async function sendLink(p: ParentRecord, d: FamilyDeps): Promise<boolean> {
-  const link = `${SITE}/family#yes=${signToken("consent", p.id, d.secret, Math.floor(d.now / 1000))}`;
-  return mailer()!(p.email, p.consent.method === "waiting" ? "verify" : "askedAgain", { link });
+  const at = Math.floor(d.now / 1000);
+  if (p.consent.method === "waiting") return mailer()!(p.email, "verify", { link: `${SITE}/family#verify=${signToken("verify", `${p.id}.${CONSENT_VERSION}`, d.secret, at)}` });
+  return mailer()!(p.email, "askedAgain", { link: `${SITE}/family#yes=${signToken("consent", p.id, d.secret, at)}` });
 }
 
 /** For a new parent, or one who has to agree again. Sends the email, or takes the ticked statement when there is no email. */
@@ -101,7 +102,20 @@ export async function resend(p: ParentRecord | null, d: FamilyDeps): Promise<Fam
   return (await askConsent(p, d, true)) ? { status: 200, json: { email: p.email } } : err(502, "email-failed");
 }
 
-/** The button behind the emailed link. A POST with the token, so a mail scanner that opens links agrees to nothing. */
+/** "Verify my account" in the email: that click is the yes to the notice in the same email, and there is no page in between (Jonathan, 2027-01-02). The first
+ *  time it also logs in where it was opened: whoever has the mailbox can choose a new password anyway. Never over somebody else's login, and never a second time. */
+export async function verify(t: Tokens, input: { token?: unknown }, d: FamilyDeps): Promise<FamilyResult> {
+  const [id, version] = (verifyToken("verify", String(input.token ?? ""), d.secret, Math.floor(d.now / 1000), WAIT_SEC) ?? "").split(".");
+  const p = id ? await d.kv.get<ParentRecord>(A.parentIdKey(id)) : null;
+  if (!p) return err(410, "link-ended");
+  if (p.consent.method !== "waiting") return { status: 200, json: { ok: true, email: p.email } };
+  if (version !== CONSENT_VERSION) return (await resend(p, d)).status === 502 ? err(502, "email-failed") : err(409, "newer-email");   // they read older words: the new ones first
+  const now = await sayYes(p, d);
+  if (!now) return err(502, "email-failed");
+  const here = await A.parentFrom(t, d);
+  return { status: 200, json: { ok: true, email: p.email }, ...((!here || here.id === p.id) && { cookies: A.deviceCookies(now, d) }) };
+}
+/** The button on the page behind the other link. A POST with the token, so a mail scanner that opens links agrees to nothing. */
 export async function confirm(input: { token?: unknown }, d: FamilyDeps): Promise<FamilyResult> {
   const id = verifyToken("consent", String(input.token ?? ""), d.secret, Math.floor(d.now / 1000), WAIT_SEC);
   const p = id ? await d.kv.get<ParentRecord>(A.parentIdKey(id)) : null;

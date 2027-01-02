@@ -40,7 +40,7 @@ describe("what is stored", () => {
     const lone = new Kid(w, solo, "brave-fox-12"); await lone.play(60); await solo.post("/api/auth/login", { username: "brave-fox-12", pin: "000000" });
     await solo.post("/api/scores", { game: "flappy", score: 3 }); await solo.post("/api/me/completions", { game: "maze", puzzleId: "maze-1", grade: "g3" }); look();
     const mail: string[] = []; setMailer(async (m) => !!mail.push(m.text));
-    const mum = await Parent.signup(w); look(); await mum.b.post("/api/family/parent/consent", { token: /#yes=(\S+)/.exec(mail[0])![1] }); await mum.b.post("/api/family/parent/agree", { version: CONSENT_VERSION });
+    const mum = await Parent.signup(w); look(); await mum.b.post("/api/family/parent/verify", { token: /#verify=(\S+)/.exec(mail[0])![1] }); await mum.b.post("/api/family/parent/agree", { version: CONSENT_VERSION });
     const kid = await mum.addChild("wise-yeti-56", 2017), child = "/api/family/profiles/wise-yeti-56"; await mum.b.patch(child, { pin: "4821" }); await mum.b.post("/api/family/switch", { username: "wise-yeti-56", pin: "1111" });
     await kid.b.post("/api/family/save", { game: "dungeon-crawler", value: "{}", base: 0 }); await mum.b.patch(`${child}/learner`, { on: true, textVersion: NOTICE_VERSION, interests: ["space"] }); await mum.b.patch(child, { settings: { leaderboard: true } });
     for (let day = 0; day < 7; day++) {

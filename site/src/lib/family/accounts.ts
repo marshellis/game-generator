@@ -103,7 +103,7 @@ export async function signupParent(
   if (parent === "too-many") return err(429, "too-many-new");
   if (!parent) return err(409, "email-taken");
   const hh = (await d.kv.get<Household>(householdKey(parent.householdId)))!;
-  // No yes is recorded here: the notice is not on the sign-up page. It is on the page behind this email, or without email on the family page (`agree`).
+  // No yes is recorded here: the notice is not on the sign-up page. It is in this email, whose link is the yes, or without email on the family page (`agree`).
   if (byEmail() && !(await askConsent(parent, d, true))) {
     for (const k of [parentIdKey(parent.id), householdKey(hh.id), parentKey(email)]) await d.kv.del(k);
     return err(502, "email-failed");
