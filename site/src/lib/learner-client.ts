@@ -18,7 +18,7 @@ function draw(root: HTMLElement, v: LearnerView, games: Game[], note = ""): void
   const learned = v.skills.filter((s) => s.state === "strong"), growing = v.skills.filter((s) => s.state === "growing" || s.state === "practice");
   const fresh = v.skills.filter((s) => s.state === "new" && s.ask).slice(0, 4);
   const tags = new Set(v.lists.interests.filter((i) => v.interests.includes(i.id)).flatMap((i) => i.tags)), like = games.filter((g) => g.tags.some((t) => tags.has(t))).slice(0, 6);
-  const pills = (list: { label: string }[], cls: string) => `<div class="flex flex-wrap gap-2">${list.map((s) => `<span class="rounded-md px-3 py-1.5 ${cls}">${esc(s.label)}</span>`).join("")}</div>`;
+  const pills = (list: { label: string; practice?: string }[], cls: string, go = false) => `<div class="flex flex-wrap gap-2">${list.map((s) => (go && s.practice ? `<a href="${s.practice}" class="pick no-underline">Practice ${esc(s.label.toLowerCase())}</a>` : `<span class="rounded-md px-3 py-1.5 ${cls}">${esc(s.label)}</span>`)).join("")}</div>`;
   root.innerHTML =
     box("🎯 My goals",
       (goals.map((g) => `<div class="mb-3"><div class="flex items-baseline gap-2"><b class="text-slate-800">${esc(g.label)}</b><span class="text-slate-600">${esc(g.text)}${g.until ? ` · by ${day(g.until)}` : ""}</span>${g.by === "child" ? `<button type="button" data-drop="${g.id}" class="ml-auto text-sm text-slate-600 underline min-h-11">Change</button>` : ""}</div>${bar(g.share)}</div>`).join("")
@@ -26,7 +26,7 @@ function draw(root: HTMLElement, v: LearnerView, games: Game[], note = ""): void
       (mine ? "" : `<p class="mt-3 font-bold">Pick a goal of your own</p>${goalForm(v, false)}`) + `<p role="status" class="mt-1 text-sm font-bold text-bad">${esc(note)}</p>`) +
     (v.badges.length ? box("🏅 Goal badges", `<div class="flex flex-wrap gap-2">${v.badges.map((b) => `<span class="rounded-lg border-2 border-[var(--yellow)] bg-note-bg px-3 py-2">${b.emoji} <b>${esc(b.label)}</b>${b.times > 1 ? ` ×${b.times}` : ""}</span>`).join("")}</div>`) : "") +
     box("🌟 What I have learned", learned.length ? pills(learned, "bg-good-bg text-good") : `<p class="text-slate-600">Skills you have learned show up here. Brain breaks and puzzles get you there.</p>`) +
-    box("🚀 What is next", pills([...growing, ...(growing.length < 4 ? fresh : [])].slice(0, 6), "bg-brand-100 text-brand-800") +
+    box("🚀 What is next", pills([...growing, ...(growing.length < 4 ? fresh : [])].slice(0, 6), "bg-brand-100 text-brand-800", true) +
       `<p class="mt-3 text-slate-600">${v.subjects.filter((s) => s.on && s.tried).map((s) => `${esc(s.label)}: <b>level ${s.level}</b>`).join(" · ")}</p>`) +
     box("💪 I want to get better at", `<p class="mb-2 text-slate-600">Pick up to ${v.lists.max.wants}.</p><div class="flex flex-wrap gap-2">${openSkills(v).map((s) => chip("wants", s.id, s.label, v.wants.includes(s.id))).join("")}</div>`) +
     box("❤️ Things I like", `<p class="mb-2 text-slate-600">Pick up to ${v.lists.max.interests}. They show up in your word problems.</p><div class="flex flex-wrap gap-2">${v.lists.interests.map((i) => chip("interests", i.id, `${i.emoji} ${i.label}`, v.interests.includes(i.id))).join("")}</div>` +

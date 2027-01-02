@@ -29,7 +29,7 @@ const GAME_META: Record<string, { label: string; emoji: string; path: string }> 
   "typing": { label: "Typing", emoji: "⌨️", path: "/typing" },
 };
 
-const MASTERY_NEED = 5;
+const STAR_AT = 5;
 const SEEN_KEY = "mg_seen_badges";
 
 // In-memory completion list, seeded once and kept current so the solve handler
@@ -75,17 +75,22 @@ async function postCompletion(meta: Meta): Promise<void> {
     });
     // Also feed the learning framework: a finished puzzle counts toward its skill and earns play time.
     // Unmanaged (standalone) accounts get a harmless no-op answer.
-    const r = await fetch("/api/family/learn/report", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ game: meta.game, puzzleId: meta.puzzleId }),
-    });
-    const j = r.ok ? ((await r.json()) as { celebrate?: { emoji: string; label: string }[] }) : {};
-    j.celebrate?.forEach((c, i) => setTimeout(() => toastBadge(c, "Goal reached!"), 700 + i * 600));
+    await report({ game: meta.game, puzzleId: meta.puzzleId });
   } catch {
     // ignore — recording is best-effort
   }
+}
+
+async function report(body: object): Promise<void> {
+  const r = await fetch("/api/family/learn/report", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    keepalive: true, // a worksheet's marks can go out as the page closes
+  });
+  const j = r.ok ? ((await r.json()) as { celebrate?: { emoji: string; label: string }[] }) : {};
+  j.celebrate?.forEach((c, i) => setTimeout(() => toastBadge(c, "Goal reached!"), 700 + i * 600));
 }
 
 // ---- header chip + menu ---------------------------------------------------
@@ -269,6 +274,11 @@ function wireSolveRecording(): void {
       setTimeout(injectSaveNudge, 0);
     }
   });
+  // How a worksheet's answers went, skill by skill (games/math-packet/player.ts). Only for somebody signed in: a guest's answers are nobody's.
+  document.addEventListener("puzzle:marked", (e) => {
+    const meta = readSolvedMeta();
+    if (meta && currentMe) report({ ...meta, player: currentMe.username, marks: (e as CustomEvent).detail }).catch(() => { /* best-effort */ });
+  });
 }
 
 /**
@@ -378,10 +388,10 @@ async function renderProfile(me: Me): Promise<void> {
 
   const cards = groups.map((g) => {
     const meta = GAME_META[g.game] ?? { label: g.game, emoji: "🎮", path: "/" };
-    const mastered = g.count >= MASTERY_NEED;
-    const progress = mastered
-      ? `<span class="tag good">⭐ Mastered</span>`
-      : `<span class="bar"><span style="width:${Math.round((g.count / MASTERY_NEED) * 100)}%"></span></span><span class="text-sm">${g.count}/${MASTERY_NEED} to master</span>`;
+    const star = g.count >= STAR_AT;
+    const progress = star
+      ? `<span class="tag good">⭐ Star</span>`
+      : `<span class="bar"><span style="width:${Math.round((g.count / STAR_AT) * 100)}%"></span></span><span class="text-sm">${g.count} of ${STAR_AT} solved for a star</span>`;
     return `<a href="${meta.path}" class="card-link gap-3"><span class="flex items-center gap-3"><span class="text-3xl leading-none" aria-hidden="true">${meta.emoji}</span><span><b class="block">${esc(meta.label)}</b><small>${g.count} solved</small></span></span><span>${progress}</span></a>`;
   }).join("");
 

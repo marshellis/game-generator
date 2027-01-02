@@ -15,7 +15,7 @@ async function load(el: HTMLElement): Promise<void> {
 }
 
 function week(a: Week, b: Week): string {
-  const line = (w: Week) => (w.questions ? `<b>${w.days}</b> practice day${w.days === 1 ? "" : "s"}, <b>${w.questions}</b> questions, <b>${Math.round((w.correct / w.questions) * 100)}%</b> right` : "no questions");
+  const line = (w: Week) => (w.questions ? `<b>${w.days}</b> practice day${w.days === 1 ? "" : "s"}, <b>${w.questions}</b> questions, <b>${Math.round((w.correct / w.questions) * 100)}%</b> right` : "no questions") + (w.puzzles ? `, <b>${w.puzzles}</b> puzzle${w.puzzles === 1 ? "" : "s"} finished` : "");
   return `<p class="text-slate-600">This week: ${line(a)}.<br>Last week: ${line(b)}.</p>`;
 }
 
@@ -35,7 +35,7 @@ function draw(el: HTMLElement, v: LearnerView, note = ""): void {
     el.onclick = (e) => { if ((e.target as HTMLElement).closest("[data-on]")) void send("/learner", "PATCH", { on: true, textVersion: v.notice!.version }); };
     return;
   }
-  const names = (state: string) => v.skills.filter((s) => s.state === state).map((s) => esc(s.label)).join(", ");
+  const names = (state: string) => v.skills.filter((s) => s.state === state).map((s) => (s.practice && (state === "practice" || state === "growing") ? `<a href="${s.practice}" class="link" title="Make a worksheet on this">${esc(s.label)}</a>` : esc(s.label))).join(", ");
   const row = (label: string, state: string, cls: string) => { const n = names(state); return n ? `<li class="flex gap-2"><span class="w-28 shrink-0 font-semibold ${cls}">${label}</span><span>${n}</span></li>` : ""; };
   const room = v.goals.filter((g) => g.by === "parent").length < v.lists.max.goals.parent;
   el.innerHTML = `${title}${h("This week")}${week(v.week, v.last)}
@@ -43,7 +43,7 @@ function draw(el: HTMLElement, v: LearnerView, note = ""): void {
     ${v.goals.map((g) => `<div class="mb-2 max-w-xl"><div class="flex items-baseline gap-2 text-sm"><b>${esc(g.label)}</b><span class="text-sm text-slate-600">${g.by === "child" ? "their own · " : ""}${esc(g.text)}${g.until ? (g.ended ? ` · the date (${day(g.until)}) has passed; remove it or set it again` : ` · by ${day(g.until)}`) : ""}</span><button type="button" data-drop="${g.id}" class="btn-text ml-auto !min-h-11 !py-0">Remove</button></div>${bar(g.share)}</div>`).join("") || `<p class="text-sm text-slate-600">No goals yet.</p>`}
     ${room ? goalForm(v, true) : ""}<p role="status" class="said bad">${esc(note)}</p>
     ${v.badges.length ? h("Goals reached") + `<p class="text-sm">${v.badges.map((b) => `${b.emoji} ${esc(b.label)}${b.times > 1 ? ` ×${b.times}` : ""} <span class="text-sm text-slate-600">(${day(b.day)})</span>`).join(" · ")}</p>` : ""}
-    ${h("How it is going")}<ul class="space-y-1 text-sm">${row("Strong", "strong", "text-good")}${row("Growing", "growing", "text-brand-600")}${row("Needs practice", "practice", "text-bad")}${row("Not tried yet", "new", "text-slate-500")}</ul>
+    ${h("How it is going")}<ul class="space-y-1 text-sm">${row("Strong", "strong", "text-good")}${row("Growing", "growing", "text-brand-600")}${row("Needs practice", "practice", "text-bad")}${row("Not tried yet", "new", "text-slate-500")}</ul>${v.skills.some((s) => s.practice && (s.state === "practice" || s.state === "growing")) ? `<p class="hint mt-1">A link makes a new worksheet on that skill, at ${esc(el.dataset.learner)}’s level.</p>` : ""}
     ${h("Working level (moves with their answers; change it if it is off)")}<div class="flex flex-wrap gap-4">${v.subjects.filter((s) => s.on).map((s) => `<label class="field-label">${esc(s.label)}<select data-level="${s.id}" class="${sel}">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option${n === s.level ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>
     ${h("Wants to get better at (up to 2)")}<div class="flex flex-wrap gap-2">${openSkills(v).map((s) => chip("wants", s.id, s.label, v.wants.includes(s.id))).join("")}</div>
     ${h("Interests (up to 5)")}<div class="flex flex-wrap gap-2">${v.lists.interests.map((i) => chip("interests", i.id, `${i.emoji} ${i.label}`, v.interests.includes(i.id))).join("")}</div>
