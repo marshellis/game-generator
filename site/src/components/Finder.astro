@@ -3,6 +3,7 @@
 import Icon from "./Icon.astro";
 import { SHELVES, onShelf, type CatalogueGame, type ShelfId } from "../lib/catalogue";
 import type { Findable } from "../lib/find";
+import { makeCards } from "../lib/make-cards";
 interface Props { games: CatalogueGame[] }
 const { games } = Astro.props;
 const shelves = Object.keys(SHELVES) as ShelfId[];
@@ -25,10 +26,12 @@ const list: Findable[] = games.map((g) => ({ id: g.id, title: g.title, by: g.aut
     </label>
   </div>
   <script type="application/json" id="find-list" set:html={JSON.stringify(list).replace(/</g, "\\u003c")} />
+  <script type="application/json" id="make-list" set:html={JSON.stringify(makeCards()).replace(/</g, "\\u003c")} />
   <p class="sr-only" role="status" id="find-said"></p>
 </search>
 <section id="results" class="shelf" aria-labelledby="results-title" hidden>
   <div class="shelf-head"><h2 id="results-title"></h2><button type="button" class="link-btn" data-clear>Show all games</button></div>
   <p class="shelf-note" id="results-older" hidden>There is one for older players. <a href="/family#ages">A grown-up can add it</a>.</p>
   <ul class="row wrap"></ul>
+  <div id="results-make" hidden><h3>Make a new one</h3><ul class="make-list">{makeCards().map((m) => <li data-make={m.id}><a href={`/make/${m.id}`}><b><span aria-hidden="true">{m.emoji} </span>{m.title}</b><span>{m.what}</span></a></li>)}</ul></div>
 </section>

@@ -43,6 +43,8 @@ export function celebrate(title = "You solved it!"): void {
   const gameLink = links.length >= 2 ? links[links.length - 2] : null;
   const backHref = gradeLink?.getAttribute("href") || "/";
   const gameName = gameLink?.textContent?.trim() || "another puzzle";
+  // A puzzle made on demand: one tap makes the next one like it.
+  const next = document.querySelector<HTMLElement>("[data-another]")?.dataset.another;
 
   const overlay = document.createElement("div");
   overlay.setAttribute("role", "dialog");
@@ -54,7 +56,7 @@ export function celebrate(title = "You solved it!"): void {
       <h2 class="mt-3">${title}</h2>
       <p class="mt-1">Great job! Ready for another?</p>
       <div class="mt-6 grid gap-3">
-        <a href="${backHref}" class="btn-go">Play another ${gameName}</a>
+        ${next ? `<a href="${next.replace(/&/g, "&amp;")}" class="btn-go">Make another one</a><a href="${backHref}" class="btn-line">Pick something else</a>` : `<a href="${backHref}" class="btn-go">Play another ${gameName}</a>`}
         <a href="/" class="btn-line">All games</a>
         <button type="button" class="win-stay btn-text">Stay on this puzzle</button>
       </div>

@@ -1,0 +1,58 @@
+---
+// One exact exercise or puzzle, made now (lib/make.ts). Without a number in the address it draws one and goes there, so that
+// Print, the answers and a shared link all show this same one.
+import Base from "../../layouts/Base.astro";
+import GameHeader from "../../components/GameHeader.astro";
+import Made from "../../components/Made.astro";
+import { SIZES, drawN, make, makeUrl, madeId, readMake } from "../../lib/make";
+
+export const prerender = false;
+const ask = readMake(Astro.params.kind, Astro.url.searchParams);
+if (!ask) return new Response(null, { status: 404 });
+if (!ask.n) return new Response(null, { status: 302, headers: { location: makeUrl({ ...ask, n: drawN() }), "cache-control": "no-store" } });
+const a = { ...ask, n: ask.n }, { kind, grade } = a, made = make(a), sheet = made.type === "sheet";
+Astro.response.headers.set("cache-control", "public, max-age=0, s-maxage=86400"); // the same address is always the same puzzle
+const options = kind.only?.options(grade) ?? [];
+const blurb = made.type === "sudoku" ? `Fill the grid so every row, column, and box has 1–${made.data.size}.`
+  : made.type === "kenken" ? `Fill 1–${made.data.size} so each row and column has no repeats, and every cage hits its target.`
+  : made.type === "maze" ? `${made.data.themeBlurb} Drag from ${made.data.theme.startIcon} to ${made.data.theme.endIcon}.`
+  : made.type === "word-search" ? `Find every ${made.data.theme.toLowerCase()} word. Tap the first and last letter of a word to mark it.`
+  : kind.what;
+---
+<Base title={`${kind.name}, grade ${grade} · Marshellis Games`} noindex>
+  <script type="application/json" id="puzzle-meta" set:html={JSON.stringify({ game: kind.game, puzzleId: madeId(a), grade: `g${grade}` })} />
+  <GameHeader
+    crumbs={[{ label: "Games", href: "/" }, { label: "Make a puzzle", href: `/make?grade=${grade}` }, { label: kind.name }]}
+    title={kind.name}
+    blurb={blurb}
+    printHref={makeUrl(a, "/print")}
+    answerHref={makeUrl(a, "/answer")}
+    showCheck={made.type !== "maze"}
+    revealNoun={sheet || made.type === "word-search" ? "answers" : "solution"}
+  />
+
+  <form action={`/make/${kind.slug}`} class="card mt-5 flex flex-wrap items-end gap-3 !p-4" aria-label="Make a new one" data-make>
+    <label class="field-label">Grade<select name="grade" class="field">{kind.grades.map((g) => <option value={g} selected={g === grade}>{g}</option>)}</select></label>
+    {kind.sizes && <label class="field-label">How many<select name="size" class="field">{SIZES.map((s) => <option value={s.id} selected={s.id === a.size}>{s.label}</option>)}</select></label>}
+    {options.length > 0 && <label class="field-label">{kind.only!.label}<select name="only" class="field"><option value="">{kind.only!.all}</option>{options.map((o) => <option value={o.id} selected={o.id === a.only}>{o.label}</option>)}</select></label>}
+    <button class="btn-line">Make a new one</button>
+  </form>
+
+  <div id="made-root" class="mt-6" data-type={made.type} data-another={makeUrl({ ...a, n: null })}><Made made={made} view="play" /></div>
+  {!sheet && <script type="application/json" id="made-data" set:html={JSON.stringify(made.data).replace(/</g, "\\u003c")} />}
+
+  <script>
+    const root = document.getElementById("made-root")!, type = root.dataset.type;
+    const data = () => JSON.parse(document.getElementById("made-data")!.textContent!);
+    if (type === "sheet") {
+      const { check, reveal, reset } = (await import("../../games/math-packet/player.ts")).initPacket(root);
+      document.getElementById("check")?.addEventListener("click", check);
+      document.getElementById("clear")?.addEventListener("click", reset);
+      document.getElementById("reveal")?.addEventListener("click", reveal);
+    } else if (type === "sudoku") (await import("../../games/sudoku/player.ts")).initSudoku(data());
+    else if (type === "maze") (await import("../../games/maze/player.ts")).initMaze(data());
+    else if (type === "word-search") (await import("../../games/word-search/player.ts")).initWordSearch(data());
+    else (await import("../../games/kenken/player.ts")).initKenKen(data());
+    root.dataset.ready = "1";
+  </script>
+</Base>

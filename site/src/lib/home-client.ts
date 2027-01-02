@@ -17,6 +17,16 @@ function cartridge(id: string): HTMLLIElement | null {
   const li = document.createElement("li"); li.append(from.cloneNode(true)); return li;
 }
 let ask: Ask = readAsk(location.search);
+if (!ask.q) ask.q = q.value.trim(); // typed before this script was here
+const sheets = JSON.parse($("#make-list").textContent || "[]") as Findable[], makeBox = $("#results-make");
+/** Exact exercises and puzzles by name ("math snake", "times tables"), made on demand at /make. Best first. Only when somebody typed something. */
+function makeable(): Findable[] {
+  const found = ask.q.trim() && !ask.only.size && (!ask.shelf || ask.shelf === "puzzles") ? find(sheets, { ...ask, shelf: "" }).slice(0, 6) : [];
+  const list = makeBox.querySelector("ul")!, rows = new Map([...list.children].map((li) => [(li as HTMLElement).dataset.make!, li as HTMLElement]));
+  rows.forEach((li) => { li.hidden = true; }); found.forEach((m) => { const li = rows.get(m.id)!; li.hidden = false; list.append(li); });
+  makeBox.hidden = !found.length;
+  return found;
+}
 
 function show(): void {
   const nothing = asksNothing(ask), found = nothing ? [] : find(games(), ask), none = !nothing && found.length === 0;
@@ -26,10 +36,11 @@ function show(): void {
   for (const b of only) b.setAttribute("aria-pressed", String(ask.only.has(b.dataset.only!)));
   $("[data-all]").setAttribute("aria-pressed", String(nothing));
   if (nothing) return;
-  title.textContent = none ? "No game like that. Try one of these." : `${found.length} ${found.length === 1 ? "game" : "games"}`;
-  $("#results-older").hidden = !none || find(every, ask).length === 0;
+  const makeOnly = makeable().length > 0 && none; // nothing but something to make: no "try one of these" over the very thing they asked for
+  title.textContent = makeOnly ? "Found it" : none ? "No game like that. Try one of these." : `${found.length} ${found.length === 1 ? "game" : "games"}`;
+  $("#results-older").hidden = !none || makeOnly || find(every, ask).length === 0;
   $("#find-said").textContent = title.textContent + ($("#results-older").hidden ? "" : " There is one for older players.");
-  results.querySelector("ul")!.replaceChildren(...(none ? ["laser-hop", "flappy", "maze", "hoop-heat", "cop-chase"] : found.map((g) => g.id)).map(cartridge).filter((x) => x !== null));
+  results.querySelector("ul")!.replaceChildren(...(makeOnly ? [] : none ? ["laser-hop", "flappy", "maze", "hoop-heat", "cop-chase"] : found.map((g) => g.id)).map(cartridge).filter((x) => x !== null));
 }
 function change(next: Partial<Ask>, push = true): void {
   ask = { ...ask, ...next };

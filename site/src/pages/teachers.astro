@@ -16,6 +16,7 @@ const last = grades.at(-1)!.slice(1);
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "For teachers" }]} />
   <h1>Free puzzles for your class</h1>
   <p class="lead">{total} puzzles for grades 1 to {last}, to print or to play on a screen. Each one has an answer page. For teachers, homeschool families and rainy days.</p>
+  <p class="mt-4">Need one exact exercise, like the 7 times table or rounding? <a class="link" href="/make">Make a new sheet</a>, as many as you like.</p>
   <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
     {grades.map((g) => (
       <section aria-labelledby={`grade-${g}`} class="card">

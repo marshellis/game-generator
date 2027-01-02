@@ -143,3 +143,9 @@
 @media (max-width: 860px) { .facts { grid-template-columns: 1fr; } .row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .night [data-challenge] label, .night [data-challenge] [data-said] { color: #fff; font-size: 16px; }
 @media (min-width: 641px) { .shelf-head .see-all { display: none; } } /* a laptop shows the whole shelf already */
+
+/* Under the search results: exact exercises and puzzles, made on demand (/make). */
+#results-make { margin-top: 24px; } #results-make h3 { font: 800 20px/1.2 "Grandstander", var(--font-sans); margin-bottom: 12px; }
+.make-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); list-style: none; padding: 0; }
+.make-list a { display: block; height: 100%; min-height: 48px; padding: 12px 16px; background: var(--cart); color: #fff; text-decoration: none; border: 2px solid var(--edge); border-radius: 10px 10px 4px 4px; }
+.make-list b, .make-list a > span { display: block; } .make-list a > span { color: var(--soft); } .make-list a:hover b { text-decoration: underline; text-underline-offset: 4px; }

@@ -17,7 +17,8 @@ const { mazes, label } = Astro.props;
 <Base title={`Mazes for ${label}, to play or print`} description={`Free printable mazes for ${label}, with answers. No ads, no account.`} picture="maze">
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Mazes", href: "/maze" }, { label: label }]} />
   <h1 class="capitalize">{label}</h1>
-  <p class="lead">Pick a maze.</p>
+  <p class="lead">Pick one, or make a new one.</p>
+  <a href={`/make/maze?grade=${Astro.params.grade!.slice(1)}`} class="btn-line mt-4">Make a new one</a>
   <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
     {mazes.map((m) => (
       <li>
