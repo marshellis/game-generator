@@ -14,5 +14,8 @@ Follow [grade-appropriateness.md](grade-appropriateness.md): below grade 3 use s
 not to open the bank). Drop every question where their answer differs from the key, even if you think you are right, and fix or drop
 what they call unclear. Reworded questions go through again. First run, 2026-12-24: 513 questions, 3 dropped, 5 reworded and rechecked.
 
-**A new skill** is a row in `skills.ts` plus a generator. Each subject needs something to ask at every grade 1-8, and enough different
+**Wrong choices with numbers** are the slips children make (forgot to carry, the next table along, added instead of multiplied), at most two, then near
+numbers (`slips` in `questions.ts`). A choice nobody would make tells us nothing when it is avoided.
+
+**A new skill** is a row in `skills.ts` plus a generator. Say in `steps` at which grades its questions get harder (a test compares the two). Each subject needs something to ask at every grade 1-8, and enough different
 questions that nothing repeats within 50. `npx vitest run test/learning.test.ts test/sim/teaching.sim.test.ts` checks both.

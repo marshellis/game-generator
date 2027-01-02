@@ -4,13 +4,17 @@ import type { ProfileSettings } from "./types";
 
 export interface Day { spentSec: number; earnedSec: number; asked: number; questions: number; correct: number; rounds: number; lastTick: number; puzzles?: number;
   /** `rounds` when the last brain break was taken, so one finished round asks for at most one break. */
-  breakRound?: number }
+  breakRound?: number;
+  /** Worksheet answers, at their first check (evidence.ts). Apart from `questions`: they earn nothing and ask for no break. */
+  marked?: number; markedRight?: number }
 export const emptyDay = (): Day => ({ spentSec: 0, earnedSec: 0, asked: 0, questions: 0, correct: 0, rounds: 0, lastTick: 0 });
 
 /** Seconds of play one question is worth when answered correctly: ~20s of learning at the parent's ratio. */
 export const SEC_PER_QUESTION = 20;
 /** A finished puzzle from the educational games counts as this many correct answers. */
 export const PUZZLE_WEIGHT = 3;
+/** Answers that were really checked. (`questions` and `correct` also hold PUZZLE_WEIGHT for each finished puzzle, all right, because they count toward the day's target.) */
+export const answered = (d: Day) => { const p = (d.puzzles ?? 0) * PUZZLE_WEIGHT; return { questions: Math.max(0, d.questions - p) + (d.marked ?? 0), correct: Math.max(0, d.correct - p) + (d.markedRight ?? 0) }; };
 /** Puzzles that can earn play time per day. Stops "report a finished puzzle" being a time printer. */
 export const PUZZLE_DAILY_CAP = 10;
 

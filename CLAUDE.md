@@ -52,7 +52,8 @@ checks: `test`, `e2e` (real browsers) and `multiplayer` (real game servers). The
 
 Games so far: logic-grid (Logic Grid), math-packet (Math Worksheets), maze (Mazes),
 sudoku (Sudoku), word-search (Word Search), kenken (shown as **Number Cages**, at `/number-cages`: the old name is somebody's trademark, so never show it). **Typing** (`/typing`) is on the home page too but has no generator:
-see `docs/typing.md`. Adding a game = a module under
+see `docs/typing.md`. **`/make`** makes one exact exercise or puzzle on the spot (`site/src/lib/make.ts`);
+a new worksheet activity goes in `generator/src/games/math-packet/exercises.ts` and, for what it shows about a child, `site/src/games/math-packet/marks.ts` ([docs/learning.md](docs/learning.md)). Adding a game = a module under
 `generator/src/games/<game>/` registered in `registry.ts`, a content collection in
 `site/src/content.config.ts` (a `glob` loader per collection), a render component + client island + route set + home card —
 all calibrated to the grade framework and shipping web play + a printable + an answer key.

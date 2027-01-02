@@ -26,15 +26,19 @@ export function confetti(): void {
   }
 }
 
-let shown = false;
+// Kept in this entry of the browser's history, so loading the page again does not forget it, and nothing is stored on the device.
+let shown = false, won = false, peeked = typeof history !== "undefined" && !!history.state?.peeked;
+// Every puzzle's "Reveal" button has this id. Somebody who saw the answers before finishing has not solved it, and it is not recorded as solved.
+if (typeof document !== "undefined") document.addEventListener("click", (e) => { if (!won && (e.target as Element | null)?.closest?.("#reveal")) { peeked = true; history.replaceState({ ...history.state, peeked }, ""); } }, true);
+/** Did they look at the answers before finishing? */
+export const looked = () => peeked;
 
 /** Show the win splash once. `title` is the celebratory headline. */
 export function celebrate(title = "You solved it!"): void {
   if (shown) return;
   shown = true;
   // Single recording chokepoint for every game — the profile client listens for this.
-  document.dispatchEvent(new CustomEvent("puzzle:solved"));
-  confetti();
+  if (!peeked) { won = true; document.dispatchEvent(new CustomEvent("puzzle:solved")); confetti(); }
 
   // GameHeader breadcrumb is [All games / <Game> / <grade>]. Last link = grade list
   // (pick another puzzle); middle link names the game.
@@ -48,13 +52,13 @@ export function celebrate(title = "You solved it!"): void {
 
   const overlay = document.createElement("div");
   overlay.setAttribute("role", "dialog");
-  overlay.setAttribute("aria-modal", "true"); overlay.setAttribute("aria-label", title);
+  overlay.setAttribute("aria-modal", "true"); overlay.setAttribute("aria-label", peeked ? "All filled in" : title);
   overlay.className = "dialog-back on-paper";
   overlay.innerHTML = `
     <div class="dialog text-center" tabindex="-1">
-      <div class="text-6xl leading-none" aria-hidden="true">🎉</div>
-      <h2 class="mt-3">${title}</h2>
-      <p class="mt-1">Great job! Ready for another?</p>
+      <div class="text-6xl leading-none" aria-hidden="true">${peeked ? "👀" : "🎉"}</div>
+      <h2 class="mt-3">${peeked ? "All filled in" : title}</h2>
+      <p class="mt-1">${peeked ? "You looked at the answers, so this one does not count as solved. Try a new one!" : "Great job! Ready for another?"}</p>
       <div class="mt-6 grid gap-3">
         ${next ? `<a href="${next.replace(/&/g, "&amp;")}" class="btn-go">Make another one</a><a href="${backHref}" class="btn-line">Pick something else</a>` : `<a href="${backHref}" class="btn-go">Play another ${gameName}</a>`}
         <a href="/" class="btn-line">All games</a>

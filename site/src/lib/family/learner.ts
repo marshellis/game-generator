@@ -4,6 +4,7 @@
 import { SKILLS, SKILL_BY_ID, type Subject } from "./skills";
 import { SUBJECTS } from "./settings";
 import { tracing, type Mastery } from "./mastery";
+import { practiceUrl } from "./practice";
 import { startLevel, WARMUP, type Level, type Levels } from "./level";
 
 // ---- consent -------------------------------------------------------------------------------------------------------
@@ -42,7 +43,7 @@ const SUBJECT_BADGE: Record<string, string> = { math: "🧮", logic: "🧠", lan
 // ---- records -------------------------------------------------------------------------------------------------------
 export type By = "parent" | "child";
 export type Goal = { id: string; by: By; since: string; until?: string } & (
-  | { kind: "skill"; skill: string }
+  | { kind: "skill"; skill: string; /** When it was set: only what is learned after that reaches it. */ at?: number }
   | { kind: "level"; subject: string; level: number; from: number }
   | { kind: "days"; days: number; /** Monday of the last week it was reached. */ week?: string });
 export interface Badge { key: string; emoji: string; label: string; day: string; times: number }
@@ -84,9 +85,12 @@ export interface Facts {
   today: string;
   /** Days practised so far this week. */
   daysThisWeek: number;
+  now: number;
+  /** The grade questions are asked at in a subject: the level, with the parent's "easier" or "harder". */
+  asks: (subject: string) => number;
 }
-export const factsOf = (mastery: Mastery, levels: Levels, birthGrade: number, subjects: Record<string, boolean>, today: string, daysThisWeek: number): Facts =>
-  ({ mastery, level: (s) => levels[s] ?? startLevel(birthGrade), subjects, today, daysThisWeek });
+export const factsOf = (mastery: Mastery, levels: Levels, birthGrade: number, subjects: Record<string, boolean>, today: string, daysThisWeek: number, now: number, asks: (subject: string) => number): Facts =>
+  ({ mastery, level: (s) => levels[s] ?? startLevel(birthGrade), subjects, today, daysThisWeek, now, asks });
 
 const isLive = (g: Goal, today: string) => !g.until || g.until >= today;
 export function goalLabel(g: Goal): string {
@@ -117,7 +121,7 @@ export function newGoal(l: Learner, by: By, input: Record<string, unknown>, f: F
     if (!isAskable(skill)) return { error: "invalid" };
     if (f.subjects[SKILL_BY_ID.get(skill)!.subject] === false) return { error: "subject-off" };
     if (tracing.isMastered(f.mastery[skill])) return { error: "already-learned" };
-    goal = { ...base, kind: "skill", skill };
+    goal = { ...base, kind: "skill", skill, at: f.now };
   } else if (input.kind === "level") {
     const subject = String(input.subject);
     if (!(SUBJECTS as readonly string[]).includes(subject)) return { error: "invalid" };
@@ -145,7 +149,9 @@ export function settleGoals(l: Learner, f: Facts): { learner: Learner; reached: 
   };
   const goals = l.goals.flatMap((g): Goal[] => {
     if (!isLive(g, f.today)) return [g];
-    if (g.kind === "skill") { if (!tracing.isMastered(f.mastery[g.skill])) return [g]; award(`skill:${g.skill}`, SUBJECT_BADGE[SKILL_BY_ID.get(g.skill)!.subject], `Learned ${SKILL_BY_ID.get(g.skill)!.label}`); return []; }
+    if (g.kind === "skill") { // A level that goes down brings back what was learned there before. That is not learning it now.
+      const s = f.mastery[g.skill]; if (!tracing.isMastered(s) || s!.since === undefined || s!.since < (g.at ?? Date.parse(g.since))) return [g];
+      award(`skill:${g.skill}`, SUBJECT_BADGE[SKILL_BY_ID.get(g.skill)!.subject], `Learned ${SKILL_BY_ID.get(g.skill)!.label}`); return []; }
     if (g.kind === "level") {
       const at = f.level(g.subject);
       if (at.lv < g.level || at.n < WARMUP + 5) return [g]; // the warm-up's big steps are finding the level, not climbing it
@@ -167,7 +173,7 @@ export const afterLevelSet = (l: Learner, subject: string, lv: number): Learner 
 function towards(id: string, f: Facts): string | null {
   const s = SKILL_BY_ID.get(id)!;
   if (f.subjects[s.subject] === false) return null;
-  const missing = s.prereqs.find((p) => { const st = f.mastery[p]; return st ? st.p < 0.6 : SKILL_BY_ID.get(p)!.grades[1] >= Math.floor(f.level(s.subject).lv); });
+  const missing = s.prereqs.find((p) => { const st = f.mastery[p]; return st ? st.p < 0.6 && st.had === undefined : SKILL_BY_ID.get(p)!.grades[1] >= Math.floor(f.level(s.subject).lv); });
   return missing ? towards(missing, f) : id;
 }
 export interface Focus { skill?: string; subject?: Subject }
@@ -198,13 +204,14 @@ export function skillView(m: Mastery, id: string): SkillView {
   const s = m[id];
   return !s ? "new" : tracing.isMastered(s) ? "strong" : s.p >= 0.5 || s.n < 4 ? "growing" : "practice";
 }
-export interface Week { days: number; questions: number; correct: number }
+/** `questions` and `correct`: answers somebody checked. A finished puzzle is counted on its own: it is always right, so in a percentage it only flatters. */
+export interface Week { days: number; questions: number; correct: number; puzzles: number }
 export function learnerView(l: Learner, f: Facts, week: Week, last: Week) {
   return {
     on: true as const, interests: l.interests, wants: l.wants, readAloud: l.readAloud, shortBreaks: l.shortBreaks,
     subjects: SUBJECTS.map((id) => ({ id, label: SUBJECT_LABEL[id], on: f.subjects[id] !== false, level: Math.floor(f.level(id).lv), tried: SKILLS.some((s) => s.subject === id && f.mastery[s.id]) })),
-    skills: SKILLS.filter((s) => (s.ask && f.subjects[s.subject] !== false && s.grades[0] <= Math.floor(f.level(s.subject).lv) + 1) || f.mastery[s.id])
-      .map((s) => ({ id: s.id, label: s.label, subject: s.subject, ask: s.ask, state: skillView(f.mastery, s.id) })),
+    skills: SKILLS.filter((s) => (s.ask && f.subjects[s.subject] !== false && s.grades[0] <= Math.floor(f.level(s.subject).lv) + 1) || (f.mastery[s.id] && !s.game)) // a finished sudoku is a sudoku finished, not a skill learned
+      .map((s) => ({ id: s.id, label: s.label, subject: s.subject, ask: s.ask, state: skillView(f.mastery, s.id), practice: practiceUrl(s.id, f.asks(s.subject)) })),
     goals: l.goals.map((g) => ({ id: g.id, by: g.by, kind: g.kind, label: goalLabel(g), until: g.until, ended: !isLive(g, f.today), ...goalProgress(g, f) })),
     badges: [...l.badges].reverse().map(({ emoji, label, day, times }) => ({ emoji, label, day, times })),
     week, last,
