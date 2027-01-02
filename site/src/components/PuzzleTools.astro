@@ -3,7 +3,7 @@
 interface Props { notes?: boolean; undo?: boolean }
 const { notes = false, undo = false } = Astro.props;
 ---
-<div class="web-only flex max-w-md flex-wrap gap-2">
+<div class="puzzle-tools flex max-w-md flex-wrap gap-2">
   {notes && <button type="button" id="notes" aria-pressed="false" class="btn-line !px-4">✏️ Notes</button>}
   {undo && <button type="button" id="undo" disabled class="btn-line !px-4">↩ Undo</button>}
   <button type="button" id="hint" class="btn-line !px-4">💡 Hint</button>

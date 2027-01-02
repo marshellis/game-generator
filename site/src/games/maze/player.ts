@@ -38,7 +38,7 @@ export function initMaze(data: MazeData): void {
     trailEl.setAttribute("points", trail.map(center).join(" "));
     const head = trail[trail.length - 1]!;
     dots = dots.filter((d) => !trail.some((t) => same(t, d)));
-    if (back && (same(head, back) || !trail.some((t) => same(t, back!)))) back = null;
+    if (back && (same(head, back) || !trail.some((t) => same(t, back!)))) { back = null; if (result) result.textContent = ""; }
     hintEl.replaceChildren(...[...dots, ...(back ? [back] : [])].map((d) => {
       const o = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       o.setAttribute("cx", String(d.c * CS + CS / 2)); o.setAttribute("cy", String(d.r * CS + CS / 2)); o.setAttribute("r", String(d === back ? CS * 0.36 : CS * 0.16));
@@ -48,7 +48,9 @@ export function initMaze(data: MazeData): void {
   // A hint shows the next few squares, or how far to go back. It never draws the line.
   document.querySelector<HTMLButtonElement>("#hint")?.addEventListener("click", () => {
     if (revealed || !result) return;
-    const head = trail[trail.length - 1]!, way = corridorPath(data.open, head, data.end, data.cols * data.rows);
+    const head = trail[trail.length - 1]!, far = data.cols * data.rows;
+    // Easy mazes have more than one way: only send them back when there is none ahead.
+    const way = corridorPath(data.open, head, data.end, far, trail) ?? corridorPath(data.open, head, data.end, far);
     dots = []; back = null; countHint();
     if (!way) result.textContent = entries.length > 1 ? "You cannot get to the finish from this start. Try another one." : "Go back a little and try another way.";
     else if (!way.length) result.textContent = "You made it!";

@@ -5,6 +5,8 @@ export interface Unit { name: "row" | "column" | "box"; cells: At[] }
 export interface Group { cells: At[]; fits: (values: number[]) => boolean }
 export interface Rules { size: number; solution: number[][]; units: Unit[]; groups?: Group[] }
 export interface NumberHint { kind: "wrong" | "only" | "place" | "tricky"; at: At; n: number; /** Squares to light up on the first press. */ area: At[]; look: string; why: string }
+/** For somebody who hears the page: which square it is. */
+export const where = (a: At) => `Row ${a.r + 1}, column ${a.c + 1}.`;
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 export const rowsAndColumns = (size: number): Unit[] => [

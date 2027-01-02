@@ -110,7 +110,9 @@ export async function recordCompletion(
   const puzzleId = String(input.puzzleId ?? "");
   const grade = String(input.grade ?? "");
   if (!KNOWN_GAMES.has(game) || !puzzleId) return { status: 400, json: { error: "invalid" } };
-  await deps.store.putCompletion(username, completionField(game, puzzleId), { grade, ts: deps.now });
+  // Doing one again keeps the day it was first finished, or that day would be taken out of the days they played.
+  const field = completionField(game, puzzleId), was = parseCompletions({ [field]: (await deps.store.getCompletions(username))[field] })[0];
+  await deps.store.putCompletion(username, field, { grade, ts: was?.ts ?? deps.now });
   return { status: 200, json: { ok: true } };
 }
 

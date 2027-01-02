@@ -6,6 +6,8 @@ import { CONTENT_DIR } from "./helpers";
 type Json = any;
 const first = (dir: string, grade: string): Json => fs.readdirSync(path.join(CONTENT_DIR, dir)).filter((f) => f.endsWith(".json")).sort().map((f) => JSON.parse(fs.readFileSync(path.join(CONTENT_DIR, dir, f), "utf8"))).find((p) => p.difficulty === grade);
 const said = (page: Page) => page.locator("#result"), hint = (page: Page) => page.locator("#hint").click();
+/** The number a full hint names. After it comes, for somebody who hears the page, which square it is. */
+const named = async (page: Page) => /(\d)[^\d]*$/.exec((await said(page).textContent())!.replace(/ Row \d+, column \d+\.$/, ""))![1]!;
 const shot = async (page: Page, name: string) => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${name}.png`) }); };
 /** The page must not be wider than the phone, and every tool is big enough for a thumb. */
 const fits = async (page: Page) => {
@@ -20,7 +22,7 @@ for (const [name, size] of [["phone", { width: 360, height: 740 }], ["laptop", {
     const filled = () => page.locator(".sudoku-cell").evaluateAll((all) => all.filter((e) => /^\d$/.test(e.textContent!)).length), start = await filled();
     await hint(page); await expect(said(page)).toContainText("Press Hint again"); await hint(page); await expect(said(page)).toContainText(/So it is|can only go/);
     expect(await filled()).toBe(start); await shot(page, `${name}-sudoku-hint`);
-    const n = /(\d)[^\d]*$/.exec((await said(page).textContent())!)![1]!;
+    const n = await named(page);
     await page.locator(`.num[data-n="${n}"]`).click(); expect(await filled()).toBe(start + 1);
     await page.locator("#check").click(); await expect(said(page)).toContainText("All good so far");
     await page.locator("#undo").click(); expect(await filled()).toBe(start); await expect(page.locator("#undo")).toBeDisabled();
@@ -73,5 +75,5 @@ test("the win box offers a harder one, or an easier one after many hints", async
     for (let r = 0; r < d.size; r++) for (let c = 0; c < d.size; c++) if (!d.givens[r][c]) { await page.locator(`.sudoku-cell[data-r="${r}"][data-c="${c}"]`).click(); await page.keyboard.press(String(d.solution[r][c])); }
   };
   await page.goto("/make/sudoku?grade=2&n=7"); await solve(); await page.getByRole("link", { name: "Try a harder one" }).click(); await expect(page).toHaveURL(/grade=3&n=\d+/);
-  await page.goto("/make/sudoku?grade=2&n=8"); for (let i = 0; i < 4; i++) await hint(page); await solve(); await expect(page.getByRole("link", { name: "Try an easier one" })).toHaveAttribute("href", "/make/sudoku?grade=1");
+  await page.goto("/make/sudoku?grade=2&n=8"); for (let i = 0; i < 4; i++) { await hint(page); await hint(page); await page.keyboard.press(await named(page)); } await solve(); await expect(page.getByRole("link", { name: "Try an easier one" })).toHaveAttribute("href", "/make/sudoku?grade=1");
 });

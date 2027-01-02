@@ -201,7 +201,8 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
       const totalPossible = numInputs().length + choices().length + clusters().length;
       if (correct === totalPossible) celebrate("🎉 Whole packet done!");
     } else {
-      say(fill(KEEP[Math.floor(Math.random() * KEEP.length)]!, correct, total), "go");
+      if (!correct) say("Not yet. Read the yellow tip, then try the red ones again.", "go");
+      else say(fill(KEEP[Math.floor(Math.random() * KEEP.length)]!, correct, total), "go");
     }
   }
 

@@ -77,10 +77,10 @@ export function nearestReachable(open: number[][], from: Cell, fx: number, fy: n
   return best;
 }
 
-export function corridorPath(open: number[][], from: Cell, to: Cell, maxLen: number): Cell[] | null {
+export function corridorPath(open: number[][], from: Cell, to: Cell, maxLen: number, not: Cell[] = []): Cell[] | null {
   if (from.r === to.r && from.c === to.c) return [];
   const prev = new Map<string, Cell>();
-  const seen = new Set<string>([cellKey(from)]);
+  const seen = new Set<string>([cellKey(from), ...not.map(cellKey)]);
   let frontier: Cell[] = [from];
   for (let depth = 0; depth < maxLen && frontier.length; depth++) {
     const next: Cell[] = [];

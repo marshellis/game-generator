@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { boxes, numberHint, rowsAndColumns, type Rules } from "../src/games/shared/hints";
 import { cageFits } from "../src/games/kenken/grid";
 import { cellId, logicHint, withCrosses, type Cell, type Clue, type Mark } from "../src/games/logic-grid/deduce";
+import { corridorPath } from "../src/games/maze/grid";
 import { TIPS } from "../src/games/math-packet/tips";
 import { EXERCISES } from "../../generator/src/games/math-packet/exercises";
 
@@ -41,16 +42,30 @@ describe("logic grid", () => {
       const names: string[][] = p.categories.map((c: any) => c.items), clues: Clue[] = p.clues.map((c: any) => c.structured), cells: Cell[] = [], own = new Map<string, Mark>();
       for (let a = 0; a < names.length; a++) for (let b = a + 1; b < names.length; b++) for (let ai = 0; ai < names[0]!.length; ai++) for (let bi = 0; bi < names[0]!.length; bi++) cells.push({ a, ai, b, bi });
       const right = (c: Cell): Mark => (p.solution[c.a].indexOf(c.ai) === p.solution[c.b].indexOf(c.bi) ? "o" : "x");
-      for (;;) { const h = logicHint(withCrosses(own, cells), names, clues, p.solution); if (!h) break; expect(h.kind).not.toBe("wrong"); expect(h.mark, `${p.id}: ${h.why}`).toBe(right(h.cell)); own.set(cellId(h.cell), h.mark); }
+      for (;;) { const h = logicHint(own, cells, names, clues, p.solution); if (!h) break; expect(h.kind).not.toBe("wrong"); expect(h.mark, `${p.id}: ${h.why}`).toBe(right(h.cell)); own.set(cellId(h.cell), h.mark); }
       const m = withCrosses(own, cells); if (!cells.every((c) => m.get(cellId(c)) === right(c))) stuck.push(p.id);
     }
     expect(stuck).toEqual([]);
+  });
+  it("one wrong ○ is one mistake, and the hint points at it and not at a ✗ that came with it", () => {
+    for (const p of load("puzzles")) {
+      const names: string[][] = p.categories.map((c: any) => c.items), cells: Cell[] = [];
+      for (let a = 0; a < names.length; a++) for (let b = a + 1; b < names.length; b++) for (let ai = 0; ai < names[0]!.length; ai++) for (let bi = 0; bi < names[0]!.length; bi++) cells.push({ a, ai, b, bi });
+      for (const c of cells) if (p.solution[c.a].indexOf(c.ai) !== p.solution[c.b].indexOf(c.bi)) { const h = logicHint(new Map([[cellId(c), "o"]]), cells, names, p.clues.map((x: any) => x.structured), p.solution)!; expect([h.kind, cellId(h.cell)]).toEqual(["wrong", cellId(c)]); }
+    }
   });
   it("an ○ crosses out the rest of its row and column in that block, and nothing else", () => {
     const cells: Cell[] = []; for (const [a, b] of [[0, 1], [0, 2]] as const) for (let ai = 0; ai < 3; ai++) for (let bi = 0; bi < 3; bi++) cells.push({ a, ai, b, bi });
     const m = withCrosses(new Map([["0-0-1-1", "o"]]), cells);
     expect([...m].filter(([, v]) => v === "x").map(([k]) => k).sort()).toEqual(["0-0-1-0", "0-0-1-2", "0-1-1-1", "0-2-1-1"]);
   });
+});
+
+it("a maze with two ways round does not send a child back from the longer one", () => {
+  // A ring of 2 by 3 squares: the finish is one step right of the start, or four steps round.
+  const open = [[2 | 4, 8 | 4], [1 | 4, 1 | 4], [1 | 2, 1 | 8]], trail = [{ r: 0, c: 0 }, { r: 1, c: 0 }], end = { r: 0, c: 1 };
+  expect(corridorPath(open, trail[1]!, end, 6)![0]).toEqual({ r: 0, c: 0 });
+  expect(corridorPath(open, trail[1]!, end, 6, trail)![0]).toEqual({ r: 2, c: 0 });
 });
 
 it("every kind of exercise has one line on how to do it", () => {

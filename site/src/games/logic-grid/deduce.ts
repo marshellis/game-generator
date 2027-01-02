@@ -16,14 +16,15 @@ export function withCrosses(own: Map<string, Mark>, cells: Cell[]): Map<string, 
   return new Map(cells.map((c) => [cellId(c), own.get(cellId(c)) || (yes.has(`${c.a}-${c.ai}|${c.b}`) || yes.has(`${c.b}-${c.bi}|${c.a}`) ? "x" : "")]));
 }
 
-export function logicHint(marks: Map<string, Mark>, names: string[][], clues: Clue[], solution: number[][]): LogicHint | null {
-  const C = names.length, M = names[0]!.length, items = [...Array(M).keys()];
+/** What is wrong is looked for in the player's own marks: a ✗ that only follows from a wrong ○ is not their mistake. */
+export const wrongMarks = (own: Map<string, Mark>, cells: Cell[], right: (c: Cell) => Mark): Cell[] => cells.filter((c) => { const m = own.get(cellId(c)); return !!m && m !== right(c); });
+
+export function logicHint(own: Map<string, Mark>, cells: Cell[], names: string[][], clues: Clue[], solution: number[][]): LogicHint | null {
+  const marks = withCrosses(own, cells), C = names.length, M = names[0]!.length, items = [...Array(M).keys()];
   const at = (x: Ref, y: Ref): Mark => marks.get(cellId(meet(x, y))) ?? "";
   const name = (x: Ref) => names[x.cat]![x.item]!;
-  for (let a = 0; a < C; a++) for (let b = a + 1; b < C; b++) for (const ai of items) for (const bi of items) {
-    const m = marks.get(cellId({ a, ai, b, bi })), right: Mark = solution[a]!.indexOf(ai) === solution[b]!.indexOf(bi) ? "o" : "x";
-    if (m && m !== right) return { kind: "wrong", cell: { a, ai, b, bi }, mark: right, look: "One mark does not fit the clues. Look at this square again.", why: `Take this mark away. Then read the clues about ${names[a]![ai]} and ${names[b]![bi]}.` };
-  }
+  const right = (c: Cell): Mark => (solution[c.a]!.indexOf(c.ai) === solution[c.b]!.indexOf(c.bi) ? "o" : "x"), bad = wrongMarks(own, cells, right)[0];
+  if (bad) return { kind: "wrong", cell: bad, mark: right(bad), look: "One mark does not fit the clues. Look at this square again.", why: `Take this mark away. Then read the clues about ${names[bad.a]![bad.ai]} and ${names[bad.b]![bad.bi]}.` };
   /** A new ✗ or ○, if that square is still empty. */
   const fresh = (x: Ref, y: Ref) => x.cat !== y.cat && at(x, y) === "";
   const says = (i: number, x: Ref, y: Ref, mark: "x" | "o", why: string): LogicHint => ({ kind: "clue", cell: meet(x, y), mark, clue: i, look: `Read clue ${i + 1} again. It tells you something new.`, why: `${why} Put ${mark === "o" ? "○" : "✗"} where ${name(x)} and ${name(y)} meet.` });

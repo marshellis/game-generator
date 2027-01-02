@@ -93,3 +93,4 @@ dialog.dialog { margin: auto; width: calc(100% - 40px); max-height: calc(100dvh 
 /* Small numbers a player writes in a puzzle square: what might go there. */
 .small-numbers { position: absolute; inset: 2px; display: grid; grid-template-columns: repeat(3, 1fr); place-items: center; font-size: clamp(9px, 2.6vw, 13px); font-weight: 600; line-height: 1; color: var(--ink-soft); pointer-events: none; }
 .kenken-cell .small-numbers { inset: 16px 2px 2px; }
+@media print { .puzzle-tools { display: none; } }

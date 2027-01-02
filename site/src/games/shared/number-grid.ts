@@ -5,7 +5,7 @@
 // reveal, localStorage, and the win splash. Each game supplies only what differs.
 
 import { celebrate, countHint } from "./win";
-import { numberHint, peers, type Group, type Unit } from "./hints";
+import { numberHint, peers, where, type Group, type Unit } from "./hints";
 
 export interface NumberGridConfig {
   /** Root element selector, e.g. ".sudoku". */
@@ -145,8 +145,8 @@ export function initNumberGrid(cfg: NumberGridConfig): void {
   };
 
   const undo = () => {
-    const was = past.pop();
-    if (!was || revealed) return;
+    const was = revealed ? undefined : past.pop();
+    if (!was) return;
     restore(was); save(); lit.clear(); told = "";
     if (result) result.textContent = "";
     render();
@@ -158,10 +158,11 @@ export function initNumberGrid(cfg: NumberGridConfig): void {
     const h = numberHint(values, { size, solution, units: cfg.units, groups: cfg.groups });
     if (!h) { result.textContent = "Every square is right."; return; }
     const key = `${h.kind}:${h.at.r},${h.at.c}`, again = told === key;
-    told = key; countHint();
+    told = key; if (!again) countHint();
     lit = new Set((again ? [h.at] : h.area).map((a) => `${a.r},${a.c}`));
     if (again || h.area.length === 1) selected = { ...h.at }; else selected = null;
     result.textContent = again ? h.why : `${h.look} Press Hint again for more.`;
+    const spot = document.createElement("span"); spot.className = "sr-only"; spot.textContent = ` ${where(again ? h.at : h.area[0]!)}`; result.append(spot);
     render();
   };
   notesBtn?.addEventListener("click", () => setNoting(!noting));
@@ -218,7 +219,7 @@ export function initNumberGrid(cfg: NumberGridConfig): void {
   });
 
   revealBtn?.addEventListener("click", () => {
-    revealed = !revealed;
+    revealed = !revealed; lit.clear(); told = "";
     revealBtn.setAttribute("aria-pressed", revealed ? "true" : "false");
     if (result) result.textContent = revealed ? "Showing the solution." : "";
     render();

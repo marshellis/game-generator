@@ -121,7 +121,7 @@ export function initWordSearch(data: WordSearchData): void {
     if (revealed || !result) return;
     const i = words.findIndex((_, k) => !found.has(k)), w = words[i];
     if (!w) { status(); return; }
-    clearSelection(); at(w.start).classList.add(...RING_SELECT); at(w.start).scrollIntoView({ block: "nearest" }); countHint();
+    clearSelection(); at(w.start).classList.add(...RING_SELECT); at(w.start).scrollIntoView({ block: "nearest" }); if (told !== i) countHint();
     const dr = Math.sign(w.end.r - w.start.r), dc = Math.sign(w.end.c - w.start.c), way = [dr < 0 ? "up" : dr > 0 ? "down" : "", dc < 0 ? "left" : dc > 0 ? "right" : ""].filter(Boolean).join(" and to the ").replace(/^(left|right)$/, "to the $1");
     result.textContent = told === i ? `${w.word} goes ${way} from there.` : `${w.word} starts at the square with the ring. Press Hint again for more.`;
     told = i;

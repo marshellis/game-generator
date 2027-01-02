@@ -1,5 +1,5 @@
 import { celebrate, countHint } from "../shared/win";
-import { cellId as idOf, logicHint, withCrosses, type Cell, type Clue, type Mark } from "./deduce";
+import { cellId as idOf, logicHint, withCrosses, wrongMarks, type Cell, type Clue, type Mark } from "./deduce";
 
 const CYCLE: Record<Mark, Mark> = { "": "x", x: "o", o: "" };
 const glyph = (m: Mark): string => (m === "x" ? "✗" : m === "o" ? "○" : "");
@@ -67,6 +67,7 @@ export function initPlayer(puzzleId: string, solution: number[][], names: string
     saveProgress(); render();
   };
   const mark = (c: HTMLTableCellElement, m: Mark) => {
+    if ((own.get(cellId(c)) || "") === m) return;
     change(() => own.set(cellId(c), m));
     if (won()) {
       if (result) result.textContent = "You solved it! 🎉";
@@ -82,18 +83,18 @@ export function initPlayer(puzzleId: string, solution: number[][], names: string
 
   clueEls.forEach((el, i) => el.addEventListener("click", () => { if (!revealed) change(() => { if (!crossed.delete(i)) crossed.add(i); }); }));
   undoBtn?.addEventListener("click", () => {
-    const was = past.pop();
-    if (!was || revealed) return;
+    const was = revealed ? undefined : past.pop();
+    if (!was) return;
     restore(was); told = ""; light(null); saveProgress(); render();
     if (result) result.textContent = "";
   });
   // First press: where to look. Second press: why, and which square. The player makes the mark.
   hintBtn?.addEventListener("click", () => {
     if (revealed || !result) return;
-    const h = logicHint(withCrosses(own, all), names, clues, solution);
+    const h = logicHint(own, all, names, clues, solution);
     if (!h) { result.textContent = "Every mark is right."; return; }
     const key = `${h.kind}:${idOf(h.cell)}`, again = told === key, el = cells.find((c) => cellId(c) === idOf(h.cell))!;
-    told = key; countHint();
+    told = key; if (!again) countHint();
     light(again || h.kind === "wrong" ? el : null, h.clue);
     if (again) el.scrollIntoView({ block: "nearest", inline: "center" });
     result.textContent = again ? h.why : `${h.look} Press Hint again for more.`;
@@ -123,13 +124,7 @@ export function initPlayer(puzzleId: string, solution: number[][], names: string
   checkBtn?.addEventListener("click", () => {
     if (!result) return;
     if (revealed) { result.textContent = "Hide the solution first to check your own work."; return; }
-    let marked = 0, wrong = 0;
-    for (const c of cells) {
-      const m = (c.dataset.mark as Mark) || "";
-      if (!m) continue;
-      marked++;
-      if (m !== solutionMark(c)) wrong++;
-    }
+    const marked = cells.filter((c) => c.dataset.mark).length, wrong = wrongMarks(own, all, (x) => solutionMark(cells[all.indexOf(x)]!)).length;
     if (wrong > 0) result.textContent = `${wrong} mark${wrong > 1 ? "s" : ""} ${wrong > 1 ? "don't" : "doesn't"} fit the clues yet. 🤔`;
     else if (marked < cells.length) result.textContent = "Looking good so far — keep going! ✅";
     else result.textContent = "You solved it! 🎉";

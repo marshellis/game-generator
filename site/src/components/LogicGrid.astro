@@ -138,7 +138,7 @@ const rowCats = Array.from({ length: N - 1 }, (_, i) => N - 1 - i);   // N-1 .. 
   .clues { padding-left: 24px; list-style: decimal; font-size: 17px; line-height: 1.45; }
   .clues li { margin-bottom: 8px; }
 /* on paper: the clues get the whole width and the grid is a little closer, so a puzzle and its clues are one page */
-  @media print { .clue-side { max-width: none; } .clues { font-size: 15px; line-height: 1.35; } .clues li { margin-bottom: 4px; } td.cell { width: 29px; height: 29px; min-width: 29px; } th.item-top { height: 88px; } th.item-left { padding-block: 2px; } }
+  @media print { .clue { min-height: 0; padding: 0; } .clue-side { max-width: none; } .clues { font-size: 15px; line-height: 1.35; } .clues li { margin-bottom: 4px; } td.cell { width: 29px; height: 29px; min-width: 29px; } th.item-top { height: 88px; } th.item-left { padding-block: 2px; } }
   @media (max-width: 640px) {
     .logic-grid { gap: 16px; }
     /* Finger-friendlier tap targets on phones. The grid now scrolls with a
