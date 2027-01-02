@@ -68,7 +68,7 @@ describe("arcade integration ratchet", () => {
       const text = filesAnySize(path.join(ROOT, g)).map((f) => fs.readFileSync(f, "utf8")).join("\n");
       if (BUNDLES.get(g)!.checks.rounds === "sdk") { if (!/roundEnded\(/.test(text)) missing.push(`${g}: no mg.roundEnded() call`); continue; }
       if (!/_sdk\/rounds\.js/.test(text)) missing.push(`${g}: does not load /arcade/_sdk/rounds.js`);
-      if (!/MGRounds\s*&&\s*MGRounds\.end\(\)|MGRounds\?\.end\(\)|\.MGRounds\)\s*==\s*null\s*\|\|\s*\w+\.end\(\)/.test(text)) missing.push(`${g}: never calls MGRounds.end()`);
+      if (!/MGRounds\s*&&\s*MGRounds\.end\((?:\)|\{)|MGRounds\?\.end\((?:\)|\{)|\.MGRounds\)\s*==\s*null\s*\|\|\s*\w+\.end\(\)/.test(text)) missing.push(`${g}: never calls MGRounds.end()`);
     }
     expect(missing, "see arcade/README.md 'Learning loop'").toEqual([]);
   });

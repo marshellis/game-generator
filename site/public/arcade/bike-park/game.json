@@ -1,0 +1,34 @@
+{
+  "schema": 2,
+  "engine": "web",
+  "isolated": true,
+  "entries": [
+    {
+      "slug": "bike-park",
+      "path": "index.html",
+      "title": "Bike Park",
+      "short": "Hit the ramps, land tricks, build a combo.",
+      "description": "Ride a bike park full of ramps, rails and ledges. Flip, barspin, grind and let go of the bars in the air. Tricks in a row are worth more, a messy landing costs you points, and 5,000 points wins. Keys: W/A/S/D to ride, Space to jump, arrows to flip and spin in the air, G to grind, H for no hands, F for no feet.",
+      "emoji": "🚵",
+      "author": "Marshall",
+      "createdAt": "2026-10-25",
+      "tags": [
+        "arcade",
+        "3d",
+        "bike",
+        "tricks",
+        "sports"
+      ],
+      "shelf": "sports",
+      "input": [
+        "keys"
+      ],
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "phone": "no",
+      "minAge": 5
+    }
+  ]
+}

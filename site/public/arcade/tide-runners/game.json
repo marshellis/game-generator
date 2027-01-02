@@ -1,0 +1,39 @@
+{
+  "schema": 2,
+  "engine": "web",
+  "isolated": true,
+  "storage": [
+    "tide-runners.*"
+  ],
+  "entries": [
+    {
+      "slug": "tide-runners",
+      "path": "index.html",
+      "title": "Tide Runners",
+      "short": "Hovercraft races where the sea keeps rising.",
+      "description": "Race a hovercraft against five rivals for three laps. The sea rises as the race goes on: sandbars sink and become shortcuts, rock arches flood and shut, and the best way round changes every lap. Skim the glowing waterline to fill your Surge tank. Keys: arrows or W/A/S/D to drive, Space or Shift for Surge, R to go back to your last buoys, Esc to pause.",
+      "emoji": "🌊",
+      "author": "Marshellis",
+      "createdAt": "2026-11-28",
+      "tags": [
+        "arcade",
+        "3d",
+        "racing",
+        "hovercraft",
+        "boat",
+        "water"
+      ],
+      "shelf": "racing",
+      "input": [
+        "keys",
+        "tap"
+      ],
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "phone": "unsure",
+      "minAge": 5
+    }
+  ]
+}
