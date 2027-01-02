@@ -23,7 +23,7 @@ export function whoIsPlaying(list: Player[], other: () => void): void {
   };
   const names = () => {
     box.innerHTML = `<h2 id="mg-who">Who's playing?</h2>${list.map((p, i) => `<button type="button" data-p="${i}" class="choice mt-2">${pic(p)}<span>${p.username}${p.locked ? ' <span role="img" aria-label="needs a PIN">🔒</span>' : ""}</span></button>`).join("")}
-      <p role="alert" class="said bad mt-2"></p><button type="button" data-other class="btn-text mt-2 w-full">I'm not on this list</button><a href="/family" class="btn-text w-full">For parents</a><button type="button" data-no class="btn-text w-full">Close</button>`;
+      <p role="alert" class="said bad mt-2"></p><button type="button" data-other class="btn-text mt-2 w-full">I'm not on this list</button><a href="/family" class="btn-text w-full">Family account</a><button type="button" data-no class="btn-text w-full">Close</button>`;
     list.forEach((p, i) => box.querySelector(`[data-p="${i}"]`)!.addEventListener("click", async () => { if (p.locked) return pin(p); box.querySelector("[role=alert]")!.textContent = await go(p); }));
     box.querySelector("[data-other]")!.addEventListener("click", () => { box.close(); other(); });
     box.querySelector("[data-no]")!.addEventListener("click", () => box.close());

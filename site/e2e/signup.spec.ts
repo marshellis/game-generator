@@ -15,7 +15,7 @@ for (const [name, size] of Object.entries(sizes)) test(`both forms fit the first
   await page.locator(".tabs").getByRole("button", { name: "Log in" }).click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Log in"); await onScreen(page, "#li"); await shot(page, `login-${name}`, false);
   await expect(page.locator("#ages")).toBeHidden(); await page.getByRole("button", { name: "Choose which games guests see" }).click(); await expect(page.locator("#device-ages")).toBeFocused();
   await page.goto("about:blank"); await page.goto("/family#join=ABC234"); await expect(page.locator("#joins")).toContainText("ABC 234"); await onScreen(page, "#su"); await shot(page, `signup-code-${name}`, false);
-  await page.setViewportSize({ width: 320, height: 700 }); await noSideways(page);
+  await page.setViewportSize({ width: 320, height: 700 }); await noSideways(page); expect((await page.locator(".site-head .site-nav").boundingBox())!.height).toBeLessThan(60); // the menu stays on one line
 });
 
 test("after sign-up: check your email; send again; start again; and the page goes on when the yes was pressed elsewhere", async ({ page }) => {
@@ -31,6 +31,7 @@ test("after sign-up: check your email; send again; start again; and the page goe
   // One thing to do: everything else is there, and closed.
   await expect(page.getByRole("button").filter({ visible: true }).and(page.locator("#fam button"))).toHaveText(["Another one", "Add my child"]); await expect(page.locator("#ages, #withdraw, #claim form, #tc")).toHaveCount(4); for (const at of ["#ages", "#withdraw", "#claim form", "#tc"]) await expect(page.locator(at)).toBeHidden();
   await page.locator("summary", { hasText: "Your account and data" }).focus(); await page.keyboard.press("Enter"); await expect(page.locator("#withdraw")).toBeVisible(); await expect(page.locator("#lock")).toBeVisible(); await expect(page.getByText(email)).toBeVisible(); await noSideways(page); await shot(page, "signup-add-open"); await page.setViewportSize({ width: 320, height: 700 }); await noSideways(page); await page.setViewportSize(sizes.phone); await page.getByText("Your account and data").click();
+  await expect(page.locator(".site-head").getByRole("link", { name: "Family account" })).toHaveAttribute("aria-current", "page"); await expect(page.locator("#profile-chip button")).toHaveCount(0); // no "Sign in" for somebody who is in
   await page.locator("#by").fill("2016"); await page.locator("#add").click(); await expect(page.getByText("is ready. How will they play?")).toBeVisible(); await expect(page.locator("#by")).toBeHidden(); await expect(page.locator("#withdraw")).toBeHidden(); await shot(page, "signup-one");
 });
 

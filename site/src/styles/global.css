@@ -57,4 +57,5 @@ body { min-height: 100dvh; }
 .site-foot .site-nav { margin-left: -12px; }
 @media (max-width: 480px) { .site-bar { padding-inline: 16px; column-gap: 8px; } .site-logo { gap: 8px; font-size: 17px; } }
 @media (max-width: 640px) { .site-head .site-nav { order: 3; width: 100%; margin-left: -12px; } }
+@media (max-width: 360px) { .site-head .site-nav { margin-left: -8px; } .site-head .site-nav a { padding: 0 8px; } } /* three names on one line */
 .test-copy { margin: 0; padding: 6px 16px; background: #ffd84d; color: #1d1a2b; font-size: 14px; text-align: center; }

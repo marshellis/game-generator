@@ -94,6 +94,7 @@ function renderChip(me: Me): void {
   if (!slot) return;
   slot.style.position = "relative";
   slot.innerHTML = "";
+  if (!me && location.pathname.replace(/\/$/, "") === "/family") return; // the grown-up's account has its own log-in: "Sign in" up here is the children's
   const btn = document.createElement("button");
   btn.type = "button";
   btn.setAttribute("data-chip", "");
@@ -127,7 +128,7 @@ function toggleMenu(): void {
     `<a href="/profile">My profile</a>` +
     (currentMe?.studio ? `<a href="/studio">Make a game</a>` : "") +
     `<button type="button" data-switch hidden>Someone else is playing</button>` +
-    `<a href="/family">For parents</a>` +
+    `<a href="/family">Family account</a>` +
     `<button type="button" data-logout>Log out</button>`;
   slot.appendChild(menu);
 

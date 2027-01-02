@@ -52,7 +52,7 @@ const address = new URL(here, Astro.site).href, art = noindex ? "" : new URL(awa
         <nav aria-label="Site" class="site-nav">
           <a href="/" aria-current={here === "/" ? "page" : undefined}>Games</a>
           <a href="/#q">Search</a>
-          <a href="/family" class="wide" aria-current={here === "/family" ? "page" : undefined}>For parents</a>
+          <a href="/family" class="wide" aria-current={here === "/family" ? "page" : undefined}>Family account</a>
         </nav>
         <span id="profile-chip"></span>
       </div>
@@ -66,7 +66,7 @@ const address = new URL(here, Astro.site).href, art = noindex ? "" : new URL(awa
         <nav aria-label="More" class="site-nav">
           <a href="/">Games</a>
           <a href="/profile">My profile</a>
-          <a href="/family">For parents</a>
+          <a href="/family">Family account</a>
           <a href="/teachers">For teachers</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
