@@ -26,7 +26,7 @@ test("deleting a child: Escape and Cancel change nothing, a wrong password is sa
 });
 
 test("taking back the yes: the box names the children, the Tab key stays in it, a wrong password deletes nothing", async ({ page, context }) => {
-  noneOfTheBrowsers(page); const f = await makeFamily(context), sent = writes(page); await page.goto("/family");
+  noneOfTheBrowsers(page); const f = await makeFamily(context), sent = writes(page); await page.goto("/family"); await page.getByText("Your account and data").click();
   const press = page.getByRole("button", { name: "Take back my yes and delete everything" }); await press.click();
   await expect(box(page)).toContainText(`This deletes your account, ${f.child}, all scores and all progress, for good.`);
   for (let i = 0; i < 6; i++) { await page.keyboard.press("Tab"); expect(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement?.closest("dialog"))).toBe(true); }

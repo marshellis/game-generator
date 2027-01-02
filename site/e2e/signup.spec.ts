@@ -27,8 +27,11 @@ test("after sign-up: check your email; send again; start again; and the page goe
   await page.getByRole("button", { name: "Send the email again" }).click(); await expect(page.getByRole("alert").filter({ hasText: "We just sent one" })).toBeVisible(); expect(again).toBe(1); await page.unroute("**/api/family/parent/agree");
   // The yes, somewhere else; coming back to this page is enough.
   const { version } = await (await page.request.get("/api/family/notice")).json(); await page.request.post("/api/family/parent/agree", { data: { version } }); waiting = false;
-  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await expect(page.getByRole("heading", { name: "Add your kids" })).toBeVisible(); await shot(page, "signup-add");
-  await page.locator("#by").fill("2016"); await page.locator("#add").click(); await expect(page.getByText("is ready. How will they play?")).toBeVisible();
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add your child"); await onScreen(page, "#add"); await noSideways(page); await shot(page, "signup-add");
+  // One thing to do: everything else is there, and closed.
+  await expect(page.getByRole("button").filter({ visible: true }).and(page.locator("#fam button"))).toHaveText(["Another one", "Add my child"]); await expect(page.locator("#ages, #withdraw, #claim form, #tc")).toHaveCount(4); for (const at of ["#ages", "#withdraw", "#claim form", "#tc"]) await expect(page.locator(at)).toBeHidden();
+  await page.locator("summary", { hasText: "Your account and data" }).focus(); await page.keyboard.press("Enter"); await expect(page.locator("#withdraw")).toBeVisible(); await expect(page.locator("#lock")).toBeVisible(); await expect(page.getByText(email)).toBeVisible(); await noSideways(page); await shot(page, "signup-add-open"); await page.setViewportSize({ width: 320, height: 700 }); await noSideways(page); await page.setViewportSize(sizes.phone); await page.getByText("Your account and data").click();
+  await page.locator("#by").fill("2016"); await page.locator("#add").click(); await expect(page.getByText("is ready. How will they play?")).toBeVisible(); await expect(page.locator("#by")).toBeHidden(); await expect(page.locator("#withdraw")).toBeHidden(); await shot(page, "signup-one");
 });
 
 test("a wrong address: start again, and the form is there", async ({ page }) => {
@@ -41,7 +44,7 @@ for (const [name, size] of Object.entries(sizes)) test(`"Verify my account" in t
   await page.setViewportSize(size); const bodies: unknown[] = []; let who = "mum@example.com"; const api = "**/api/family/parent/verify"; await page.route(api, (r) => { bodies.push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true, email: who } }); });
   // An old email, opened again where nobody is logged in: the log-in form, with the address in it.
   await page.goto("/family#verify=abc"); await expect(page.getByText("Your account is verified. Log in to add your kids.")).toBeVisible(); await expect(page.locator("#li-em")).toHaveValue("mum@example.com"); await expect(page.locator("#li-pw")).toBeFocused(); await shot(page, `verify-login-${name}`);
-  await makeFamily(context); who = (await (await page.request.get("/api/family/household")).json()).email; await page.goto("about:blank"); await page.goto("/family#verify=abc"); await expect(page.getByRole("heading", { name: "Add a child" })).toBeVisible();
+  await makeFamily(context); who = (await (await page.request.get("/api/family/household")).json()).email; await page.goto("about:blank"); await page.goto("/family#verify=abc"); await expect(page.getByText("Add another child")).toBeVisible();
   await expect(page.getByText("Your account is verified.", { exact: true })).toBeVisible(); await expect(page.getByText("We save:")).toHaveCount(0); await expect(page.getByRole("button", { name: /agree/ })).toHaveCount(0); expect(page.url()).not.toContain("verify="); expect(bodies).toEqual([{ token: "abc" }, { token: "abc" }]); await noSideways(page); await shot(page, `verify-${name}`);
   await page.unroute(api); await page.goto("about:blank"); await page.goto("/family#verify=abc"); await expect(page.getByRole("heading", { level: 1 })).toHaveText("This did not work"); await expect(page.getByText("This link has ended.")).toBeVisible(); await shot(page, `verify-ended-${name}`);
 });
@@ -52,5 +55,5 @@ for (const [name, size] of Object.entries(sizes)) test(`a family asked again, on
   for (const line of text) await expect(page.getByText(line)).toBeVisible(); await noSideways(page); await shot(page, `yes-${name}`); expect(body).toBeUndefined();
   const yes = page.getByRole("button", { name: "I am their parent or guardian, and I agree" }), last = page.getByText(text.at(-1)); expect((await yes.boundingBox())!.y).toBeGreaterThan((await last.boundingBox())!.y);
   await yes.click(); await expect(page.getByText("Log in to add your kids.")).toBeVisible(); expect(body).toEqual({ token: "abc" }); await expect(page.locator("#li-em")).toHaveValue("mum@example.com"); await expect(page.locator("#li-pw")).toBeFocused(); await shot(page, `yes-login-${name}`);
-  await makeFamily(context); await page.goto("about:blank"); await page.goto("/family#yes=abc"); await yes.click(); await expect(page.getByText("Thank you, your yes is saved.")).toBeVisible(); await expect(page.getByRole("heading", { name: "Add a child" })).toBeVisible();
+  await makeFamily(context); await page.goto("about:blank"); await page.goto("/family#yes=abc"); await yes.click(); await expect(page.getByText("Thank you, your yes is saved.")).toBeVisible(); await expect(page.getByText("Add another child")).toBeVisible();
 });
