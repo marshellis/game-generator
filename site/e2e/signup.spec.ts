@@ -31,6 +31,7 @@ test("after sign-up: check your email; send again; start again; and the page goe
   // One thing to do: everything else is there, and closed.
   await expect(page.getByRole("button").filter({ visible: true }).and(page.locator("#fam button"))).toHaveText(["Another one", "Add my child"]); await expect(page.locator("#ages, #withdraw, #claim form, #tc")).toHaveCount(4); for (const at of ["#ages", "#withdraw", "#claim form", "#tc"]) await expect(page.locator(at)).toBeHidden();
   await page.locator("summary", { hasText: "Your account and data" }).focus(); await page.keyboard.press("Enter"); await expect(page.locator("#withdraw")).toBeVisible(); await expect(page.locator("#lock")).toBeVisible(); await expect(page.getByText(email)).toBeVisible(); await noSideways(page); await shot(page, "signup-add-open"); await page.setViewportSize({ width: 320, height: 700 }); await noSideways(page); await page.setViewportSize(sizes.phone); await page.getByText("Your account and data").click();
+  await expect(page.locator(".site-head").getByRole("link", { name: "Family account" })).toHaveAttribute("aria-current", "page"); await expect(page.locator("#profile-chip button")).toHaveCount(0); // no "Sign in" for somebody who is in
   await page.locator("#by").fill("2016"); await page.locator("#add").click(); await expect(page.getByText("is ready. How will they play?")).toBeVisible(); await expect(page.locator("#by")).toBeHidden(); await expect(page.locator("#withdraw")).toBeHidden(); await shot(page, "signup-one");
 });
 

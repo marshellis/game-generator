@@ -47,7 +47,7 @@ test("parent first: play on this phone, hand it back, and set up the child's own
   await card.getByRole("button", { name: "Play on this device" }).click(); await expect(page).toHaveURL(/\/$/); await expect(chip(page)).toContainText(fam.child);
   expect((await mum.ctx.request.get("/api/family/household")).status()).toBe(401); // the child has the phone: parent mode is locked
   await chip(page).getByRole("button").click(); await shot(page, "h1-menu", false); await expect(page.getByRole("button", { name: "Someone else is playing" })).toBeHidden(); // an only child
-  await page.getByRole("link", { name: "For parents" }).filter({ visible: true }).last().click(); await expect(page.locator("#li-pw")).toBeVisible(); await expect(page.getByRole("button", { name: "Log in" }).first()).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "Family account" }).filter({ visible: true }).last().click(); await expect(page.locator("#li-pw")).toBeVisible(); await expect(page.getByRole("button", { name: "Log in" }).first()).toHaveAttribute("aria-pressed", "true");
   await mum.ctx.close(); await kid.ctx.close();
 });
 
