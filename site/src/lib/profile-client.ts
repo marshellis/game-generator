@@ -445,7 +445,8 @@ async function renderOwnAccount(me: NonNullable<Me>): Promise<void> {
     };
   }));
   // "Change my nickname" in the menu, from any page and from this one.
-  const asked = () => { if (location.hash === "#nickname") { root.querySelector<HTMLElement>("[data-do=nick]")!.click(); form.scrollIntoView({ block: "center" }); } };
+  const asked = () => { if (location.hash !== "#nickname") return; document.getElementById("learner-root")?.before(root); // first on the page: what loads later cannot push it away
+    root.querySelector<HTMLElement>("[data-do=nick]")!.click(); window.scrollTo(0, 0); };
   asked(); window.addEventListener("hashchange", asked);
 }
 
