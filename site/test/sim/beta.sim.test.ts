@@ -15,11 +15,11 @@ import { setLine } from "../../src/lib/studio/canopy";
 const F = "/api/family/", OLD = SAME_PRACTICE[0]!;
 let w: World, sent: Mail[], up: boolean;
 const log = [...CHANGES], same = [...SAME_PRACTICE], agreements = structuredClone(AGREEMENTS);
-beforeEach(async () => { w = createWorld(); sent = []; up = true; setMailer(async (m) => { if (up) sent.push(m); return up; }); setBetaOpen(true); fakeCanopy(); await owner(w); await w.browser().post(`${F}parent/consent`, { token: link("yes") }); });
+beforeEach(async () => { w = createWorld(); sent = []; up = true; setMailer(async (m) => { if (up) sent.push(m); return up; }); setBetaOpen(true); fakeCanopy(); await owner(w); await w.browser().post(`${F}parent/verify`, { token: link("verify") }); });
 afterEach(() => { CHANGES.splice(0, 99, ...log); SAME_PRACTICE.splice(0, 99, ...same); Object.assign(AGREEMENTS, agreements); FIRST.splice(0); setMailer(undefined); setBetaOpen(); setLine(undefined); });
 
 const link = (word: string) => new RegExp(`#${word}=(\\S+)`).exec(sent.at(-1)!.text)![1]!;
-async function parent(email: string): Promise<Parent> { const p = await Parent.signup(w, email); expect((await w.browser().post(`${F}parent/consent`, { token: link("yes") })).ok).toBe(true); return p; }
+async function parent(email: string): Promise<Parent> { const p = await Parent.signup(w, email); expect((await w.browser().post(`${F}parent/verify`, { token: link("verify") })).ok).toBe(true); return p; }
 const ofOwner = async (action: string, email: string, more: object = {}) => (await owner(w)).b.post(`${F}studio/owner`, { action, email, password: PASSWORD, ...more });
 const ask = (b: Browser, more: object = {}) => b.post(`${F}beta/ask`, { version: BETA_VERSION, ...more });
 /** Long enough for the next email (the storage has a clock of its own). */

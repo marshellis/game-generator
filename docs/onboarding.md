@@ -16,8 +16,8 @@ Afterwards, on any device of the family, **Sign in** asks "Who's playing?". Anyw
 button to `/join`. **A child cannot make an account without a grown-up** (since 2026-12-27): "New here?" leads to `/join#ask`.
 
 ## Making an account (`/family`)
-Two boxes and a button. Then "Check your email": the notice and the parent's yes are behind the link in it, not on the sign-up page ([why that is allowed](legal/ftc-check.md)). After the
-yes the page goes to "Add your kids", by itself in a browser where the parent is logged in; in any other they log in first, because the link is a yes and not a key to the account. The page
+Two boxes and a button. Then "Check your email": its button, "Verify my account", is the parent's yes to the notice below it, with no page in between ([why that is allowed](legal/ftc-check.md)). It lands on
+"Add your kids", logged in also in another browser (a phone's mail program has its own): only that first time, and never over somebody else's login. Later clicks lead to the log-in form. The page
 they signed up on notices the yes too. The family's name is changed there, after the yes. Without email (tests, a preview) the notice and the button are on the family page.
 Tests: `site/e2e/signup.spec.ts`, `site/test/sim/consent.sim.test.ts`.
 

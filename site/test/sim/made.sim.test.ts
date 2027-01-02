@@ -70,12 +70,12 @@ describe("a family account we prepared", () => {
     setMailer(null as never); expect((await ask([2014], "other@example.com")).json).toEqual({ error: "no-email" });
   });
   it("a family that is there, with an older yes, and no children to add: refused, nothing sent", async () => {
-    const mum = await Parent.signup(w, "mum@example.com"), id = (await w.kv.get<string>(`parent:${mum.email}`))!; await w.browser().post(`${F}parent/consent`, { token: link("yes") });
+    const mum = await Parent.signup(w, "mum@example.com"), id = (await w.kv.get<string>(`parent:${mum.email}`))!; await w.browser().post(`${F}parent/verify`, { token: link("verify") });
     const p = (await w.kv.get<any>(`parentid:${id}`)); await w.kv.set(`parentid:${id}`, { ...p, consent: { ts: 5, textVersion: "2026-10-30-draft", method: "attestation" } });
     const n = sent.length; expect((await ask([], mum.email)).json).toEqual({ error: "has-an-account" }); expect(sent).toHaveLength(n); expect((await ask([2018], mum.email)).json).toMatchObject({ account: "there" });
   });
   it("children for a family that is there: their password stays, and nothing is added before the yes", async () => {
-    const mum = await Parent.signup(w, "mum@example.com"); await w.browser().post(`${F}parent/consent`, { token: link("yes") }); await mum.addChild("ava");
+    const mum = await Parent.signup(w, "mum@example.com"); await w.browser().post(`${F}parent/verify`, { token: link("verify") }); await mum.addChild("ava");
     expect((await ask([], mum.email)).json).toEqual({ error: "has-an-account" }); expect((await ask([2018], mum.email)).json).toMatchObject({ account: "there" });
     expect(sent.at(-1)!.text).not.toMatch(/delete this address|password/); const b = w.browser();
     expect((await b.post(START, { token: link() })).json).toMatchObject({ isNew: false, agreed: true });
@@ -83,7 +83,7 @@ describe("a family account we prepared", () => {
     expect((await mum.login("a stranger's password")).status).toBe(401); expect((await mum.login()).ok).toBe(true); expect((await mum.household()).json.profiles).toHaveLength(2);
   });
   it("a family whose yes is an older one keeps its password and gets no end date", async () => {
-    const mum = await Parent.signup(w, "mum@example.com"); await w.browser().post(`${F}parent/consent`, { token: link("yes") }); await mum.addChild("ava");
+    const mum = await Parent.signup(w, "mum@example.com"); await w.browser().post(`${F}parent/verify`, { token: link("verify") }); await mum.addChild("ava");
     const id = (await w.kv.get(`parent:${mum.email}`)) as string, p = (await w.kv.get(`parentid:${id}`)) as { consent: object };
     await w.kv.set(`parentid:${id}`, { ...p, consent: { ...p.consent, textVersion: "2026-01-01", method: "attestation" } });
     expect((await ask([2018], mum.email)).status).toBe(201); await unmake({ email: mum.email }, w.deps()); w.advance(30 * DAY);

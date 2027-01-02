@@ -17,6 +17,6 @@ publishes it. We wrote them ourselves from the rule's own text (16 CFR part 312)
 Also: [the security programme](../security-programme.md), [how long we keep things](../data-retention.md).
 
 ## How a parent's yes works
-Email is on (canopy; [the switch](../runbook.md#email-to-parents)), so it is "email plus", 312.5(b)(2)(viii): a link by email, then
+Email is on (canopy; [the switch](../runbook.md#email-to-parents)), so it is "email plus", 312.5(b)(2)(viii): a link by email, whose click is the yes to the notice in that email, then
 a second email that confirms it and says how to take it back. That way is allowed only while we disclose nothing about children, which is why boards
 are off by default and are a separate yes. With the switch off the parent only reads the notice and ticks a box, which is not a method the rule lists: do not switch it off.

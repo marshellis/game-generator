@@ -18,7 +18,7 @@ import backs from "./emails/back.json";
 import readings from "./emails/readings.json";
 
 const BETA = openIn(fs.readFileSync(new URL("../src/lib/family/beta.ts", import.meta.url), "utf8"));
-const ROOT = fileURLToPath(new URL("..", import.meta.url)), names = Object.keys(LETTERS) as LetterName[], LINK = "https://games.marshellis.com/family#yes=a.b~c:d-e_f";
+const ROOT = fileURLToPath(new URL("..", import.meta.url)), names = Object.keys(LETTERS) as LetterName[], LINK = "https://games.marshellis.com/family#verify=a.b~c:d-e_f";
 const files = ["src", "server"].flatMap((dir) => fs.readdirSync(ROOT + dir, { recursive: true }).map((f) => `${dir}/${String(f).split(path.sep).join("/")}`)).filter((f) => /\.([cm]?[jt]sx?|astro)$/.test(f)).map((f) => [f, fs.readFileSync(ROOT + f, "utf8")] as const);
 const LOOK = [
   '<a style="color:#33479e">',
@@ -27,6 +27,7 @@ const LOOK = [
   '<li style="margin:0 0 8px">',
   '<p style="margin:0 0 16px">',
   '<p style="margin:0 0 20px;font-size:18px;font-weight:bold">',
+  '<p style="margin:0 0 8px;font-size:13px;color:#46527f">',
   '<p style="margin:24px 0 0;font-size:13px;color:#46527f">',
   '<p style="margin:24px 0">',
   '<table role="presentation" width="100%" style="max-width:560px;border-collapse:collapse">',
@@ -73,14 +74,14 @@ describe("before a release", () => {
     expect([...new Set([...html.matchAll(/<[a-z][^>]*>/g)].map(([t]) => t.replace(/ href="[^"]*"/, "")))].sort()).toEqual(LOOK);
   });
   it("words cannot get in with the values", () => {
-    for (const link of ["https://games.marshellis.com/family#yes=a\n\nAnd read this", "https://games.marshellis.com/family#reset=a", "https://evil.example/family#yes=a", "Please read all of this", undefined]) expect(() => letter("verify", { link })).toThrow("bad link");
+    for (const link of ["https://games.marshellis.com/family#verify=a\n\nAnd read this", "https://games.marshellis.com/family#yes=a", "https://evil.example/family#verify=a", "Please read all of this", undefined]) expect(() => letter("verify", { link })).toThrow("bad link");
     for (const date of ["today", "2027-01-01: and also", ""]) expect(() => letter("saidYes", { date })).toThrow("bad date");
-    for (const born of [[], ["2014 and more"], [NaN]]) expect(() => letter("moreChildren", { link: LINK.replace("yes", "start"), born: born as never })).toThrow("bad born");
+    for (const born of [[], ["2014 and more"], [NaN]]) expect(() => letter("moreChildren", { link: LINK.replace("verify", "start"), born: born as never })).toThrow("bad born");
     expect(() => letter("verify", { link: LINK, note: "More words" } as never)).toThrow("no place for note"); expect(letter("verify", { link: LINK }).text).toContain(`\n${LINK}\n`);
   });
   it("a letter says what the code does", () => {
     expect(NOTICE_DAYS).toBe(30); expect(IDLE_MONTHS).toBe(12); expect(WAIT_SEC).toBe(7 * 86400); expect(RESET_SEC).toBe(3600);
-    for (const n of NOTICE) expect(letter("saidYes", { date: "2027-01-15" }).text).toContain(n);
+    for (const n of NOTICE) for (const t of [letter("saidYes", { date: "2027-01-15" }), letter("verify", { link: LINK })]) expect(t.text).toContain(n);
   });
 });
 

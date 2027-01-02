@@ -1,15 +1,15 @@
 {
  "verify": {
-  "code": "74d767ce548d3f2b",
-  "what": "An email from Marshellis Games asking me to verify a family account that was signed up for there.",
-  "do": "Open the link to verify my family account.",
+  "code": "a8def71261248e9a",
+  "what": "An email from Marshellis Games asking me to confirm the family account I signed up for and agree to what they save about my child.",
+  "do": "Open the link to verify my family account, which also means agreeing to the small print below it.",
   "press": "Verify my account",
-  "where": "Verify your Marshellis Games account",
+  "where": "Open this link to verify your family account on Marshellis Games",
   "also": [],
   "clear": true,
-  "in_the_way": "The line about agreeing on the page before anything is saved about my child hints that there is a second step after pressing the button, but it did not hide what to press.",
-  "by": "a fresh agent (Sonnet)",
-  "on": "2027-01-01"
+  "in_the_way": "",
+  "by": "a fresh agent",
+  "on": "2027-01-02"
  },
  "askedAgain": {
   "code": "15af340698889438",

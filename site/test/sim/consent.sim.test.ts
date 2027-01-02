@@ -5,6 +5,7 @@ import { Kid, Parent, PASSWORD } from "./actors";
 import { setMailer, type Mail } from "../../src/lib/mail";
 import { CONSENT_VERSION, NOTICE } from "../../src/lib/family/consent";
 import { admin } from "../../src/lib/family/made";
+import { signToken } from "../../src/lib/family/token";
 import { entKey } from "../../src/lib/family/purchases";
 
 const F = "/api/family/", who = "mum@example.com";
@@ -70,23 +71,24 @@ describe("the notice itself", () => {
 describe("with an email sender", () => {
   let sent: Mail[], up: boolean;
   beforeEach(() => { sent = []; up = true; setMailer(async (m) => { if (up) sent.push(m); return up; }); });
-  const token = () => /#yes=(\S+)/.exec(sent.at(-1)!.text)![1];
+  const token = () => /#(?:yes|verify)=(\S+)/.exec(sent.at(-1)!.text)![1];
   it("nothing about a child until the emailed yes; then a second email says how to take it back", async () => {
     const w = createWorld(), b = w.browser();
     expect((await b.post(`${F}parent/signup`, signup)).json.emailed).toBe(true);
-    expect(sent).toHaveLength(1); expect(sent[0].subject).toBe("Verify your Marshellis Games account"); expect(sent[0].text).toContain("/privacy"); expect(sent[0].text).toMatch(/nothing about them until you agree/);
-    for (const n of NOTICE) expect(sent[0].text).not.toContain(n); expect(sent[0].text.replace(/https:\S+/g, "").split(/\s+/).length).toBeLessThanOrEqual(70);   // one thing to do; the notice is behind the link
+    expect(sent).toHaveLength(1); expect(sent[0].subject).toBe("Verify your Marshellis Games account"); expect(sent[0].text).toContain("/privacy"); expect(sent[0].text).toMatch(/By verifying, you say that you are a parent or guardian and agree/);
+    const [top, print] = sent[0].text.split("The small print:"); for (const n of NOTICE) { expect(top).not.toContain(n); expect(print).toContain(n); } expect(top!.replace(/https:\S+/g, "").split(/\s+/).length).toBeLessThanOrEqual(45);   // one thing to do; the notice they say yes to is in the same email, below it
     expect((await b.get(`${F}notice`)).json.text).toEqual(NOTICE);
     expect((await b.post(`${F}profiles`, child)).json.error).toBe("consent-needed");
     expect((await b.post(`${F}profiles/claim`, { username: "leo", pin: "7391", birthYear: 2016 })).json.error).toBe("consent-needed");
     const phone = w.browser(), yes = token(); // the link opens wherever the parent reads email
-    expect((await phone.post(`${F}parent/consent`, { token: yes.slice(0, -2) + "xx" })).status).toBe(410);
-    up = false; expect((await phone.post(`${F}parent/consent`, { token: yes })).json.error).toBe("email-failed"); expect((await record(w)).consent.method).toBe("waiting"); up = true;
-    expect((await record(w)).consent.method).toBe("waiting"); expect((await phone.post(`${F}parent/consent`, { token: yes })).json).toEqual({ ok: true, email: who });
-    expect((await phone.get(`${F}household`)).status).toBe(401); // the link is a yes, not a key to the account
+    expect((await phone.post(`${F}parent/verify`, { token: yes.slice(0, -2) + "xx" })).status).toBe(410);
+    up = false; expect((await phone.post(`${F}parent/verify`, { token: yes })).json.error).toBe("email-failed"); expect((await record(w)).consent.method).toBe("waiting"); up = true;
+    expect((await record(w)).consent.method).toBe("waiting"); expect((await phone.post(`${F}parent/verify`, { token: yes })).json).toEqual({ ok: true, email: who });
+    expect((await phone.get(`${F}household`)).json.email).toBe(who); // and is where the kids are added, wherever it was opened
     expect(sent).toHaveLength(2); expect(sent[1].to).toBe(who); expect(sent[1].text).toMatch(/take this back at any time/i); for (const n of NOTICE) expect(sent[1].text).toContain(n);
     expect((await record(w)).consent).toEqual({ ts: w.now, textVersion: CONSENT_VERSION, method: "email-plus" });
-    expect((await phone.post(`${F}parent/consent`, { token: yes })).status).toBe(200); expect(sent).toHaveLength(2); // pressing twice sends nothing more
+    expect((await phone.post(`${F}parent/verify`, { token: yes })).status).toBe(200); expect(sent).toHaveLength(2); // pressing twice sends nothing more
+    const later = w.browser(); await later.post(`${F}parent/verify`, { token: yes }); expect((await later.get(`${F}household`)).status).toBe(401); // it logs in once: an old email is not a key to the account
     expect((await b.post(`${F}profiles`, child)).status).toBe(201);
   });
   it("the link ends after 7 days, a parent cookie is not a link, and the address waits no longer than that", async () => {
@@ -94,10 +96,10 @@ describe("with an email sender", () => {
     w.kv.set = async (k, v, o) => { ttl[k.split(":")[0]] = o?.ttlSec; return set(k, v, o); };
     const b = w.browser(); await b.post(`${F}parent/signup`, signup);
     expect(ttl).toMatchObject({ parent: 7 * 86400, parentid: 7 * 86400, hh: 7 * 86400 });
-    expect((await b.post(`${F}parent/consent`, { token: b.cookie("mg_parent") })).status).toBe(410);
-    const t = token(); expect((await b.post(`${F}parent/consent`, { token: t })).status).toBe(200);
+    expect((await b.post(`${F}parent/verify`, { token: b.cookie("mg_parent") })).status).toBe(410);
+    const t = token(); expect((await b.post(`${F}parent/verify`, { token: t })).status).toBe(200);
     expect(ttl.parent ?? ttl.parentid ?? ttl.hh).toBeUndefined();
-    w.advance(8 * 86400e3); expect((await b.post(`${F}parent/consent`, { token: t })).status).toBe(410);
+    w.advance(8 * 86400e3); expect((await b.post(`${F}parent/verify`, { token: t })).status).toBe(410);
   });
   it("an email that cannot be sent leaves no account; asking again is limited", async () => {
     const w = createWorld(), b = w.browser(); up = false;
@@ -110,9 +112,17 @@ describe("with an email sender", () => {
     const w = createWorld(), b = w.browser(), again = (email = who) => admin({ action: "resend", email }, w.deps()); await b.post(`${F}parent/signup`, signup); const first = token(); w.advance(5 * 86400e3);
     expect((await again()).status).toBe(200); expect(sent).toHaveLength(2); expect(sent[1].subject).toBe(sent[0].subject); expect(token()).not.toBe(first); expect((await again()).json).toEqual({ error: "email-just-sent" });
     expect((await again("nobody@example.com")).json).toEqual({ error: "nothing-waits" });
-    w.advance(3 * 86400e3); expect((await b.post(`${F}parent/consent`, { token: first })).status).toBe(410); expect((await b.post(`${F}parent/consent`, { token: token() })).status).toBe(200);
+    w.advance(3 * 86400e3); expect((await b.post(`${F}parent/verify`, { token: first })).status).toBe(410); expect((await b.post(`${F}parent/verify`, { token: token() })).status).toBe(200);
     expect((await w.browser().post(`${F}parent/login`, signup)).ok).toBe(true); w.advance(61e3); expect((await again()).status).toBe(404); expect(sent).toHaveLength(3);
     await admin({ action: "make", email: "gran@example.com", children: [2014] }, w.deps()); expect((await again("gran@example.com")).status).toBe(404);   // `make` again is for those
+  });
+  it("never over somebody else's login, and never to words that changed after the email: those come in a new one", async () => {
+    const w = createWorld(), other = await (async () => { setMailer(null); const p = await Parent.signup(w, "other@example.com"); setMailer(async (m) => !!sent.push(m)); return p; })();
+    await w.browser().post(`${F}parent/signup`, signup);
+    expect((await other.b.post(`${F}parent/verify`, { token: token() })).json).toEqual({ ok: true, email: who }); expect((await other.b.get(`${F}household`)).json.email).toBe("other@example.com");
+    const late = createWorld(); await late.browser().post(`${F}parent/signup`, signup); const p = await record(late), d = late.deps(), at = Math.floor(d.now / 1000), old = signToken("verify", `${p.id}.2020-01-01`, d.secret, at); late.advance(61e3); const had = sent.length;
+    expect((await late.browser().post(`${F}parent/verify`, { token: old })).json.error).toBe("newer-email"); expect(sent).toHaveLength(had + 1); expect((await record(late)).consent.method).toBe("waiting");
+    expect((await late.browser().post(`${F}parent/verify`, { token: signToken("consent", p.id, d.secret, at) })).status).toBe(410);   // the other link opens a page with a button
   });
   it("a family that ticked the box plays on, and says yes by email before adding a child", async () => {
     const w = createWorld(); setMailer(null); const mum = await Parent.signup(w, who), kid = await mum.addChild("ava", 2017);

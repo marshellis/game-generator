@@ -68,7 +68,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     var inp = "field w-full";
     var btn = "btn-go";
     var btn2 = "btn-line", bad = 'role="alert" class="said bad mt-2"';
-    var ERR = { "email-taken": "That email already has an account.", "weak-password": "Password needs at least 10 characters.", "invalid-email": "Check the email address.", "bad-credentials": "Wrong email or password.", locked: "Too many tries — wait 15 minutes.", "too-many-new": "Too many new accounts from this connection today. Try again tomorrow.", "profile-limit": "Your family has as many children here as it can have for now.", "already-have": "Your family already has this. Nothing was bought.", "not-for-sale": "This is not for sale any more.", "no-price": "This cannot be bought right now. Please try again later.", "billing-not-configured": "This cannot be bought right now.", "no-such-code": "We do not know that code. Check it and try again.", "code-used-up": "That code has been used up, or has ended.", "already-used": "Your family has already used that code.", taken: "Somebody has that nickname already. Press “Another one”.", "pick-a-nickname": "Pick one of our nicknames.", "invalid-birth-year": "Check the birth year.", "consent-needed": "We need your yes first. It is at the top of this page.", "notice-changed": "The text has changed. Reload this page and read it again.", "email-failed": "We could not send the email. Check the address and try again.", "email-just-sent": "We just sent one. Wait a minute, then try again.", "link-ended": "This link has ended. Log in and press “Send the email again”.", "cancel-first": "Cancel your subscription first, so you are not charged again. Then come back to this.", "password-required": "That password didn't match.", "already-claimed": "That account is already in a family.", "not-found": "That child is not in your family any more. Reload this page.", "join-ended": "That code has ended, or was typed wrong. Ask your child to show a new one.", "start-ended": "This link has ended or was used already. If you chose a password, log in. If not, ask us for a new link.", "reset-ended": "This link has ended or was used already. Ask for a new one.", "too-many-resets": "Too many tries from this connection today. Try again tomorrow.", "no-email": "We cannot send email right now. Try again later.", "parent-required": "Your parent log-in timed out. Reload this page and log in again." };
+    var ERR = { "newer-email": "What we tell parents changed after that email. We sent you a new one: open that.", "email-taken": "That email already has an account.", "weak-password": "Password needs at least 10 characters.", "invalid-email": "Check the email address.", "bad-credentials": "Wrong email or password.", locked: "Too many tries — wait 15 minutes.", "too-many-new": "Too many new accounts from this connection today. Try again tomorrow.", "profile-limit": "Your family has as many children here as it can have for now.", "already-have": "Your family already has this. Nothing was bought.", "not-for-sale": "This is not for sale any more.", "no-price": "This cannot be bought right now. Please try again later.", "billing-not-configured": "This cannot be bought right now.", "no-such-code": "We do not know that code. Check it and try again.", "code-used-up": "That code has been used up, or has ended.", "already-used": "Your family has already used that code.", taken: "Somebody has that nickname already. Press “Another one”.", "pick-a-nickname": "Pick one of our nicknames.", "invalid-birth-year": "Check the birth year.", "consent-needed": "We need your yes first. It is at the top of this page.", "notice-changed": "The text has changed. Reload this page and read it again.", "email-failed": "We could not send the email. Check the address and try again.", "email-just-sent": "We just sent one. Wait a minute, then try again.", "link-ended": "This link has ended. Log in and press “Send the email again”.", "cancel-first": "Cancel your subscription first, so you are not charged again. Then come back to this.", "password-required": "That password didn't match.", "already-claimed": "That account is already in a family.", "not-found": "That child is not in your family any more. Reload this page.", "join-ended": "That code has ended, or was typed wrong. Ask your child to show a new one.", "start-ended": "This link has ended or was used already. If you chose a password, log in. If not, ask us for a new link.", "reset-ended": "This link has ended or was used already. Ask for a new one.", "too-many-resets": "Too many tries from this connection today. Try again tomorrow.", "no-email": "We cannot send email right now. Try again later.", "parent-required": "Your parent log-in timed out. Reload this page and log in again." };
     // The same codes mean something else when a parent brings in a child's own account.
     var CLAIM_ERR = { "bad-credentials": "That username and PIN don't match. Check both with your child.", invalid: "Username: 3–20 letters, numbers, - or _. PIN: 4–8 digits.", locked: "Too many wrong tries. Wait 15 minutes, then try again." };
     var note = "";
@@ -190,11 +190,22 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         root.innerHTML = '<div role="status" class="' + card + '"><h1>Thank you</h1><p class="mt-1">' + (a.json.children.length ? "Added: <b>" + a.json.children.map(esc).join(", ") + "</b>." : "Your yes is saved.") + ' Log in to see your family.</p><a class="' + btn + ' mt-3" href="/family">Open your family page</a></div>';
       };
     }
+    /** "Verify my account" in our email. The click was the yes, so there is nothing to press here: verified, logged in, on to the kids. Only once somebody is looking at it. */
+    async function verifyView(token) {
+      only(true); root.innerHTML = '<div class="' + card + '"><h1 role="status">Verifying your account…</h1></div>';
+      if (document.hidden) await new Promise(function (ok) { document.addEventListener("visibilitychange", ok, { once: true }); });
+      var r = await api("parent/verify", "POST", { token: token }); history.replaceState(null, "", "/family");
+      if (!r.ok) { root.innerHTML = '<div class="' + card + '"><h1>This did not work</h1><p class="mt-1">' + esc(msg(r.json)) + '</p><button type="button" id="back" class="' + btn2 + ' mt-3">Go to log in</button></div>'; document.getElementById("back").onclick = function () { load(); }; return; }
+      var at = await api("household"); note = "Your account is verified.";
+      if (at.ok && at.json.email !== r.json.email) note = "The account of " + r.json.email + " is verified. This is another account: you were logged in to it here already.";
+      if (at.ok) { await load(); return window.scrollTo(0, 0); }
+      note = "Your account is verified. Log in to add your kids."; await authView("login"); document.getElementById("li-em").value = r.json.email || ""; document.getElementById("li-pw").focus();
+    }
     async function yesView(token) {
       notice = notice || (await api("notice")).json;
       only(true);
       if (!notice) return (root.textContent = "We could not reach the site. Reload to try again.");
-      root.innerHTML = '<div class="' + card + '"><h1>Verify your account</h1><p class="mt-2">To save your kids\' scores and games we keep a few things about them. We never sell any of it, and there are no ads. You can change your mind and delete it all at any time.</p>' +
+      root.innerHTML = '<div class="' + card + '"><h1>Is this OK with you?</h1><p class="mt-2">To save your kids\' scores and games we keep a few things about them. We never sell any of it, and there are no ads. You can change your mind and delete it all at any time.</p>' +
         '<h2 class="mt-6">What we keep, and why</h2>' + noticeList() + '<p><a class="underline" href="/privacy" target="_blank">Full privacy policy</a></p>' +
         '<button id="yes" class="' + btn + ' mt-4">I am their parent or guardian, and I agree</button><p id="er" ' + bad + '></p><p class="hint mt-2">If you do not agree, close this page. We delete your address after 7 days.</p></div>';
       document.getElementById("yes").onclick = async function () {
@@ -316,7 +327,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
 
     // The yes may be pressed on another device, or in the mail program's own browser: this page then goes on by itself.
     var looking = 0;
-    async function look() { if (document.hidden) return; var r = await api("household"); if (!r.ok || !r.json.consent.waiting) { clearInterval(looking); if (r.ok) note = "Thank you, your yes is saved."; load(); } }
+    async function look() { if (document.hidden) return; var r = await api("household"); if (!r.ok || !r.json.consent.waiting) { clearInterval(looking); if (r.ok) note = "Your account is verified."; load(); } }
     function lookForYes() { looking = setInterval(look, 15000); }
     document.addEventListener("visibilitychange", function () { if (hh && firstYes() && !root.hidden && root.querySelector("[data-again]")) look(); });
     async function load() {
@@ -409,11 +420,11 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       root.querySelectorAll("[data-buy]").forEach(function (b) { b.onclick = async function () { var r5 = await api("billing/checkout", "POST", { product: b.dataset.buy }); if (r5.ok) location.href = r5.json.url; else { await oops(r5.json); load(); } }; });
       var gf = document.getElementById("gift"); if (gf) gf.onsubmit = async function (ev) { ev.preventDefault(); var r6 = await api("billing/gift", "POST", { code: val("gc") }); if (!r6.ok) return (document.getElementById("gerr").textContent = msg(r6.json)); note = "Your gift is in: " + r6.json.name + (r6.json.until ? ", until " + date(r6.json.until) : "") + "."; load(); };
     }
-    var yes = /^#yes=(.+)$/.exec(location.hash);
+    var yes = /^#yes=(.+)$/.exec(location.hash), verifies = /^#verify=(.+)$/.exec(location.hash);
     var lost = /^#reset=(.+)$/.exec(location.hash), waits = /^#join=([0-9A-Z]{6})$/i.exec(location.hash);
     if (waits) joinCode = waits[1].toUpperCase();
     var begin = /^#start=(.+)$/.exec(location.hash);
-    if (begin) startView(begin[1]); else if (yes) yesView(yes[1]); else if (/^#beta=/.test(location.hash)) return; // lib/beta-family.ts
+    if (begin) startView(begin[1]); else if (verifies) verifyView(verifies[1]); else if (yes) yesView(yes[1]); else if (/^#beta=/.test(location.hash)) return; // lib/beta-family.ts
     else if (lost) resetView(lost[1]); else load();
   })();
   </script>

@@ -13,7 +13,7 @@ export interface Letter {
   /** The words on the button: the link that stands on a line of its own in `text` (mail-html.ts). */
   button?: string;
   /** Which link `{link}` is: no other kind is taken. */
-  link?: "yes" | "start" | "reset" | "beta";
+  link?: "verify" | "yes" | "start" | "reset" | "beta";
 }
 /** Long texts that somebody agreed to, word for word. Read when the letter is made: these files know each other. */
 const WHOLE: Record<string, () => string> = {
@@ -30,8 +30,9 @@ const FILL: { [K in keyof Required<Values>]: (v: NonNullable<Values[K]>, l: Lett
 };
 
 export const LETTERS = {
-  verify: { asks: "button", link: "yes", subject: "Verify your Marshellis Games account", button: "Verify my account",
-    text: `Hello,\n\nOpen this link to verify your family account on Marshellis Games:\n\n{link}\n\nThe link works for 7 days. The page shows what we save about your child. We save nothing about them until you agree there.\n\nIf you did not sign up, ignore this email. We delete your address after 7 days.\n\nPrivacy policy: ${SITE}/privacy\n` },
+  /** Opening its link is the parent's yes (consent.ts `verify`), so the whole notice comes with it: in the small print, below the button. */
+  verify: { asks: "button", link: "verify", subject: "Verify your Marshellis Games account", button: "Verify my account",
+    text: `Hello,\n\nOpen this link to verify your family account on Marshellis Games and agree to the small print below:\n\n{link}\n\nThe link works for 7 days. If you did not sign up, ignore this email. We then delete your address after 7 days.\n\nThe small print:\n\nBy verifying, you say that you are a parent or guardian and agree to this. Until then we save nothing about your child.\n\n{notice}\n\nPrivacy policy: ${SITE}/privacy\n` },
   /** A family that is there already, asked again: nothing of theirs ends. */
   askedAgain: { asks: "button", link: "yes", subject: "Please check your family account on Marshellis Games", button: "Read it and answer",
     text: `Hello,\n\nPlease read what we save about your child, and tell us if it is OK:\n\n{link}\n\nThe link works for 7 days. Until you agree, everything you have goes on as before.\n\nPrivacy policy: ${SITE}/privacy\n` },
