@@ -15,7 +15,7 @@ for (const [name, size] of Object.entries(sizes)) test(`both forms fit the first
   await page.locator(".tabs").getByRole("button", { name: "Log in" }).click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Log in"); await onScreen(page, "#li"); await shot(page, `login-${name}`, false);
   await expect(page.locator("#ages")).toBeHidden(); await page.getByRole("button", { name: "Choose which games guests see" }).click(); await expect(page.locator("#device-ages")).toBeFocused();
   await page.goto("about:blank"); await page.goto("/family#join=ABC234"); await expect(page.locator("#joins")).toContainText("ABC 234"); await onScreen(page, "#su"); await shot(page, `signup-code-${name}`, false);
-  await page.setViewportSize({ width: 320, height: 700 }); await noSideways(page);
+  await page.setViewportSize({ width: 320, height: 700 }); await noSideways(page); expect((await page.locator(".site-head .site-nav").boundingBox())!.height).toBeLessThan(60); // the menu stays on one line
 });
 
 test("after sign-up: check your email; send again; start again; and the page goes on when the yes was pressed elsewhere", async ({ page }) => {
