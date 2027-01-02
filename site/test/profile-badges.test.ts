@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dayKey, currentStreak, deriveBadges } from "../src/lib/profile/badges";
+import { dayKey, daysPlayed, daysThisWeek, deriveBadges } from "../src/lib/profile/badges";
 import type { Completion } from "../src/lib/profile/types";
 
 // Local-noon timestamps keep day bucketing deterministic regardless of the
@@ -19,37 +19,17 @@ describe("dayKey", () => {
   });
 });
 
-describe("currentStreak", () => {
-  it("is 0 with no completions", () => {
-    expect(currentStreak([], day(2026, 6, 7))).toBe(0);
-  });
-  it("counts consecutive days ending today", () => {
-    const cs = [c("maze", "a", day(2026, 6, 5)), c("maze", "b", day(2026, 6, 6)), c("maze", "d", day(2026, 6, 7))];
-    expect(currentStreak(cs, day(2026, 6, 7))).toBe(3);
-  });
-  it("still counts a streak that ends yesterday (today not played yet)", () => {
-    const cs = [c("maze", "a", day(2026, 6, 5)), c("maze", "b", day(2026, 6, 6))];
-    expect(currentStreak(cs, day(2026, 6, 7))).toBe(2);
-  });
-  it("breaks the streak when a day is skipped", () => {
-    const cs = [c("maze", "a", day(2026, 6, 3)), c("maze", "b", day(2026, 6, 6)), c("maze", "d", day(2026, 6, 7))];
-    expect(currentStreak(cs, day(2026, 6, 7))).toBe(2);
-  });
-  it("is 0 when the most recent play is older than yesterday", () => {
-    const cs = [c("maze", "a", day(2026, 6, 1))];
-    expect(currentStreak(cs, day(2026, 6, 7))).toBe(0);
-  });
-  it("counts multiple solves on the same day as one day", () => {
-    const cs = [c("maze", "a", day(2026, 6, 7)), c("sudoku", "b", day(2026, 6, 7))];
-    expect(currentStreak(cs, day(2026, 6, 7))).toBe(1);
-  });
+describe("days played", () => {
+  const cs = [c("maze", "a", day(2026, 6, 1)), c("maze", "b", day(2026, 6, 3)), c("maze", "d", day(2026, 6, 3)), c("maze", "e", day(2026, 5, 20))];
+  it("counts different days, and a day off takes nothing away", () => { expect(daysPlayed([])).toBe(0); expect(daysPlayed(cs)).toBe(3); });
+  it("counts the last seven days, today included", () => { expect(daysThisWeek(cs, day(2026, 6, 7))).toBe(2); expect(daysThisWeek(cs, day(2026, 6, 8))).toBe(1); expect(daysThisWeek(cs, day(2026, 7, 1))).toBe(0); });
 });
 
 describe("deriveBadges", () => {
   const now = day(2026, 6, 7);
 
   it("returns every badge unearned for a brand-new player, with zero progress", () => {
-    const bs = deriveBadges([], now);
+    const bs = deriveBadges([]);
     expect(bs.length).toBeGreaterThan(0);
     expect(bs.every((b) => !b.earned)).toBe(true);
     expect(find(bs, "m1").have).toBe(0);
@@ -65,7 +45,7 @@ describe("deriveBadges", () => {
 
   it("earns milestone badges as the total climbs", () => {
     const cs = Array.from({ length: 10 }, (_, i) => c("maze", `m${i}`, now));
-    const bs = deriveBadges(cs, now);
+    const bs = deriveBadges(cs);
     expect(find(bs, "m5").earned).toBe(true);
     expect(find(bs, "m10").earned).toBe(true);
     expect(find(bs, "m25").earned).toBe(false);
@@ -74,7 +54,7 @@ describe("deriveBadges", () => {
 
   it("earns a per-game mastery badge at 5 solves of that game", () => {
     const cs = Array.from({ length: 5 }, (_, i) => c("maze", `m${i}`, now));
-    const bs = deriveBadges(cs, now);
+    const bs = deriveBadges(cs);
     expect(find(bs, "mastery-maze").earned).toBe(true);
     expect(find(bs, "mastery-maze").label).toBe("Maze Master");
     // a different game's mastery is not earned, and shows that game's progress
@@ -85,15 +65,15 @@ describe("deriveBadges", () => {
   it("earns the Sampler badge only after every game has been played once", () => {
     const games = ["logic-grid", "math-packet", "maze", "sudoku", "word-search", "kenken"];
     const five = games.slice(0, 5).map((g, i) => c(g, `p${i}`, now));
-    expect(find(deriveBadges(five, now), "sampler").earned).toBe(false);
-    expect(find(deriveBadges(five, now), "sampler").have).toBe(5);
+    expect(find(deriveBadges(five), "sampler").earned).toBe(false);
+    expect(find(deriveBadges(five), "sampler").have).toBe(5);
     const all = games.map((g, i) => c(g, `p${i}`, now));
-    expect(find(deriveBadges(all, now), "sampler").earned).toBe(true);
+    expect(find(deriveBadges(all), "sampler").earned).toBe(true);
   });
 
-  it("earns streak badges from consecutive-day play", () => {
-    const cs = [day(2026, 6, 5), day(2026, 6, 6), day(2026, 6, 7)].map((t, i) => c("maze", `s${i}`, t));
-    const bs = deriveBadges(cs, now);
+  it("earns the days badges from different days, with gaps", () => {
+    const cs = [day(2026, 5, 1), day(2026, 5, 20), day(2026, 6, 7)].map((t, i) => c("maze", `s${i}`, t));
+    const bs = deriveBadges(cs);
     expect(find(bs, "streak3").earned).toBe(true);
     expect(find(bs, "streak3").have).toBe(3);
     expect(find(bs, "streak7").earned).toBe(false);

@@ -32,6 +32,19 @@ let shown = false, won = false, peeked = typeof history !== "undefined" && !!his
 if (typeof document !== "undefined") document.addEventListener("click", (e) => { if (!won && (e.target as Element | null)?.closest?.("#reveal")) { peeked = true; history.replaceState({ ...history.state, peeked }, ""); } }, true);
 /** Did they look at the answers before finishing? */
 export const looked = () => peeked;
+let hints = 0;
+/** A hint was given. Hints are fine and the puzzle still counts; many of them, and the next one offered is easier. */
+export const countHint = () => { hints++; };
+
+const MAKE: Record<string, string> = { sudoku: "sudoku", kenken: "number-cages", maze: "maze", "word-search": "word-search", "math-packet": "math-mix" };
+/** The address of a new one, one grade up or down. Nothing when there is none (logic grids are written by hand). */
+export function stepUrl(game: string, grade: number, by: 1 | -1, another?: string, grades: number[] = [1, 2, 3, 4, 5, 6, 7, 8]): string | null {
+  const to = grade + by;
+  if (!grades.includes(to) || !(another || MAKE[game])) return null;
+  const [path, query] = (another ?? `/make/${MAKE[game]}`).split("?"), q = new URLSearchParams(query);
+  q.set("grade", String(to)); q.delete("only");
+  return `${path}?${q}`;
+}
 
 /** Show the win splash once. `title` is the celebratory headline. */
 export function celebrate(title = "You solved it!"): void {
@@ -50,6 +63,13 @@ export function celebrate(title = "You solved it!"): void {
   // A puzzle made on demand: one tap makes the next one like it.
   const next = document.querySelector<HTMLElement>("[data-another]")?.dataset.another;
 
+  const easier = peeked || hints >= 4;
+  let step: string | null = null;
+  try {
+    const meta = JSON.parse(document.getElementById("puzzle-meta")!.textContent!), grades = [...document.querySelectorAll<HTMLOptionElement>("[data-make] [name=grade] option")].map((o) => +o.value);
+    step = stepUrl(meta.game, Number(String(meta.grade).replace(/^g/, "")), easier ? -1 : 1, next, grades.length ? grades : undefined);
+  } catch { /* no grade on this page */ }
+
   const overlay = document.createElement("div");
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true"); overlay.setAttribute("aria-label", peeked ? "All filled in" : title);
@@ -61,6 +81,7 @@ export function celebrate(title = "You solved it!"): void {
       <p class="mt-1">${peeked ? "You looked at the answers, so this one does not count as solved. Try a new one!" : "Great job! Ready for another?"}</p>
       <div class="mt-6 grid gap-3">
         ${next ? `<a href="${next.replace(/&/g, "&amp;")}" class="btn-go">Make another one</a><a href="${backHref}" class="btn-line">Pick something else</a>` : `<a href="${backHref}" class="btn-go">Play another ${gameName}</a>`}
+        ${step ? `<a href="${step.replace(/&/g, "&amp;")}" class="btn-line">${easier ? "Try an easier one" : "Try a harder one"}</a>` : ""}
         <a href="/" class="btn-line">All games</a>
         <button type="button" class="win-stay btn-text">Stay on this puzzle</button>
       </div>

@@ -16,8 +16,10 @@ export function conflicts(grid: number[][], size: number): Set<string> {
   return bad;
 }
 
-export function cageSatisfied(cage: Cage, grid: number[][]): boolean {
-  const vals = cage.cells.map(({ r, c }) => grid[r]![c]!);
+export const cageSatisfied = (cage: Cage, grid: number[][]): boolean => cageFits(cage, cage.cells.map(({ r, c }) => grid[r]![c]!));
+
+/** Do these numbers, one for each square of the cage, hit its target? */
+export function cageFits(cage: Cage, vals: number[]): boolean {
   if (vals.some((v) => v === 0)) return false;
   switch (cage.op) {
     case "=": return vals[0] === cage.target;

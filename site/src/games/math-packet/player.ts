@@ -104,6 +104,12 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
   };
   window.addEventListener("pagehide", tell); document.addEventListener("player:leaving", tell);
 
+  // A wrong choice gets a second go before the right one is shown. The same wrong answer checked twice is one miss.
+  const misses = new Map<HTMLElement, Set<string>>();
+  const missed = (el: HTMLElement, answer: string) => { const s = misses.get(el) ?? new Set<string>(); misses.set(el, s.add(answer)); return s.size > 1; };
+  const showHow = () => { for (const s of root.querySelectorAll<HTMLElement>("[data-how]")) s.hidden = revealed || !boxes.some((b) => wrong.has(b) && s.closest("section")!.contains(b)); };
+  const wrong = new Set<HTMLElement>();
+
   let revealed = false;
   // The player's own work, captured before a reveal so Hide can restore it.
   type Snap = { nums: string[]; choices: string[]; clusters: string[] };
@@ -146,6 +152,7 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
   function check() {
     if (revealed) { say("Hide the answers first to check your own work.", "none"); return; }
     let correct = 0, total = 0;
+    wrong.clear();
     for (const inp of numInputs()) {
       clearStatus(inp);
       if (inp.value.trim() === "") continue;
@@ -153,7 +160,7 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
       const ok = Number(inp.value) === Number(inp.dataset.answer);
       verdict(inp, ok);
       inp.classList.add(...(ok ? GREEN : RED));
-      if (ok) correct++; else shake(inp);
+      if (ok) correct++; else { wrong.add(inp); shake(inp); }
     }
     for (const grp of choices()) {
       for (const b of grp.querySelectorAll<HTMLElement>("button.seg")) setSeg(b, "none");
@@ -165,7 +172,8 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
       const chosen = segs.find((b) => b.dataset.val === grp.dataset.selected);
       if (chosen) setSeg(chosen, ok ? "ok" : "bad");
       if (!ok) {
-        segs.find((b) => b.dataset.val === grp.dataset.answer)?.classList.add(...SEG_OK);
+        wrong.add(grp);
+        if (missed(grp, grp.dataset.selected!)) segs.find((b) => b.dataset.val === grp.dataset.answer)?.classList.add(...SEG_OK);
         shake(grp);
       }
       if (ok) correct++;
@@ -179,10 +187,11 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
       verdict(cl, ok);
       const chosen = chips[Number(cl.dataset.selected)];
       chosen?.classList.add(...(ok ? CHIP_OK : CHIP_BAD));
-      if (!ok) { chips[Number(cl.dataset.answerIndex)]?.classList.add(...CHIP_OK); shake(cl); }
+      if (!ok) { wrong.add(cl); if (missed(cl, cl.dataset.selected!)) chips[Number(cl.dataset.answerIndex)]?.classList.add(...CHIP_OK); shake(cl); }
       if (ok) correct++;
     }
 
+    showHow();
     if (first.every((v) => v !== undefined)) tell();
     if (total === 0) { say("Tap a number, fill the boxes, then check.", "none"); return; }
     if (correct === total) {
@@ -220,7 +229,7 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
       tell();
       snap = captureSnap();
       showAnswers();
-      revealed = true;
+      revealed = true; showHow();
       setRevealLabel(true);
       say(looked() ? "Showing the answers. This one will not count as solved." : "Showing the answers.", "none");
       const el = document.getElementById("result");
@@ -247,6 +256,7 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
         c.classList.remove("!border-brand-500", "ring-2", "ring-brand-500", ...CHIP_OK, ...CHIP_BAD);
       });
     }
+    wrong.clear(); misses.clear(); showHow();
     say("", "none");
   }
 

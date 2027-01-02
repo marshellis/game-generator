@@ -2,6 +2,7 @@
 // Shared on-screen number pad for the N×N number games (Sudoku, KenKen).
 // Buttons carry data-n; the shared number-grid controller wires taps, dims used
 // digits, and mirrors keyboard entry. One source of truth for both games.
+import PuzzleTools from "./PuzzleTools.astro";
 interface Props { size: number }
 const { size } = Astro.props;
 ---
@@ -12,5 +13,6 @@ const { size } = Astro.props;
     ))}
     <button data-n="0" class="num btn-line !px-3">Erase</button>
   </div>
-  <p class="hint mt-3 max-w-md">Tap a cell, then a number — or use a keyboard: arrow keys to move, type to fill, Backspace to erase.</p>
+  <div class="mt-3 flex justify-center"><PuzzleTools notes undo /></div>
+  <p class="hint mt-3 max-w-md">Tap a cell, then a number — or use a keyboard: arrow keys to move, type to fill, Backspace to erase, N for notes. Notes are small numbers that might go there.</p>
 </div>

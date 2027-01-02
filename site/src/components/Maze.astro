@@ -1,4 +1,5 @@
 ---
+import PuzzleTools from "./PuzzleTools.astro";
 import { N, E, S, W, type Cell } from "../games/maze/grid";
 interface Props {
   cols: number; rows: number; open: number[][];
@@ -26,6 +27,7 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
 }
 ---
 <div class="maze" data-interactive={interactive ? "1" : "0"}>
+  {interactive && <div class="mb-3"><PuzzleTools /></div>}
   <svg class="maze-svg" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="maze"
        style="width:100%;max-width:560px;height:auto;touch-action:none;user-select:none">
     <rect x="0" y="0" width={w} height={h} class="maze-wall" fill="#fff" stroke-width="2" />
@@ -36,6 +38,7 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
               stroke-linecap="round" stroke-linejoin="round" style={showSolution ? "" : "display:none"} />
     <polyline id="trail" points="" fill="none" class="maze-trail" stroke-width={CS * 0.34}
               stroke-linecap="round" stroke-linejoin="round" />
+    <g id="dots" class="maze-dots" />
     {decoyStarts.map((c) => (
       <text x={mid(c.c)} y={mid(c.r)} font-size={CS * 0.7} text-anchor="middle" dominant-baseline="central">{theme.startIcon}</text>
     ))}
@@ -47,4 +50,5 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
 <style>
   .maze-wall { stroke: var(--night); } .maze-block { fill: var(--color-slate-200); }
   .maze-solution { stroke: var(--good); } .maze-trail { stroke: var(--color-brand-500); }
+  .maze-dots { fill: var(--yellow); stroke: var(--night); stroke-width: 2; pointer-events: none; }
 </style>

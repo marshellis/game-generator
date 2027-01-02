@@ -1,6 +1,6 @@
 // site/src/games/maze/player.ts
 import { type Cell, isValidStep, isEntryPoint, corridorPath, nearestReachable } from "./grid";
-import { celebrate } from "../shared/win";
+import { celebrate, countHint } from "../shared/win";
 
 // How far the trail will "catch up" along a corridor in a single pointer move.
 // Covers sparse pointer events on fast drags and the 2-cell diagonal jump at a
@@ -32,7 +32,30 @@ export function initMaze(data: MazeData): void {
   let trail: Cell[] = [data.start];
   let revealed = false;
 
-  const render = () => { trailEl.setAttribute("points", trail.map(center).join(" ")); };
+  const hintEl = svg.querySelector<SVGGElement>("#dots")!;
+  let dots: Cell[] = [], back: Cell | null = null;
+  const render = () => {
+    trailEl.setAttribute("points", trail.map(center).join(" "));
+    const head = trail[trail.length - 1]!;
+    dots = dots.filter((d) => !trail.some((t) => same(t, d)));
+    if (back && (same(head, back) || !trail.some((t) => same(t, back!)))) back = null;
+    hintEl.replaceChildren(...[...dots, ...(back ? [back] : [])].map((d) => {
+      const o = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      o.setAttribute("cx", String(d.c * CS + CS / 2)); o.setAttribute("cy", String(d.r * CS + CS / 2)); o.setAttribute("r", String(d === back ? CS * 0.36 : CS * 0.16));
+      return o;
+    }));
+  };
+  // A hint shows the next few squares, or how far to go back. It never draws the line.
+  document.querySelector<HTMLButtonElement>("#hint")?.addEventListener("click", () => {
+    if (revealed || !result) return;
+    const head = trail[trail.length - 1]!, way = corridorPath(data.open, head, data.end, data.cols * data.rows);
+    dots = []; back = null; countHint();
+    if (!way) result.textContent = entries.length > 1 ? "You cannot get to the finish from this start. Try another one." : "Go back a little and try another way.";
+    else if (!way.length) result.textContent = "You made it!";
+    else if (way[0] && trail.some((t) => same(t, way[0]!))) { back = [...way].reverse().find((w) => trail.some((t) => same(t, w)))!; result.textContent = "This way does not get there. Go back to the yellow circle."; }
+    else { dots = way.slice(0, 4); result.textContent = "Follow the yellow dots."; }
+    render();
+  });
   const save = () => localStorage.setItem(storageKey(data.id), JSON.stringify(trail));
   const load = () => {
     try {
@@ -144,14 +167,14 @@ export function initMaze(data: MazeData): void {
 
   clearBtn?.addEventListener("click", () => {
     if (revealed) { if (result) result.textContent = "Hide the solution first."; return; }
-    trail = [data.start]; render(); localStorage.removeItem(storageKey(data.id));
+    trail = [data.start]; dots = []; back = null; render(); localStorage.removeItem(storageKey(data.id));
     if (result) result.textContent = "";
   });
 
   revealBtn?.addEventListener("click", () => {
     revealed = !revealed;
     if (revealed) {
-      solEl.style.display = ""; trailEl.style.display = "none";
+      dots = []; back = null; render(); solEl.style.display = ""; trailEl.style.display = "none";
       revealBtn.setAttribute("aria-pressed", "true");
       if (result) result.textContent = "Showing the path.";
     } else {

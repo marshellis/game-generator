@@ -62,7 +62,7 @@ const SOLVERS: Record<string, { path: string; collection: string; solve: (page: 
         const c = cells.nth(i);
         const [a, ai, b, bi] = await Promise.all(["data-a", "data-ai", "data-b", "data-bi"].map(async (k) => Number(await c.getAttribute(k))));
         const same = p.solution[a].indexOf(ai) === p.solution[b].indexOf(bi);
-        await c.click(); if (same) await c.click(); // cycle: blank -> ✗ -> ○
+        if (same) { await c.click(); if ((await c.getAttribute("data-mark")) !== "o") await c.click(); } // ✗ then ○; the ✗s around it fill in
       }
     },
   },
