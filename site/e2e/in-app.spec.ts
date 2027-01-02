@@ -49,7 +49,7 @@ test("the family page in the app sells nothing and says where to look; saving a 
   await page.goto("/family");
   await expect(page.getByText("go back and press “Family plan”")).toBeVisible();
   await expect(page.locator("[data-buy]")).toHaveCount(0);
-  await page.getByRole("button", { name: "Download everything" }).click();
+  await page.getByText("Your account and data").click(); await page.getByRole("button", { name: "Download everything" }).click();
   await expect(page.getByRole("dialog")).toContainText("in your web browser"); await page.getByRole("button", { name: "OK" }).click();
   await ctx.close();
 });
@@ -60,7 +60,7 @@ test("a parent sees what the family has, where each was bought, how to stop it, 
   let over: object = {};
   await page.route("**/api/family/billing/subscription", async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, json: { ...(await a.json()), ...over } }); });
   await page.goto("/family");
-  await expect(page.getByText("Everything here is free for your family. Nothing is for sale.")).toBeVisible(); // as it is today
+  await page.getByText("Your account and data").click(); await expect(page.getByText("Everything here is free for your family. Nothing is for sale.")).toBeVisible(); // as it is today
   await expect(page.locator("[data-buy], #gift")).toHaveCount(0);
   const has = { kind: "subscription", status: "active", renews: true, until: Date.UTC(2027, 0, 20), price: null, opens: [] };
   over = { selling: true, alsoPaying: ["stripe"], bought: [{ ...has, id: "a", name: "Family, monthly", source: "apple" }, { ...has, id: "s", name: "Family, yearly", source: "stripe", price: { amountCents: 5900, currency: "usd", interval: "year" } }, { ...has, id: "o", name: "Tower", source: "google", kind: "once", until: null }],

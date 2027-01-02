@@ -17,7 +17,7 @@ button to `/join`. **A child cannot make an account without a grown-up** (since 
 
 ## Making an account (`/family`)
 Two boxes and a button. Then "Check your email": its button, "Verify my account", is the parent's yes to the notice below it, with no page in between ([why that is allowed](legal/ftc-check.md)). It lands on
-"Add your kids", logged in also in another browser (a phone's mail program has its own): only that first time, and never over somebody else's login. Later clicks lead to the log-in form. The page
+"Add your child", logged in also in another browser (a phone's mail program has its own): only that first time, and never over somebody else's login. Later clicks lead to the log-in form. The page
 they signed up on notices the yes too. The family's name is changed there, after the yes. Without email (tests, a preview) the notice and the button are on the family page.
 Tests: `site/e2e/signup.spec.ts`, `site/test/sim/consent.sim.test.ts`.
 

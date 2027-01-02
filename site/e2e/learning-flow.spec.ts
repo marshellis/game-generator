@@ -16,7 +16,7 @@ test("parent onboarding in the UI: sign up, add a child, set rules, lock parent 
   // this site sends no email, so the notice and the yes are here; nobody can add a child before it
   await expect(page.getByRole("heading", { name: "Before we save anything about your child" })).toBeVisible(); await expect(page.getByText("We save:")).toBeVisible(); await expect(page.locator("#add, #claim form, #rename")).toHaveCount(0);
   await page.getByRole("button", { name: "I am their parent or guardian, and I agree" }).click();
-  await expect(page.getByRole("heading", { name: "Add your kids" })).toBeVisible(); await expect(page.getByRole("heading", { name: "My child already plays here" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add your child"); await expect(page.getByText("My child already plays here")).toBeVisible(); await page.getByText("Your account and data").click();
   await page.getByRole("button", { name: "Change the name" }).click(); await page.getByLabel("Name", { exact: true }).fill("The E2E Family"); await page.getByRole("button", { name: "Save the name" }).click();
   await expect(page.getByText("The E2E Family")).toBeVisible();
 

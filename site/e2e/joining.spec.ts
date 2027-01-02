@@ -68,7 +68,7 @@ test("on a family's device the top button asks who is playing, and a PIN is aske
 
 test("a parent types the code from the child's screen; a wrong one says what to do", async ({ browser }) => {
   const { ctx, page } = await phone(browser), kid = await phone(browser), fam = await makeFamily(ctx); await page.goto("/family");
-  const typed = async (c: string) => { await page.locator("#tc").fill(c); await page.locator("#typed").getByRole("button", { name: "Next" }).click(); await page.locator("#waiting").getByRole("button", { name: fam.child }).click(); };
+  const typed = async (c: string) => { if (!(await page.locator("#tc").isVisible())) await page.getByText("My child's screen shows a code").click(); await page.locator("#tc").fill(c); await page.locator("#typed").getByRole("button", { name: "Next" }).click(); await page.locator("#waiting").getByRole("button", { name: fam.child }).click(); };
   await typed("zzz zzz"); await expect(page.locator("#waiting").getByRole("alert")).toContainText("Ask your child to show a new one");
   await page.getByRole("button", { name: "Not my child's device" }).click(); await expect(page.locator("#waiting")).toHaveCount(0);
   await kid.page.goto("/join#ask"); await typed(await kid.page.locator("[data-code]").innerText());
