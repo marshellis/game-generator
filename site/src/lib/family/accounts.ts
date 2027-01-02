@@ -187,17 +187,16 @@ export async function listPicker(t: Tokens, d: FamilyDeps): Promise<FamilyResult
   return { status: 200, json: { household: publicHousehold(hh), profiles: rows } };
 }
 
+/** The PIN a parent gave this child, if any. Every place that asks for it shares one count of wrong tries. */
+const childPin = async (p: ProfileRecord, pin: unknown, d: FamilyDeps) => (p.pinHash ? limited([kvTries(`slock:${p.username}`, d)], () => verifySecret(String(pin ?? "").trim(), p.pinHash!)) : "ok" as const);
+
 export async function switchProfile(t: Tokens, input: { username?: string; pin?: string }, d: FamilyDeps): Promise<FamilyResult> {
   const hid = await householdIdFrom(t, d);
   const username = normalizeUsername(input.username ?? "");
   const p = await d.kv.get<ProfileRecord>(profileKey(username));
   if (!hid || !p || p.householdId !== hid) return err(403, "not-in-household");
-  if (p.pinHash) {
-    const pinHash = p.pinHash;
-    const tried = await limited([kvTries(`slock:${username}`, d)], () => verifySecret(String(input.pin ?? ""), pinHash));
-    if (tried === "locked") return err(429, "locked");
-    if (tried === "wrong") return err(401, "bad-pin");
-  }
+  const tried = await childPin(p, input.pin, d);
+  if (tried !== "ok") return tried === "locked" ? err(429, "locked") : err(401, "bad-pin");
   // Same cookie the legacy login sets, so every existing endpoint recognises this child.
   return { status: 200, json: { username }, cookies: [{ name: "mg_session", value: signSession(username, d.secret, nowSec(d)), maxAgeSec: SESSION_MAX_AGE_SEC }] };
 }
@@ -322,13 +321,27 @@ export async function updateProfile(
   return { status: 200, json: { username: p.username, birthYear: p.birthYear, locked: !!p.pinHash, settings: p.settings } };
 }
 
-/** Everything we hold about one child, as plain JSON, so a parent can download it. */
 /** Another picked nickname for a child, with everything they have. Devices signed in as the old name pick the child again. */
 export async function renameProfile(t: Tokens, username: string, nickname: unknown, d: FamilyDeps): Promise<FamilyResult> {
   const parent = await parentFrom(t, d);
   if (!parent) return err(401, "parent-required");
   const from = normalizeUsername(username), to = normalizeUsername(String(nickname ?? "")), p = await d.kv.get<ProfileRecord>(profileKey(from));
   if (!p || p.householdId !== parent.householdId) return err(404, "not-found");
+  return rename(p, to, d);
+}
+/** The child does it: only for themselves, with their PIN if they have one, and not over and over (it moves everything they have). `me`: who is signed in. */
+export async function renameMyself(me: string, input: { nickname?: unknown; pin?: unknown }, d: FamilyDeps): Promise<FamilyResult> {
+  const p = await d.kv.get<ProfileRecord>(profileKey(me)), to = normalizeUsername(String(input.nickname ?? ""));
+  if (!p) return err(404, "not-found");
+  if (!isNickname(to)) return err(400, "pick-a-nickname");
+  const tried = await childPin(p, input.pin, d);
+  if (tried !== "ok") return tried === "locked" ? err(429, "locked") : err(403, "bad-pin");
+  const turns = kvTries(`slock:~names:${p.householdId}`, d); // "~" can't be in a player name
+  if ((await turns.add()) > turns.max) return err(429, "locked");
+  return rename(p, to, d);
+}
+async function rename(p: ProfileRecord, to: string, d: FamilyDeps): Promise<FamilyResult> {
+  const from = p.username;
   if (!isNickname(to)) return err(400, "pick-a-nickname");
   // The rules go first: at no moment does the new name exist without the parent's limits.
   if (!(await d.kv.set(profileKey(to), { ...p, username: to }, { nx: true }))) return err(409, "taken");
@@ -338,6 +351,7 @@ export async function renameProfile(t: Tokens, username: string, nickname: unkno
   return { status: 200, json: { username: to } };
 }
 
+/** Everything we hold about one child, as plain JSON, so a parent can download it. */
 export async function exportProfile(t: Tokens, username: string, d: FamilyDeps): Promise<FamilyResult> {
   const parent = await parentFrom(t, d);
   if (!parent) return err(401, "parent-required");

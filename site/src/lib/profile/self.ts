@@ -1,5 +1,5 @@
-// A player without a family looks after their own record: read it, take it away, change the nickname. A child in a family asks their parent,
-// who has the same three on /family.
+// A player without a family looks after their own record: read it, take it away, change the nickname. A child in a family changes the nickname
+// (Jonathan, 2027-01-02) and asks their parent for the rest, who has all three on /family.
 import type { Deps, HandlerResult } from "./types";
 import type { KV } from "../family/kv";
 import { verifyPin, normalizeUsername } from "./auth";
@@ -7,6 +7,7 @@ import { pinTries, sessionCookie, authed } from "./handlers";
 import { limited } from "./tries";
 import { isNickname } from "./nicknames";
 import { deletePlayer, exportPlayer, renamePlayer } from "./records";
+import { renameMyself } from "../family/accounts";
 
 type Full = Deps & { kv: KV };
 const no = (status: number, error: string): HandlerResult => ({ status, json: { error } });
@@ -38,6 +39,11 @@ export async function deleteSelf(token: string | undefined, input: { pin?: unkno
 export async function renameSelf(token: string | undefined, input: { nickname?: unknown; pin?: unknown }, d: Full): Promise<HandlerResult> {
   const to = normalizeUsername(String(input.nickname ?? ""));
   if (!isNickname(to)) return no(400, "pick-a-nickname");
+  const me = authed(token, d);
+  if (me && (await d.store.getUser(me)) && (await d.kv.get(`profile:${me}`))) {
+    const r = await renameMyself(me, input, d);
+    return r.status === 200 ? { status: 200, json: r.json, cookie: sessionCookie(to, d) } : { status: r.status, json: r.json };
+  }
   const s = await withPin(token, input.pin, d);
   if ("stop" in s) return s.stop!;
   if (!(await renamePlayer(s.u, to, d))) return no(409, "taken");

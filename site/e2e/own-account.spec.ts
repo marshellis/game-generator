@@ -1,6 +1,6 @@
 // A player without a grown-up, in a real browser: no new account, and one that exists looks after itself; and a parent adding a child whose name nobody typed.
 import { test, expect } from "@playwright/test";
-import { PASSWORD, status, uniq, sayYes } from "./helpers";
+import { becomeKid, makeFamily, PASSWORD, status, uniq, sayYes } from "./helpers";
 
 test("a new player is sent to their grown-up, not to an account of their own", async ({ page }) => {
   await page.goto("/profile"); await page.getByRole("button", { name: "Sign in" }).last().click();
@@ -51,4 +51,16 @@ test("a parent adds a child by nickname, never by name", async ({ page, context 
   await child.getByText("Time limits, learning and progress").click();
   await expect(child.getByLabel(/leaderboards/)).not.toBeChecked();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/family.png`, fullPage: true });
+});
+
+test("a child in a family changes their own nickname from the menu; with a PIN they type it", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); const fam = await makeFamily(context); await becomeKid(context, fam); await page.goto("/");
+  const chip = page.locator("#profile-chip"), mine = page.locator("#account-root"), menu = async () => { await chip.getByRole("button").first().click(); await page.getByRole("link", { name: "Change my nickname" }).click(); };
+  await menu(); await expect(mine.getByRole("button", { name: "Use this nickname" })).toBeInViewport(); await expect(mine.getByLabel("Your PIN")).toHaveCount(0); await expect(mine.getByRole("button", { name: "Delete my account" })).toHaveCount(0);
+  const old = await mine.locator("[data-nick]").innerText(); await mine.getByRole("button", { name: "Another one" }).click(); await expect(mine.locator("[data-nick]")).not.toHaveText(old); const next = await mine.locator("[data-nick]").innerText();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kid-nickname.png` });
+  await mine.getByRole("button", { name: "Use this nickname" }).click(); await expect(chip).toContainText(next); await expect(mine.getByRole("button", { name: "Use this nickname" })).toHaveCount(0);
+  const parent = { data: { email: fam.email, password: PASSWORD } }; expect((await context.request.post("/api/family/parent/login", parent)).ok()).toBe(true); expect((await context.request.patch(`/api/family/profiles/${next}`, { data: { pin: "4821" } })).ok()).toBe(true);
+  await page.goto("/"); await menu(); await mine.getByLabel("Your PIN").fill("1111"); await mine.getByRole("button", { name: "Use this nickname" }).click(); await expect(mine.getByRole("alert")).toHaveText("That is not your PIN.");
+  const last = await mine.locator("[data-nick]").innerText(); await mine.getByLabel("Your PIN").fill("4821"); await mine.getByRole("button", { name: "Use this nickname" }).click(); await expect(chip).toContainText(last);
 });

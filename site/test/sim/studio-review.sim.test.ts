@@ -33,7 +33,7 @@ describe("a yes, and nothing without one", () => {
     expect(await waits()).toMatchObject([{ id, release, title: "Star Catcher", from: "maker@x.com", minAge: 5, maker: MAKER, errors: [], before: null, found: null }]);
     expect(told).toEqual(["firstTime"]); const ours = JSON.stringify([await admin({}, w.deps()), await admin({ action: "look", game: id }, w.deps())].map((r: any) => [r.json.waiting, r.json.files, r.json.release]));
     expect(ours).toContain(release); expect(ours).not.toMatch(/maker@x|"hid"|family-/);
-    expect((await (await owner(w)).household()).json.links[0]).toEqual({ href: "/studio/review", label: "Games that wait for your yes: 1" });
+    expect((await (await owner(w)).household()).json.links[0]).toEqual({ href: "/studio/review", label: "Games that wait for your yes: 1", owner: true, now: true });
     expect((await say(w, id)).ok).toBe(true); expect(await open(id)).toBe(release); expect(await waits()).toEqual([]); expect(w.kv.dump()["studio:waiting"]).toBeUndefined();
   });
   it("a no needs a reason, the family reads it, and the same files cannot be asked again", async () => {

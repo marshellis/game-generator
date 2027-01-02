@@ -394,11 +394,11 @@ register({
     if (action === "cap") return (await setMonthCap(email, r.body.dollars, d)) ? ownerView(d) : err(400, "bad-limit");
     return (await changeAccess(action as "give" | "take", email, d)) ? ownerView(d) : err(404, "no-such-account");
   }),
-  /** The family page's links to the studio, for those who have it. */
+  /** The family page's links to the studio, for those who have it. `owner`: about the site, not their own family; `now`: something waits for them. */
   "GET household": async (r, d) => {
     const res = await A.getHousehold(r.tokens, d);
     if (res.status !== 200) return res;
-    const p = await A.parentFrom(r.tokens, d), links = [...((await member({ tokens: { parent: r.tokens.parent } }, d)) ? [{ href: "/studio", label: "Game studio" }] : []), ...((await isOwner(p, d.kv)) ? [{ href: "/studio/review", label: await waitingWords(d) }, { href: "/studio/access", label: "Who has the game studio" }] : [])];
+    const p = await A.parentFrom(r.tokens, d), n = (await isOwner(p, d.kv)) ? (await waiting(d.kv)).length : -1, links = [...((await member({ tokens: { parent: r.tokens.parent } }, d)) ? [{ href: "/studio", label: "Game studio" }] : []), ...(n >= 0 ? [{ href: "/studio/review", label: await waitingWords(d), owner: true, ...(n && { now: true }) }, { href: "/studio/access", label: "Who has the game studio", owner: true }] : [])];
     const beta = p && betaView(p);
     return links.length || beta ? { ...res, json: { ...(res.json as object), ...(links.length && { links }), ...(beta && { beta }) } } : res;
   },
