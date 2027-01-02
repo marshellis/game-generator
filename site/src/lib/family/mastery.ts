@@ -1,5 +1,5 @@
 // What a child knows, and what to ask next. `Strategy` is the seam: the default is Bayesian knowledge tracing.
-import { SKILLS, SKILL_BY_ID, type Skill } from "./skills";
+import { SKILLS, SKILL_BY_ID, stepOf, type Skill } from "./skills";
 
 export interface SkillState {
   p: number; // estimated chance the child knows it
@@ -10,6 +10,12 @@ export interface SkillState {
   /** Set while mastered: which review comes next (index into REVIEW_DAYS) and when. */
   box?: number;
   due?: number;
+  /** The step (skills.ts) this is about. Records from before 2027 have none: they belong to wherever the child is now. */
+  g?: number;
+  /** The highest step learned before this one. */
+  had?: number;
+  /** When it was learned, at this step. */
+  since?: number;
 }
 export type Mastery = Record<string, SkillState>;
 
@@ -39,8 +45,9 @@ export const tracing: Strategy = {
     const known = p0 * (correct ? 1 - SLIP : SLIP), not = (1 - p0) * (correct ? RIGHT_UNMASTERED : 1 - RIGHT_UNMASTERED);
     const post = known / (known + not);
     const p = Math.min(0.995, Math.max(FLOOR, post + (1 - post) * LEARN));
-    const s: SkillState = { p: round(p), n: (prev?.n ?? 0) + 1, last: now, v: 2 };
+    const s: SkillState = { p: round(p), n: (prev?.n ?? 0) + 1, last: now, v: 2, ...(prev?.g !== undefined && { g: prev.g }), ...(prev?.had !== undefined && { had: prev.had }) };
     if (!this.isMastered(s)) return s; // a missed review can send a skill back to practice; its reviews start over when it is learned again
+    const since = was ? prev!.since : now; if (since !== undefined) s.since = since;
     if (!was || prev!.due === undefined) return { ...s, box: 0, due: now + REVIEW_DAYS[0] * DAY_MS };
     if (now < prev!.due || !correct) return { ...s, box: correct ? prev!.box : 0, due: correct ? prev!.due : now + REVIEW_DAYS[0] * DAY_MS };
     const box = Math.min(REVIEW_DAYS.length - 1, (prev!.box ?? 0) + 1);
@@ -53,6 +60,28 @@ export function record(m: Mastery, skill: string, correct: boolean, nowMs: numbe
   let cur = m[skill];
   for (let i = 0; i < weight; i++) cur = st.update(cur, correct, nowMs);
   return { ...m, [skill]: cur };
+}
+
+// ---- steps: harder questions are a new thing to learn, with a head start ----
+const CARRY = 0.6; // known one step down: about three good answers from learned, and never a verdict
+/** A skill as it stands for questions of this step. Nothing is lost by looking: only an answer writes it down. */
+export function atStep(s: SkillState, step: number): SkillState {
+  if (s.g === undefined || s.g === step) return { ...s, g: step };
+  const known = tracing.isMastered(s);
+  if (step > s.g) { const had = known ? s.g : s.had; return { p: Math.min(s.p, CARRY), n: s.n, last: s.last, ...(s.v && { v: s.v }), g: step, ...(had !== undefined && { had }) }; }
+  if (known) return s; // knows harder ones
+  if (s.had !== undefined && s.had >= step) return { p: BAR, n: s.n, last: s.last, v: 2, g: s.had, box: 0, due: s.last + REVIEW_DAYS[0] * DAY_MS }; // the level went back to where it was learned
+  return { ...s, g: step };
+}
+const stepFor = (id: string, grade: number) => stepOf(SKILL_BY_ID.get(id)!, grade);
+/** Everything a child knows, as it stands at their level now. */
+export const masteryAt = (m: Mastery, grade: GradeOf): Mastery =>
+  Object.fromEntries(Object.entries(m).map(([id, s]) => { const k = SKILL_BY_ID.get(id); return [id, k ? atStep(s, stepFor(id, gradeIn(grade, k.subject))) : s]; }));
+/** Count answers to questions of this grade. */
+export function recordAt(m: Mastery, skill: string, answers: readonly boolean[], grade: number, nowMs: number): Mastery {
+  const was = m[skill]; let cur: SkillState | undefined = was && atStep(was, stepFor(skill, grade));
+  for (const ok of answers) cur = { g: stepFor(skill, grade), ...tracing.update(cur, ok, nowMs) };
+  return cur && answers.length ? { ...m, [skill]: cur } : m;
 }
 
 /** One grade for everything, or one per subject (the child's working levels). */
@@ -79,7 +108,7 @@ function readySkills(x: PickInput): Skill[] {
   const ready = ok.filter((s) => s.prereqs.every((id) => {
     const pre = SKILL_BY_ID.get(id)!, state = x.mastery[id];
     // A prerequisite counts as satisfied when learned, or when it is a grade-level behind the kid and untouched.
-    return (state && state.p >= 0.6) || (!state && pre.grades[1] < gradeIn(x.grade, s.subject));
+    return (state && (state.p >= 0.6 || state.had !== undefined)) || (!state && pre.grades[1] < gradeIn(x.grade, s.subject));
   }));
   const pool = ready.length ? ready : ok;
   const left = pool.filter((s) => !x.exclude?.has(s.id));

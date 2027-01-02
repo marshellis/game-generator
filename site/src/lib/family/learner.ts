@@ -4,6 +4,7 @@
 import { SKILLS, SKILL_BY_ID, type Subject } from "./skills";
 import { SUBJECTS } from "./settings";
 import { tracing, type Mastery } from "./mastery";
+import { practiceUrl } from "./practice";
 import { startLevel, WARMUP, type Level, type Levels } from "./level";
 
 // ---- consent -------------------------------------------------------------------------------------------------------
@@ -167,7 +168,7 @@ export const afterLevelSet = (l: Learner, subject: string, lv: number): Learner 
 function towards(id: string, f: Facts): string | null {
   const s = SKILL_BY_ID.get(id)!;
   if (f.subjects[s.subject] === false) return null;
-  const missing = s.prereqs.find((p) => { const st = f.mastery[p]; return st ? st.p < 0.6 : SKILL_BY_ID.get(p)!.grades[1] >= Math.floor(f.level(s.subject).lv); });
+  const missing = s.prereqs.find((p) => { const st = f.mastery[p]; return st ? st.p < 0.6 && st.had === undefined : SKILL_BY_ID.get(p)!.grades[1] >= Math.floor(f.level(s.subject).lv); });
   return missing ? towards(missing, f) : id;
 }
 export interface Focus { skill?: string; subject?: Subject }
@@ -198,13 +199,14 @@ export function skillView(m: Mastery, id: string): SkillView {
   const s = m[id];
   return !s ? "new" : tracing.isMastered(s) ? "strong" : s.p >= 0.5 || s.n < 4 ? "growing" : "practice";
 }
-export interface Week { days: number; questions: number; correct: number }
+/** `questions` and `correct`: answers somebody checked. A finished puzzle is counted on its own: it is always right, so in a percentage it only flatters. */
+export interface Week { days: number; questions: number; correct: number; puzzles: number }
 export function learnerView(l: Learner, f: Facts, week: Week, last: Week) {
   return {
     on: true as const, interests: l.interests, wants: l.wants, readAloud: l.readAloud, shortBreaks: l.shortBreaks,
     subjects: SUBJECTS.map((id) => ({ id, label: SUBJECT_LABEL[id], on: f.subjects[id] !== false, level: Math.floor(f.level(id).lv), tried: SKILLS.some((s) => s.subject === id && f.mastery[s.id]) })),
-    skills: SKILLS.filter((s) => (s.ask && f.subjects[s.subject] !== false && s.grades[0] <= Math.floor(f.level(s.subject).lv) + 1) || f.mastery[s.id])
-      .map((s) => ({ id: s.id, label: s.label, subject: s.subject, ask: s.ask, state: skillView(f.mastery, s.id) })),
+    skills: SKILLS.filter((s) => (s.ask && f.subjects[s.subject] !== false && s.grades[0] <= Math.floor(f.level(s.subject).lv) + 1) || (f.mastery[s.id] && !s.game)) // a finished sudoku is a sudoku finished, not a skill learned
+      .map((s) => ({ id: s.id, label: s.label, subject: s.subject, ask: s.ask, state: skillView(f.mastery, s.id), practice: practiceUrl(s.id, Math.floor(f.level(s.subject).lv)) })),
     goals: l.goals.map((g) => ({ id: g.id, by: g.by, kind: g.kind, label: goalLabel(g), until: g.until, ended: !isLive(g, f.today), ...goalProgress(g, f) })),
     badges: [...l.badges].reverse().map(({ emoji, label, day, times }) => ({ emoji, label, day, times })),
     week, last,

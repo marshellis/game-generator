@@ -9,7 +9,9 @@ import { limit, may } from "./money";
 import { purchases } from "./purchases";
 import { gradeFor, SUBJECTS } from "./settings";
 import { SKILL_BY_ID, SKILL_FOR_GAME, SKILLS } from "./skills";
-import { askableSkills, dueReview, record, selectNext, tracing, type Mastery } from "./mastery";
+import { askableSkills, dueReview, masteryAt, record, recordAt, selectNext, tracing, type Mastery } from "./mastery";
+import { evidence, readMarks, type Marks } from "./evidence";
+import { practiceUrl } from "./practice";
 import { buildItem, checkAnswer, mulberry32, type Built, type Rand } from "./questions";
 import { askGrade, moveLevel, startLevel, type Levels } from "./level";
 import * as L from "./learner";
@@ -33,7 +35,9 @@ interface Open { a: string; how: string; at: number;
   /** The second go at a skill just missed: it neither moves the level nor uses up one of the day's questions. */
   again?: true;
   /** Asked above or below the child's level in the subject (a goal can do that), so the answer says nothing about the level. */
-  offLevel?: true }
+  offLevel?: true;
+  /** The grade it was asked at. */
+  g?: number }
 interface Quiz { recent: string[]; open: Record<string, Open> }
 const NO_REPEAT = 50, OPEN_SEC = 3600, OPEN_MAX = 20;
 
@@ -103,7 +107,7 @@ const saveDay = (c: Ctx, day: W.Day, d: FamilyDeps) => d.kv.set(dayStore(c.usern
 const loadMastery = async (u: string, d: FamilyDeps) => (await d.kv.get<Mastery>(masteryKey(u))) ?? {};
 
 /** The grade to ask each subject at: the child's working level there (or where a new one starts), plus the parent's offset. */
-function levelsOf(c: Ctx, levels: Levels, d: FamilyDeps) {
+function levelsOf(c: Pick<Ctx, "profile">, levels: Levels, d: FamilyDeps) {
   const start = startLevel(gradeFor(c.profile.birthYear, 0, new Date(d.now).getUTCFullYear()));
   const at = (subject: string) => levels[subject] ?? start;
   return { at, grade: (subject: string) => askGrade(at(subject), c.profile.settings.gradeOffset) };
@@ -116,11 +120,15 @@ export const saveLearner = (u: string, r: L.LearnerRecord, d: FamilyDeps) => d.k
 /** What was done in the seven days from `monday`. */
 export async function weekStats(u: string, monday: string, d: FamilyDeps): Promise<L.Week> {
   const days = await Promise.all([0, 1, 2, 3, 4, 5, 6].map((i) => d.kv.get<W.Day>(dayStore(u, L.addDays(monday, i)))));
-  return days.reduce<L.Week>((w, x) => (x ? { days: w.days + (x.questions >= L.PRACTICE_DAY ? 1 : 0), questions: w.questions + x.questions, correct: w.correct + x.correct } : w), { days: 0, questions: 0, correct: 0 });
+  return days.reduce<L.Week>((w, x) => {
+    if (!x) return w;
+    const a = W.answered(x);
+    return { days: w.days + (x.questions + (x.marked ?? 0) >= L.PRACTICE_DAY ? 1 : 0), questions: w.questions + a.questions, correct: w.correct + a.correct, puzzles: w.puzzles + (x.puzzles ?? 0) };
+  }, { days: 0, questions: 0, correct: 0, puzzles: 0 });
 }
 export async function learnerFacts(c: Ctx, d: FamilyDeps): Promise<L.Facts> {
   const [mastery, levels, week] = await Promise.all([loadMastery(c.username, d), loadLevels(c.username, d), weekStats(c.username, L.weekOf(c.day), d)]);
-  return L.factsOf(mastery, levels, gradeFor(c.profile.birthYear, 0, new Date(d.now).getUTCFullYear()), c.profile.settings.subjects, c.day, week.days);
+  return L.factsOf(masteryAt(mastery, levelsOf(c, levels, d).grade), levels, gradeFor(c.profile.birthYear, 0, new Date(d.now).getUTCFullYear()), c.profile.settings.subjects, c.day, week.days);
 }
 /** After an answer or a finished puzzle: which goals did it reach? Call it with the day, mastery and level already saved. */
 async function reachedNow(c: Ctx, d: FamilyDeps): Promise<{ celebrate?: L.Celebration[] }> {
@@ -134,7 +142,7 @@ async function reachedNow(c: Ctx, d: FamilyDeps): Promise<{ celebrate?: L.Celebr
 const loadQuiz = async (u: string, d: FamilyDeps) => (await d.kv.get<Quiz>(quizKey(u))) ?? { recent: [], open: {} };
 
 /** Remember a question as asked and waiting. Old unanswered ones drop off. */
-function serve(q: Quiz, b: Built, now: number, extra: Pick<Open, "game" | "again" | "offLevel"> = {}): Quiz {
+function serve(q: Quiz, b: Built, now: number, extra: Pick<Open, "game" | "again" | "offLevel" | "g"> = {}): Quiz {
   const open = Object.entries(q.open).filter(([, o]) => now - o.at < OPEN_SEC * 1000).slice(-(OPEN_MAX - 1));
   return { recent: [...q.recent, b.key].slice(-NO_REPEAT), open: { ...Object.fromEntries(open), [b.item.id]: { a: b.answer, how: b.how, at: now, ...extra } } };
 }
@@ -194,7 +202,7 @@ export async function learnNext(r: Req, d: FamilyDeps): Promise<FamilyResult> {
     const on = c.profile.settings.subjects, only = String(r.query.subject ?? "");
     const subjects = game && (SUBJECTS as readonly string[]).includes(only) ? Object.fromEntries(SUBJECTS.map((s) => [s, s === only && on[s] !== false])) : on;
     if (!askableSkills(grade, subjects).length) return err(409, "no-content");
-    const mastery = await loadMastery(c.username, d);
+    const mastery = masteryAt(await loadMastery(c.username, d), grade);
     let quiz = await loadQuiz(c.username, d);
     const rand = mulberry32((d.now ^ (((day.asked ?? 0) + quiz.recent.length + 1) * 2654435761)) >>> 0);
     const pickFrom = { grade, subjects, mastery, rand, now: d.now };
@@ -219,7 +227,7 @@ export async function learnNext(r: Req, d: FamilyDeps): Promise<FamilyResult> {
       const toGoal = rand() < goalShare ? focus() : null;
       const first = toGoal ?? (i % 3 === 2 && review ? review : picked ?? (i === 0 && count < 3 && review && rand() < 1 / 3 ? review : selectNext(pickFrom)!));
       const b = build(first.id, pickFrom, quiz.recent, d.secret, L.thingsFor(learner));
-      quiz = serve(quiz, b, d.now, { ...(game ? { game: true } : {}), ...(gradeOn(b.item.skill, grade).off ? { offLevel: true } : {}) });
+      quiz = serve(quiz, b, d.now, { g: gradeOn(b.item.skill, grade).g, ...(game ? { game: true } : {}), ...(gradeOn(b.item.skill, grade).off ? { offLevel: true } : {}) });
       items.push({ ...b.item, goal: learner && !game ? L.goalServed(learner, b.item.skill, facts!) : undefined });
     }
     await d.kv.set(quizKey(c.username), quiz, { ttlSec: DAY_TTL });
@@ -263,8 +271,8 @@ export async function learnAnswer(r: Req, d: FamilyDeps): Promise<FamilyResult> 
       earnedSec: day.earnedSec + (correct ? W.earnFor(c.profile.settings, 1) : 0),
     };
     await saveDay(c, next, d);
-    await d.kv.set(masteryKey(c.username), record(await loadMastery(c.username, d), skill.id, correct, d.now));
     let levels = await loadLevels(c.username, d);
+    await d.kv.set(masteryKey(c.username), recordAt(await loadMastery(c.username, d), skill.id, [correct], open.g ?? gradeOn(skill.id, levelsOf(c, levels, d).grade).g, d.now));
     if (!open.again && !open.offLevel) {
       levels = { ...levels, [skill.subject]: moveLevel(levelsOf(c, levels, d).at(skill.subject), correct, c.profile.settings.gradeOffset) };
       await d.kv.set(levelKey(c.username), levels);
@@ -275,7 +283,7 @@ export async function learnAnswer(r: Req, d: FamilyDeps): Promise<FamilyResult> 
       const { grade } = levelsOf(c, levels, d);
       const rand = mulberry32((d.now ^ Math.imul(quiz.recent.length + next.questions, 2654435761)) >>> 0);
       again = buildItem(skill.id, gradeOn(skill.id, grade).g, rand, d.secret, new Set(quiz.recent), L.thingsFor(L.active(await loadLearner(c.username, d))));
-      if (again) quiz = serve(quiz, again, d.now, { again: true });
+      if (again) quiz = serve(quiz, again, d.now, { again: true, g: gradeOn(skill.id, grade).g });
     }
     await d.kv.set(quizKey(c.username), quiz, { ttlSec: DAY_TTL });
     return { status: 200, json: { correct, ...(correct ? {} : { answer: open.a, how: open.how }), ...(again ? { again: again.item } : {}), ...(await reachedNow(c, d)), ...(await statusFor(c, next, d)) } };
@@ -292,6 +300,10 @@ export async function learnReport(r: Req, d: FamilyDeps): Promise<FamilyResult> 
   if (!skill) return err(400, "unknown-game");
   const puzzleId = String(r.body.puzzleId ?? "");
   if (!/^[A-Za-z0-9._-]{1,100}$/.test(puzzleId)) return err(400, "invalid-puzzle");
+  if (r.body.marks !== undefined) {
+    const marks = readMarks(r.body.marks), grade = /^g([1-8])$/.exec(String(r.body.grade))?.[1];
+    return r.body.game === "math-packet" && marks && grade ? countMarks(c, puzzleId, Number(grade), marks, d) : err(400, "invalid-marks");
+  }
   return locked(dataKey(c.username, "lock"), d, async () => {
     if (((await loadDay(c, d)).puzzles ?? 0) >= W.PUZZLE_DAILY_CAP) return { status: 200, json: { ok: true, capped: true } };
     if (!puzzleId || !(await d.kv.set(dataKey(c.username, `done:${c.day}:${r.body.game}:${puzzleId}`), 1, { nx: true, ttlSec: DAY_TTL }))) {
@@ -302,6 +314,24 @@ export async function learnReport(r: Req, d: FamilyDeps): Promise<FamilyResult> 
     await saveDay(c, next, d);
     await d.kv.set(masteryKey(c.username), record(await loadMastery(c.username, d), skill, true, d.now, 2));
     return { status: 200, json: { ...(await reachedNow(c, d)), ...(await statusFor(c, next, d)) } };
+  });
+}
+
+/** Worksheet answers that count in a day. */
+const MARKS_A_DAY = 200;
+/** How the first check of a worksheet went: what it shows about each skill. Once for a sheet, ever: the second time the answers are known. It earns nothing. */
+async function countMarks(c: Ctx, puzzleId: string, sheetGrade: number, marks: Marks, d: FamilyDeps): Promise<FamilyResult> {
+  return locked(dataKey(c.username, "lock"), d, async () => {
+    const day = await loadDay(c, d);
+    if ((day.marked ?? 0) >= MARKS_A_DAY) return { status: 200, json: { ok: true, capped: true } };
+    if (!(await d.kv.set(dataKey(c.username, `done:marks:${puzzleId}`), 1, { nx: true, ttlSec: DAY_TTL }))) return { status: 200, json: { ok: true, duplicate: true } };
+    const { grade } = levelsOf(c, await loadLevels(c.username, d), d), all = Object.values(marks);
+    const next: W.Day = { ...day, marked: (day.marked ?? 0) + all.reduce((n, m) => n + m.of, 0), markedRight: (day.markedRight ?? 0) + all.reduce((n, m) => n + m.right, 0) };
+    await saveDay(c, next, d);
+    let m = await loadMastery(c.username, d);
+    for (const [skill, mark] of Object.entries(marks)) { const at = gradeOn(skill, grade).g; m = recordAt(m, skill, evidence(skill, sheetGrade, at, mark), at, d.now); }
+    await d.kv.set(masteryKey(c.username), m);
+    return { status: 200, json: { ok: true, ...(await reachedNow(c, d)) } };
   });
 }
 
@@ -319,19 +349,21 @@ export async function learnSample(r: Req, d: FamilyDeps): Promise<FamilyResult> 
 }
 
 /** Mastery summary for one child (their own via /me/progress, or a parent via /profiles/:u/progress). */
-export async function progressFor(u: string, d: FamilyDeps): Promise<FamilyResult> {
-  const m = await loadMastery(u, d);
+export async function progressFor(p: ProfileRecord, d: FamilyDeps): Promise<FamilyResult> {
+  const u = p.username, { grade } = levelsOf({ profile: p }, await loadLevels(u, d), d), m = masteryAt(await loadMastery(u, d), grade);
   // Last 7 days of activity (newest first), from the per-day wallet records.
   const dayKeys = (await d.kv.keys(dataKey(u, "day:"))).sort().reverse().slice(0, 7);
   const days = await Promise.all(dayKeys.map(async (k) => {
     const x = (await d.kv.get<W.Day>(k))!;
-    return { day: k.slice(dataKey(u, "day:").length), questions: x.questions, correct: x.correct, playMin: Math.round(x.spentSec / 60), earnedMin: Math.round(x.earnedSec / 60) };
+    return { day: k.slice(dataKey(u, "day:").length), ...W.answered(x), puzzles: x.puzzles ?? 0, playMin: Math.round(x.spentSec / 60), earnedMin: Math.round(x.earnedSec / 60) };
   }));
   return {
     status: 200,
     json: {
       days,
-      skills: SKILLS.filter((s) => m[s.id]).map((s) => ({ id: s.id, label: s.label, subject: s.subject, p: m[s.id].p, n: m[s.id].n, mastered: tracing.isMastered(m[s.id]) })),
+      skills: SKILLS.filter((s) => m[s.id]).map((s) => ({ id: s.id, label: s.label, subject: s.subject, p: m[s.id].p, n: m[s.id].n, mastered: tracing.isMastered(m[s.id]),
+        // A finished puzzle is only that: how many, never "how well". It was counted as two right answers each time.
+        ...(s.game ? { finished: Math.round(m[s.id].n / 2) } : { state: L.skillView(m, s.id), since: m[s.id].since, practice: practiceUrl(s.id, grade(s.subject)) }) })),
     },
   };
 }
@@ -346,7 +378,7 @@ register({
   "GET me/progress": async (r, d) => {
     const c = await ctx(r, d);
   if (c === "orphaned") return err(409, "household-missing");
-    return !c || c === "unmanaged" ? err(401, "unauthenticated") : progressFor(c.username, d);
+    return !c || c === "unmanaged" ? err(401, "unauthenticated") : progressFor(c.profile, d);
   },
 });
 
@@ -356,5 +388,5 @@ setProgressRoute(async (r, u, d) => {
   const p = await d.kv.get<ProfileRecord>(profileKey(u));
   if (!p || p.householdId !== parent.householdId) return err(404, "not-found");
   if (!may(await purchases(d.kv, parent.householdId, d.now), "reports", d.now)) return err(402, "plan-required");
-  return progressFor(u, d);
+  return progressFor(p, d);
 });

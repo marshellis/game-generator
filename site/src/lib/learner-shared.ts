@@ -3,7 +3,7 @@ export interface LearnerView {
   on: boolean;
   interests: string[]; wants: string[]; readAloud: boolean; shortBreaks: boolean;
   subjects: { id: string; label: string; on: boolean; level: number; tried: boolean }[];
-  skills: { id: string; label: string; subject: string; ask: boolean; state: "strong" | "growing" | "practice" | "new" }[];
+  skills: { id: string; label: string; subject: string; ask: boolean; state: "strong" | "growing" | "practice" | "new"; /** A new sheet on exactly this, at the child's level. */ practice?: string }[];
   goals: { id: string; by: "parent" | "child"; kind: string; label: string; until?: string; ended: boolean; share: number; text: string }[];
   badges: { emoji: string; label: string; day: string; times: number }[];
   week: Week; last: Week;
@@ -11,7 +11,7 @@ export interface LearnerView {
   notice?: { version: string; text: string[] };
   consent?: { ts: number };
 }
-export interface Week { days: number; questions: number; correct: number }
+export interface Week { days: number; questions: number; correct: number; puzzles: number }
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 export const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
