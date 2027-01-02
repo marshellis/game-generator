@@ -38,11 +38,11 @@ test("a wrong address: start again, and the form is there", async ({ page }) => 
 });
 
 for (const [name, size] of Object.entries(sizes)) test(`"Verify my account" in the email, on a ${name}: that click is all, and it lands where the kids are added`, async ({ page, context }) => {
-  await page.setViewportSize(size); const bodies: unknown[] = [], api = "**/api/family/parent/verify"; await page.route(api, (r) => { bodies.push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true, email: "mum@example.com" } }); });
+  await page.setViewportSize(size); const bodies: unknown[] = []; let who = "mum@example.com"; const api = "**/api/family/parent/verify"; await page.route(api, (r) => { bodies.push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true, email: who } }); });
   // An old email, opened again where nobody is logged in: the log-in form, with the address in it.
   await page.goto("/family#verify=abc"); await expect(page.getByText("Your account is verified. Log in to add your kids.")).toBeVisible(); await expect(page.locator("#li-em")).toHaveValue("mum@example.com"); await expect(page.locator("#li-pw")).toBeFocused(); await shot(page, `verify-login-${name}`);
-  await makeFamily(context); await page.goto("about:blank"); await page.goto("/family#verify=abc"); await expect(page.getByRole("heading", { name: "Add a child" })).toBeVisible();
-  await expect(page.getByText(/verified/)).toBeVisible(); await expect(page.getByText("We save:")).toHaveCount(0); await expect(page.getByRole("button", { name: /agree/ })).toHaveCount(0); expect(page.url()).not.toContain("verify="); expect(bodies).toEqual([{ token: "abc" }, { token: "abc" }]); await noSideways(page); await shot(page, `verify-${name}`);
+  await makeFamily(context); who = (await (await page.request.get("/api/family/household")).json()).email; await page.goto("about:blank"); await page.goto("/family#verify=abc"); await expect(page.getByRole("heading", { name: "Add a child" })).toBeVisible();
+  await expect(page.getByText("Your account is verified.", { exact: true })).toBeVisible(); await expect(page.getByText("We save:")).toHaveCount(0); await expect(page.getByRole("button", { name: /agree/ })).toHaveCount(0); expect(page.url()).not.toContain("verify="); expect(bodies).toEqual([{ token: "abc" }, { token: "abc" }]); await noSideways(page); await shot(page, `verify-${name}`);
   await page.unroute(api); await page.goto("about:blank"); await page.goto("/family#verify=abc"); await expect(page.getByRole("heading", { level: 1 })).toHaveText("This did not work"); await expect(page.getByText("This link has ended.")).toBeVisible(); await shot(page, `verify-ended-${name}`);
 });
 
@@ -52,5 +52,5 @@ for (const [name, size] of Object.entries(sizes)) test(`a family asked again, on
   for (const line of text) await expect(page.getByText(line)).toBeVisible(); await noSideways(page); await shot(page, `yes-${name}`); expect(body).toBeUndefined();
   const yes = page.getByRole("button", { name: "I am their parent or guardian, and I agree" }), last = page.getByText(text.at(-1)); expect((await yes.boundingBox())!.y).toBeGreaterThan((await last.boundingBox())!.y);
   await yes.click(); await expect(page.getByText("Log in to add your kids.")).toBeVisible(); expect(body).toEqual({ token: "abc" }); await expect(page.locator("#li-em")).toHaveValue("mum@example.com"); await expect(page.locator("#li-pw")).toBeFocused(); await shot(page, `yes-login-${name}`);
-  await makeFamily(context); await page.goto("about:blank"); await page.goto("/family#yes=abc"); await yes.click(); await expect(page.getByText("Your account is verified.")).toBeVisible(); await expect(page.getByRole("heading", { name: "Add a child" })).toBeVisible();
+  await makeFamily(context); await page.goto("about:blank"); await page.goto("/family#yes=abc"); await yes.click(); await expect(page.getByText("Thank you, your yes is saved.")).toBeVisible(); await expect(page.getByRole("heading", { name: "Add a child" })).toBeVisible();
 });
