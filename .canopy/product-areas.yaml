@@ -12,7 +12,7 @@ areas:
   - key: puzzles
     name: Daily puzzles
     description: Logic grids, sudoku, Number Cages, mazes, word search and maths worksheets, on screen or printed, and learning to type.
-    routes: [/puzzle/*, /sudoku, /sudoku/*, /number-cages, /number-cages/*, /maze, /maze/*, /word-search, /word-search/*, /math, /math/*, /logic-grid, /logic-grid/*, /packet/*, /typing, /typing/*, /api/completions, /api/me/completions, /api/family/learn/report]
+    routes: [/puzzle/*, /sudoku, /sudoku/*, /number-cages, /number-cages/*, /maze, /maze/*, /word-search, /word-search/*, /math, /math/*, /logic-grid, /logic-grid/*, /packet/*, /make, /make/*, /typing, /typing/*, /api/completions, /api/me/completions, /api/family/learn/report]
     code: [generator/src/**, site/src/games/**, site/src/components/**]
   - key: brain-breaks
     name: Brain breaks

@@ -18,5 +18,6 @@ const grades = [...byGrade.entries()].sort((a, b) => gradeNum(a[0]) - gradeNum(b
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Sudoku" }]} />
   <div class="flex items-center gap-3"><span class="text-3xl" aria-hidden="true">🔢</span><h1>Sudoku</h1><AgeLabel age={byId("sudoku")?.minAge} /></div>
   <p class="lead">Choose a grade level.</p>
+  <a href="/make/sudoku" class="btn-line mt-4">Make a new one</a>
   <GradeCards path="/sudoku" noun="puzzle" grades={grades} />
 </Base>

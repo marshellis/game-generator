@@ -23,12 +23,13 @@ const PUZZLES: [id: string, title: string, emoji: string, short: string, words: 
   ["sudoku", "Sudoku", "🔢", "Fill the grid. Every number once.", ["numbers"]],
   ["maze", "Mazes", "🌀", "Drag your finger from start to finish.", ["path"]],
   ["word-search", "Word Search", "🔎", "Hunt for words hidden in the letters.", ["letters", "reading", "spelling"]],
-  ["math", "Math Worksheets", "➕", "A fresh mix of quick number puzzles.", ["maths", "numbers", "homework"]],
+  ["math", "Math Worksheets", "➕", "A mix of quick number puzzles.", ["maths", "numbers", "homework"]],
   ["kenken", "Number Cages", "✖️", "Sudoku with sums. Make every cage add up.", ["maths", "numbers", "sudoku", "sums"]], // the id is older than the name: finished puzzles are saved under it
 ];
 
 /** A game made in the site itself, neither a folder nor a printed puzzle: on the shelf as soon as its page is there. */
 const PAGES: [id: string, title: string, emoji: string, short: string, words: string[]][] = [
+  ["make", "Make a Puzzle", "✏️", "Pick the exact one you want, like times tables or a maze.", ["math", "maths", "worksheet", "print", "practice", "exercise", "new"]],
   ["typing", "Typing", "⌨️", "Type without looking, then blast, race and battle.", ["keyboard", "letters", "learn", "words"]],
 ];
 const pageThere = (id: string) => fs.existsSync(path.resolve(process.cwd(), `src/pages/${id}/index.astro`));
@@ -64,7 +65,7 @@ export function catalogue(now = new Date()): CatalogueGame[] {
   return (made ??= [
     ...loadArcadeGames().filter((g) => !g.collection).map((g) => card(g, now)),
     ...PUZZLES.map((p) => ({ ...page(p), input: "pencil" as const, inputs: ["tap", "keys", "pencil"] as Input[], words: ["puzzle", "print", ...p[4]] })),
-    ...PAGES.filter(([id]) => pageThere(id)).map((p) => ({ ...page(p), minAge: 7 })),
+    ...PAGES.filter(([id]) => pageThere(id)).map((p) => ({ ...page(p), minAge: p[0] === "make" ? 5 : 7 })),
   ]);
 }
 

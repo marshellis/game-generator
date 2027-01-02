@@ -21,7 +21,8 @@ const { packets, label } = Astro.props;
   <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Math Worksheets", href: "/math" }, { label: label }]} />
 
   <h1 class="capitalize">{label}</h1>
-  <p class="lead">Pick a day.</p>
+  <p class="lead">Pick one, or make a new one.</p>
+  <a href={`/make/math-mix?grade=${Astro.params.grade!.slice(1)}`} class="btn-line mt-4">Make a new one</a>
 
   <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
     {packets.map((p) => (

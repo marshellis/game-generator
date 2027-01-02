@@ -1,0 +1,23 @@
+---
+/** A puzzle made on demand (lib/make.ts): to play, for paper, or with its answers. */
+import MathPacket from "./MathPacket.astro";
+import Sudoku from "./Sudoku.astro";
+import Maze from "./Maze.astro";
+import WordSearch from "./WordSearch.astro";
+import Cages from "./KenKen.astro";
+import { keyForActivity } from "../games/math-packet/answers";
+import type { Made } from "../lib/make";
+interface Props { made: Made; view: "play" | "print" | "answer" }
+const { made: m, view } = Astro.props, play = view === "play", answer = view === "answer";
+---
+{m.type === "sheet" && !answer && <MathPacket packet={{ activities: m.activities }} mode={play ? "play" : "print"} />}
+{m.type === "sheet" && answer && m.activities.map((act) => (
+  <section class="mt-4">
+    {m.activities.length > 1 && <h2>{act.title}</h2>}
+    <ol class="mt-1 ml-6 list-decimal space-y-1">{keyForActivity(act).map((a) => <li>{a}</li>)}</ol>
+  </section>
+))}
+{m.type === "sudoku" && <Sudoku size={m.data.size} boxW={m.data.boxW} boxH={m.data.boxH} givens={m.data.givens} solution={m.data.solution} interactive={play} showSolution={answer} />}
+{m.type === "maze" && <Maze cols={m.data.cols} rows={m.data.rows} open={m.data.open} start={m.data.start} end={m.data.end} decoyStarts={m.data.decoyStarts} theme={m.data.theme} solution={m.data.solution} interactive={play} showSolution={answer} />}
+{m.type === "word-search" && <WordSearch size={m.data.size} grid={m.data.grid} words={m.data.words} theme={m.data.theme} interactive={play} showSolution={answer} />}
+{m.type === "kenken" && <Cages size={m.data.size} cages={m.data.cages} solution={m.data.solution} interactive={play} showSolution={answer} />}

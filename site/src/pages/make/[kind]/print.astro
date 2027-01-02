@@ -1,0 +1,22 @@
+---
+import PrintPage from "../../../layouts/PrintPage.astro";
+import Made from "../../../components/Made.astro";
+import { make, makeUrl, readMake } from "../../../lib/make";
+
+export const prerender = false;
+const ask = readMake(Astro.params.kind, Astro.url.searchParams);
+if (!ask) return new Response(null, { status: 404 });
+if (!ask.n) return new Response(null, { status: 302, headers: { location: makeUrl(ask), "cache-control": "no-store" } });
+const a = { ...ask, n: ask.n }, { kind, grade } = a, made = make(a);
+Astro.response.headers.set("cache-control", "public, max-age=0, s-maxage=86400");
+Astro.response.headers.set("x-robots-tag", "noindex, nofollow");
+---
+<PrintPage title={`${kind.name}, grade ${grade}`} back={makeUrl(a)} other={{ href: makeUrl(a, "/answer"), label: "See the answers" }}>
+  <section class="worksheet">
+    <div class="mb-4 flex items-baseline justify-between gap-4">
+      <div><h1>{kind.name}</h1><p class="text-slate-600">Grade {grade}{made.type !== "sheet" && ` · ${kind.what}`}</p></div>
+      <div class="whitespace-nowrap text-sm text-slate-600">Name: ______________</div>
+    </div>
+    <Made made={made} view="print" />
+  </section>
+</PrintPage>

@@ -1,0 +1,61 @@
+---
+// "I know exactly what I want": pick the exercise or puzzle and the grade, and it is made (lib/make.ts).
+import Base from "../../layouts/Base.astro";
+import Crumbs from "../../components/Crumbs.astro";
+import AgeLabel from "../../components/AgeLabel.astro";
+import { byId } from "../../lib/catalogue";
+import { GROUPS, KINDS, gradesText } from "../../lib/make";
+import { makeCards } from "../../lib/make-cards";
+---
+<Base title="Make a puzzle or a math sheet" description="Pick the exact exercise and grade, like times tables, number paths or a maze, and get a new one each time. Play it or print it, with answers. Free, no ads." picture="math">
+  <Crumbs crumbs={[{ label: "Games", href: "/" }, { label: "Make a puzzle" }]} />
+  <div class="flex items-center gap-3"><h1>Make a puzzle</h1><AgeLabel age={byId("make")?.minAge} /></div>
+  <p class="lead">Pick one and get a new one each time. Play it here or print it.</p>
+
+  <form id="pick" role="search" class="mt-5 flex flex-wrap items-end gap-3">
+    <label class="field-label grow basis-56">Find<input name="q" type="search" class="field" autocomplete="off" maxlength="60" enterkeyhint="search" /></label>
+    <label class="field-label">Grade<select name="grade" class="field"><option value="">Any grade</option>{[1, 2, 3, 4, 5, 6, 7, 8].map((g) => <option value={g}>{g}</option>)}</select></label>
+  </form>
+  <p class="hint mt-2">For example: times tables, math snake, fractions.</p>
+  <p id="pick-said" role="status" class="said mt-3 empty:hidden"></p>
+
+  {GROUPS.map((g) => (
+    <section class="mt-8" data-group aria-labelledby={`group-${g.id}`}>
+      <h2 id={`group-${g.id}`}>{g.label}</h2>
+      <ul class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {KINDS.filter((k) => k.group === g.id).map((k) => (
+          <li data-kind={k.slug}>
+            <a href={`/make/${k.slug}`} class="card-link">
+              <b><span aria-hidden="true">{k.emoji} </span>{k.name}</b>
+              <small>{k.what}</small>
+              <span class="tag mt-3 self-start">{gradesText(k.grades)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <script type="application/json" id="kinds" set:html={JSON.stringify(makeCards())} />
+  <script>
+    import { score } from "../../lib/find";
+    import type { MakeCard } from "../../lib/make-cards";
+    const cards = JSON.parse(document.getElementById("kinds")!.textContent!) as MakeCard[], form = document.getElementById("pick") as HTMLFormElement;
+    const q = form.elements.namedItem("q") as HTMLInputElement, grade = form.elements.namedItem("grade") as HTMLSelectElement, said = document.getElementById("pick-said")!;
+    const now = new URLSearchParams(location.search);
+    q.value = now.get("q") ?? ""; grade.value = now.get("grade") ?? "";
+    function show(): void {
+      const words = q.value.trim(), g = Number(grade.value), fits = new Set(cards.filter((c) => (!g || c.grades.includes(g)) && (!words || score(c, words) > 0)).map((c) => c.id));
+      document.querySelectorAll<HTMLElement>("[data-kind]").forEach((li) => {
+        li.hidden = !fits.has(li.dataset.kind!);
+        li.querySelector("a")!.href = `/make/${li.dataset.kind}${g ? `?grade=${g}` : ""}`;
+      });
+      document.querySelectorAll<HTMLElement>("[data-group]").forEach((s) => { s.hidden = !s.querySelector("[data-kind]:not([hidden])"); });
+      said.textContent = fits.size ? (words ? `${fits.size} found.` : "") : g && cards.some((c) => score(c, words) > 0) ? `Not for grade ${g}. Choose another grade.` : "Nothing with that name. Try another word.";
+      const p = new URLSearchParams(); if (words) p.set("q", words); if (g) p.set("grade", String(g));
+      history.replaceState(null, "", `/make${p.size ? `?${p}` : ""}`); // coming back from a puzzle finds the list as it was
+    }
+    form.addEventListener("input", show);
+    form.addEventListener("submit", (e) => { e.preventDefault(); q.blur(); });
+    show();
+  </script>
+</Base>
