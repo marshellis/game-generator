@@ -137,6 +137,11 @@ describe("completions", () => {
     expect(list.json.total).toBe(1);
     expect(list.json.completions[0]).toMatchObject({ game: "maze", puzzleId: "maze-1", grade: "g3" });
   });
+  it("finishing one again keeps the day it was first finished", async () => {
+    const token = cookieValue(await signup({ username: "alice", pin: "4821" }, deps)), one = { game: "maze", puzzleId: "maze-1", grade: "g3" };
+    await recordCompletion(token, one, deps); await recordCompletion(token, one, { ...deps, now: deps.now + 60_000 });
+    expect(((await listCompletions(token, deps)) as any).json.completions).toEqual([{ ...one, ts: deps.now }]);
+  });
   it("rejects an unknown game with 400", async () => {
     const token = cookieValue(await signup({ username: "alice", pin: "4821" }, deps));
     expect((await recordCompletion(token, { game: "nope", puzzleId: "x", grade: "g1" }, deps)).status).toBe(400);

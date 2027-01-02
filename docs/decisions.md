@@ -3,6 +3,12 @@
 Newest first: date, what was decided, why, who. Add an entry whenever something is decided about how the kids'
 games are made or shipped.
 
+## 2027-01-02: Better mechanics in the learning games, and no more streaks (Jonathan asked, Bailey decided the details)
+- Jonathan asked for a review of each learning game and for the best ways to make them better to play. Rules and reasons: [mechanics.md](mechanics.md).
+- **Hints that explain** in all five puzzles, notes and undo in the number puzzles, undo in logic grids. A hint never fills anything in, and the puzzle still counts.
+- **Days in a row became different days.** A missed day used to take a badge away. Nobody lost one: whoever had played three or seven days in a row has played on that many days.
+- **An ○ in a logic grid crosses out its row and column.** Before, every ✗ had to be tapped.
+
 ## 2027-01-02: What a child knows comes from their answers, and anybody can make the exact exercise (Jonathan, with Bailey)
 - Jonathan asked for an audit of the brain games and of progress by child, a look at the latest research, and an easy way to make one exercise ("math snake"). Findings and
   reasons: [learning.md](learning.md).

@@ -1,6 +1,7 @@
 // site/src/games/kenken/player.ts
-import { conflicts, cageSatisfied, type Cage } from "./grid";
+import { conflicts, cageFits, cageSatisfied, type Cage } from "./grid";
 import { initNumberGrid } from "../shared/number-grid";
+import { rowsAndColumns } from "../shared/hints";
 
 interface KenKenData { id: string; size: number; cages: Cage[]; solution: number[][]; }
 
@@ -17,7 +18,8 @@ export function initKenKen(data: KenKenData): void {
     editable: () => true,
     conflicts: (values) => conflicts(values, size),
     extraSolved: (values) => cages.every((cage) => cageSatisfied(cage, values)),
-    writeCell: (el, text) => { el.querySelector<HTMLElement>(".val")!.textContent = text; },
+    units: rowsAndColumns(size),
+    groups: cages.map((cage) => ({ cells: cage.cells, fits: (ns) => cageFits(cage, ns) })),
     messages: { repeat: "A row or column repeats — keep trying!", extraFail: "A cage doesn't hit its target yet." },
   });
 }

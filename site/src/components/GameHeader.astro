@@ -43,7 +43,7 @@ const {
       {showCheck && <button id="check" class="btn-go">Check</button>}
       {showClear && <button id="clear" class="btn-line">Clear</button>}
       {revealNoun && <button id="reveal" aria-pressed="false" data-noun={revealNoun} class="btn-line">👁 Reveal {revealNoun}</button>}
-      <p id="result" class="gh-result said min-h-5"></p>
+      <p id="result" role="status" class="gh-result said min-h-5"></p>
     </div>
     <div class="gh-setup">
       {printHref && <a href={printHref} class="web-only btn-line">Print</a>}

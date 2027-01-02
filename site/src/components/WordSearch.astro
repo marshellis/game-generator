@@ -1,4 +1,5 @@
 ---
+import PuzzleTools from "./PuzzleTools.astro";
 interface Pos { r: number; c: number; }
 interface PlacedWord { word: string; start: Pos; end: Pos; }
 interface Props {
@@ -23,6 +24,7 @@ const wordsSorted = [...words].map((w) => w.word).sort((a, b) => a.localeCompare
 ---
 <div class="wordsearch" data-size={size} data-words={JSON.stringify(words)}>
   <p class="mb-3 font-bold text-slate-700">Theme: {theme}</p>
+  {interactive && <div class="mb-3"><PuzzleTools /></div>}
   <div class="grid gap-6 lg:grid-cols-[36rem_auto] lg:gap-10 lg:items-start">
     <div
       class="ws-grid w-full max-w-xl select-none"

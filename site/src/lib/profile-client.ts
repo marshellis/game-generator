@@ -3,7 +3,7 @@
 // grade lists, home count, and the /profile listing. All network calls degrade
 // silently — gameplay never depends on them.
 import { groupByGame, type GameGroup } from "./profile/completions";
-import { deriveBadges, earnedBadgeIds, currentStreak, type Badge } from "./profile/badges";
+import { deriveBadges, earnedBadgeIds, daysThisWeek, type Badge } from "./profile/badges";
 import { sanitizeAvatar, sanitizeColor } from "./profile/avatars";
 import { nickname } from "./profile/nicknames";
 import type { Completion } from "./profile/types";
@@ -294,11 +294,11 @@ async function maybeCelebrateBadges(meta: Meta): Promise<void> {
     cache.push({ game: meta.game, puzzleId: meta.puzzleId, grade: meta.grade ?? "", ts: Date.now() });
   }
   const seen = loadSeen();
-  const earnedNow = earnedBadgeIds(cache, Date.now());
+  const earnedNow = earnedBadgeIds(cache);
   const fresh = earnedNow.filter((id) => !seen.has(id));
   saveSeen(earnedNow);
   if (fresh.length === 0) return;
-  const byId = new Map(deriveBadges(cache, Date.now()).map((b) => [b.id, b]));
+  const byId = new Map(deriveBadges(cache).map((b) => [b.id, b]));
   // Win splash lands first; stack badge toasts above it, one after another.
   setTimeout(() => fresh.forEach((id, i) => { const b = byId.get(id); if (b) setTimeout(() => toastBadge(b), i * 600); }), 700);
 }
@@ -339,9 +339,9 @@ async function renderHomeCount(): Promise<void> {
   const el = document.getElementById("solved-count");
   if (!el) return;
   const cs = await getCompletions();
-  const streak = currentStreak(cs, Date.now());
+  const week = daysThisWeek(cs, Date.now());
   if (cs.length > 0) {
-    el.textContent = streak > 1 ? `✓ ${cs.length} solved · 🔥 ${streak}-day streak` : `✓ ${cs.length} puzzles solved`;
+    el.textContent = week > 1 ? `✓ ${cs.length} solved · 📅 ${week} days this week` : `✓ ${cs.length} puzzles solved`;
     el.hidden = false;
   }
 }
@@ -371,9 +371,9 @@ async function renderProfile(me: Me): Promise<void> {
   const completions = await getCompletions();
   const groups: GameGroup[] = groupByGame(completions);
   const total = groups.reduce((s, g) => s + g.count, 0);
-  const badges = deriveBadges(completions, Date.now());
+  const badges = deriveBadges(completions);
   const earnedCount = badges.filter((b) => b.earned).length;
-  const streak = currentStreak(completions, Date.now());
+  const week = daysThisWeek(completions, Date.now());
 
   const av = sanitizeAvatar(me.avatar), avc = sanitizeColor(me.avatarColor);
   const header = `<div class="mb-5 flex items-center gap-3">${avatarCircle(av, avc, 56)}<b class="min-w-0 break-words text-2xl">${esc(me.username)}</b></div>`;
@@ -399,7 +399,7 @@ async function renderProfile(me: Me): Promise<void> {
     <div class="mb-8 flex flex-wrap gap-3">
       ${stat(String(total), "puzzles solved")}
       ${stat(`${earnedCount}/${badges.length}`, "badges earned")}
-      ${stat(streak > 0 ? `🔥 ${streak}` : "—", streak > 0 ? "day streak" : "no streak yet")}
+      ${stat(`📅 ${week}`, week === 1 ? "day this week" : "days this week")}
     </div>
     <h2 class="mb-3">🏆 Trophy shelf</h2>
     <div class="mb-8 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">${badges.map(badgeChip).join("")}</div>
@@ -407,7 +407,7 @@ async function renderProfile(me: Me): Promise<void> {
     <div class="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">${cards}</div>`;
 
   // Earned badges shown here count as "seen" so the next solve only toasts new ones.
-  saveSeen(earnedBadgeIds(completions, Date.now()));
+  saveSeen(earnedBadgeIds(completions));
 }
 
 // ---- /profile: an account without a family looks after itself ----------------
@@ -459,7 +459,7 @@ async function init(): Promise<void> {
   // Seed the "seen" set once so badges earned before this load never toast —
   // only genuinely new ones earned during this session pop.
   void getCompletions().then((cs) => {
-    if (loadSeen().size === 0) saveSeen(earnedBadgeIds(cs, Date.now()));
+    if (loadSeen().size === 0) saveSeen(earnedBadgeIds(cs));
   });
   void markSolvedCards();
   void renderHomeCount();

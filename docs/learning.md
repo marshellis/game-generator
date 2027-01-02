@@ -14,7 +14,7 @@ How difficulty follows grades: [grade-appropriateness.md](grade-appropriateness.
 
 ## The rules
 
-1. **Evidence is a first try.** After a check the child has seen what was wrong, and a choice even shows the right sign. So only the first verdict on each answer counts
+1. **Evidence is a first try.** After a check the child has seen what was wrong, and how to do it. So only the first verdict on each answer counts
    (`games/math-packet/marks.ts`). In a number path one slip makes every later box wrong, so only the first slip of a path counts.
 2. **One sheet is a few answers.** Twelve sums done in two minutes are alike. They count as at most three, in the sheet's own share of right and wrong, so one good sheet never
    makes a skill learned.
@@ -30,6 +30,8 @@ How difficulty follows grades: [grade-appropriateness.md](grade-appropriateness.
    count checked answers only. A finished puzzle is listed as finished.
 9. **Wrong choices are real slips**, so picking the right one means something.
 10. **A miss teaches**: the right answer, one line that shows how, and one more go in the same break.
+11. **The fun is in the puzzle, not around it.** Hints that explain, colours that answer at once, and a next puzzle that fits. Nothing a child has can be lost by staying away.
+    The whole list, and why: [mechanics.md](mechanics.md).
 
 ## What the research says, and what we did with it
 

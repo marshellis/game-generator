@@ -10,6 +10,7 @@
  */
 import type { Activity } from "../games/math-packet/answers";
 import { fieldsOf } from "../games/math-packet/marks";
+import { TIPS } from "../games/math-packet/tips";
 import SignChoice from "./SignChoice.astro";
 
 interface Props {
@@ -479,6 +480,7 @@ const blankOrdinal = (grid: (number | null)[][], r: number, c: number): number =
           ))}
         </div>
       )}
+      {mode === "play" && <p class="note mt-4" data-how hidden><b>Here's how:</b> {TIPS[act.type]}</p>}
     </section>
   ))}
 </div>

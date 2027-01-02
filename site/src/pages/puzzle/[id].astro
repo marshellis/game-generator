@@ -33,13 +33,13 @@ const puzzle = entry!.data;
     <LogicGrid puzzle={puzzle} interactive={true} />
   </div>
 
-  <p class="mt-6 text-base text-slate-600">Tip: tap a cell to cycle blank → ✗ (no) → ◯ (yes).</p>
+  <p class="mt-6 text-base text-slate-600">Tip: tap a square once for ✗ (no) and twice for ○ (yes). When you put an ○, the ✗s next to it fill in by themselves.</p>
 
-  <script type="application/json" id="puzzle-data" set:html={JSON.stringify({ id: puzzle.id, solution: puzzle.solution })} />
+  <script type="application/json" id="puzzle-data" set:html={JSON.stringify({ id: puzzle.id, solution: puzzle.solution, names: puzzle.categories.map((c) => c.items), clues: entry!.data.clues.map((c) => c.structured) })} />
   <script>
     import { initPlayer } from "../../games/logic-grid/player.ts";
     const el = document.getElementById("puzzle-data");
-    const { id, solution } = JSON.parse(el!.textContent!);
-    initPlayer(id, solution);
+    const { id, solution, names, clues } = JSON.parse(el!.textContent!);
+    initPlayer(id, solution, names, clues);
   </script>
 </Base>

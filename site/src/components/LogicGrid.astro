@@ -1,5 +1,6 @@
 ---
 import type { PuzzleData } from "../games/logic-grid/grid";
+import PuzzleTools from "./PuzzleTools.astro";
 interface Props { puzzle: PuzzleData; interactive?: boolean; }
 const { puzzle, interactive = false } = Astro.props;
 
@@ -59,9 +60,13 @@ const rowCats = Array.from({ length: N - 1 }, (_, i) => N - 1 - i);   // N-1 .. 
     </div>
     <span class="scroll-hint" aria-hidden="true">Swipe for more →</span>
   </div>
-  <ol class="clues">
-    {puzzle.clues.map((c) => <li>{c.text}</li>)}
-  </ol>
+  <div class="clue-side">
+    {interactive && <PuzzleTools undo />}
+    {interactive && <p class="hint my-3">Tap a clue to cross it off when you have used it.</p>}
+    <ol class="clues">
+      {puzzle.clues.map((c) => <li>{interactive ? <button type="button" class="clue" aria-pressed="false">{c.text}</button> : c.text}</li>)}
+    </ol>
+  </div>
 </div>
 
 <style>
@@ -123,10 +128,17 @@ const rowCats = Array.from({ length: N - 1 }, (_, i) => N - 1 - i);   // N-1 .. 
   td.cell.block-edge-top { border-top: 2px solid var(--night); }
   tr.block-edge-top th.item-left { border-top: 2px solid var(--night); }
 
-  .clues { min-width: 260px; max-width: 420px; flex: 1; padding-left: 24px; list-style: decimal; font-size: 17px; line-height: 1.45; }
+  td.cell.auto { opacity: .55; }
+  td.cell.lit { background: var(--note-bg); box-shadow: inset 0 0 0 3px var(--night); }
+  .clue { display: block; width: 100%; min-height: 44px; padding: 6px 8px; border-radius: 6px; font: inherit; line-height: inherit; text-align: left; cursor: pointer; }
+  .clue:hover { background: var(--color-slate-100); } .clue.lit { background: var(--note-bg); }
+  .clue[aria-pressed="true"] { text-decoration: line-through; color: var(--ink-soft); }
+
+  .clue-side { min-width: 260px; max-width: 420px; flex: 1; }
+  .clues { padding-left: 24px; list-style: decimal; font-size: 17px; line-height: 1.45; }
   .clues li { margin-bottom: 8px; }
 /* on paper: the clues get the whole width and the grid is a little closer, so a puzzle and its clues are one page */
-  @media print { .clues { max-width: none; font-size: 15px; line-height: 1.35; } .clues li { margin-bottom: 4px; } td.cell { width: 29px; height: 29px; min-width: 29px; } th.item-top { height: 88px; } th.item-left { padding-block: 2px; } }
+  @media print { .clue { min-height: 0; padding: 0; } .clue-side { max-width: none; } .clues { font-size: 15px; line-height: 1.35; } .clues li { margin-bottom: 4px; } td.cell { width: 29px; height: 29px; min-width: 29px; } th.item-top { height: 88px; } th.item-left { padding-block: 2px; } }
   @media (max-width: 640px) {
     .logic-grid { gap: 16px; }
     /* Finger-friendlier tap targets on phones. The grid now scrolls with a

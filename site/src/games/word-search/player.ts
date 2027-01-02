@@ -1,6 +1,6 @@
 // site/src/games/word-search/player.ts
 import { eq, lineBetween, matchEndpoints, wordCells, type PlacedWord, type Pos } from "./grid";
-import { celebrate } from "../shared/win";
+import { celebrate, countHint } from "../shared/win";
 
 interface WordSearchData { id: string; words: PlacedWord[]; }
 const storageKey = (id: string) => `word-search:${id}`;
@@ -29,11 +29,13 @@ export function initWordSearch(data: WordSearchData): void {
   const BASE_CLASSES = ["bg-white", "text-slate-800"];
   const FOUND_CLASSES = ["bg-brand-100", "text-brand-800"];
 
-  const paintCell = (el: HTMLElement) => { el.classList.remove(...BASE_CLASSES); el.classList.add(...FOUND_CLASSES); };
-  const unpaintCell = (el: HTMLElement) => { el.classList.remove(...FOUND_CLASSES); el.classList.add(...BASE_CLASSES); };
+  // Each word its own colour, so two that cross can be told apart. Night on any of these can be read (test/look.test.ts).
+  const COLOURS = ["--color-brand-100", "--mint", "--yellow", "--sky", "--coral"];
+  const paintCell = (el: HTMLElement, i: number) => { el.classList.remove(...BASE_CLASSES); el.classList.add(...FOUND_CLASSES); el.style.background = `var(${COLOURS[i % COLOURS.length]})`; el.style.color = "var(--night)"; };
+  const unpaintCell = (el: HTMLElement) => { el.style.background = el.style.color = ""; el.classList.remove(...FOUND_CLASSES); el.classList.add(...BASE_CLASSES); };
 
   const paintWord = (i: number) => {
-    for (const p of wordCells(words[i]!)) paintCell(at(p));
+    for (const p of wordCells(words[i]!)) paintCell(at(p), i);
     const el = wordEls.find((e) => e.dataset.word === words[i]!.word);
     el?.classList.add("line-through", "text-slate-600");
   };
@@ -63,7 +65,7 @@ export function initWordSearch(data: WordSearchData): void {
     if (i >= 0 && !found.has(i)) {
       found.add(i); paintWord(i); save(); status();
       if (found.size === total) celebrate("🎉 You found them all!");
-    } else if (result && i < 0) { result.textContent = "Not a word — try again."; }
+    } else if (result && i < 0) { result.textContent = "That is not one of the words. Look again!"; }
   };
 
   const cellOf = (target: EventTarget | null): Pos | null => {
@@ -112,6 +114,18 @@ export function initWordSearch(data: WordSearchData): void {
   root.addEventListener("pointercancel", () => { clearRings(); down = null; dragged = false; });
 
   checkBtn?.addEventListener("click", status);
+
+  // First press: where the next word starts. Second press: which way it goes.
+  let told = -1;
+  document.querySelector<HTMLButtonElement>("#hint")?.addEventListener("click", () => {
+    if (revealed || !result) return;
+    const i = words.findIndex((_, k) => !found.has(k)), w = words[i];
+    if (!w) { status(); return; }
+    clearSelection(); at(w.start).classList.add(...RING_SELECT); at(w.start).scrollIntoView({ block: "nearest" }); if (told !== i) countHint();
+    const dr = Math.sign(w.end.r - w.start.r), dc = Math.sign(w.end.c - w.start.c), way = [dr < 0 ? "up" : dr > 0 ? "down" : "", dc < 0 ? "left" : dc > 0 ? "right" : ""].filter(Boolean).join(" and to the ").replace(/^(left|right)$/, "to the $1");
+    result.textContent = told === i ? `${w.word} goes ${way} from there.` : `${w.word} starts at the square with the ring. Press Hint again for more.`;
+    told = i;
+  });
 
   clearBtn?.addEventListener("click", () => {
     if (revealed) { if (result) result.textContent = "Hide the answers first."; return; }

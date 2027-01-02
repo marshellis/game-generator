@@ -90,3 +90,7 @@ dialog.dialog { margin: auto; width: calc(100% - 40px); max-height: calc(100dvh 
 .menu > * { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 6px; color: var(--night); font-size: 16px; text-align: left; text-decoration: none; cursor: pointer; }
 .menu > :hover { background: var(--hover); }
 .toast { position: fixed; left: 50%; top: 24px; z-index: 10080; display: flex; align-items: center; gap: 12px; max-width: 90vw; padding: 12px 18px; transform: translateX(-50%); background: #fff; color: var(--night); border: 3px solid var(--yellow); border-radius: 14px 14px 6px 6px; box-shadow: 0 4px 0 var(--ledge); }
+/* Small numbers a player writes in a puzzle square: what might go there. */
+.small-numbers { position: absolute; inset: 2px; display: grid; grid-template-columns: repeat(3, 1fr); place-items: center; font-size: clamp(9px, 2.6vw, 13px); font-weight: 600; line-height: 1; color: var(--ink-soft); pointer-events: none; }
+.kenken-cell .small-numbers { inset: 16px 2px 2px; }
+@media print { .puzzle-tools { display: none; } }

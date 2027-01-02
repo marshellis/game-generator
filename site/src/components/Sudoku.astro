@@ -21,7 +21,7 @@ const cellBorder = (r: number, c: number) => {
       return (
         <div
           data-r={r} data-c={c} data-given={given ? "1" : "0"}
-          class:list={["sudoku-cell flex aspect-square items-center justify-center text-lg font-semibold sm:text-xl",
+          class:list={["sudoku-cell relative flex aspect-square items-center justify-center text-lg font-semibold sm:text-xl",
             given ? "bg-slate-50 text-slate-900" : "bg-white text-brand-700",
             interactive && !given ? "cursor-pointer" : ""]}
           style={cellBorder(r, c)}
