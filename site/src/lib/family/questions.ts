@@ -28,6 +28,14 @@ function numChoices(r: Rand, ans: number, spread: number): string[] {
   let n = 1; while (set.size < 3) set.add(ans + spread + n++);
   return [...set].map(String);
 }
+/** Wrong choices a real slip gives (at most two), so a right pick says more; near numbers fill the rest. */
+function slips(r: Rand, ans: number, spread: number, likely: number[]): string[] {
+  const good = shuffle(r, [...new Set(likely)].filter((n) => n !== ans && n >= 0 && Number.isInteger(n))).slice(0, 2).map(String);
+  return [...new Set([...good, ...numChoices(r, ans, spread)])].slice(0, 3);
+}
+/** Adding each column and forgetting to carry; taking the smaller digit from the larger in each column. */
+const columns = (a: number, b: number, f: (x: number, y: number) => number) => { let out = 0; for (let p = 1; p <= Math.max(a, b); p *= 10) out += f(Math.floor(a / p) % 10, Math.floor(b / p) % 10) * p; return out; };
+const noCarry = (a: number, b: number) => columns(a, b, (x, y) => (x + y) % 10), noBorrow = (a: number, b: number) => columns(a, b, (x, y) => Math.abs(x - y));
 const shuffle = <T,>(r: Rand, a: T[]): T[] => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = int(r, 0, i); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 
 // Consonants and vowels in two shuffled groups: friendlier to solve than soup, and mixed letters can never spell a rude word by accident.
@@ -63,9 +71,9 @@ const GEN: Record<string, (r: Rand, g: number, things: string[]) => Raw> = {
   "math.word": (r, g, things) => {
     const n = pick(r, NAMES), t = pick(r, things), hi = g <= 2 ? 10 : g <= 4 ? 40 : 120;
     const kind = int(r, 0, g >= 3 ? 3 : 1);
-    if (kind === 0) { const a = int(r, 3, hi), b = int(r, 2, hi); return { prompt: `${n} has ${a} ${t} and gets ${b} more. How many ${t} now?`, answer: String(a + b), distractors: numChoices(r, a + b, 3), how: `“Gets more” means add: ${a} + ${b} = ${a + b}.` }; }
-    if (kind === 1) { const a = int(r, 6, hi), b = int(r, 1, a - 1); return { prompt: `${n} has ${a} ${t} and gives away ${b}. How many are left?`, answer: String(a - b), distractors: numChoices(r, a - b, 3), how: `“Gives away” means take away: ${a} − ${b} = ${a - b}.` }; }
-    if (kind === 2) { const a = int(r, 2, 9), b = int(r, 2, g >= 5 ? 12 : 9); return { prompt: `${n} has ${a} bags with ${b} ${t} in each. How many ${t} in all?`, answer: String(a * b), distractors: numChoices(r, a * b, Math.max(3, a)), how: `${a} equal groups of ${b} means multiply: ${a} × ${b} = ${a * b}.` }; }
+    if (kind === 0) { const a = int(r, 3, hi), b = int(r, 2, hi); return { prompt: `${n} has ${a} ${t} and gets ${b} more. How many ${t} now?`, answer: String(a + b), distractors: slips(r, a + b, 3, [noCarry(a, b), Math.abs(a - b)]), how: `“Gets more” means add: ${a} + ${b} = ${a + b}.` }; }
+    if (kind === 1) { const a = int(r, 6, hi), b = int(r, 1, a - 1); return { prompt: `${n} has ${a} ${t} and gives away ${b}. How many are left?`, answer: String(a - b), distractors: slips(r, a - b, 3, [noBorrow(a, b), a + b]), how: `“Gives away” means take away: ${a} − ${b} = ${a - b}.` }; }
+    if (kind === 2) { const a = int(r, 2, 9), b = int(r, 2, g >= 5 ? 12 : 9); return { prompt: `${n} has ${a} bags with ${b} ${t} in each. How many ${t} in all?`, answer: String(a * b), distractors: slips(r, a * b, Math.max(3, a), [a * (b - 1), a * (b + 1), a + b]), how: `${a} equal groups of ${b} means multiply: ${a} × ${b} = ${a * b}.` }; }
     const b = int(r, 2, 9), q = int(r, 2, 12); return { prompt: `${n} shares ${b * q} ${t} equally among ${b} friends. How many does each friend get?`, answer: String(q), distractors: numChoices(r, q, 3), how: `Sharing equally means divide: ${b * q} ÷ ${b} = ${q}.` };
   },
   "math.place": (r, g) => {
@@ -79,20 +87,20 @@ const GEN: Record<string, (r: Rand, g: number, things: string[]) => Raw> = {
   "math.add": (r, g) => {
     const max = g <= 1 ? 10 : g === 2 ? 50 : g === 3 ? 500 : 5000;
     const a = int(r, 1, max), b = int(r, 1, max), ans = a + b;
-    return { prompt: `${a} + ${b} = ?`, answer: String(ans), distractors: numChoices(r, ans, Math.max(2, Math.round(max / 10))), how: addHow(a, b) };
+    return { prompt: `${a} + ${b} = ?`, answer: String(ans), distractors: slips(r, ans, Math.max(2, Math.round(max / 10)), [noCarry(a, b), ans - 10, ans + 10, ...(max <= 50 ? [ans - 1, ans + 1] : [])]), how: addHow(a, b) };
   },
   "math.sub": (r, g) => {
     const max = g <= 1 ? 12 : g === 2 ? 50 : g === 3 ? 500 : 5000;
     const a = int(r, Math.ceil(max / 4), max), b = int(r, 1, a), ans = a - b;
-    return { prompt: `${a} − ${b} = ?`, answer: String(ans), distractors: numChoices(r, ans, Math.max(2, Math.round(max / 10))), how: subHow(a, b) };
+    return { prompt: `${a} − ${b} = ?`, answer: String(ans), distractors: slips(r, ans, Math.max(2, Math.round(max / 10)), [noBorrow(a, b), ans + 10, ...(max <= 50 ? [ans - 1, ans + 1] : [])]), how: subHow(a, b) };
   },
   "math.mul": (r, g) => {
     const a = int(r, 2, g <= 3 ? 9 : 12), b = int(r, 2, g >= 5 ? 25 : g === 4 ? 12 : 9), ans = a * b;
-    return { prompt: `${a} × ${b} = ?`, answer: String(ans), distractors: numChoices(r, ans, Math.max(3, a)), how: mulHow(a, b) };
+    return { prompt: `${a} × ${b} = ?`, answer: String(ans), distractors: slips(r, ans, Math.max(3, a), [a * (b - 1), a * (b + 1), (a - 1) * b, (a + 1) * b, a + b]), how: mulHow(a, b) };
   },
   "math.div": (r, g) => {
     const b = int(r, 2, g <= 3 ? 9 : 12), q = int(r, 2, g >= 5 ? 20 : 12), a = b * q;
-    return { prompt: `${a} ÷ ${b} = ?`, answer: String(q), distractors: numChoices(r, q, 3), how: `Think ${b} times what makes ${a}: ${b} × ${q} = ${a}.` };
+    return { prompt: `${a} ÷ ${b} = ?`, answer: String(q), distractors: slips(r, q, 3, [q - 1, q + 1, b]), how: `Think ${b} times what makes ${a}: ${b} × ${q} = ${a}.` };
   },
   "math.frac": (r) => {
     let a: number, b: number, c: number, d: number;
@@ -103,7 +111,7 @@ const GEN: Record<string, (r: Rand, g: number, things: string[]) => Raw> = {
   },
   "math.pct": (r) => {
     const p = pick(r, [5, 10, 20, 25, 30, 40, 50, 60, 75]), base = 20 * int(r, 1, 15), ans = (p * base) / 100;
-    return { prompt: `What is ${p}% of ${base}?`, answer: String(ans), distractors: numChoices(r, ans, Math.max(2, Math.round(ans / 4))),
+    return { prompt: `What is ${p}% of ${base}?`, answer: String(ans), distractors: slips(r, ans, Math.max(2, Math.round(ans / 4)), [base - ans, base - p, ans * 10]),
       how: `${p}% means ${p} out of every 100: ${base} × ${p} ÷ 100 = ${ans}.` };
   },
   "math.eq": (r, g) => {
@@ -137,8 +145,8 @@ const GEN: Record<string, (r: Rand, g: number, things: string[]) => Raw> = {
     }
     if (g >= 3 && r() < 0.6) {
       const w = int(r, 2, 9), h = int(r, 2, 9);
-      if (r() < 0.5) return { prompt: `A rectangle is ${w} squares long and ${h} squares wide. How many squares cover it?`, answer: String(w * h), distractors: numChoices(r, w * h, w + 1), how: `${h} rows of ${w} squares: ${h} × ${w} = ${w * h}.` };
-      return { prompt: `A rectangle is ${w} steps long and ${h} steps wide. How many steps is it all the way around?`, answer: String(2 * (w + h)), distractors: numChoices(r, 2 * (w + h), 4), how: `Add all four sides: ${w} + ${h} + ${w} + ${h} = ${2 * (w + h)}.` };
+      if (r() < 0.5) return { prompt: `A rectangle is ${w} squares long and ${h} squares wide. How many squares cover it?`, answer: String(w * h), distractors: slips(r, w * h, w + 1, [2 * (w + h), w + h]), how: `${h} rows of ${w} squares: ${h} × ${w} = ${w * h}.` };
+      return { prompt: `A rectangle is ${w} steps long and ${h} steps wide. How many steps is it all the way around?`, answer: String(2 * (w + h)), distractors: slips(r, 2 * (w + h), 4, [w * h, w + h]), how: `Add all four sides: ${w} + ${h} + ${w} + ${h} = ${2 * (w + h)}.` };
     }
     const flat = pick(r, FLAT.slice(0, g <= 2 ? 5 : FLAT.length)), many = int(r, 1, g <= 2 ? 3 : 5);
     const total = flat[1] * many, what = r() < 0.5 ? "sides" : "corners";

@@ -425,10 +425,22 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
           if (a === "progress") {
             var pr = await api(base + "/progress");
             if (pr.status === 402) return tell("No progress reports", "Progress reports are not part of what your family has. See “What your family has” on this page.");
-            var bySubj = {}; pr.json.skills.forEach(function (s2) { (bySubj[s2.subject] = bySubj[s2.subject] || []).push(s2); });
-            var html = '<div class="card mt-3">';
-            html += pr.json.skills.length ? Object.keys(bySubj).map(function (k) { return '<div class="mb-2"><div class="font-semibold capitalize">' + esc(k) + "</div>" + bySubj[k].map(function (s2) { return '<div class="flex items-center gap-2"><span class="w-40">' + esc(s2.label) + '</span><span class="bar w-40' + (s2.mastered ? " good" : "") + '"><span style="width:' + Math.round(s2.p * 100) + '%"></span></span><span class="text-slate-600">' + Math.round(s2.p * 100) + "%" + (s2.mastered ? " ✓ mastered" : "") + "</span></div>"; }).join("") + "</div>"; }).join("") : "<p class='text-slate-600'>Nothing yet — progress shows up after a few questions or puzzles.</p>";
-            if (pr.json.days.length) html += '<div class="mt-2 font-semibold">Last days</div>' + pr.json.days.map(function (x) { return '<div class="text-slate-600">' + esc(x.day) + ": " + x.correct + "/" + x.questions + " correct · " + x.playMin + " min played · " + x.earnedMin + " min earned</div>"; }).join("");
+            // Grouped by what to do about it, never a list of percentages: docs/learning.md.
+            var when = function (ms) { return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" }); };
+            var part = function (title, hint, state) {
+              var list = pr.json.skills.filter(function (s2) { return s2.state === state; });
+              return !list.length ? "" : '<div class="mb-4"><div class="font-bold">' + title + '</div><p class="text-sm text-slate-600">' + hint + "</p><ul>" + list.map(function (s2) {
+                return '<li class="flex min-h-11 flex-wrap items-center gap-x-3"><span>' + esc(s2.label) + (state === "strong" && s2.since ? ' <span class="text-sm text-slate-600">since ' + when(s2.since) + "</span>" : "") + "</span>" +
+                  (s2.practice && state !== "strong" ? '<a class="link" href="' + esc(s2.practice) + '">Make a worksheet<span class="sr-only"> on ' + esc(s2.label) + "</span></a>" : "") + "</li>";
+              }).join("") + "</ul></div>";
+            };
+            var done = pr.json.skills.filter(function (s2) { return s2.finished; });
+            var html = '<div class="card mt-3">' + (part("Needs practice", "Several wrong answers lately. A short worksheet together helps most.", "practice") +
+              part("Growing", "Getting there, or too few answers to say yet.", "growing") +
+              part("Strong", "Right again and again at their level. It comes back for review now and then.", "strong") || "<p class='text-slate-600'>Nothing yet. It fills in after a few questions or a worksheet.</p>");
+            if (done.length) html += '<div class="mb-4"><div class="font-bold">Puzzles finished</div><p>' + done.map(function (s2) { return esc(s2.label) + " " + s2.finished; }).join(" · ") + "</p></div>";
+            if (pr.json.days.length) html += '<div class="font-bold">Last days</div>' + pr.json.days.map(function (x) {
+              return '<div class="text-slate-600">' + esc(x.day) + ": " + [x.questions ? x.correct + " of " + x.questions + " right" : "", x.puzzles ? x.puzzles + (x.puzzles === 1 ? " puzzle" : " puzzles") + " finished" : "", x.playMin + " min played", x.earnedMin + " min earned"].filter(Boolean).join(" · ") + "</div>"; }).join("");
             var old = box.querySelector("[data-report]"); if (old) old.remove();
             var wrap = document.createElement("div"); wrap.setAttribute("data-report", ""); wrap.innerHTML = html + "</div>"; box.appendChild(wrap);
           }

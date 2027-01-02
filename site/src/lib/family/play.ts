@@ -319,7 +319,7 @@ export async function learnReport(r: Req, d: FamilyDeps): Promise<FamilyResult> 
 
 /** Worksheet answers that count in a day. */
 const MARKS_A_DAY = 200;
-/** How the first check of a worksheet went: what it shows about each skill. Once for a sheet, ever: the second time the answers are known. It earns nothing. */
+/** How the first check of a worksheet went: what it shows about each skill. Once for a sheet: the second time the answers are known. It earns nothing. */
 async function countMarks(c: Ctx, puzzleId: string, sheetGrade: number, marks: Marks, d: FamilyDeps): Promise<FamilyResult> {
   return locked(dataKey(c.username, "lock"), d, async () => {
     const day = await loadDay(c, d);

@@ -9,7 +9,7 @@ const SHEET: Record<string, [slug: string, only?: string]> = {
 export function practiceUrl(skill: string, grade: number): string | undefined {
   const at = SHEET[skill]; if (!at) return undefined;
   let [slug, only] = at;
-  if (grade === 1 && slug === "missing-number") [slug, only] = ["number-bonds", undefined];
+  if (grade === 1 && slug === "missing-number") [slug, only] = [skill === "math.add" ? "number-bonds" : "make-it-true", undefined];
   if (grade === 3 && skill === "math.div") [slug, only] = ["times-tables", undefined]; // dividing starts as a times table backwards
   const kind = kindOf(slug)!;
   return kind.grades.includes(grade) ? makeUrl({ kind, grade, size: "m", only }) : undefined;

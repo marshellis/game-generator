@@ -134,7 +134,10 @@ describe("goals", () => {
     const { won } = await practise(x.kid, 30);
     expect(won).toEqual([{ emoji: "📚", label: "Learned Vocabulary" }]);
     expect(await x.learner()).toMatchObject({ goals: [], badges: [{ label: "Learned Vocabulary", times: 1 }] });
+    await x.set({ level: { subject: "language", level: 1 } }); // where it was learned (the misses had brought the level down; the right answers then moved it up)
     expect((await x.goal({ kind: "skill", skill: "language.vocab" })).json.error).toBe("already-learned");
+    await x.set({ level: { subject: "language", level: 7 } }); // harder words are something new to learn
+    expect((await x.goal({ kind: "skill", skill: "language.vocab" })).json.goals).toMatchObject([{ label: "Learn Vocabulary" }]);
   });
   it("a goal above the child's level starts with what it builds on, and says it is for that goal", async () => {
     const x = await family(); await x.goal({ kind: "skill", skill: "math.pct" });
@@ -204,9 +207,48 @@ describe("the choices change the questions", () => {
     const x = await family(true, false); x.w.setTime(Date.UTC(2026, 10, 4, 18));
     await practise(x.kid, 2, (i) => i % 2 === 0); x.w.advance(7 * DAY); await practise(x.kid, 1);
     const v = await x.learner();
-    expect(v.last).toEqual({ days: 1, questions: 6, correct: 3 }); expect(v.week).toEqual({ days: 1, questions: 3, correct: 3 });
+    expect(v.last).toEqual({ days: 1, questions: 6, correct: 3, puzzles: 0 }); expect(v.week).toEqual({ days: 1, questions: 3, correct: 3, puzzles: 0 });
     expect(new Set(v.skills.map((s: any) => s.state)).size).toBeGreaterThan(1);
     expect((await x.mum.b.get(`${x.at}/progress`)).status).toBe(402); // the full report stays what the paid plan holds
+  });
+});
+
+describe("worksheets and puzzles", () => {
+  const sheet = (x: { kid: Kid }, puzzleId: string, marks: object, grade = "g4", game = "math-packet") => x.kid.b.post("/api/family/learn/report", { game, puzzleId, grade, marks });
+  const all = { "math.mul": { of: 10, right: 10 } };
+  it("the first check of a worksheet moves the skills it was about, up and down, and the report says what to do next", async () => {
+    const x = await family(); await x.set({ level: { subject: "math", level: 4 } });
+    for (const n of [1, 2, 3]) expect((await sheet(x, `s${n}`, { ...all, "math.sub": { of: 9, right: 1 } })).json.ok).toBe(true);
+    await x.kid.reportPuzzle("sudoku", "sudoku-1");
+    const v = await x.learner(), of = (id: string) => v.skills.find((s: any) => s.id === id);
+    expect(of("math.mul")).toMatchObject({ state: "strong" }); expect(of("math.sub")).toMatchObject({ state: "practice", practice: expect.stringMatching(/^\/make\/missing-number\?grade=4&.*only=subtract/) });
+    expect(of("logic.sudoku")).toBeUndefined(); // finishing one says nothing about how well
+    expect(v.week).toEqual({ days: 1, questions: 57, correct: 33, puzzles: 1 });
+    const r = (await x.kid.b.get("/api/family/me/progress")).json, sk = (id: string) => r.skills.find((s: any) => s.id === id);
+    expect(sk("math.mul")).toMatchObject({ state: "strong", since: x.w.now }); expect(sk("logic.sudoku")).toMatchObject({ finished: 1 }); expect(sk("logic.sudoku").state).toBeUndefined();
+    expect(r.days[0]).toMatchObject({ questions: 57, correct: 33, puzzles: 1 });
+  });
+  it("a skill goal can be reached on worksheets, and is celebrated there", async () => {
+    const x = await family(); await x.set({ level: { subject: "math", level: 4 } }); await x.goal({ kind: "skill", skill: "math.mul" });
+    const won = []; for (const n of [1, 2, 3, 4]) won.push(...((await sheet(x, `s${n}`, all)).json.celebrate ?? []));
+    expect(won).toMatchObject([{ label: "Learned Multiplication" }]);
+  });
+  it("cannot be used to earn time, to repeat one sheet, to claim a skill no sheet shows, or to fill the records", async () => {
+    const x = await family(), before = (await x.kid.status()).remainingSec, key = "data:ava:mastery";
+    await sheet(x, "s1", all); expect((await x.kid.status()).remainingSec).toBe(before);
+    const once = JSON.stringify(await x.w.kv.get(key)); expect((await sheet(x, "s1", all)).json).toMatchObject({ duplicate: true }); expect(JSON.stringify(await x.w.kv.get(key))).toBe(once);
+    for (const [marks, grade, game] of [[{ "science.facts": { of: 5, right: 5 } }], [{ "math.mul": { of: 5, right: 9 } }], [{ "math.mul": { of: -5, right: -9 } }], [{ __proto__x: 1 }], [[]], ["x"], [null], [all, "g9"], [all, "4"], [all, "g4", "sudoku"]] as [object, string?, string?][])
+      expect((await sheet(x, "bad", marks, grade, game)).status, JSON.stringify([marks, grade, game])).toBe(400);
+    expect(JSON.stringify(await x.w.kv.get(key))).toBe(once);
+    for (let i = 0; i < 40; i++) await sheet(x, `many-${i}`, { "math.add": { of: 100, right: 0 } });
+    expect((await sheet(x, "one-more", all)).json).toMatchObject({ capped: true });
+    expect((await x.learner()).week.questions).toBeLessThan(400);
+    const guest = x.w.browser?.(SITE_ORIGIN); if (guest) expect((await guest.post("/api/family/learn/report", { game: "math-packet", puzzleId: "s1", grade: "g4", marks: all })).status).toBe(401);
+  });
+  it("an easy sheet does not make a skill learned at a harder level", async () => {
+    const x = await family(); await x.set({ level: { subject: "math", level: 4 } });
+    for (let i = 0; i < 8; i++) await sheet(x, `easy-${i}`, { "math.add": { of: 12, right: 12 } }, "g1");
+    expect((await x.learner()).skills.find((s: any) => s.id === "math.add")?.state ?? "new").toBe("new");
   });
 });
 

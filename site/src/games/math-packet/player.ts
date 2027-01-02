@@ -13,7 +13,8 @@ const SEG_SEL = ["bg-brand-600", "text-white"];
 const SEG_OK = ["bg-good", "text-white"];
 const SEG_BAD = ["bg-bad", "text-white"];
 
-import { celebrate, confetti } from "../shared/win";
+import { celebrate, confetti, looked } from "../shared/win";
+import { tally, type Field } from "./marks";
 
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -89,6 +90,20 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
     else (e.target as HTMLInputElement).blur();
   });
 
+  // How the FIRST check of each answer went: what the sheet shows about this child (lib/family/evidence.ts). Later tries have seen what was wrong.
+  const boxes = [...root.querySelectorAll<HTMLElement>("input.ans-num, .js-choice, .js-cluster")];
+  const fields = [...root.querySelectorAll<HTMLElement>("[data-fields]")].flatMap((s) => JSON.parse(s.dataset.fields!) as Field[]);
+  const first: (boolean | undefined)[] = boxes.map(() => undefined);
+  const verdict = (el: HTMLElement, ok: boolean) => { const i = boxes.indexOf(el); if (!looked()) first[i] ??= ok; };
+  let told = fields.length !== boxes.length; // never guess which answer belongs to which skill
+  /** Say it once: when every answer was checked, before the answers are shown, or when they leave. */
+  const tell = () => {
+    const marks = tally(fields, first);
+    if (told || !Object.keys(marks).length) return;
+    told = true; document.dispatchEvent(new CustomEvent("puzzle:marked", { detail: marks }));
+  };
+  window.addEventListener("pagehide", tell);
+
   let revealed = false;
   // The player's own work, captured before a reveal so Hide can restore it.
   type Snap = { nums: string[]; choices: string[]; clusters: string[] };
@@ -136,6 +151,7 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
       if (inp.value.trim() === "") continue;
       total++;
       const ok = Number(inp.value) === Number(inp.dataset.answer);
+      verdict(inp, ok);
       inp.classList.add(...(ok ? GREEN : RED));
       if (ok) correct++; else shake(inp);
     }
@@ -144,6 +160,7 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
       if (grp.dataset.selected === undefined) continue;
       total++;
       const ok = grp.dataset.selected === grp.dataset.answer;
+      verdict(grp, ok);
       const segs = [...grp.querySelectorAll<HTMLElement>("button.seg")];
       const chosen = segs.find((b) => b.dataset.val === grp.dataset.selected);
       if (chosen) setSeg(chosen, ok ? "ok" : "bad");
@@ -159,16 +176,18 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
       if (cl.dataset.selected === undefined) continue;
       total++;
       const ok = cl.dataset.selected === cl.dataset.answerIndex;
+      verdict(cl, ok);
       const chosen = chips[Number(cl.dataset.selected)];
       chosen?.classList.add(...(ok ? CHIP_OK : CHIP_BAD));
       if (!ok) { chips[Number(cl.dataset.answerIndex)]?.classList.add(...CHIP_OK); shake(cl); }
       if (ok) correct++;
     }
 
+    if (first.every((v) => v !== undefined)) tell();
     if (total === 0) { say("Tap a number, fill the boxes, then check.", "none"); return; }
     if (correct === total) {
       say(fill(WIN[Math.floor(Math.random() * WIN.length)]!, correct, total), "win");
-      confetti();
+      if (!looked()) confetti();
       // Full completion = every question on the packet answered AND correct.
       const totalPossible = numInputs().length + choices().length + clusters().length;
       if (correct === totalPossible) celebrate("🎉 Whole packet done!");
@@ -198,11 +217,12 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
   /** Toggle: reveal the answer key, or hide it and restore the player's work. */
   function reveal() {
     if (!revealed) {
+      tell();
       snap = captureSnap();
       showAnswers();
       revealed = true;
       setRevealLabel(true);
-      say("Showing the answers.", "none");
+      say(looked() ? "Showing the answers. This one will not count as solved." : "Showing the answers.", "none");
       const el = document.getElementById("result");
       if (el) el.className = "gh-result said min-h-5 text-bad";
     } else {
