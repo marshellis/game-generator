@@ -276,7 +276,7 @@ function wireSolveRecording(): void {
   // How a worksheet's answers went, skill by skill (games/math-packet/player.ts). Only for somebody signed in: a guest's answers are nobody's.
   document.addEventListener("puzzle:marked", (e) => {
     const meta = readSolvedMeta();
-    if (meta && currentMe) report({ ...meta, marks: (e as CustomEvent).detail }).catch(() => { /* best-effort */ });
+    if (meta && currentMe) report({ ...meta, player: currentMe.username, marks: (e as CustomEvent).detail }).catch(() => { /* best-effort */ });
   });
 }
 

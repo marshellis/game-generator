@@ -70,7 +70,7 @@ export function atStep(s: SkillState, step: number): SkillState {
   const known = tracing.isMastered(s);
   if (step > s.g) { const had = known ? s.g : s.had; return { p: Math.min(s.p, CARRY), n: s.n, last: s.last, ...(s.v && { v: s.v }), g: step, ...(had !== undefined && { had }) }; }
   if (known) return s; // knows harder ones
-  if (s.had !== undefined && s.had >= step) return { p: BAR, n: s.n, last: s.last, v: 2, g: s.had, box: 0, due: s.last + REVIEW_DAYS[0] * DAY_MS }; // the level went back to where it was learned
+  if (s.had !== undefined && s.had >= step) return { p: BAR, n: s.n, last: s.last, v: 2, g: step, box: 0, due: s.last + REVIEW_DAYS[0] * DAY_MS }; // the level went back to where it was learned
   return { ...s, g: step };
 }
 const stepFor = (id: string, grade: number) => stepOf(SKILL_BY_ID.get(id)!, grade);
@@ -81,7 +81,10 @@ export const masteryAt = (m: Mastery, grade: GradeOf): Mastery =>
 export function recordAt(m: Mastery, skill: string, answers: readonly boolean[], grade: number, nowMs: number): Mastery {
   const was = m[skill]; let cur: SkillState | undefined = was && atStep(was, stepFor(skill, grade));
   for (const ok of answers) cur = { g: stepFor(skill, grade), ...tracing.update(cur, ok, nowMs) };
-  return cur && answers.length ? { ...m, [skill]: cur } : m;
+  if (!cur || !answers.length) return m;
+  // Lost at this step: the one below was still learned, and it is there when the level goes back.
+  const below = tracing.isMastered(was) && !tracing.isMastered(cur) ? SKILL_BY_ID.get(skill)!.steps?.filter((s) => s < cur!.g!).at(-1) : undefined;
+  return { ...m, [skill]: below !== undefined && (cur.had ?? 0) < below ? { ...cur, had: below } : cur };
 }
 
 /** One grade for everything, or one per subject (the child's working levels). */

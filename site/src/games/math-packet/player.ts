@@ -102,7 +102,7 @@ export function initPacket(root: HTMLElement): { check: () => void; reveal: () =
     if (told || !Object.keys(marks).length) return;
     told = true; document.dispatchEvent(new CustomEvent("puzzle:marked", { detail: marks }));
   };
-  window.addEventListener("pagehide", tell);
+  window.addEventListener("pagehide", tell); document.addEventListener("player:leaving", tell);
 
   let revealed = false;
   // The player's own work, captured before a reveal so Hide can restore it.

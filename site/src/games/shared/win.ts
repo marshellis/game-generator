@@ -26,9 +26,10 @@ export function confetti(): void {
   }
 }
 
-let shown = false, won = false, peeked = false;
+// Kept in this entry of the browser's history, so loading the page again does not forget it, and nothing is stored on the device.
+let shown = false, won = false, peeked = typeof history !== "undefined" && !!history.state?.peeked;
 // Every puzzle's "Reveal" button has this id. Somebody who saw the answers before finishing has not solved it, and it is not recorded as solved.
-if (typeof document !== "undefined") document.addEventListener("click", (e) => { if (!won && (e.target as Element | null)?.closest?.("#reveal")) peeked = true; }, true);
+if (typeof document !== "undefined") document.addEventListener("click", (e) => { if (!won && (e.target as Element | null)?.closest?.("#reveal")) { peeked = true; history.replaceState({ ...history.state, peeked }, ""); } }, true);
 /** Did they look at the answers before finishing? */
 export const looked = () => peeked;
 

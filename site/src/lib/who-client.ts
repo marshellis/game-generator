@@ -17,6 +17,7 @@ export function whoIsPlaying(list: Player[], other: () => void): void {
   box.className = "dialog on-paper";
   const pic = (p: Player) => `<span aria-hidden="true" class="avatar size-10 text-2xl" style="background:${sanitizeColor(p.avatarColor)}">${sanitizeAvatar(p.avatar)}</span>`;
   const go = async (p: Player, pin?: string): Promise<string> => {
+    document.dispatchEvent(new CustomEvent("player:leaving")); // what they did is sent while it is still them
     const r = await fetch("/api/family/switch", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: p.username, pin }) }).catch(() => null);
     if (r?.ok) { location.reload(); return ""; }
     return r?.status === 401 ? "That PIN did not work." : r?.status === 429 ? "Too many tries. Wait 15 minutes." : r ? "That did not work. Ask your grown-up." : "We could not reach the site. Try again.";

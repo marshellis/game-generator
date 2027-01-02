@@ -69,6 +69,11 @@ describe("harder questions are a new step", () => {
     expect(tracing.isMastered(masteryAt(missed, 3)["math.add"])).toBe(false); expect(tracing.isMastered(masteryAt(missed, 1)["math.add"])).toBe(true);
     expect(tracing.isMastered(masteryAt(again.m, 1)["math.add"])).toBe(true); // knows harder ones
   });
+  it("a slip at a harder step keeps the easier one, and going back up does not wipe the slip", () => {
+    let { m } = learn(4); m = recordAt(m, "math.add", [false, false, false], 4, DAY);
+    expect(tracing.isMastered(masteryAt(m, 4)["math.add"])).toBe(false); expect(tracing.isMastered(masteryAt(m, 3)["math.add"])).toBe(true);
+    m = recordAt(m, "math.add", [true], 3, DAY); expect(tracing.isMastered(masteryAt(m, 4)["math.add"])).toBe(false);
+  });
   it("a record from before steps belongs to wherever the child is now: nobody loses what they learned", () => {
     const { m } = learn(2), old = { ...m["math.add"]! }; delete old.g; delete old.since;
     for (const g of [1, 2, 3, 4]) expect(tracing.isMastered(atStep(old, stepOf(SKILL_BY_ID.get("math.add")!, g)))).toBe(true);

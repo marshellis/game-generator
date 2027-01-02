@@ -128,7 +128,7 @@ export async function weekStats(u: string, monday: string, d: FamilyDeps): Promi
 }
 export async function learnerFacts(c: Ctx, d: FamilyDeps): Promise<L.Facts> {
   const [mastery, levels, week] = await Promise.all([loadMastery(c.username, d), loadLevels(c.username, d), weekStats(c.username, L.weekOf(c.day), d)]);
-  return L.factsOf(masteryAt(mastery, levelsOf(c, levels, d).grade), levels, gradeFor(c.profile.birthYear, 0, new Date(d.now).getUTCFullYear()), c.profile.settings.subjects, c.day, week.days);
+  return L.factsOf(masteryAt(mastery, levelsOf(c, levels, d).grade), levels, gradeFor(c.profile.birthYear, 0, new Date(d.now).getUTCFullYear()), c.profile.settings.subjects, c.day, week.days, d.now, levelsOf(c, levels, d).grade);
 }
 /** After an answer or a finished puzzle: which goals did it reach? Call it with the day, mastery and level already saved. */
 async function reachedNow(c: Ctx, d: FamilyDeps): Promise<{ celebrate?: L.Celebration[] }> {
@@ -301,6 +301,8 @@ export async function learnReport(r: Req, d: FamilyDeps): Promise<FamilyResult> 
   const puzzleId = String(r.body.puzzleId ?? "");
   if (!/^[A-Za-z0-9._-]{1,100}$/.test(puzzleId)) return err(400, "invalid-puzzle");
   if (r.body.marks !== undefined) {
+    // Sent as the page closes, which may be because somebody else is playing now: never write one child's answers down as another's.
+    if (r.body.player !== c.username) return err(409, "other-player");
     const marks = readMarks(r.body.marks), grade = /^g([1-8])$/.exec(String(r.body.grade))?.[1];
     return r.body.game === "math-packet" && marks && grade ? countMarks(c, puzzleId, Number(grade), marks, d) : err(400, "invalid-marks");
   }

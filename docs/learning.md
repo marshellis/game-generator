@@ -24,7 +24,8 @@ How difficulty follows grades: [grade-appropriateness.md](grade-appropriateness.
    three good answers confirm it. If the level goes back down, what was learned there is still learned.
 5. **Learned has to last.** It comes back after about 2, 7, 21 and 60 days, and misses can send it back to practice.
 6. **Looking at the answers is allowed and does not count.** That puzzle is not recorded as solved, and the page says so.
-7. **Worksheet marks earn nothing.** They cannot be traded for play time, so there is no reason to fake them. Once for a sheet; 200 answers a day.
+7. **Worksheet marks earn nothing.** They cannot be traded for play time, so there is little reason to fake them. Once for a sheet; 200 answers a day. Somebody
+   who knows how to write to the server can still claim a sheet they did not do: we accept that, because all it moves is which questions they are asked and a badge.
 8. **Parents get what to do, not a score.** Needs practice, growing, strong; next to the first two, a link that makes a worksheet on exactly that, at the child's level. Percentages
    count checked answers only. A finished puzzle is listed as finished.
 9. **Wrong choices are real slips**, so picking the right one means something.
@@ -37,11 +38,11 @@ Read on 2027-01-02. "Abstract": we read the abstract or a summary, not the whole
 | Finding | Source | So |
 |---|---|---|
 | Math and science programs on a screen help: 68 trials, average effect 0.47; more with feedback fitted to the child; more, too, when the maker ran the study | [EdWorkingPaper 26-1646](https://edworkingpapers.com/ai26-1646), abstract | Put effort into feedback and fit, and do not promise a number |
-| Picking an answer without hearing if it was right can teach the wrong answer to young children; feedback at once removes that | [Second graders, 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3700528), summary | Every miss is answered at once (rule 10) |
-| Mixing kinds of problems helps later; for third graders only when they were asked to compare them | [Third graders, 2023](https://link.springer.com/article/10.1007/s10212-023-00723-3), summary | Breaks mix skills and reviews. Asking a child to compare is not built |
-| Short regular practice of basic facts, sometimes timed, is recommended for children who struggle with math | [What Works Clearinghouse guide, recommendation 6](https://ies.ed.gov/ncee/wwc/PracticeGuide/26), summary | Times tables on `/make`. We do not time children |
-| Brain training makes you better at the trained game, hardly at anything else | [Meta-analysis, 2019](https://link.springer.com/article/10.3758/s13423-019-01681-y), summary | We never say puzzles make children smarter |
-| A chat helper that gives answers away left students worse off when it was gone; one with guard rails did about no harm | [PNAS, 2025](https://www.pnas.org/doi/10.1073/pnas.2422633122), summary | No chat tutor. "Here's how" is written and checked beforehand |
+| Picking an answer without hearing if it was right can teach the wrong answer to young children; feedback at once removes that | [36 second graders, 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3700528), abstract | Every miss is answered at once (rule 10) |
+| Third graders chose better ways to subtract when the kinds were mixed and they were asked to compare them | [236 children, 2023](https://link.springer.com/article/10.1007/s10212-023-00723-3), abstract | Breaks mix skills and reviews. Asking a child to compare is not built |
+| Short regular practice of basic facts, sometimes timed, is recommended for children who struggle with math | [What Works Clearinghouse guide, recommendation 6](https://ies.ed.gov/ncee/wwc/PracticeGuide/26), the recommendation | Times tables on `/make`. We do not time children |
+| Training children's memory makes them better at the trained task, hardly at anything else | [Meta-analysis, 2020](https://link.springer.com/article/10.3758/s13423-019-01681-y), summary | We never say puzzles make children smarter |
+| High school students with an open chat helper did 17% worse once it was taken away; with guard rails most of that harm was gone | [Nearly 1,000 students, 2025](https://www.pnas.org/doi/10.1073/pnas.2422633122), abstract | No chat tutor. "Here's how" is written and checked beforehand |
 | Parents say they want charts and seldom use them; something to talk about or do is used | [Joan Ganz Cooney Center, 2021](https://joanganzcooneycenter.org/2021/10/13/engaging-parents-in-childrens-digital-learning-without-charts-and-graphs/), an opinion and not a study | Rule 8 |
 
 Our limits for "learned" are ours: chosen by simulating children (`site/test/learning.test.ts`, `site/test/evidence.test.ts`), not measured on real ones.

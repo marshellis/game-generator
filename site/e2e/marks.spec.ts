@@ -43,6 +43,7 @@ test("somebody who looked at the answers has not solved it", async ({ page, cont
   const reports: any[] = []; page.on("request", (r) => { if (/learn\/report|api\/completions/.test(r.url())) reports.push(r.postDataJSON()); });
   await page.goto("/make/times-tables?grade=4&n=5"); await ready(page); await signedIn(page);
   await page.locator("#reveal").click(); await expect(page.locator("#result")).toHaveText("Showing the answers. This one will not count as solved."); await page.locator("#reveal").click();
+  await page.reload(); await ready(page); await signedIn(page); // loading it again does not make them forget
   await fill(page); await expect(page.getByRole("dialog")).toContainText("You looked at the answers, so this one does not count as solved."); await shot(page, "looked");
   await expect(page.getByRole("link", { name: "Make another one" })).toBeVisible(); await page.goto("/"); await signedIn(page);
   expect(reports).toEqual([]);
