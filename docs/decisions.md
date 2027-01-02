@@ -173,6 +173,8 @@ games are made or shipped.
   They have a guest's play time each day, no birth year and no learning record. More comes with a family.
 - **Accounts from before 2026-12-25 are unchanged**: name, four-number PIN, no time limit. Nobody is locked out.
 - **A parent does not type a child's name either**; the same picker is on `/family`, and both can change to another nickname and keep everything.
+- **A child in a family changes their own nickname too** (Jonathan, 2027-01-02), on `/profile` or from the menu under their name: picked, never typed, with their PIN if they have one, at most
+  eight times in 15 minutes for a family. Download and delete stay with the parent.
 - **A player without a family looks after their own record on `/profile`**: download, change nickname, delete, with the PIN.
 - Tests may still type names (`anyName`, set only with in-memory storage); a picked nickname follows the live rules everywhere.
 

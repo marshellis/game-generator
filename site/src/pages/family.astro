@@ -350,8 +350,11 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
       var agreed = hh.consent.agreed, shop = sub && (sub.selling || sub.bought.length || sub.alsoPaying.length);
       var first = agreed && !hh.consent.news.length && !hh.profiles.length && !hh.beta && !(sub && (sub.bought.length || sub.alsoPaying.length));
       if (first) only(true, true); else if (!firstYes()) { ages.hidden = location.hash !== "#ages"; agesWay.hidden = !ages.hidden; }
+      // An owner of the site has links that are about the site, not their family: in a line of their own, unless something waits for them.
+      var linkRow = function (which) { var some = (hh.links || []).filter(which); return some.length ? '<p class="mb-4 flex flex-wrap gap-2">' + some.map(function (l) { return '<a class="' + btn2 + '" href="' + esc(l.href) + '">' + esc(l.label) + "</a>"; }).join("") + "</p>" : ""; };
+      var forOwner = linkRow(function (l) { return l.owner && !l.now; });
       var who = '<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2"><h2>' + esc(hh.household.name) + '</h2><span class="min-w-0 break-all text-slate-600">' + esc(hh.email) + "</span>" + (agreed ? '<button id="rename" class="btn-text">Change the name</button>' : "") + '<button id="lock" class="ml-auto ' + btn2 + '">Lock parent mode</button></div>' +
-        (hh.links ? '<p class="mb-4 flex flex-wrap gap-2">' + hh.links.map((l) => '<a class="' + btn2 + '" href="' + esc(l.href) + '">' + esc(l.label) + "</a>").join("") + "</p>" : "");
+        linkRow(function (l) { return !l.owner || l.now; });
       var data = '<h2>Your family\'s data</h2><p class="mt-1 text-slate-600">' + (agreed ? "You agreed on " + new Date(hh.consent.ts).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) + ". " : "") + 'Read our <a class="underline" href="/privacy">privacy policy</a>.</p><div class="mt-3 flex flex-wrap gap-2"><button id="allout" class="' + btn2 + '">Download everything</button><button id="withdraw" class="btn-danger">Take back my yes and delete everything</button></div>';
       root.innerHTML = (firstYes() || first ? "" : who) +
         (note ? '<p role="status" class="note good mb-4">' + esc(note) + "</p>" : "") +
@@ -361,7 +364,7 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
         (firstYes() ? '<button id="withdraw" class="btn-text">Delete this account</button>' : '<div class="' + card + ' divide-y divide-slate-200 !py-2">' +
           (agreed ? (first ? "" : fold("add", hh.profiles.length ? "Add another child" : "Add a child", addForm(false))) + fold("claim", "My child already plays here", '<div id="claim"></div>') +
             (joinCode ? "" : fold("code", "My child's screen shows a code", '<form id="typed"><label class="field-label">The code on their screen<input id="tc" class="' + inp + ' max-w-40 uppercase" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><button class="' + btn2 + ' mt-2 min-h-11">Next</button></form>')) : "") +
-          fold("account", "Your account and data", (first ? who : "") + (sub && (first || !shop) ? '<div class="mb-6">' + subView() + "</div>" : "") + data) + "</div>");
+          fold("account", "Your account and data", (first ? who : "") + (sub && (first || !shop) ? '<div class="mb-6">' + subView() + "</div>" : "") + data) + (forOwner ? fold("site", "Running the site", '<p class="hint mb-3">Only the owners of Marshellis Games see this.</p>' + forOwner) : "") + "</div>");
       root.querySelectorAll("[data-fold]").forEach(function (d) { d.ontoggle = function () { open["~" + d.dataset.fold] = d.open; }; });
       note = "";
       if (fresh) { var fc = document.getElementById(joinCode ? "waiting" : "p-" + fresh); if (fc) fc.scrollIntoView({ block: "center" }); fresh = null; }

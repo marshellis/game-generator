@@ -131,6 +131,7 @@ function toggleMenu(): void {
   menu.className = "menu";
   menu.innerHTML =
     `<a href="/profile">My profile</a>` +
+    `<a href="/profile#nickname">Change my nickname</a>` +
     (currentMe?.studio ? `<a href="/studio">Make a game</a>` : "") +
     `<button type="button" data-switch hidden>Someone else is playing</button>` +
     `<a href="/family">Family account</a>` +
@@ -410,16 +411,18 @@ async function renderProfile(me: Me): Promise<void> {
   saveSeen(earnedBadgeIds(completions, Date.now()));
 }
 
-// ---- /profile: an account without a family looks after itself ----------------
+// ---- /profile: my nickname; and an account without a family looks after the rest of itself too ----
 async function renderOwnAccount(me: NonNullable<Me>): Promise<void> {
   const root = document.getElementById("account-root");
   if (!root) return;
   const st = await fetch("/api/family/play/status", { credentials: "same-origin" }).then((r) => r.json(), () => null) as { unmanaged?: boolean; alone?: boolean } | null;
-  if (!st?.unmanaged && !st?.alone) return; // in a family: the parent does this on /family
-  root.innerHTML = `<h2>My account</h2>
+  if (!st) return;
+  const family = !st.unmanaged && !st.alone, asksPin = !family || !!me.pin; // in a family the parent does the rest, on /family
+  const change = `<button type="button" data-do="nick" class="btn-line">Change my nickname</button>`;
+  root.innerHTML = family ? `<h2>My nickname</h2><p class="mb-3 mt-2">You are <b>${esc(me.username)}</b>. You can take another nickname and keep everything you have.</p>${change}<form hidden class="card mt-4 max-w-md"></form>` : `<h2>My account</h2>
     <p class="mb-3 mt-2">${st.alone ? 'You get the same play time as a guest each day. For more, <a href="/family" class="link">ask a grown-up to add you</a>. ' : '<a href="/family" class="link">Ask a grown-up to add you</a> to a family. '}</p>
     <div class="flex flex-wrap gap-3"><a href="/api/me/export" download="${esc(me.username)}-data.json" class="btn-line">Download my data</a>
-      <button type="button" data-do="nick" class="btn-line">Change my nickname</button><button type="button" data-do="gone" class="btn-danger">Delete my account</button></div>
+      ${change}<button type="button" data-do="gone" class="btn-danger">Delete my account</button></div>
     <form hidden class="card mt-4 max-w-md"></form>`;
   const form = root.querySelector("form")!;
   root.querySelectorAll<HTMLElement>("[data-do]").forEach((b) => b.addEventListener("click", () => {
@@ -428,19 +431,22 @@ async function renderOwnAccount(me: NonNullable<Me>): Promise<void> {
     form.innerHTML = (rename
       ? `<p>Your new nickname. Your scores and puzzles come with you.</p><div class="mt-2 flex items-center gap-3"><b data-nick aria-live="polite" class="flex-1 text-lg">${nickname()}</b><button type="button" data-reroll class="btn-line">Another one</button></div>`
       : `<p>This deletes <b>${esc(me.username)}</b>, your scores and your puzzles for good. Nobody can bring them back.</p>`) +
-      `<label class="field-label mt-3">Your PIN<input data-pin inputmode="numeric" autocomplete="off" data-1p-ignore maxlength="8" required class="field"></label>
+      (asksPin ? `<label class="field-label mt-3">Your PIN<input data-pin inputmode="numeric" autocomplete="off" data-1p-ignore maxlength="8" required class="field"></label>` : "") + `
       <p role="alert" class="said bad my-2"></p><button class="${rename ? "btn-go" : "btn-delete"}">${rename ? "Use this nickname" : "Delete for good"}</button>`;
     form.querySelector("[data-reroll]")?.addEventListener("click", () => { form.querySelector("[data-nick]")!.textContent = nickname(); });
-    const pin = form.querySelector<HTMLInputElement>("[data-pin]")!;
-    pin.focus();
+    const pin = form.querySelector<HTMLInputElement>("[data-pin]");
+    (pin ?? form.querySelector<HTMLElement>("[data-reroll]"))?.focus();
     form.onsubmit = async (e) => {
-      e.preventDefault();
+      e.preventDefault(); const go = form.querySelector<HTMLButtonElement>("button:not([type])")!; go.disabled = true; // a double tap must not count as two tries
       const r = await fetch("/api/me", { method: rename ? "PATCH" : "DELETE", credentials: "same-origin", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pin: pin.value.trim(), nickname: form.querySelector("[data-nick]")?.textContent }) }).catch(() => null);
-      if (r?.ok) { moveSaved(localStorage, me.username, rename ? form.querySelector("[data-nick]")!.textContent : null); if (rename) location.reload(); else { try { localStorage.removeItem(SEEN_KEY); } catch { /* ignore */ } location.href = "/"; } return; }
-      form.querySelector("[role=alert]")!.textContent = r?.status === 403 ? "That is not your PIN." : r?.status === 429 ? "Too many tries. Wait 15 minutes." : r?.status === 409 ? "Somebody has that nickname already. Pick another one." : "That did not work. Try again.";
+        body: JSON.stringify({ pin: pin?.value.trim(), nickname: form.querySelector("[data-nick]")?.textContent }) }).catch(() => null);
+      if (r?.ok) { moveSaved(localStorage, me.username, rename ? form.querySelector("[data-nick]")!.textContent : null); if (rename) { history.replaceState(null, "", "/profile"); location.reload(); } else { try { localStorage.removeItem(SEEN_KEY); } catch { /* ignore */ } location.href = "/"; } return; }
+      go.disabled = false; form.querySelector("[role=alert]")!.textContent = r?.status === 403 ? "That is not your PIN." : r?.status === 429 ? "Too many tries. Wait 15 minutes." : r?.status === 409 ? "Somebody has that nickname already. Pick another one." : "That did not work. Try again.";
     };
   }));
+  // "Change my nickname" in the menu, from any page and from this one.
+  const asked = () => { if (location.hash === "#nickname") { root.querySelector<HTMLElement>("[data-do=nick]")!.click(); form.scrollIntoView({ block: "center" }); } };
+  asked(); window.addEventListener("hashchange", asked);
 }
 
 // ---- bootstrap ------------------------------------------------------------

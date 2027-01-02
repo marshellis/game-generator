@@ -88,7 +88,7 @@ export async function me(token: string | undefined, deps: Deps): Promise<Handler
   // A deleted account (a parent removed the profile) must not keep looking signed in.
   if (!user) return { status: 401, json: { error: "unauthenticated" }, cookie: { clear: true } };
   const family = await deps.kv?.get<ProfileRecord>(`profile:${username}`);
-  return { status: 200, json: { username, avatar: sanitizeAvatar(user?.avatar), avatarColor: sanitizeColor(user?.avatarColor), ...(family && { gamesUpTo: upTo(family.settings?.gamesUpTo) }), ...(family && (await hasAccess(deps.kv!, family.householdId)) && { studio: true }) } };
+  return { status: 200, json: { username, avatar: sanitizeAvatar(user?.avatar), avatarColor: sanitizeColor(user?.avatarColor), ...(family && { gamesUpTo: upTo(family.settings?.gamesUpTo) }), ...(family?.pinHash && { pin: true }), ...(family && (await hasAccess(deps.kv!, family.householdId)) && { studio: true }) } };
 }
 
 export async function listCompletions(token: string | undefined, deps: Deps): Promise<HandlerResult> {

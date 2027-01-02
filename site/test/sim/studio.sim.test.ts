@@ -85,7 +85,7 @@ describe("the owners", () => {
   it("give and take access and stop a game from their own page, with the password; an address alone is not enough", async () => {
     const boss = await Parent.signup(w, "boss@x.com"), mum = await Parent.signup(w, "maker@x.com");
     expect(await setOwners(w.kv, ["Boss@x.com "])).toBe(true); expect(await setOwners(w.kv, ["nope"])).toBe(false);
-    expect((await boss.household()).json.links).toEqual([{ href: "/studio/review", label: "Games that wait for your yes" }, { href: "/studio/access", label: "Who has the game studio" }]);
+    expect((await boss.household()).json.links).toEqual([{ href: "/studio/review", label: "Games that wait for your yes", owner: true }, { href: "/studio/access", label: "Who has the game studio", owner: true }]);
     const own = (body: object, b = boss.b) => b.post("/api/family/studio/owner", body);
     expect((await own({ action: "give", email: "maker@x.com" })).status).toBe(403); expect((await own({ action: "give", email: "maker@x.com", password: "not it at all" })).status).toBe(403);
     expect((await own({ action: "give", email: "nobody@x.com", password: PASSWORD })).json).toEqual({ error: "no-such-account" });

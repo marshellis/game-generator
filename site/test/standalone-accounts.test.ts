@@ -94,15 +94,34 @@ describe("looking after my own account", () => {
     expect((await kid.status()).remainingSec).toBeLessThan(15 * 60); // not a way to a new day
     expect(await holding(w, "brave-fox-12")).toEqual([]); expect(await w.store.getUser("brave-fox-12")).toBeNull(); void pal;
   });
-  it("a child in a family cannot do these; the parent can rename", async () => {
+  it("a child in a family asks the parent to download and delete; the parent can rename", async () => {
     const w = createWorld(), mum = await Parent.signup(w), kid = await mum.addChild("leo", 2016);
-    for (const r of [await kid.b.get("/api/me/export"), await kid.b.delete("/api/me", { pin: "" }), await kid.b.patch("/api/me", { nickname: "wise-yeti-56" })]) expect(r).toMatchObject({ status: 403, json: { error: "ask-parent" } });
+    for (const r of [await kid.b.get("/api/me/export"), await kid.b.delete("/api/me", { pin: "" })]) expect(r).toMatchObject({ status: 403, json: { error: "ask-parent" } });
     await kid.play(60); const left = (await kid.status()).remainingSec;
     expect((await mum.b.post("/api/family/profiles/leo/nickname", { nickname: "Leo Smith" })).json.error).toBe("pick-a-nickname");
     expect((await mum.b.post("/api/family/profiles/leo/nickname", { nickname: "wise-yeti-56" })).status).toBe(200);
     const again = await mum.handDevice("wise-yeti-56"); expect((await again.status()).remainingSec).toBe(left);
     expect((await mum.household()).json.profiles).toMatchObject([{ username: "wise-yeti-56", birthYear: 2016 }]); expect(await holding(w, "leo")).toEqual([]);
     const dad = await Parent.signup(w, "dad@x.com"); expect((await dad.b.post("/api/family/profiles/wise-yeti-56/nickname", { nickname: "calm-owl-34" })).status).toBe(404);
+  });
+  it("a child in a family takes another picked nickname: everything and every limit comes along, and only for themselves", async () => {
+    const w = createWorld(), mum = await Parent.signup(w), kid = await mum.addChild("leo", 2016), sis = await mum.addChild("ava", 2014), me = async (b = kid.b) => (await b.get("/api/me")).json;
+    await mum.settings("leo", { allowance: { freePlayMin: 7, maxPlayMin: 30 } }); await kid.b.post("/api/me/completions", { game: "maze", puzzleId: "maze-1", grade: "g3" }); await kid.play(60); const left = (await kid.status()).remainingSec;
+    for (const nickname of ["Leo Smith", "emma", "", undefined]) expect((await kid.b.patch("/api/me", { nickname })).json.error).toBe("pick-a-nickname");
+    await sis.b.patch("/api/me", { nickname: "calm-owl-34" }); expect((await me(sis.b)).username).toBe("calm-owl-34");
+    expect((await kid.b.patch("/api/me", { nickname: "calm-owl-34" })).json.error).toBe("taken"); expect((await me()).username).toBe("leo");
+    expect((await kid.b.patch("/api/me", { nickname: "wise-yeti-56" })).status).toBe(200); expect((await me()).username).toBe("wise-yeti-56");
+    expect((await kid.status()).remainingSec).toBe(left); expect((await kid.b.get("/api/me/completions")).json.total).toBe(1); expect(await holding(w, "leo")).toEqual([]);
+    const now = (await mum.household()).json.profiles; expect(now.map((p: { username: string }) => p.username)).toEqual(["wise-yeti-56", "calm-owl-34"]); expect(now[0]).toMatchObject({ birthYear: 2016, settings: { allowance: { freePlayMin: 7, maxPlayMin: 30 } } });
+    expect((await w.browser().patch("/api/me", { nickname: "tidy-fox-20" })).status).toBe(401);
+  });
+  it("with a PIN from the parent the child types it, and wrong ones run out; nobody renames over and over", async () => {
+    const w = createWorld(), mum = await Parent.signup(w), kid = await mum.addChild("leo", 2016), to = (nickname: string, pin?: string) => kid.b.patch("/api/me", { nickname, pin });
+    expect((await kid.b.get("/api/me")).json.pin).toBeUndefined(); await mum.b.patch("/api/family/profiles/leo", { pin: "4821" }); expect((await kid.b.get("/api/me")).json.pin).toBe(true);
+    for (const pin of [undefined, "1111"]) expect(await to("wise-yeti-56", pin)).toMatchObject({ status: 403, json: { error: "bad-pin" } });
+    expect((await to("wise-yeti-56", "4821")).status).toBe(200); for (let i = 0; i < 8; i++) await to("calm-owl-34", "0000"); expect((await to("calm-owl-34", "4821")).status).toBe(429);
+    const two = await mum.addChild("ava", 2014), got: number[] = []; for (let i = 10; i < 20; i++) got.push((await two.b.patch("/api/me", { nickname: `tidy-fox-${i}` })).status);
+    expect(got).toEqual([200, 200, 200, 200, 200, 200, 200, 429, 429, 429]); // eight for the family: the first was the other child's
   });
   it("a parent cannot type a name for a new child on the live site", async () => {
     const w = createWorld(), mum = await Parent.signup(w); mum.b.strict = true;
