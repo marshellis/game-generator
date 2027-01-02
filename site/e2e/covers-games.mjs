@@ -12,6 +12,8 @@ const HERE = import.meta.dirname, BASE = process.env.BASE ?? "http://127.0.0.1:8
 const walk = async (h, keys = ["w", "a", "w", "d"], ms = 900) => { for (const k of keys) { await h.hold(k, ms); await h.shot(1); } };
 export const RECIPES = {
   "battle-royale": async (h) => { await h.click("#playBtn,#startBtn,text=/play|start|deploy/i"); await h.wait(5000); await walk(h, ["w", "w", "a", "w"]); await h.at(600, 330); await h.shot(6, 300); },
+  "bike-park": async (h) => { await h.wait(1500); for (let i = 0; i < 2; i++) { await h.page.evaluate("S.pos.z = -47; S.speed = 14"); await h.page.keyboard.down("w"); await h.wait(700); await h.page.keyboard.down("ArrowUp"); await h.shot(10, 60); await h.page.keyboard.up("ArrowUp"); await h.page.keyboard.up("w"); await h.wait(1500); } },
+  "tide-runners": async (h) => { await h.page.waitForSelector(".course"); await h.page.evaluate(() => window.tideRunners.start("lantern", true)); await h.wait(9000); for (let i = 0; i < 10; i++) { await h.shot(1); await h.wait(900); } },
   bounce: async (h) => { await h.at(600, 220); for (let i = 0; i < 12; i++) { await h.move(600, 150 + (i % 5) * 50); await h.shot(1); await h.wait(250); } },
   "cop-chase": async (h) => { await h.click("#start-btn"); for (let i = 0; i < 26; i++) { await h.hold(["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowUp"][i % 4], 350); await h.wait(500); if (i > 7) await h.shot(1); } },
   "decision-galaxy": async (h) => { await h.shot(1); for (let i = 0; i < 4; i++) { await h.click("button:visible >> nth=1"); await h.wait(1500); await h.shot(1); } },
