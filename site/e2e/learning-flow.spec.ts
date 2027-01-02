@@ -172,7 +172,7 @@ test("the parents' notice: what is new comes first, and it fits a phone", async 
     consent = s.c; await page.setViewportSize({ width, height: 844 }); await page.goto("/family");
     await expect(page.getByRole("heading", { name: s.title })).toBeVisible();
     if (name === "news") await expect(page.getByText("We can now save how far your child is in each game.", { exact: true })).toBeVisible();
-    if (name === "extra") await expect(page.getByRole("button", { name: "Add my child" })).toBeVisible();
+    if (name === "extra") await expect(page.getByText("Add another child")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} at ${width}`).toBeLessThanOrEqual(0);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}.png`, fullPage: name !== "news" });
   }

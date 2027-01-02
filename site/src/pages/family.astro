@@ -343,9 +343,9 @@ const DEFAULTS = defaultSettings(); // the page tells a parent the real numbers,
     async function load() {
       var r = await api("household");
       if (!r.ok) return authView();
-      leave();
-      hh = r.json; only(firstYes(), firstYes()); clearInterval(looking); if (firstYes()) lookForYes(); if (!hh.consent.agreed || hh.consent.news.length) notice = notice || (await api("notice")).json;
+      hh = r.json; clearInterval(looking); if (firstYes()) lookForYes(); if (!hh.consent.agreed || hh.consent.news.length) notice = notice || (await api("notice")).json;
       sub = (await api("billing/subscription")).json;
+      leave(); only(firstYes(), firstYes()); // only now: what was on the screen stays as it was until the new page is there
       // Nobody here yet: one thing to do, and the rest behind quiet lines. A family that was asked something, or has bought something, sees the whole page.
       var agreed = hh.consent.agreed, shop = sub && (sub.selling || sub.bought.length || sub.alsoPaying.length);
       var first = agreed && !hh.consent.news.length && !hh.profiles.length && !hh.beta && !(sub && (sub.bought.length || sub.alsoPaying.length));
